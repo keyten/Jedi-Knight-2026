@@ -815,10 +815,10 @@ static void R_WaterBuildBathymetry(waterBody_t& body)
 {
 	waterInteractionState_t& sim = body.interaction;
 	const size_t cells = (size_t)sim.width * sim.height;
-	sim.bathymetry.assign(cells * 4, 0.0f);
 	sim.bathymetryMaxDepth = 0.0f;
 	if (!r_waterBathymetry->integer || fabsf(body.planeNormal[2]) < 0.9f)
 		return;
+	sim.bathymetry.assign(cells * 4, 0.0f);
 
 	int exact = 0, intervalOnly = 0, invalid = 0;
 	for (int y = 0; y < sim.height; ++y) for (int x = 0; x < sim.width; ++x)
@@ -970,6 +970,10 @@ static void R_WaterInteractionBuild(void)
 	const size_t texelBudget = MIN(requestedTexels, atlasLimit);
 	size_t used = 0;
 	int allocated = 0;
+	// The solver choice is fixed by the renderer resources for this map load.
+	// GPU bodies retain the CPU state used by waterline/debug queries, but do
+	// not need a second CPU stencil grid or its precomputed neighbour table.
+	const bool cpuSolver = !R_WaterInteractionGpuEnabled();
 	for (waterBody_t& body : s_water.bodies)
 	{
 		if (body.waterfall) continue;
@@ -995,9 +999,9 @@ static void R_WaterInteractionBuild(void)
 		const size_t cells = (size_t)w * h;
 		sim.mask.assign(cells, 0);
 		sim.state.assign(cells * 3, 0.0f);
-		sim.next.assign(cells * 3, 0.0f);
+		if (cpuSolver) sim.next.assign(cells * 3, 0.0f);
 		sim.intersectionFoam.assign(cells, 0.0f);
-		sim.intersectionNext.assign(cells, 0.0f);
+		if (cpuSolver) sim.intersectionNext.assign(cells, 0.0f);
 		sim.upload.assign(cells * 4, 0.0f);
 		sim.gpuInitial.assign(cells * 4, 0.0f);
 		sim.gpuSourceData.assign(cells * 4, 0.0f);
@@ -1035,7 +1039,7 @@ static void R_WaterInteractionBuild(void)
 		R_WaterBuildBathymetry(body);
 		const size_t wetCount = (size_t)std::count_if(sim.mask.begin(), sim.mask.end(), [](byte value) { return value != 0; });
 		sim.wetCells.reserve(wetCount);
-		sim.wetNeighbours.reserve(wetCount);
+		if (cpuSolver) sim.wetNeighbours.reserve(wetCount);
 		for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x)
 		{
 			const int i = y * w + x;
@@ -1046,7 +1050,7 @@ static void R_WaterInteractionBuild(void)
 				return sim.mask[n] ? n : i;
 			};
 			sim.wetCells.push_back(i);
-			sim.wetNeighbours.push_back({{ neighbour(x - 1, y), neighbour(x + 1, y),
+			if (cpuSolver) sim.wetNeighbours.push_back({{ neighbour(x - 1, y), neighbour(x + 1, y),
 				neighbour(x, y - 1), neighbour(x, y + 1) }});
 			// Alpha encodes both occupancy and foam: dry is zero, wet is
 			// [1,2].  This survives bilinear filtering while leaving RGB for
@@ -1102,6 +1106,10 @@ static void R_WaterInteractionBuild(void)
 			waterInteractionState_t& sim = body.interaction;
 			if (!sim.width) continue;
 			sim.image = s_water.interactionAtlas;
+			// The preceding body's state/source/contact uploads change unit 19's
+			// binding. Every body must initialize its own rectangle in the atlas,
+			// rather than upload atlas offsets into that body's small texture.
+			GL_BindToTMU(s_water.interactionAtlas, 19); GL_SelectTexture(19);
 			qglTexSubImage2D(GL_TEXTURE_2D, 0, sim.atlasX, sim.atlasY, sim.width, sim.height,
 				GL_RGBA, GL_FLOAT, sim.upload.data());
 			if (s_water.previousInteractionAtlas)
@@ -2871,6 +2879,22 @@ void R_WaterInteractionInfo_f(void)
 		s_water.interactionSteps, s_water.interactionSourceMsec,
 		s_water.interactionStepMsec, s_water.interactionUploadMsec, submitAverage,
 		s_water.interactionSubmissions);
+	size_t cpuBytes = 0, stencilBytes = 0, bathymetryBytes = 0;
+	for (const waterBody_t& body : s_water.bodies)
+	{
+		const waterInteractionState_t& sim = body.interaction;
+		const size_t stencil = (sim.next.capacity() + sim.intersectionNext.capacity()) * sizeof(float) +
+			sim.wetNeighbours.capacity() * sizeof(sim.wetNeighbours[0]);
+		const size_t bathymetry = sim.bathymetry.capacity() * sizeof(float);
+		stencilBytes += stencil;
+		bathymetryBytes += bathymetry;
+		cpuBytes += stencil + bathymetry + sim.mask.capacity() * sizeof(byte) +
+			sim.wetCells.capacity() * sizeof(int) +
+			(sim.state.capacity() + sim.intersectionFoam.capacity() + sim.upload.capacity() +
+			 sim.gpuInitial.capacity() + sim.gpuSourceData.capacity()) * sizeof(float);
+	}
+	ri.Printf(PRINT_ALL, "  CPU interaction buffers: %llu bytes (CPU stencil %llu, bathymetry %llu)\n",
+		(unsigned long long)cpuBytes, (unsigned long long)stencilBytes, (unsigned long long)bathymetryBytes);
 	if (R_WaterIntersectionComputeEnabled())
 		ri.Printf(PRINT_ALL, "  depth contacts: %d body dispatches last frame, %d wakes from readbacks\n",
 			s_water.intersectionDispatches, s_water.intersectionWakes);

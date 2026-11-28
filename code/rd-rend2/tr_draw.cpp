@@ -633,8 +633,26 @@ qboolean RE_InitDissolve(qboolean bForceCircularExtroWipe)
 		{
 			// read current screen image...  (GL_RGBA should work even on 3DFX in that the RGB parts will be valid at least)
 			//
-			qglReadBuffer (GL_FRONT_LEFT);
+			// The hidden/offscreen path has no readable window front buffer.
+			// Capture the last presented image and restore readback state without
+			// disturbing the renderer's cached draw framebuffer.
+			GLint readFbo, readBuffer, packBuffer, packRowLength, packAlignment;
+			qglGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &readFbo);
+			qglGetIntegerv(GL_READ_BUFFER, &readBuffer);
+			qglGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer);
+			qglGetIntegerv(GL_PACK_ROW_LENGTH, &packRowLength);
+			qglGetIntegerv(GL_PACK_ALIGNMENT, &packAlignment);
+			qglBindFramebuffer(GL_READ_FRAMEBUFFER, tr.presentFbo ? tr.presentFbo->frameBuffer : 0);
+			qglReadBuffer(tr.presentFbo ? GL_COLOR_ATTACHMENT0 : GL_FRONT_LEFT);
+			qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+			qglPixelStorei(GL_PACK_ROW_LENGTH, 0);
+			qglPixelStorei(GL_PACK_ALIGNMENT, 1);
 			qglReadPixels (0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_RGBA, GL_UNSIGNED_BYTE, pBuffer );
+			qglPixelStorei(GL_PACK_ROW_LENGTH, packRowLength);
+			qglPixelStorei(GL_PACK_ALIGNMENT, packAlignment);
+			qglBindBuffer(GL_PIXEL_PACK_BUFFER, packBuffer);
+			qglBindFramebuffer(GL_READ_FRAMEBUFFER, readFbo);
+			qglReadBuffer(readBuffer);
 			//
 			// now expand the pic over the top of itself so that it has a stride value of {PowerOf2(glConfig.vidWidth)}
 			//	(for GL power-of-2 rules)

@@ -671,7 +671,7 @@ int R_SumOfUsedImages( void ) {
 	return total;
 }
 
-static float GetReadableSize( int bytes, const char **units )
+static float GetReadableSize( uint64_t bytes, const char **units )
 {
 	float result = bytes;
 	*units = "b ";
@@ -702,104 +702,77 @@ static float GetReadableSize( int bytes, const char **units )
 R_ImageList_f
 ===============
 */
-void R_ImageList_f( void ) {
-	int i;
-	int estTotalSize = 0;
-	const char *sizeSuffix;
-	image_t *image = tr.images;
-
-	ri.Printf(PRINT_ALL, "\n      -w-- -h-- type  -size- --name-------\n");
-
-	for ( i = 0 ; i < tr.numImages ; i++, image = image->poolNext )
+// Query allocated levels, including floating-point render targets, array layers
+// and 3D depth. Source upload dimensions are zero for several GPU-only images.
+// This is a diagnostic command, never a per-frame query or a pixel readback.
+static uint64_t R_ImageStorageBytes(image_t *image, int& width, int& height, int& depth)
+{
+	const bool cube = (image->flags & IMGFLAG_CUBEMAP) != 0;
+	const GLenum target = cube ? GL_TEXTURE_CUBE_MAP_POSITIVE_X :
+		(image->flags & IMGFLAG_3D) ? GL_TEXTURE_3D :
+		(image->flags & IMGFLAG_2D_ARRAY) ? GL_TEXTURE_2D_ARRAY :
+		(image->flags & IMGFLAG_TEXBUFFER) ? GL_TEXTURE_BUFFER : GL_TEXTURE_2D;
+	GL_Bind(image);
+	uint64_t bytes = 0;
+	width = height = depth = 0;
+	// Every possible mip of a GL_MAX_TEXTURE_SIZE image; stop at the first
+	// unallocated level. Arrays keep their layer count at every mip.
+	for (int level = 0, limit = glConfig.maxTextureSize; limit > 0; ++level, limit >>= 1)
 	{
-		const char *format = "???? ";
-		int estSize;
-
-		estSize = image->uploadHeight * image->uploadWidth;
-
-		switch(image->internalFormat)
+		GLint w = 0, h = 0, d = 1, compressed = 0;
+		qglGetTexLevelParameteriv(target, level, GL_TEXTURE_WIDTH, &w);
+		if (w == 0) break;
+		if (target == GL_TEXTURE_BUFFER) h = 1;
+		else qglGetTexLevelParameteriv(target, level, GL_TEXTURE_HEIGHT, &h);
+		if (image->flags & (IMGFLAG_3D | IMGFLAG_2D_ARRAY))
+			qglGetTexLevelParameteriv(target, level, GL_TEXTURE_DEPTH, &d);
+		if (level == 0) { width = w; height = h; depth = cube ? 6 : d; }
+		qglGetTexLevelParameteriv(target, level, GL_TEXTURE_COMPRESSED, &compressed);
+		uint64_t levelBytes;
+		if (compressed)
 		{
-			case GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT1_EXT:
-				format = "sDXT1";
-				// 64 bits per 16 pixels, so 4 bits per pixel
-				estSize /= 2;
-				break;
-			case GL_COMPRESSED_SRGB_ALPHA_S3TC_DXT5_EXT:
-				format = "sDXT5";
-				// 128 bits per 16 pixels, so 1 byte per pixel
-				break;
-			case GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM_ARB:
-				format = "sBPTC";
-				// 128 bits per 16 pixels, so 1 byte per pixel
-				break;
-			case GL_COMPRESSED_LUMINANCE_ALPHA_LATC2_EXT:
-				format = "LATC ";
-				// 128 bits per 16 pixels, so 1 byte per pixel
-				break;
-			case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
-				format = "DXT1 ";
-				// 64 bits per 16 pixels, so 4 bits per pixel
-				estSize /= 2;
-				break;
-			case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT:
-				format = "DXT5 ";
-				// 128 bits per 16 pixels, so 1 byte per pixel
-				break;
-			case GL_COMPRESSED_RGBA_BPTC_UNORM_ARB:
-				format = "BPTC ";
-				// 128 bits per 16 pixels, so 1 byte per pixel
-				break;
-			case GL_RGB4_S3TC:
-				format = "S3TC ";
-				// same as DXT1?
-				estSize /= 2;
-				break;
-			case GL_RGBA4:
-			case GL_RGBA8:
-			case GL_RGBA:
-				format = "RGBA ";
-				// 4 bytes per pixel
-				estSize *= 4;
-				break;
-			case GL_RGB5:
-			case GL_RGB8:
-			case GL_RGB:
-				format = "RGB  ";
-				// 3 bytes per pixel?
-				estSize *= 3;
-				break;
-			case GL_SRGB:
-			case GL_SRGB8:
-				format = "sRGB ";
-				// 3 bytes per pixel?
-				estSize *= 3;
-				break;
-			case GL_SRGB_ALPHA:
-			case GL_SRGB8_ALPHA8:
-				format = "sRGBA";
-				// 4 bytes per pixel?
-				estSize *= 4;
-				break;
-			case GL_DEPTH_COMPONENT24:
-				format = "D24  ";
-				break;
+			GLint size = 0;
+			qglGetTexLevelParameteriv(target, level, GL_TEXTURE_COMPRESSED_IMAGE_SIZE, &size);
+			levelBytes = (uint64_t)size;
 		}
-
-		// mipmap adds about 50%
-		if (image->flags & IMGFLAG_MIPMAP)
-			estSize += estSize / 2;
-
-		float printSize = GetReadableSize(estSize, &sizeSuffix);
-
-		ri.Printf(PRINT_ALL, "%4i: %4ix%4i %s %7.2f%s %s\n", i, image->uploadWidth, image->uploadHeight, format, printSize, sizeSuffix, image->imgName);
-		estTotalSize += estSize;
+		else
+		{
+			int bits = 0;
+			const GLenum components[] = { GL_TEXTURE_RED_SIZE, GL_TEXTURE_GREEN_SIZE,
+				GL_TEXTURE_BLUE_SIZE, GL_TEXTURE_ALPHA_SIZE, GL_TEXTURE_DEPTH_SIZE, GL_TEXTURE_STENCIL_SIZE };
+			for (GLenum component : components)
+			{
+				GLint size = 0;
+				qglGetTexLevelParameteriv(target, level, component, &size);
+				bits += size;
+			}
+			levelBytes = (uint64_t)w * h * d * ((bits + 7) / 8);
+		}
+		bytes += levelBytes * (cube ? 6 : 1);
+		if (target == GL_TEXTURE_BUFFER) break;
 	}
+	return bytes;
+}
 
-	float printSize = GetReadableSize(estTotalSize, &sizeSuffix);
-
-	ri.Printf (PRINT_ALL, " ---------\n");
-	ri.Printf (PRINT_ALL, " approx %i bytes (%.2f%s)\n", estTotalSize, printSize, sizeSuffix);
-	ri.Printf (PRINT_ALL, " %i total images\n\n", tr.numImages );
+void R_ImageList_f( void ) {
+	R_IssuePendingRenderCommands();
+	uint64_t total = 0;
+	int count = 0;
+	ri.Printf(PRINT_ALL, "\n      -w-- -h-- -d-- format -size- --name-------\n");
+	for (image_t *image = tr.images; image; image = image->poolNext)
+	{
+		int width, height, depth;
+		const uint64_t bytes = R_ImageStorageBytes(image, width, height, depth);
+		const char *suffix;
+		const float size = GetReadableSize(bytes, &suffix);
+		ri.Printf(PRINT_ALL, "%4i: %4ix%4ix%-3i 0x%04x %7.2f%s %s\n",
+			count++, width, height, depth, image->internalFormat, size, suffix, image->imgName);
+		total += bytes;
+	}
+	const char *suffix;
+	const float size = GetReadableSize(total, &suffix);
+	ri.Printf(PRINT_ALL, " ---------\n approx %llu bytes (%.2f%s) texture storage (driver alignment/metadata excluded)\n %i total images\n\n",
+		(unsigned long long)total, size, suffix, count);
 }
 
 //=======================================================================
@@ -2986,6 +2959,9 @@ static image_t *R_AllocImage()
 	// Remove from free list
 	result = tr.imagesFreeList;
 	tr.imagesFreeList = tr.imagesFreeList->poolNext;
+	// Pool storage is not initialized. Every image kind must start with valid
+	// optional metadata (3D/array constructors do not fill the 2D-only fields).
+	Com_Memset(result, 0, sizeof(*result));
 
 	// Add to list of used images
 	result->poolNext = tr.images;
@@ -3347,6 +3323,9 @@ image_t *R_CreateImage3D(const char *name, byte *data, int width, int height, in
 	image->width = width;
 	image->height = height;
 	image->layers = depth;
+	image->uploadWidth = width;
+	image->uploadHeight = height;
+	image->internalFormat = internalFormat;
 
 	GL_Bind(image);
 	if (internalFormat == GL_RGB16 || internalFormat == GL_RG8)

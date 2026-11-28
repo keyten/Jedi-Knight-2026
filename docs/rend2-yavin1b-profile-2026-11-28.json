@@ -1,0 +1,1050 @@
+{
+  "date": "2026-11-28",
+  "baseline_commit": "f8aed3ce4",
+  "gpu": "NVIDIA RTX 2060 6 GiB",
+  "driver": "616.92",
+  "actual_render_size": [
+    1779,
+    1001
+  ],
+  "limitations": [
+    "GPU thermally limited at 86C; clocks vary",
+    "Pre-existing hidden game left untouched; not an isolated system",
+    "No exhaustive long-duration leak test"
+  ],
+  "removed_interaction_cpu_bytes": 5686304,
+  "runs": {
+    "baseline-repeat2": {
+      "renderer_sha256": "080d4c3d7c0e9810fb4743b85d140ea118c74523d06b285cab012247242372e2",
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "r_offscreenPresent": 1,
+        "s_initsound": 0,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_swapInterval": 0,
+        "com_maxfps": 0,
+        "com_maxfpsUnfocused": 0,
+        "com_maxfpsMinimized": 0,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "r_ignoreGLErrors": "1",
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_hdr": 1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_bloom": 1,
+        "r_aoMode": 2,
+        "r_gtaoQuality": 3,
+        "r_ssr": 1,
+        "r_ssrQuality": 3,
+        "r_ssgi": 1,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_volumetricFog": 2,
+        "r_volumetricWater": 1,
+        "r_waterSurface": 1,
+        "r_waterfall": 1,
+        "r_waterfallQuality": 2,
+        "r_waterfallGeometry": 1,
+        "r_waterGeometry": 1,
+        "r_waterTessellation": 1,
+        "r_waterWaves": 1,
+        "r_waterInteraction": 1,
+        "r_waterFoamField": 1,
+        "r_waterfallImpact": 1,
+        "r_waterfallMist": 1,
+        "r_waterShoreline": 1,
+        "r_waterWhitewater": 1,
+        "r_captureShaderTime": 1300,
+        "cg_draw2D": 0,
+        "cg_drawGun": 0,
+        "cg_thirdPerson": 0,
+        "cg_bobup": 0,
+        "cg_bobpitch": 0,
+        "cg_bobroll": 0,
+        "con_notifytime": -1
+      },
+      "memory": {
+        "peak_private_bytes": 4119871488,
+        "peak_working_set_bytes": 775892992
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "views": {
+        "spawn_90": {
+          "Main View 1": {
+            "median_ms": 35.8675,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 13.959,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.276,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.643,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.388,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.532,
+            "samples": 60
+          }
+        },
+        "lower_fall": {
+          "Main View 1": {
+            "median_ms": 19.560000000000002,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.5620000000000003,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 1.1444999999999999,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.0765,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.681,
+            "samples": 60
+          }
+        },
+        "upper_fall": {
+          "Main View 1": {
+            "median_ms": 42.754000000000005,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 18.6655,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.7845,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 1.454,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.0265,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.764,
+            "samples": 60
+          }
+        }
+      }
+    },
+    "lobes-fixed": {
+      "renderer_sha256": "794df15ea6798e815a01c0c84f89d9670ac58dbf2153ad9965bf30f3bfb5a8a5",
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "r_offscreenPresent": 1,
+        "s_initsound": 0,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_swapInterval": 0,
+        "com_maxfps": 0,
+        "com_maxfpsUnfocused": 0,
+        "com_maxfpsMinimized": 0,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "r_ignoreGLErrors": 0,
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_hdr": 1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_bloom": 1,
+        "r_aoMode": 2,
+        "r_gtaoQuality": 3,
+        "r_ssr": 1,
+        "r_ssrQuality": 3,
+        "r_ssgi": 1,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_volumetricFog": 2,
+        "r_volumetricWater": 1,
+        "r_waterSurface": 1,
+        "r_waterfall": 1,
+        "r_waterfallQuality": 2,
+        "r_waterfallGeometry": 1,
+        "r_waterGeometry": 1,
+        "r_waterTessellation": 1,
+        "r_waterWaves": 1,
+        "r_waterInteraction": 1,
+        "r_waterFoamField": 1,
+        "r_waterfallImpact": 1,
+        "r_waterfallMist": 1,
+        "r_waterShoreline": 1,
+        "r_waterWhitewater": 1,
+        "r_captureShaderTime": 1300,
+        "cg_draw2D": 0,
+        "cg_drawGun": 0,
+        "cg_thirdPerson": 0,
+        "cg_bobup": 0,
+        "cg_bobpitch": 0,
+        "cg_bobroll": 0,
+        "con_notifytime": -1
+      },
+      "memory": {
+        "texture_storage_bytes": 1888560189,
+        "peak_private_bytes": 4135034880,
+        "peak_working_set_bytes": 785866752
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "views": {
+        "spawn_0": {
+          "Main View 1": {
+            "median_ms": 30.686999999999998,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 10.708,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.4365,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.685,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.521,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.4935,
+            "samples": 60
+          }
+        },
+        "spawn_90": {
+          "Main View 1": {
+            "median_ms": 34.9285,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 12.810500000000001,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.2854999999999999,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.6445000000000001,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.3665,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.5315000000000001,
+            "samples": 60
+          }
+        },
+        "spawn_180": {
+          "Main View 1": {
+            "median_ms": 36.692499999999995,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 15.37,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.678,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.848,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.566,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.6505000000000001,
+            "samples": 60
+          }
+        },
+        "spawn_270": {
+          "Main View 1": {
+            "median_ms": 16.241500000000002,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.637,
+            "samples": 60
+          }
+        },
+        "lower_fall": {
+          "Main View 1": {
+            "median_ms": 21.4985,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.6734999999999998,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 1.2155,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.1555,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.7015,
+            "samples": 60
+          }
+        },
+        "lower_away": {
+          "Main View 1": {
+            "median_ms": 40.454499999999996,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 15.301,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.608,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.7615000000000001,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.5714999999999999,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.622,
+            "samples": 60
+          }
+        },
+        "upper_fall": {
+          "Main View 1": {
+            "median_ms": 42.9035,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 17.572,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.874,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 1.5215,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.031,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.778,
+            "samples": 60
+          }
+        },
+        "upper_away": {
+          "Main View 1": {
+            "median_ms": 44.406499999999994,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 18.041,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.2745,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.566,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.396,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.7495,
+            "samples": 60
+          }
+        },
+        "river": {
+          "Main View 1": {
+            "median_ms": 56.86,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 19.256999999999998,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 16.2835,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 7.1305,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 8.45,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.781,
+            "samples": 60
+          }
+        },
+        "river_reverse": {
+          "Main View 1": {
+            "median_ms": 52.665,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 18.1075,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 11.187000000000001,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 5.073499999999999,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 4.5055,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.797,
+            "samples": 60
+          }
+        },
+        "upper_pool": {
+          "Main View 1": {
+            "median_ms": 47.347,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 20.987499999999997,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 5.0755,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 2.5755,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.4165,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.747,
+            "samples": 60
+          }
+        }
+      }
+    },
+    "high": {
+      "renderer_sha256": "d87108bc7e324e228dbb46a464fceef872a0543b4740628cf76150b8d2338a8f",
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "r_offscreenPresent": 1,
+        "s_initsound": 0,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_swapInterval": 0,
+        "com_maxfps": 0,
+        "com_maxfpsUnfocused": 0,
+        "com_maxfpsMinimized": 0,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "r_ignoreGLErrors": 0,
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_hdr": 1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_bloom": 1,
+        "r_aoMode": 2,
+        "r_gtaoQuality": 3,
+        "r_ssr": 1,
+        "r_ssrQuality": "2",
+        "r_ssgi": 1,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_volumetricFog": 2,
+        "r_volumetricWater": 1,
+        "r_waterSurface": 1,
+        "r_waterfall": 1,
+        "r_waterfallQuality": 2,
+        "r_waterfallGeometry": 1,
+        "r_waterGeometry": 1,
+        "r_waterTessellation": 1,
+        "r_waterWaves": 1,
+        "r_waterInteraction": 1,
+        "r_waterFoamField": 1,
+        "r_waterfallImpact": 1,
+        "r_waterfallMist": 1,
+        "r_waterShoreline": 1,
+        "r_waterWhitewater": 1,
+        "r_captureShaderTime": 1300,
+        "cg_draw2D": 0,
+        "cg_drawGun": 0,
+        "cg_thirdPerson": 0,
+        "cg_bobup": 0,
+        "cg_bobpitch": 0,
+        "cg_bobroll": 0,
+        "con_notifytime": -1,
+        "r_ext_compress_textures": "2"
+      },
+      "memory": {
+        "texture_storage_bytes": 937423637,
+        "interaction_cpu_bytes": 8910920,
+        "peak_working_set_bytes": 1125892096,
+        "peak_private_bytes": 3164467200,
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "views": {
+        "spawn_0": {
+          "Main View 1": {
+            "median_ms": 35.3935,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 12.2675,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.454,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.6675,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.574,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.5435000000000001,
+            "samples": 60
+          }
+        },
+        "spawn_90": {
+          "Main View 1": {
+            "median_ms": 39.739999999999995,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 15.3095,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.3185,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.632,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.433,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.5774999999999999,
+            "samples": 60
+          }
+        },
+        "spawn_180": {
+          "Main View 1": {
+            "median_ms": 43.2445,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 18.640500000000003,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.8014999999999999,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.793,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.707,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.774,
+            "samples": 60
+          }
+        },
+        "spawn_270": {
+          "Main View 1": {
+            "median_ms": 18.168,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.687,
+            "samples": 60
+          }
+        },
+        "lower_fall": {
+          "Main View 1": {
+            "median_ms": 22.1595,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.6285,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 1.053,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.2785,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.757,
+            "samples": 60
+          }
+        },
+        "lower_away": {
+          "Main View 1": {
+            "median_ms": 47.4525,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 18.4995,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.823,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.8045,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.7204999999999999,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.7344999999999999,
+            "samples": 60
+          }
+        },
+        "upper_fall": {
+          "Main View 1": {
+            "median_ms": 41.694500000000005,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 17.756,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.396,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 1.1680000000000001,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.936,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.766,
+            "samples": 60
+          }
+        },
+        "upper_away": {
+          "Main View 1": {
+            "median_ms": 44.2665,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 18.256,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.21,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.5145,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.398,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.7475,
+            "samples": 60
+          }
+        },
+        "river": {
+          "Main View 1": {
+            "median_ms": 55.768,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 19.2905,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 15.2515,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 6.2829999999999995,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 8.1555,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.764,
+            "samples": 60
+          }
+        },
+        "river_reverse": {
+          "Main View 1": {
+            "median_ms": 51.1175,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 18.625999999999998,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 10.013,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 4.376,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 4.2865,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.778,
+            "samples": 60
+          }
+        },
+        "upper_pool": {
+          "Main View 1": {
+            "median_ms": 46.684,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 21.1265,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 3.9495,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 2.2039999999999997,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.3965,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.735,
+            "samples": 60
+          }
+        }
+      }
+    },
+    "high-half": {
+      "renderer_sha256": "d87108bc7e324e228dbb46a464fceef872a0543b4740628cf76150b8d2338a8f",
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "r_offscreenPresent": 1,
+        "s_initsound": 0,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_swapInterval": 0,
+        "com_maxfps": 0,
+        "com_maxfpsUnfocused": 0,
+        "com_maxfpsMinimized": 0,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "r_ignoreGLErrors": 0,
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_hdr": 1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_bloom": 1,
+        "r_aoMode": 2,
+        "r_gtaoQuality": 3,
+        "r_ssr": 1,
+        "r_ssrQuality": "2",
+        "r_ssgi": 1,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_volumetricFog": 2,
+        "r_volumetricWater": 1,
+        "r_waterSurface": 1,
+        "r_waterfall": 1,
+        "r_waterfallQuality": 2,
+        "r_waterfallGeometry": 1,
+        "r_waterGeometry": 1,
+        "r_waterTessellation": 1,
+        "r_waterWaves": 1,
+        "r_waterInteraction": 1,
+        "r_waterFoamField": 1,
+        "r_waterfallImpact": 1,
+        "r_waterfallMist": 1,
+        "r_waterShoreline": 1,
+        "r_waterWhitewater": 1,
+        "r_captureShaderTime": 1300,
+        "cg_draw2D": 0,
+        "cg_drawGun": 0,
+        "cg_thirdPerson": 0,
+        "cg_bobup": 0,
+        "cg_bobpitch": 0,
+        "cg_bobroll": 0,
+        "con_notifytime": -1,
+        "r_ext_compress_textures": "2",
+        "r_ssrHalfRes": "1"
+      },
+      "memory": {
+        "texture_storage_bytes": 850218305,
+        "interaction_cpu_bytes": 8910920,
+        "peak_working_set_bytes": 1128943616,
+        "peak_private_bytes": 2978689024,
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "views": {
+        "spawn_90": {
+          "Main View 1": {
+            "median_ms": 35.199,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 13.437999999999999,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 0.902,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.2985,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.373,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.547,
+            "samples": 60
+          }
+        },
+        "lower_fall": {
+          "Main View 1": {
+            "median_ms": 21.618499999999997,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.064,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.4955,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.277,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.757,
+            "samples": 60
+          }
+        },
+        "upper_fall": {
+          "Main View 1": {
+            "median_ms": 40.1655,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 17.523,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 1.788,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.6,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 0.906,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.751,
+            "samples": 60
+          }
+        },
+        "upper_pool": {
+          "Main View 1": {
+            "median_ms": 44.0105,
+            "samples": 60
+          },
+          "Froxel fog inject": {
+            "median_ms": 20.9285,
+            "samples": 60
+          },
+          "Water surface": {
+            "median_ms": 2.52,
+            "samples": 60
+          },
+          "Water SSR prepass": {
+            "median_ms": 0.9415,
+            "samples": 60
+          },
+          "Water shading": {
+            "median_ms": 1.2955,
+            "samples": 60
+          },
+          "SSGI trace": {
+            "median_ms": 0.721,
+            "samples": 60
+          }
+        }
+      }
+    }
+  }
+}

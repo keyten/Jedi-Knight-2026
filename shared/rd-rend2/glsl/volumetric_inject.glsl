@@ -330,9 +330,9 @@ struct FroxelMediumSample
 // lobe accumulators: rgb = sum S_i, a = sum w_i g_i; weight = sum w_i; key = g of the slot
 struct FroxelLobes
 {
-	vec4 scatter[FROXEL_LOBES];
-	float weight[FROXEL_LOBES];
-	float key[FROXEL_LOBES];
+	vec4 scatter0, scatter1, scatter2;
+	vec3 weight;
+	vec3 key;
 	int count;
 	bool merged;
 };
@@ -354,7 +354,9 @@ void FroxelAddScattering(inout FroxelLobes lobes, in float extinction, in vec3 a
 	if (k < 0 && lobes.count < FROXEL_LOBES)
 	{
 		k = lobes.count++;
-		lobes.key[k] = g;
+		if (k == 0) lobes.key.x = g;
+		else if (k == 1) lobes.key.y = g;
+		else lobes.key.z = g;
 	}
 	if (k < 0)
 	{
@@ -363,7 +365,8 @@ void FroxelAddScattering(inout FroxelLobes lobes, in float extinction, in vec3 a
 		float nearest = 1e9;
 		for (int i = 0; i < FROXEL_LOBES; i++)
 		{
-			float d = abs(lobes.scatter[i].a / max(lobes.weight[i], 1e-20) - g);
+			float weightedG = i == 0 ? lobes.scatter0.a : (i == 1 ? lobes.scatter1.a : lobes.scatter2.a);
+			float d = abs(weightedG / max(lobes.weight[i], 1e-20) - g);
 			if (d < nearest)
 			{
 				nearest = d;
@@ -372,8 +375,11 @@ void FroxelAddScattering(inout FroxelLobes lobes, in float extinction, in vec3 a
 		}
 	}
 
-	lobes.scatter[k] += vec4(s, w * g);
-	lobes.weight[k] += w;
+	// Avoid a dynamically indexed local array: some drivers back it with
+	// per-invocation scratch memory throughout the injection shader.
+	if (k == 0) { lobes.scatter0 += vec4(s, w * g); lobes.weight.x += w; }
+	else if (k == 1) { lobes.scatter1 += vec4(s, w * g); lobes.weight.y += w; }
+	else { lobes.scatter2 += vec4(s, w * g); lobes.weight.z += w; }
 }
 
 // scattering weighted mean of a per-slot value (debug views)
@@ -422,12 +428,8 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 	vec3 extinctionRGB = vec3(0.0);
 #endif
 	FroxelLobes lobes;
-	for (int i = 0; i < FROXEL_LOBES; i++)
-	{
-		lobes.scatter[i] = vec4(0.0);
-		lobes.weight[i] = 0.0;
-		lobes.key[i] = 0.0;
-	}
+	lobes.scatter0 = lobes.scatter1 = lobes.scatter2 = vec4(0.0);
+	lobes.weight = lobes.key = vec3(0.0);
 	lobes.count = 0;
 	lobes.merged = false;
 
@@ -705,12 +707,12 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 		noisyExtinction / max(extinction, 1e-12)), 0.0, 1.0);
 
 	FroxelMediumSample result;
-	result.scatter0 = lobes.scatter[0].rgb;
-	result.scatter1 = lobes.scatter[1].rgb;
-	result.scatter2 = lobes.scatter[2].rgb;
-	result.g = vec3(lobes.scatter[0].a / max(lobes.weight[0], 1e-20),
-		lobes.scatter[1].a / max(lobes.weight[1], 1e-20),
-		lobes.scatter[2].a / max(lobes.weight[2], 1e-20));
+	result.scatter0 = lobes.scatter0.rgb;
+	result.scatter1 = lobes.scatter1.rgb;
+	result.scatter2 = lobes.scatter2.rgb;
+	result.g = vec3(lobes.scatter0.a / max(lobes.weight[0], 1e-20),
+		lobes.scatter1.a / max(lobes.weight[1], 1e-20),
+		lobes.scatter2.a / max(lobes.weight[2], 1e-20));
 	result.extinction = extinction;
 	result.lobes = float(lobes.count);
 	result.merged = lobes.merged ? 1.0 : 0.0;

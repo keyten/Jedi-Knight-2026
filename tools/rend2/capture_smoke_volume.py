@@ -48,7 +48,7 @@ CASES = {
 }
 
 
-def run_hidden(command, root, timeout=300):
+def run_hidden(command, root, timeout=300, sample=None):
     startup = subprocess.STARTUPINFO()
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = 0
@@ -67,6 +67,8 @@ def run_hidden(command, root, timeout=300):
         callback = callback_type(check)
         deadline = time.monotonic() + timeout
         while child.poll() is None and time.monotonic() < deadline:
+            if sample:
+                sample(child)
             C.windll.user32.EnumWindows(callback, 0)
             if visible:
                 child.terminate(); child.wait()
