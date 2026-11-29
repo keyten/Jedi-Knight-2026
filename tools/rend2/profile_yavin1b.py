@@ -23,6 +23,10 @@ def main():
     ap.add_argument('--controls', action='store_true')
     ap.add_argument('--fog-controls', action='store_true', help='Live fog ablations, bracketed by reference phases')
     ap.add_argument('--fog-specialization', action='store_true', help='Same-process general/specialized ABAB and live debug round trip')
+    ap.add_argument('--ssgi-cache-abab', action='store_true', help='Alternate original/cached SSGI denoise in the same process')
+    ap.add_argument('--ssgi-cache-balanced', action='store_true', help='Three shorter ABBA groups to balance GPU clock drift')
+    ap.add_argument('--ssgi-cache-groups', type=int, default=3, help='Number of balanced ABBA groups')
+    ap.add_argument('--particle-light-controls', action='store_true', help='Check disabled particle lighting work and diagnostic override')
     ap.add_argument('--fog-debug-roundtrip', action='store_true', help='Check live diagnostic mode after the view survey')
     ap.add_argument('--cache-from', type=Path)
     ap.add_argument('--expect-renderer', help='Abort if GL_RENDERER does not contain this text')
@@ -31,6 +35,8 @@ def main():
     args = ap.parse_args()
     if args.warmup_frames < 1 or args.sample_frames <= 20:
         ap.error('warmup must be positive and samples must exceed the 20 discarded frames')
+    if not 1 <= args.ssgi_cache_groups <= 16:
+        ap.error('SSGI comparison groups must be between 1 and 16')
     root = args.output.resolve()
     home = root / 'home/OpenJK'
     home.mkdir(parents=True, exist_ok=True)
@@ -49,7 +55,7 @@ def main():
         r_picmip=0, r_lodbias=0, r_subdivisions=4, r_ext_texture_filter_anisotropic=16,
         r_hdr=1, r_autoExposure=0, r_toneMap=1, r_smaa=1, r_smaaQuality=3,
         r_bloom=1, r_aoMode=2, r_gtaoQuality=3, r_ssr=1, r_ssrQuality=3,
-        r_ssgi=1, r_autoPBR=2, r_autoPBRConvert=1, r_specularAA=1,
+        r_ssgi=1, r_ssgiQuality=1, r_autoPBR=2, r_autoPBRConvert=1, r_specularAA=1,
         r_volumetricFog=2, r_volumetricWater=1, r_waterSurface=1,
         r_waterfall=1, r_waterfallQuality=2, r_waterfallGeometry=1,
         r_waterGeometry=1, r_waterTessellation=1, r_waterWaves=1,
@@ -97,6 +103,26 @@ def main():
                     case = name + '_' + suffix
                     commands += changes + ['wait 180', f'echo YAVIN_BEGIN_{case}',
                         'r_speeds 100', 'wait 240', 'r_speeds 0', f'echo YAVIN_END_{case}']
+        if args.particle_light_controls:
+            for suffix, changes in [
+                ('particle_mix_zero', ['r_particleLightingMix 0']),
+                ('particle_mix_reference', ['r_particleLightingMix 1']),
+                ('particle_mix_zero_repeat', ['r_particleLightingMix 0']),
+                ('particle_mix_zero_debug', ['r_particleLightingDebug 1']),
+                ('particle_mix_zero_restored', ['r_particleLightingDebug 0'])]:
+                case = name + '_' + suffix
+                commands += changes + ['wait 60', f'echo YAVIN_BEGIN_{case}',
+                    'r_speeds 100', 'wait 100', 'r_speeds 0', f'echo YAVIN_END_{case}',
+                    f'screenshot_tga {case}']
+            commands += ['r_particleLightingMix 1']
+        if args.ssgi_cache_abab or args.ssgi_cache_balanced:
+            order = (0, 1, 1, 0) * args.ssgi_cache_groups if args.ssgi_cache_balanced else (0, 1, 0, 1)
+            warmup, samples = (30, 100) if args.ssgi_cache_balanced else (180, 240)
+            for index, enabled in enumerate(order):
+                case = f'{name}_ssgi_cache_{index}_{enabled}'
+                commands += [f'r_ssgiDenoiseCache {enabled}', f'wait {warmup}',
+                    f'echo YAVIN_BEGIN_{case}', 'r_speeds 100', f'wait {samples}', 'r_speeds 0',
+                    f'echo YAVIN_END_{case}', f'screenshot_tga {case}']
         if args.fog_specialization:
             for index, enabled in enumerate((0, 1, 0, 1)):
                 case = f'{name}_specialize_{index}_{enabled}'

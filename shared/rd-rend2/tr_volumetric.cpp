@@ -3228,8 +3228,12 @@ void RB_VolumetricBuild( void )
 		{
 			// sprite particle light field: on, debug term (r_particleLightingDebug 2-4)
 			const int term = r_particleLightingDebug->integer;
+			// With zero mix the generic stages never sample the field. Keep it
+			// available for its diagnostic views, which are independent of mix.
+			const bool needParticleLight = tr.froxelParticleLightImage &&
+				(r_particleLightingMix->value > 0.0f || (term >= 1 && term <= 4));
 			vec4_t particleLight;
-			VectorSet4(particleLight, tr.froxelParticleLightImage ? 1.0f : 0.0f,
+			VectorSet4(particleLight, needParticleLight ? 1.0f : 0.0f,
 				(term >= 2 && term <= 4) ? (float)term : 0.0f, 0.0f, 0.0f);
 			GLSL_SetUniformVec4(sp, UNIFORM_PARTICLELIGHT, particleLight);
 		}

@@ -513,6 +513,7 @@ cvar_t  *r_ssgiThickness;
 cvar_t  *r_ssgiTemporal;
 cvar_t  *r_ssgiHistoryWeight;
 cvar_t  *r_ssgiDenoise;
+cvar_t  *r_ssgiDenoiseCache;
 cvar_t  *r_ssgiHalfRes;
 cvar_t  *r_ssgiHiZ;
 cvar_t  *r_ssgiEmissiveScale;
@@ -2618,6 +2619,8 @@ void R_Register( void )
 	R_CvarRange( r_ssgiHistoryWeight, 0.0f, 0.98f, qfalse );
 	r_ssgiDenoise = R_Cvar( "r_ssgiDenoise", "-1", CVAR_ARCHIVE, "SSGI edge-aware denoise passes (0-4), -1 = from r_ssgiQuality" );
 	R_CvarRange( r_ssgiDenoise, -1, 4, qtrue );
+	r_ssgiDenoiseCache = R_Cvar("r_ssgiDenoiseCache", "1", CVAR_ARCHIVE, "Cache FP32 receiver geometry once per frame for SSGI denoise (0 = reference path)");
+	R_CvarRange(r_ssgiDenoiseCache, 0, 1, qtrue);
 	r_ssgiHalfRes = R_Cvar( "r_ssgiHalfRes", "-1", CVAR_ARCHIVE, "SSGI rays at half resolution: -1 = from r_ssgiQuality, 0 = full, 1 = half (applied at vid_restart)" );
 	R_CvarRange( r_ssgiHalfRes, -1, 1, qtrue );
 	r_ssgiHiZ = R_Cvar( "r_ssgiHiZ", "-1", CVAR_ARCHIVE, "SSGI hierarchical depth tracing: -1 = from r_ssgiQuality, 0 = off, 1 = on" );

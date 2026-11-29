@@ -5396,7 +5396,9 @@ static int GLSL_LoadGPUProgramScreenSpace(
 		load(&tr.ssgiTraceShader[SSGIDEF_TRACE], "ssgi_trace", "ssgi_trace", fallback_ssgi_traceProgram, nullptr);
 		load(&tr.ssgiTraceShader[SSGIDEF_TRACE_HIZ], "ssgi_trace_hiz", "ssgi_trace", fallback_ssgi_traceProgram, "#define USE_HIZ\n");
 		load(&tr.ssgiTemporalShader, "ssgi_temporal", "ssgi_temporal", fallback_ssgi_temporalProgram, nullptr);
-		load(&tr.ssgiDenoiseShader, "ssgi_denoise", "ssgi_denoise", fallback_ssgi_denoiseProgram, nullptr);
+		load(&tr.ssgiDenoiseShader[0], "ssgi_denoise", "ssgi_denoise", fallback_ssgi_denoiseProgram, nullptr);
+		load(&tr.ssgiDenoiseShader[1], "ssgi_denoise_cached", "ssgi_denoise", fallback_ssgi_denoiseProgram, "#define SSGI_DENOISE_CACHED\n");
+		load(&tr.ssgiDenoiseGuideShader, "ssgi_denoise_guide", "ssgi_denoise", fallback_ssgi_denoiseProgram, "#define SSGI_DENOISE_GUIDE\n");
 		load(&tr.ssgiCompositeShader, "ssgi_composite", "ssgi_composite", fallback_ssgi_compositeProgram, nullptr);
 		load(&tr.ssgiDebugShader, "ssgi_debug", "ssgi_debug", fallback_ssgi_debugProgram, nullptr);
 	}
@@ -6978,7 +6980,7 @@ static int GLSL_CountStartupPrograms()
 	{
 		count += 2;
 		if (R_SSRResourcesEnabled()) count += R_SSROpaqueResourcesEnabled() ? (2 + SSRDEF_COUNT + 6) : 2;
-		if (R_SSGIResourcesEnabled()) count += 7;
+		if (R_SSGIResourcesEnabled()) count += 9;
 		if (R_SkinSSSResourcesEnabled()) count += 3;
 	}
 	// composite + debug, and the compute injection / media / integration or
@@ -7397,7 +7399,9 @@ void GLSL_ShutdownGPUShaders(void)
 	for ( i = 0; i < SSGIDEF_COUNT; i++)
 		GLSL_DeleteGPUShader(&tr.ssgiTraceShader[i]);
 	GLSL_DeleteGPUShader(&tr.ssgiTemporalShader);
-	GLSL_DeleteGPUShader(&tr.ssgiDenoiseShader);
+	GLSL_DeleteGPUShader(&tr.ssgiDenoiseShader[0]);
+	GLSL_DeleteGPUShader(&tr.ssgiDenoiseShader[1]);
+	GLSL_DeleteGPUShader(&tr.ssgiDenoiseGuideShader);
 	GLSL_DeleteGPUShader(&tr.ssgiCompositeShader);
 	GLSL_DeleteGPUShader(&tr.ssgiDebugShader);
 	for ( int i = 0; i < SKINSSSDEF_COUNT; i++ )

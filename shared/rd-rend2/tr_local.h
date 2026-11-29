@@ -645,6 +645,7 @@ extern cvar_t  *r_ssgiThickness;
 extern cvar_t  *r_ssgiTemporal;
 extern cvar_t  *r_ssgiHistoryWeight;
 extern cvar_t  *r_ssgiDenoise;
+extern cvar_t  *r_ssgiDenoiseCache;
 extern cvar_t  *r_ssgiHalfRes;
 extern cvar_t  *r_ssgiHiZ;
 extern cvar_t  *r_ssgiEmissiveScale;
@@ -4747,6 +4748,7 @@ typedef struct trGlobals_s {
 	image_t					*ssgiHistoryImage[2];
 	image_t					*ssgiHistoryGeomImage[2];	// x = view depth, yz = octahedral normal, w = accumulated length
 	image_t					*ssgiDenoiseImage[2];
+	image_t					*ssgiDenoiseGuideImage;
 	// skin SSS (tr_skinsss.cpp)
 	image_t					*skinDiffuseImage;	// rgb = scattering skin diffuse (scene space), a = view depth (0 = not skin)
 	image_t					*skinBlurImage[2];	// horizontal, vertical blur of skinDiffuseImage
@@ -4829,6 +4831,7 @@ typedef struct trGlobals_s {
 	FBO_t					*ssgiTraceFbo;		// trace + hit
 	FBO_t					*ssgiHistoryFbo[2];	// history + geometry
 	FBO_t					*ssgiDenoiseFbo[2];
+	FBO_t					*ssgiDenoiseGuideFbo;
 	// skin SSS (tr_skinsss.cpp)
 	FBO_t					*skinBlurFbo[2];	// 0 = horizontal, 1 = vertical
 
@@ -4964,7 +4967,8 @@ typedef struct trGlobals_s {
 	shaderProgram_t ssgiSourceShader;
 	shaderProgram_t ssgiTraceShader[SSGIDEF_COUNT];
 	shaderProgram_t ssgiTemporalShader;
-	shaderProgram_t ssgiDenoiseShader;
+	shaderProgram_t ssgiDenoiseShader[2]; // original / current-frame geometry cache
+	shaderProgram_t ssgiDenoiseGuideShader;
 	shaderProgram_t ssgiCompositeShader;
 	shaderProgram_t ssgiDebugShader;
 	shaderProgram_t skinSSSShader[SKINSSSDEF_COUNT];	// tr_skinsss.cpp

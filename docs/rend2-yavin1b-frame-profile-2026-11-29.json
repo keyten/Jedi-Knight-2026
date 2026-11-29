@@ -1,0 +1,1903 @@
+{
+  "base_commit": "438ae1c12",
+  "gpu": "NVIDIA GeForce RTX 2060",
+  "render_size": [
+    1779,
+    1001
+  ],
+  "default_ssgi": {
+    "quality": 1,
+    "grid_scale": 2,
+    "denoise_passes": 2
+  },
+  "quality_reduction": false,
+  "profiles": {
+    "baseline": {
+      "phase_medians": [
+        {
+          "phase": "spawn_90",
+          "Main View 1": 24.714,
+          "Froxel fog inject": 7.3185,
+          "Water surface": 0.781,
+          "Water shading": 0.3125,
+          "SSGI trace": 0.4695,
+          "SSGI denoise": 1.8465,
+          "Skyportal View 0": 2.1180000000000003,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "upper_fall",
+          "Main View 1": 24.085,
+          "Froxel fog inject": 7.293,
+          "Water surface": 1.2435,
+          "Water shading": 0.611,
+          "SSGI trace": 0.537,
+          "SSGI denoise": 2.0949999999999998,
+          "Skyportal View 0": 2.5875,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "river",
+          "Main View 1": 32.5845,
+          "Froxel fog inject": 9.802,
+          "Water surface": 7.118,
+          "Water shading": 5.1955,
+          "SSGI trace": 0.594,
+          "SSGI denoise": 2.4945000000000004,
+          "Skyportal View 0": 2.3315,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "upper_pool",
+          "Main View 1": 28.097,
+          "Froxel fog inject": 10.879000000000001,
+          "Water surface": 1.941,
+          "Water shading": 0.989,
+          "SSGI trace": 0.567,
+          "SSGI denoise": 2.5125,
+          "Skyportal View 0": 2.2865,
+          "denoise_samples": 60
+        }
+      ],
+      "memory": {
+        "texture_storage_bytes": 850218305,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152489,
+            "blocks": 7165
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58669,
+            "blocks": 1271
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 93256,
+            "blocks": 147
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 313447,
+            "blocks": 452
+          }
+        },
+        "peak_working_set_bytes": 1111547904,
+        "peak_private_bytes": 2972540928,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "binaries": {
+        "jagamex86_64.dll": "a9b83db263c28958624e182f3f01b5100bb85ffcf2a9a919ae9c06a5c21f3391",
+        "rdsp-rend2_x86_64.dll": "924981ccf0f789cb893486b2c1d309d2b50cce7fa03d3775130bc6a2e115f261",
+        "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+      }
+    },
+    "ssgi-abab": {
+      "phase_medians": [
+        {
+          "phase": "spawn_90",
+          "Main View 1": 22.581000000000003,
+          "Froxel fog inject": 7.1185,
+          "Water surface": 0.7505,
+          "Water shading": 0.3015,
+          "SSGI trace": 0.463,
+          "SSGI denoise": 0.631,
+          "Skyportal View 0": 2.04,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "spawn_90_ssgi_cache_0_0",
+          "Main View 1": 24.6375,
+          "Froxel fog inject": 7.3055,
+          "Water surface": 0.782,
+          "Water shading": 0.312,
+          "SSGI trace": 0.47,
+          "SSGI denoise": 1.841,
+          "Skyportal View 0": 2.114,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "spawn_90_ssgi_cache_1_1",
+          "Main View 1": 24.0175,
+          "Froxel fog inject": 7.491,
+          "Water surface": 0.793,
+          "Water shading": 0.3215,
+          "SSGI trace": 0.479,
+          "SSGI denoise": 0.653,
+          "Skyportal View 0": 2.253,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "spawn_90_ssgi_cache_2_0",
+          "Main View 1": 27.659,
+          "Froxel fog inject": 8.274999999999999,
+          "Water surface": 0.8254999999999999,
+          "Water shading": 0.341,
+          "SSGI trace": 0.5085,
+          "SSGI denoise": 2.0435,
+          "Skyportal View 0": 2.479,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "spawn_90_ssgi_cache_3_1",
+          "Main View 1": 27.137500000000003,
+          "Froxel fog inject": 8.692499999999999,
+          "Water surface": 0.8665,
+          "Water shading": 0.3605,
+          "SSGI trace": 0.532,
+          "SSGI denoise": 0.725,
+          "Skyportal View 0": 2.447,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_fall",
+          "Main View 1": 23.758499999999998,
+          "Froxel fog inject": 8.1675,
+          "Water surface": 1.396,
+          "Water shading": 0.703,
+          "SSGI trace": 0.588,
+          "SSGI denoise": 0.767,
+          "Skyportal View 0": 2.536,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "upper_fall_ssgi_cache_0_0",
+          "Main View 1": 26.235500000000002,
+          "Froxel fog inject": 8.495,
+          "Water surface": 1.424,
+          "Water shading": 0.723,
+          "SSGI trace": 0.6,
+          "SSGI denoise": 2.4325,
+          "Skyportal View 0": 2.6710000000000003,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_fall_ssgi_cache_1_1",
+          "Main View 1": 24.058,
+          "Froxel fog inject": 8.3655,
+          "Water surface": 1.409,
+          "Water shading": 0.7104999999999999,
+          "SSGI trace": 0.59,
+          "SSGI denoise": 0.772,
+          "Skyportal View 0": 2.5465,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_fall_ssgi_cache_2_0",
+          "Main View 1": 30.8375,
+          "Froxel fog inject": 9.2715,
+          "Water surface": 1.5579999999999998,
+          "Water shading": 0.804,
+          "SSGI trace": 0.6425000000000001,
+          "SSGI denoise": 2.667,
+          "Skyportal View 0": 4.417,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_fall_ssgi_cache_3_1",
+          "Main View 1": 22.326,
+          "Froxel fog inject": 7.4670000000000005,
+          "Water surface": 1.288,
+          "Water shading": 0.643,
+          "SSGI trace": 0.548,
+          "SSGI denoise": 0.714,
+          "Skyportal View 0": 2.505,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "river",
+          "Main View 1": 29.5605,
+          "Froxel fog inject": 9.0915,
+          "Water surface": 6.679,
+          "Water shading": 4.848,
+          "SSGI trace": 0.5654999999999999,
+          "SSGI denoise": 0.733,
+          "Skyportal View 0": 2.4225,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "river_ssgi_cache_0_0",
+          "Main View 1": 32.3675,
+          "Froxel fog inject": 9.9255,
+          "Water surface": 7.1945,
+          "Water shading": 5.236,
+          "SSGI trace": 0.607,
+          "SSGI denoise": 2.5475000000000003,
+          "Skyportal View 0": 2.215,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "river_ssgi_cache_1_1",
+          "Main View 1": 30.203,
+          "Froxel fog inject": 9.6905,
+          "Water surface": 7.116,
+          "Water shading": 5.179,
+          "SSGI trace": 0.5974999999999999,
+          "SSGI denoise": 0.779,
+          "Skyportal View 0": 2.1275,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "river_ssgi_cache_2_0",
+          "Main View 1": 32.278999999999996,
+          "Froxel fog inject": 10.046,
+          "Water surface": 7.2285,
+          "Water shading": 5.27,
+          "SSGI trace": 0.6,
+          "SSGI denoise": 2.523,
+          "Skyportal View 0": 2.1704999999999997,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "river_ssgi_cache_3_1",
+          "Main View 1": 33.525999999999996,
+          "Froxel fog inject": 10.9185,
+          "Water surface": 8.07,
+          "Water shading": 5.897,
+          "SSGI trace": 0.659,
+          "SSGI denoise": 0.86,
+          "Skyportal View 0": 2.3075,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_pool",
+          "Main View 1": 26.7045,
+          "Froxel fog inject": 10.982,
+          "Water surface": 2.016,
+          "Water shading": 1.0285,
+          "SSGI trace": 0.572,
+          "SSGI denoise": 0.7785,
+          "Skyportal View 0": 2.324,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_0_0",
+          "Main View 1": 29.234499999999997,
+          "Froxel fog inject": 11.483,
+          "Water surface": 2.044,
+          "Water shading": 1.043,
+          "SSGI trace": 0.592,
+          "SSGI denoise": 2.638,
+          "Skyportal View 0": 2.3035,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_1_1",
+          "Main View 1": 30.5305,
+          "Froxel fog inject": 13.23,
+          "Water surface": 2.3375000000000004,
+          "Water shading": 1.2105000000000001,
+          "SSGI trace": 0.6565000000000001,
+          "SSGI denoise": 0.893,
+          "Skyportal View 0": 2.387,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_2_0",
+          "Main View 1": 34.991,
+          "Froxel fog inject": 14.756499999999999,
+          "Water surface": 2.629,
+          "Water shading": 1.3595000000000002,
+          "SSGI trace": 0.7284999999999999,
+          "SSGI denoise": 3.4245,
+          "Skyportal View 0": 2.4585,
+          "denoise_samples": 100
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_3_1",
+          "Main View 1": 31.6595,
+          "Froxel fog inject": 13.575,
+          "Water surface": 2.384,
+          "Water shading": 1.2315,
+          "SSGI trace": 0.6675,
+          "SSGI denoise": 0.9085000000000001,
+          "Skyportal View 0": 2.557,
+          "denoise_samples": 100
+        }
+      ],
+      "memory": {
+        "texture_storage_bytes": 857352545,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152793,
+            "blocks": 7166
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58696,
+            "blocks": 1271
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 93444,
+            "blocks": 149
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 317470,
+            "blocks": 458
+          }
+        },
+        "peak_working_set_bytes": 1112125440,
+        "peak_private_bytes": 2987278336,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "binaries": {
+        "jagamex86_64.dll": "a9b83db263c28958624e182f3f01b5100bb85ffcf2a9a919ae9c06a5c21f3391",
+        "rdsp-rend2_x86_64.dll": "1648b37d209d1886c8a35c14cb2effb364411d3d8ea2c3a155a55223f2df262c",
+        "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+      }
+    },
+    "ssgi-balanced": {
+      "phase_medians": [
+        {
+          "phase": "river",
+          "Main View 1": 25.9715,
+          "Froxel fog inject": 7.971,
+          "Water surface": 5.9575,
+          "Water shading": 4.2940000000000005,
+          "SSGI trace": 0.5155000000000001,
+          "SSGI denoise": 0.673,
+          "Skyportal View 0": 2.0355,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "river_ssgi_cache_0_0",
+          "Main View 1": 28.2945,
+          "Froxel fog inject": 8.262,
+          "Water surface": 6.0915,
+          "Water shading": 4.402,
+          "SSGI trace": 0.532,
+          "SSGI denoise": 2.174,
+          "Skyportal View 0": 2.08,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_1_1",
+          "Main View 1": 27.9695,
+          "Froxel fog inject": 8.5155,
+          "Water surface": 6.2715,
+          "Water shading": 4.539,
+          "SSGI trace": 0.543,
+          "SSGI denoise": 0.708,
+          "Skyportal View 0": 2.2104999999999997,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_2_1",
+          "Main View 1": 29.302500000000002,
+          "Froxel fog inject": 9.2625,
+          "Water surface": 6.8805,
+          "Water shading": 4.9915,
+          "SSGI trace": 0.5794999999999999,
+          "SSGI denoise": 0.754,
+          "Skyportal View 0": 2.175,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_3_0",
+          "Main View 1": 31.0175,
+          "Froxel fog inject": 9.5095,
+          "Water surface": 7.024,
+          "Water shading": 5.0995,
+          "SSGI trace": 0.588,
+          "SSGI denoise": 2.475,
+          "Skyportal View 0": 2.1275,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_4_0",
+          "Main View 1": 32.4755,
+          "Froxel fog inject": 9.787500000000001,
+          "Water surface": 7.3265,
+          "Water shading": 5.323,
+          "SSGI trace": 0.608,
+          "SSGI denoise": 2.5815,
+          "Skyportal View 0": 2.278,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_5_1",
+          "Main View 1": 30.669,
+          "Froxel fog inject": 9.7455,
+          "Water surface": 7.145,
+          "Water shading": 5.182,
+          "SSGI trace": 0.5985,
+          "SSGI denoise": 0.78,
+          "Skyportal View 0": 2.3,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_6_1",
+          "Main View 1": 30.978499999999997,
+          "Froxel fog inject": 9.81,
+          "Water surface": 7.1985,
+          "Water shading": 5.216,
+          "SSGI trace": 0.6034999999999999,
+          "SSGI denoise": 0.7865,
+          "Skyportal View 0": 2.2295,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_7_0",
+          "Main View 1": 34.4025,
+          "Froxel fog inject": 10.305,
+          "Water surface": 7.4079999999999995,
+          "Water shading": 5.378,
+          "SSGI trace": 0.6335,
+          "SSGI denoise": 2.652,
+          "Skyportal View 0": 2.395,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_8_0",
+          "Main View 1": 36.170500000000004,
+          "Froxel fog inject": 11.2425,
+          "Water surface": 8.0425,
+          "Water shading": 5.856,
+          "SSGI trace": 0.661,
+          "SSGI denoise": 2.866,
+          "Skyportal View 0": 2.4295,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_9_1",
+          "Main View 1": 33.732,
+          "Froxel fog inject": 10.9755,
+          "Water surface": 7.8685,
+          "Water shading": 5.7565,
+          "SSGI trace": 0.649,
+          "SSGI denoise": 0.848,
+          "Skyportal View 0": 2.4894999999999996,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_10_1",
+          "Main View 1": 33.369,
+          "Froxel fog inject": 10.901,
+          "Water surface": 7.9525,
+          "Water shading": 5.803,
+          "SSGI trace": 0.657,
+          "SSGI denoise": 0.8594999999999999,
+          "Skyportal View 0": 2.295,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "river_ssgi_cache_11_0",
+          "Main View 1": 36.710499999999996,
+          "Froxel fog inject": 11.394,
+          "Water surface": 8.172,
+          "Water shading": 5.961,
+          "SSGI trace": 0.669,
+          "SSGI denoise": 2.898,
+          "Skyportal View 0": 2.4275,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool",
+          "Main View 1": 33.196,
+          "Froxel fog inject": 13.3015,
+          "Water surface": 2.3455,
+          "Water shading": 1.208,
+          "SSGI trace": 0.661,
+          "SSGI denoise": 3.058,
+          "Skyportal View 0": 2.511,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_0_0",
+          "Main View 1": 33.3705,
+          "Froxel fog inject": 13.455,
+          "Water surface": 2.3899999999999997,
+          "Water shading": 1.2215,
+          "SSGI trace": 0.6725000000000001,
+          "SSGI denoise": 3.1005000000000003,
+          "Skyportal View 0": 2.492,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_1_1",
+          "Main View 1": 34.756,
+          "Froxel fog inject": 14.7615,
+          "Water surface": 2.6109999999999998,
+          "Water shading": 1.383,
+          "SSGI trace": 0.7435,
+          "SSGI denoise": 1.0145,
+          "Skyportal View 0": 2.856,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_2_1",
+          "Main View 1": 35.3905,
+          "Froxel fog inject": 14.812999999999999,
+          "Water surface": 2.7175000000000002,
+          "Water shading": 1.395,
+          "SSGI trace": 0.746,
+          "SSGI denoise": 1.016,
+          "Skyportal View 0": 2.792,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_3_0",
+          "Main View 1": 36.799,
+          "Froxel fog inject": 14.809999999999999,
+          "Water surface": 2.6785,
+          "Water shading": 1.3980000000000001,
+          "SSGI trace": 0.746,
+          "SSGI denoise": 3.5195,
+          "Skyportal View 0": 2.676,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_4_0",
+          "Main View 1": 36.6425,
+          "Froxel fog inject": 14.776,
+          "Water surface": 2.6985,
+          "Water shading": 1.4055,
+          "SSGI trace": 0.745,
+          "SSGI denoise": 3.519,
+          "Skyportal View 0": 2.6189999999999998,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_5_1",
+          "Main View 1": 34.433,
+          "Froxel fog inject": 14.785,
+          "Water surface": 2.702,
+          "Water shading": 1.3955,
+          "SSGI trace": 0.745,
+          "SSGI denoise": 1.017,
+          "Skyportal View 0": 2.5890000000000004,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_6_1",
+          "Main View 1": 34.281,
+          "Froxel fog inject": 14.7635,
+          "Water surface": 2.6925,
+          "Water shading": 1.3929999999999998,
+          "SSGI trace": 0.746,
+          "SSGI denoise": 1.015,
+          "Skyportal View 0": 2.608,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_7_0",
+          "Main View 1": 37.167,
+          "Froxel fog inject": 14.767,
+          "Water surface": 2.6985,
+          "Water shading": 1.3980000000000001,
+          "SSGI trace": 0.746,
+          "SSGI denoise": 3.521,
+          "Skyportal View 0": 2.7625,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_8_0",
+          "Main View 1": 36.858000000000004,
+          "Froxel fog inject": 14.777,
+          "Water surface": 2.716,
+          "Water shading": 1.3975,
+          "SSGI trace": 0.747,
+          "SSGI denoise": 3.521,
+          "Skyportal View 0": 2.622,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_9_1",
+          "Main View 1": 34.2535,
+          "Froxel fog inject": 14.7655,
+          "Water surface": 2.721,
+          "Water shading": 1.388,
+          "SSGI trace": 0.746,
+          "SSGI denoise": 1.016,
+          "Skyportal View 0": 2.5255,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_10_1",
+          "Main View 1": 34.433499999999995,
+          "Froxel fog inject": 14.7925,
+          "Water surface": 2.6895,
+          "Water shading": 1.4045,
+          "SSGI trace": 0.746,
+          "SSGI denoise": 1.016,
+          "Skyportal View 0": 2.5725,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_11_0",
+          "Main View 1": 36.691,
+          "Froxel fog inject": 14.77,
+          "Water surface": 2.7119999999999997,
+          "Water shading": 1.4009999999999998,
+          "SSGI trace": 0.746,
+          "SSGI denoise": 3.521,
+          "Skyportal View 0": 2.583,
+          "denoise_samples": 30
+        }
+      ],
+      "memory": {
+        "texture_storage_bytes": 857352545,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152793,
+            "blocks": 7166
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58644,
+            "blocks": 1269
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 93444,
+            "blocks": 149
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 317470,
+            "blocks": 458
+          }
+        },
+        "peak_working_set_bytes": 1113456640,
+        "peak_private_bytes": 2996969472,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "binaries": {
+        "jagamex86_64.dll": "a9b83db263c28958624e182f3f01b5100bb85ffcf2a9a919ae9c06a5c21f3391",
+        "rdsp-rend2_x86_64.dll": "1648b37d209d1886c8a35c14cb2effb364411d3d8ea2c3a155a55223f2df262c",
+        "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+      }
+    },
+    "ssgi-full": {
+      "phase_medians": [
+        {
+          "phase": "upper_pool",
+          "Main View 1": 34.2255,
+          "Froxel fog inject": 10.0745,
+          "Water surface": 1.7645,
+          "Water shading": 0.897,
+          "SSGI trace": 5.9,
+          "SSGI denoise": 4.8485,
+          "Skyportal View 0": 2.2195,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_0_0",
+          "Main View 1": 44.1655,
+          "Froxel fog inject": 11.8645,
+          "Water surface": 1.9605000000000001,
+          "Water shading": 1.0179999999999998,
+          "SSGI trace": 6.717,
+          "SSGI denoise": 10.672,
+          "Skyportal View 0": 2.229,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_1_1",
+          "Main View 1": 37.968,
+          "Froxel fog inject": 11.296,
+          "Water surface": 1.9405000000000001,
+          "Water shading": 0.9904999999999999,
+          "SSGI trace": 6.597,
+          "SSGI denoise": 5.364000000000001,
+          "Skyportal View 0": 2.2755,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_2_1",
+          "Main View 1": 42.4605,
+          "Froxel fog inject": 13.560500000000001,
+          "Water surface": 2.1630000000000003,
+          "Water shading": 1.1145,
+          "SSGI trace": 7.465999999999999,
+          "SSGI denoise": 5.8695,
+          "Skyportal View 0": 2.379,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_3_0",
+          "Main View 1": 49.298,
+          "Froxel fog inject": 14.150500000000001,
+          "Water surface": 2.199,
+          "Water shading": 1.1395,
+          "SSGI trace": 7.616,
+          "SSGI denoise": 11.7315,
+          "Skyportal View 0": 2.3605,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_4_0",
+          "Main View 1": 49.870000000000005,
+          "Froxel fog inject": 14.0345,
+          "Water surface": 2.138,
+          "Water shading": 1.092,
+          "SSGI trace": 7.42,
+          "SSGI denoise": 11.482,
+          "Skyportal View 0": 2.784,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_5_1",
+          "Main View 1": 48.053,
+          "Froxel fog inject": 14.975,
+          "Water surface": 2.605,
+          "Water shading": 1.339,
+          "SSGI trace": 8.355,
+          "SSGI denoise": 7.0195,
+          "Skyportal View 0": 2.6864999999999997,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_6_1",
+          "Main View 1": 47.4885,
+          "Froxel fog inject": 14.982,
+          "Water surface": 2.638,
+          "Water shading": 1.3675000000000002,
+          "SSGI trace": 8.3535,
+          "SSGI denoise": 6.890499999999999,
+          "Skyportal View 0": 2.5324999999999998,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_ssgi_cache_7_0",
+          "Main View 1": 54.664,
+          "Froxel fog inject": 14.942,
+          "Water surface": 2.5885,
+          "Water shading": 1.3475000000000001,
+          "SSGI trace": 8.186,
+          "SSGI denoise": 13.527000000000001,
+          "Skyportal View 0": 2.782,
+          "denoise_samples": 30
+        }
+      ],
+      "memory": {
+        "texture_storage_bytes": 958804109,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152793,
+            "blocks": 7166
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58604,
+            "blocks": 1268
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 93444,
+            "blocks": 149
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 317470,
+            "blocks": 458
+          }
+        },
+        "peak_working_set_bytes": 1112289280,
+        "peak_private_bytes": 3189657600,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "r_offscreenPresent": 1,
+        "s_initsound": 0,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_swapInterval": 0,
+        "com_maxfps": 0,
+        "com_maxfpsUnfocused": 0,
+        "com_maxfpsMinimized": 0,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "r_ignoreGLErrors": 0,
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_hdr": 1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_bloom": 1,
+        "r_aoMode": 2,
+        "r_gtaoQuality": 3,
+        "r_ssr": 1,
+        "r_ssrQuality": "2",
+        "r_ssgi": 1,
+        "r_ssgiQuality": "3",
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_volumetricFog": 2,
+        "r_volumetricWater": 1,
+        "r_waterSurface": 1,
+        "r_waterfall": 1,
+        "r_waterfallQuality": 2,
+        "r_waterfallGeometry": 1,
+        "r_waterGeometry": 1,
+        "r_waterTessellation": 1,
+        "r_waterWaves": 1,
+        "r_waterInteraction": 1,
+        "r_waterFoamField": 1,
+        "r_waterfallImpact": 1,
+        "r_waterfallMist": 1,
+        "r_waterShoreline": 1,
+        "r_waterWhitewater": 1,
+        "r_captureShaderTime": 1300,
+        "cg_draw2D": 0,
+        "cg_drawGun": 0,
+        "cg_thirdPerson": 0,
+        "cg_bobup": 0,
+        "cg_bobpitch": 0,
+        "cg_bobroll": 0,
+        "con_notifytime": -1,
+        "r_ext_compress_textures": "2",
+        "r_ssrHalfRes": "1",
+        "r_ssgiHalfRes": "0",
+        "r_ssgiDenoise": "4"
+      },
+      "binaries": {
+        "jagamex86_64.dll": "a9b83db263c28958624e182f3f01b5100bb85ffcf2a9a919ae9c06a5c21f3391",
+        "rdsp-rend2_x86_64.dll": "367c756b3a20657c8504da53badfbfcb0e201a21b28a0ac805769e483019620e",
+        "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+      }
+    },
+    "particle-enabled": {
+      "phase_medians": [
+        {
+          "phase": "upper_pool",
+          "Main View 1": 26.858,
+          "Froxel fog inject": 12.720500000000001,
+          "Water surface": 1.7125,
+          "Water shading": 0.8525,
+          "SSGI trace": 0.4935,
+          "SSGI denoise": 0.676,
+          "Skyportal View 0": 2.1995,
+          "denoise_samples": 60
+        },
+        {
+          "phase": "upper_pool_particle_mix_zero",
+          "Main View 1": 24.496499999999997,
+          "Froxel fog inject": 9.818,
+          "Water surface": 1.7925,
+          "Water shading": 0.9255,
+          "SSGI trace": 0.525,
+          "SSGI denoise": 0.718,
+          "Skyportal View 0": 2.1885000000000003,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_particle_mix_reference",
+          "Main View 1": 29.2025,
+          "Froxel fog inject": 14.232,
+          "Water surface": 1.8995,
+          "Water shading": 0.9544999999999999,
+          "SSGI trace": 0.541,
+          "SSGI denoise": 0.7375,
+          "Skyportal View 0": 2.232,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_particle_mix_zero_repeat",
+          "Main View 1": 28.324,
+          "Froxel fog inject": 11.678999999999998,
+          "Water surface": 2.106,
+          "Water shading": 1.081,
+          "SSGI trace": 0.5965,
+          "SSGI denoise": 0.8140000000000001,
+          "Skyportal View 0": 2.3765,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_particle_mix_zero_debug",
+          "Main View 1": 32.813,
+          "Froxel fog inject": 16.183500000000002,
+          "Water surface": 2.0815,
+          "Water shading": 1.0575,
+          "SSGI trace": 0.5894999999999999,
+          "SSGI denoise": 0.801,
+          "Skyportal View 0": 2.4299999999999997,
+          "denoise_samples": 30
+        },
+        {
+          "phase": "upper_pool_particle_mix_zero_restored",
+          "Main View 1": 28.424500000000002,
+          "Froxel fog inject": 11.7695,
+          "Water surface": 2.1180000000000003,
+          "Water shading": 1.0859999999999999,
+          "SSGI trace": 0.604,
+          "SSGI denoise": 0.8214999999999999,
+          "Skyportal View 0": 2.4355,
+          "denoise_samples": 30
+        }
+      ],
+      "memory": {
+        "texture_storage_bytes": 862747361,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152793,
+            "blocks": 7166
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58620,
+            "blocks": 1268
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 93444,
+            "blocks": 149
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 317470,
+            "blocks": 458
+          }
+        },
+        "peak_working_set_bytes": 1085304832,
+        "peak_private_bytes": 2967724032,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "r_offscreenPresent": 1,
+        "s_initsound": 0,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_swapInterval": 0,
+        "com_maxfps": 0,
+        "com_maxfpsUnfocused": 0,
+        "com_maxfpsMinimized": 0,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "r_ignoreGLErrors": 0,
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_hdr": 1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_bloom": 1,
+        "r_aoMode": 2,
+        "r_gtaoQuality": 3,
+        "r_ssr": 1,
+        "r_ssrQuality": "2",
+        "r_ssgi": 1,
+        "r_ssgiQuality": 1,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_volumetricFog": 2,
+        "r_volumetricWater": 1,
+        "r_waterSurface": 1,
+        "r_waterfall": 1,
+        "r_waterfallQuality": 2,
+        "r_waterfallGeometry": 1,
+        "r_waterGeometry": 1,
+        "r_waterTessellation": 1,
+        "r_waterWaves": 1,
+        "r_waterInteraction": 1,
+        "r_waterFoamField": 1,
+        "r_waterfallImpact": 1,
+        "r_waterfallMist": 1,
+        "r_waterShoreline": 1,
+        "r_waterWhitewater": 1,
+        "r_captureShaderTime": 1300,
+        "cg_draw2D": 0,
+        "cg_drawGun": 0,
+        "cg_thirdPerson": 0,
+        "cg_bobup": 0,
+        "cg_bobpitch": 0,
+        "cg_bobroll": 0,
+        "con_notifytime": -1,
+        "r_ext_compress_textures": "2",
+        "r_ssrHalfRes": "1",
+        "r_particleLighting": "1"
+      },
+      "binaries": {
+        "jagamex86_64.dll": "a9b83db263c28958624e182f3f01b5100bb85ffcf2a9a919ae9c06a5c21f3391",
+        "rdsp-rend2_x86_64.dll": "367c756b3a20657c8504da53badfbfcb0e201a21b28a0ac805769e483019620e",
+        "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+      }
+    },
+    "final-verified": {
+      "phase_medians": [
+        {
+          "phase": "spawn_0",
+          "Main View 1": 20.842,
+          "Froxel fog inject": 6.878,
+          "Water surface": 0.934,
+          "Water shading": 0.494,
+          "SSGI trace": 0.4765,
+          "SSGI denoise": 0.6194999999999999,
+          "Skyportal View 0": 2.015,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "spawn_90",
+          "Main View 1": 23.554000000000002,
+          "Froxel fog inject": 7.231,
+          "Water surface": 0.7775000000000001,
+          "Water shading": 0.305,
+          "SSGI trace": 0.4635,
+          "SSGI denoise": 0.635,
+          "Skyportal View 0": 2.1275,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "spawn_180",
+          "Main View 1": 24.504,
+          "Froxel fog inject": 7.482,
+          "Water surface": 0.8245,
+          "Water shading": 0.413,
+          "SSGI trace": 0.4995,
+          "SSGI denoise": 0.65,
+          "Skyportal View 0": 3.674,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "spawn_270",
+          "Main View 1": 10.778,
+          "SSGI trace": 0.4835,
+          "SSGI denoise": 0.6904999999999999,
+          "Skyportal View 0": 2.092,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "lower_fall",
+          "Main View 1": 13.76,
+          "Water surface": 1.4675,
+          "Water shading": 0.847,
+          "SSGI trace": 0.551,
+          "SSGI denoise": 0.727,
+          "Skyportal View 0": 2.2855,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "lower_away",
+          "Main View 1": 30.6565,
+          "Froxel fog inject": 9.6205,
+          "Water surface": 1.1804999999999999,
+          "Water shading": 0.544,
+          "SSGI trace": 0.582,
+          "SSGI denoise": 0.7545,
+          "Skyportal View 0": 2.5294999999999996,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "upper_fall",
+          "Main View 1": 22.6065,
+          "Froxel fog inject": 7.8580000000000005,
+          "Water surface": 1.3610000000000002,
+          "Water shading": 0.6645000000000001,
+          "SSGI trace": 0.569,
+          "SSGI denoise": 0.7344999999999999,
+          "Skyportal View 0": 2.345,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "upper_away",
+          "Main View 1": 24.1965,
+          "Froxel fog inject": 7.944,
+          "Water surface": 0.7084999999999999,
+          "Water shading": 0.268,
+          "SSGI trace": 0.5315000000000001,
+          "SSGI denoise": 0.698,
+          "Skyportal View 0": 2.9635,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "river",
+          "Main View 1": 31.911499999999997,
+          "Froxel fog inject": 10.396,
+          "Water surface": 7.6625,
+          "Water shading": 5.5835,
+          "SSGI trace": 0.64,
+          "SSGI denoise": 0.838,
+          "Skyportal View 0": 2.233,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "river_reverse",
+          "Main View 1": 28.8795,
+          "Froxel fog inject": 9.471,
+          "Water surface": 4.9719999999999995,
+          "Water shading": 3.375,
+          "SSGI trace": 0.645,
+          "SSGI denoise": 0.824,
+          "Skyportal View 0": 2.217,
+          "denoise_samples": 10
+        },
+        {
+          "phase": "upper_pool",
+          "Main View 1": 27.6625,
+          "Froxel fog inject": 11.3875,
+          "Water surface": 2.058,
+          "Water shading": 1.0525,
+          "SSGI trace": 0.585,
+          "SSGI denoise": 0.7965,
+          "Skyportal View 0": 2.3205,
+          "denoise_samples": 10
+        }
+      ],
+      "memory": {
+        "texture_storage_bytes": 857352545,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152793,
+            "blocks": 7166
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58906,
+            "blocks": 1278
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 93444,
+            "blocks": 149
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 317470,
+            "blocks": 458
+          }
+        },
+        "peak_working_set_bytes": 1114574848,
+        "peak_private_bytes": 2986242048,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "r_offscreenPresent": 1,
+        "s_initsound": 0,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_swapInterval": 0,
+        "com_maxfps": 0,
+        "com_maxfpsUnfocused": 0,
+        "com_maxfpsMinimized": 0,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "r_ignoreGLErrors": 0,
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_hdr": 1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_bloom": 1,
+        "r_aoMode": 2,
+        "r_gtaoQuality": 3,
+        "r_ssr": 1,
+        "r_ssrQuality": "2",
+        "r_ssgi": 1,
+        "r_ssgiQuality": 1,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_volumetricFog": 2,
+        "r_volumetricWater": 1,
+        "r_waterSurface": 1,
+        "r_waterfall": 1,
+        "r_waterfallQuality": 2,
+        "r_waterfallGeometry": 1,
+        "r_waterGeometry": 1,
+        "r_waterTessellation": 1,
+        "r_waterWaves": 1,
+        "r_waterInteraction": 1,
+        "r_waterFoamField": 1,
+        "r_waterfallImpact": 1,
+        "r_waterfallMist": 1,
+        "r_waterShoreline": 1,
+        "r_waterWhitewater": 1,
+        "r_captureShaderTime": 1300,
+        "cg_draw2D": 0,
+        "cg_drawGun": 0,
+        "cg_thirdPerson": 0,
+        "cg_bobup": 0,
+        "cg_bobpitch": 0,
+        "cg_bobroll": 0,
+        "con_notifytime": -1,
+        "r_ext_compress_textures": "2",
+        "r_ssrHalfRes": "1",
+        "com_speeds": "1"
+      },
+      "binaries": {
+        "jagamex86_64.dll": "a9b83db263c28958624e182f3f01b5100bb85ffcf2a9a919ae9c06a5c21f3391",
+        "rdsp-rend2_x86_64.dll": "367c756b3a20657c8504da53badfbfcb0e201a21b28a0ac805769e483019620e",
+        "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+      }
+    }
+  },
+  "balanced_comparisons": {
+    "river": {
+      "SSGI denoise": {
+        "reference_ms": 2.6077500000000002,
+        "cached_ms": 0.7893333333333333,
+        "reduction_percent": 69.73124980027482
+      },
+      "Main View 1": {
+        "reference_ms": 33.1785,
+        "cached_ms": 31.003416666666666,
+        "reduction_percent": 6.555701232223676
+      },
+      "Froxel fog inject": {
+        "reference_ms": 10.083416666666666,
+        "cached_ms": 9.868333333333332,
+        "reduction_percent": 2.1330402228080803
+      }
+    },
+    "upper_pool": {
+      "SSGI denoise": {
+        "reference_ms": 3.4503333333333335,
+        "cached_ms": 1.01575,
+        "reduction_percent": 70.5608153801565
+      },
+      "Main View 1": {
+        "reference_ms": 36.254666666666665,
+        "cached_ms": 34.59125,
+        "reduction_percent": 4.588144974440067
+      },
+      "Froxel fog inject": {
+        "reference_ms": 14.559166666666666,
+        "cached_ms": 14.780166666666666,
+        "reduction_percent": -1.517944021521389
+      }
+    }
+  },
+  "telemetry": {
+    "samples": 150,
+    "temperature_min_c": 76,
+    "temperature_max_c": 87,
+    "sw_thermal_active_samples": 71,
+    "hw_thermal_active_samples": 0,
+    "timed_window_sm_mhz": [
+      1005,
+      1665
+    ]
+  },
+  "gpu_regression": {
+    "filter_comparisons": 24,
+    "observed_max_error": 0.0,
+    "reference_commit": "438ae1c12"
+  },
+  "full_resolution_comparison": {
+    "SSGI denoise": {
+      "reference_ms": 11.853125,
+      "cached_ms": 6.285875,
+      "reduction_percent": 46.9686264170841
+    },
+    "Main View 1": {
+      "reference_ms": 49.499375,
+      "cached_ms": 43.9925,
+      "reduction_percent": 11.125140468945316
+    },
+    "Froxel fog inject": {
+      "reference_ms": 13.747875,
+      "cached_ms": 13.703375,
+      "reduction_percent": 0.3236863878963159
+    }
+  },
+  "cpu_wall_probe_ms": {
+    "spawn_0": {
+      "all": 28.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 9.5,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 17.5,
+      "render_backend": 1.0
+    },
+    "spawn_90": {
+      "all": 31.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 10.5,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 20.0,
+      "render_backend": 1.0
+    },
+    "spawn_180": {
+      "all": 37.5,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 18.5,
+      "game": 1.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 17.0,
+      "render_backend": 1.0
+    },
+    "spawn_270": {
+      "all": 18.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 7.0,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 10.0,
+      "render_backend": 0.0
+    },
+    "lower_fall": {
+      "all": 22.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 11.0,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 10.0,
+      "render_backend": 1.0
+    },
+    "lower_away": {
+      "all": 40.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 14.5,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 24.0,
+      "render_backend": 1.0
+    },
+    "upper_fall": {
+      "all": 30.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 14.0,
+      "game": 0.5,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 15.5,
+      "render_backend": 0.5
+    },
+    "upper_away": {
+      "all": 34.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 15.0,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 17.5,
+      "render_backend": 1.0
+    },
+    "river": {
+      "all": 39.5,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 24.5,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 14.5,
+      "render_backend": 1.0
+    },
+    "river_reverse": {
+      "all": 37.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 20.5,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 16.0,
+      "render_backend": 1.0
+    },
+    "upper_pool": {
+      "all": 35.0,
+      "server": 0.0,
+      "events": 0.0,
+      "client": 10.5,
+      "game": 0.0,
+      "trace": 0.0,
+      "pvs": 0.0,
+      "render_frontend": 24.0,
+      "render_backend": 1.0
+    }
+  },
+  "cpu_wall_probe_notes": "Instrumented com_speeds=1 with verbose logging; wall times can include driver synchronization, not CPU stack attribution.",
+  "volume_validation": {
+    "permutations": 28,
+    "disabled_field_checks": [
+      "scalar",
+      "RGB"
+    ],
+    "fog_source_dynamic_extinction_tail_preserved": true,
+    "inactive_field_target_untouched": true
+  },
+  "excluded_runs": {
+    "particle-controls": "r_particleLighting was left at default 0; did not exercise enabled-field gate. Replaced by particle-enabled."
+  }
+}

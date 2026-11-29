@@ -21,6 +21,31 @@ void main()
 
 out vec4 out_Color;
 
+// Cache this frame's receiver geometry once for all a-trous passes. FP32
+// preserves the decoded normal/depth; this is not a temporal or lossy cache.
+#if defined(SSGI_DENOISE_GUIDE)
+void main()
+{
+	ivec2 size = textureSize(u_SSRHiZMap, 0);
+	ivec2 pix = min(ivec2(gl_FragCoord.xy) * int(u_SSRSettings.z), size - ivec2(1));
+	float z = texelFetch(u_SSRHiZMap, pix, 0).r;
+	vec3 N;
+	out_Color = SSGIIsReceiver(pix, z, N) ? vec4(N, z) : vec4(0.0);
+}
+#else
+bool DenoiseReceiver(ivec2 q, ivec2 pix, out float z, out vec3 N)
+{
+#if defined(SSGI_DENOISE_CACHED)
+	vec4 guide = texelFetch(u_SSRHistoryGeomMap, q, 0);
+	z = guide.w;
+	N = guide.xyz;
+	return z > 0.0;
+#else
+	z = texelFetch(u_SSRHiZMap, pix, 0).r;
+	return SSGIIsReceiver(pix, z, N);
+#endif
+}
+
 void main()
 {
 	ivec2 tpix = ivec2(gl_FragCoord.xy);
@@ -33,9 +58,9 @@ void main()
 	out_Color = center;
 
 	ivec2 pix = min(tpix * int(grid), fullSize - ivec2(1));
-	float z = texelFetch(u_SSRHiZMap, pix, 0).r;
+	float z;
 	vec3 N;
-	if (!SSGIIsReceiver(pix, z, N))
+	if (!DenoiseReceiver(tpix, pix, z, N))
 		return;
 
 	vec3 P = SSRViewPosition((vec2(pix) + 0.5) * u_SSRTexelSize.xy, z);
@@ -56,9 +81,9 @@ void main()
 				continue;
 
 			ivec2 qpix = min(q * int(grid), fullSize - ivec2(1));
-			float zq = texelFetch(u_SSRHiZMap, qpix, 0).r;
+			float zq;
 			vec3 Nq;
-			if (!SSGIIsReceiver(qpix, zq, Nq))
+			if (!DenoiseReceiver(q, qpix, zq, Nq))
 				continue;
 
 			vec4 tap = texelFetch(u_SSRTraceMap, q, 0);
@@ -81,3 +106,4 @@ void main()
 	if (weightSum > 1.0e-6)
 		out_Color = sum / weightSum;
 }
+#endif

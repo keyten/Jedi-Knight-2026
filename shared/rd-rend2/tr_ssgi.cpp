@@ -167,6 +167,7 @@ void R_CreateSSGIImages( int width, int height, int hdrFormat )
 	tr.ssgiSourceImage = NULL;
 	tr.ssgiTraceImage = NULL;
 	tr.ssgiHitImage = NULL;
+	tr.ssgiDenoiseGuideImage = NULL;
 	for ( int i = 0; i < 2; i++ )
 	{
 		tr.ssgiHistoryImage[i] = NULL;
@@ -192,6 +193,7 @@ void R_CreateSSGIImages( int width, int height, int hdrFormat )
 	const int traceHeight = (height + s_gridScale - 1) / s_gridScale;
 	tr.ssgiTraceImage = R_ScreenCreateImage("*ssgiTrace", traceWidth, traceHeight, GL_RGBA16F, qfalse);
 	tr.ssgiHitImage = R_ScreenCreateImage("*ssgiHit", traceWidth, traceHeight, GL_RG16F, qfalse);
+	tr.ssgiDenoiseGuideImage = R_ScreenCreateImage("*ssgiDenoiseGuide", traceWidth, traceHeight, GL_RGBA32F, qfalse);
 	for ( int i = 0; i < 2; i++ )
 	{
 		tr.ssgiHistoryImage[i] = R_ScreenCreateImage(
@@ -208,6 +210,7 @@ void R_CreateSSGIFBOs( void )
 	tr.ssgiSceneFbo = NULL;
 	tr.ssgiSourceFbo = NULL;
 	tr.ssgiTraceFbo = NULL;
+	tr.ssgiDenoiseGuideFbo = NULL;
 	for ( int i = 0; i < 2; i++ )
 	{
 		tr.ssgiHistoryFbo[i] = NULL;
@@ -220,6 +223,7 @@ void R_CreateSSGIFBOs( void )
 	tr.ssgiSceneFbo = R_ScreenCreateLevelFBO("_ssgiScene", tr.ssgiSceneImage, 0);
 	tr.ssgiSourceFbo = R_ScreenCreateLevelFBO("_ssgiSource", tr.ssgiSourceImage, 0);
 	tr.ssgiTraceFbo = R_ScreenCreatePairFBO("_ssgiTrace", tr.ssgiTraceImage, tr.ssgiHitImage);
+	tr.ssgiDenoiseGuideFbo = R_ScreenCreateLevelFBO("_ssgiDenoiseGuide", tr.ssgiDenoiseGuideImage, 0);
 	for ( int i = 0; i < 2; i++ )
 	{
 		tr.ssgiHistoryFbo[i] = R_ScreenCreatePairFBO(
@@ -516,13 +520,24 @@ void RB_RenderSSGI( const screenViewInfo_t& info )
 	if ( denoisePasses > 0 )
 	{
 		timer = RB_ScreenBeginTimer("SSGI denoise");
-		shaderProgram_t *sp = &tr.ssgiDenoiseShader;
+		const bool cached = r_ssgiDenoiseCache->integer != 0;
+		if (cached)
+		{
+			shaderProgram_t *guide = &tr.ssgiDenoiseGuideShader;
+			RB_ScreenBeginPass(tr.ssgiDenoiseGuideFbo, guide, traceWidth, traceHeight);
+			RB_ScreenBindGeometry();
+			vec4_t settings = { 0.0f, 0.0f, grid, 0.0f };
+			GLSL_SetUniformVec4(guide, UNIFORM_SSRSETTINGS, settings);
+			RB_InstantTriangle();
+		}
+		shaderProgram_t *sp = &tr.ssgiDenoiseShader[cached ? 1 : 0];
 		for ( int pass = 0; pass < denoisePasses; pass++ )
 		{
 			const int target = pass & 1;
 			RB_ScreenBeginPass(tr.ssgiDenoiseFbo[target], sp, traceWidth, traceHeight);
 			RB_ScreenBindGeometry();
 			GL_BindToTMU(finalImage, TB_SHADOWMAP);
+			if (cached) GL_BindToTMU(tr.ssgiDenoiseGuideImage, TB_ENVBRDFMAP);
 			RB_ScreenSetViewUniforms(sp, info);
 
 			vec4_t texelSize, settings;

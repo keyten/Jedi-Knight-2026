@@ -298,9 +298,11 @@ def dispatch_volume(prog, width, height, depth):
         (depth + group[2] - 1) // group[2])
 
 
-def run_compute(inject, media, textures, temporal, overrides=None):
+def run_compute(inject, media, textures, temporal, overrides=None, particle_light=True):
     """Media kernel, then the injection kernel, as RB_VolumetricBuild dispatches them."""
-    outputs = [texture(W, H, D, internal=fmt) for fmt in OUTPUT_FORMATS]
+    outputs = [texture(W, H, D,
+        [.25, .5, .75, 1.0] * (W * H * D) if index == 2 and not particle_light else None,
+        internal=fmt) for index, fmt in enumerate(OUTPUT_FORMATS)]
     media_tex, tail = texture(W, H, D, internal=0x822D), tail_texture()
     bind_image = gl('glBindImageTexture', None, U, U, I, U, I, U, U)
     buffers = bind_program(media, textures, temporal, overrides)
@@ -312,7 +314,7 @@ def run_compute(inject, media, textures, temporal, overrides=None):
     for unit, (tex, fmt) in enumerate(zip(outputs, OUTPUT_FORMATS)):
         bind_image(unit, tex, 0, 1, 0, 0x88B9, fmt)
     bind_image(4, tail, 0, 0, 0, 0x88B9, 0x881A)
-    uniform4(inject, 'u_ParticleLight', 1, 0, 0, 0)
+    uniform4(inject, 'u_ParticleLight', float(particle_light), 0, 0, 0)
     dispatch_volume(inject, W, H, D)
     gl('glMemoryBarrier', None, U)(0x28)
     for unit in range(6):
@@ -385,6 +387,14 @@ def injection(inject, media, rgb):
     if rgb:
         for i, value in enumerate(read(outputs[3], count)):
             assert abs(value - [.005, .01, .015, .01][i % 4]) < .00003
+    _, idle_outputs, idle_tail = run_compute(inject, media,
+        {'black': black, 'u_VolumetricStaticGrid': baked}, False, particle_light=False)
+    for index in ([0, 1, 3] if rgb else [0, 1]):
+        assert read(outputs[index], count) == read(idle_outputs[index], count), ('idle particle field changed fog', rgb, index)
+    assert read2d(tail) == read2d(idle_tail), 'idle particle field changed analytic tail'
+    assert all(v == [.25, .5, .75, 1.0][i % 4]
+               for i, v in enumerate(read(idle_outputs[2], count))), 'idle field was written'
+    print(f'PASS: {"RGB" if rgb else "scalar"} idle particle field preserves fog/tail and leaves its target untouched')
     assert gl('glGetError', U)() == 0
     print(f'PASS: {"RGB" if rgb else "scalar"} injection, media kernel, tail, particle lighting, partial workgroups')
 
