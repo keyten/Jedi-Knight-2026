@@ -27,6 +27,8 @@ def main():
     ap.add_argument('--ssgi-cache-balanced', action='store_true', help='Three shorter ABBA groups to balance GPU clock drift')
     ap.add_argument('--ssgi-cache-groups', type=int, default=3, help='Number of balanced ABBA groups')
     ap.add_argument('--particle-light-controls', action='store_true', help='Check disabled particle lighting work and diagnostic override')
+    ap.add_argument('--liquid-cache-balanced', action='store_true', help='Compare shared liquid broad phase in balanced ABBA groups')
+    ap.add_argument('--map-reload-check', action='store_true', help='Verify liquid geometry across yavin2 and a return to yavin1b')
     ap.add_argument('--fog-debug-roundtrip', action='store_true', help='Check live diagnostic mode after the view survey')
     ap.add_argument('--cache-from', type=Path)
     ap.add_argument('--expect-renderer', help='Abort if GL_RENDERER does not contain this text')
@@ -83,7 +85,7 @@ def main():
             continue
         commands += [camera, f'wait {args.warmup_frames}', 'viewpos', f'screenshot_tga {name}', 'wait 10',
             f'echo YAVIN_BEGIN_{name}', 'r_speeds 100', f'wait {args.sample_frames}', 'r_speeds 0',
-            'r_waterGeometryInfo', 'r_waterInfo', 'r_waterInteractionInfo',
+            'r_waterGeometryInfo', 'r_waterInfo', 'r_waterInteractionInfo', 'r_liquids',
             'gfxmeminfo', f'echo YAVIN_END_{name}']
         if args.controls:
             for label, toggles, restore in [
@@ -103,6 +105,13 @@ def main():
                     case = name + '_' + suffix
                     commands += changes + ['wait 180', f'echo YAVIN_BEGIN_{case}',
                         'r_speeds 100', 'wait 240', 'r_speeds 0', f'echo YAVIN_END_{case}']
+        if args.liquid_cache_balanced:
+            for index, enabled in enumerate((0, 1, 1, 0) * args.ssgi_cache_groups):
+                case = f'{name}_liquid_cache_{index}_{enabled}'
+                commands += [f'r_liquidSpatialCache {enabled}', 'wait 30',
+                    f'echo YAVIN_BEGIN_{case}', 'r_speeds 100', 'wait 100', 'r_speeds 0',
+                    f'echo YAVIN_END_{case}', f'screenshot_tga {case}']
+            commands += ['r_liquids']
         if args.particle_light_controls:
             for suffix, changes in [
                 ('particle_mix_zero', ['r_particleLightingMix 0']),
@@ -131,10 +140,16 @@ def main():
                     f'echo YAVIN_END_{case}', f'screenshot_tga {case}']
             commands += ['r_volumetricFogDebug 35', 'wait 60', f'screenshot_tga {name}_fog_debug',
                 'r_volumetricFogDebug 0', 'wait 180', f'screenshot_tga {name}_fog_restored']
+    if args.map_reload_check:
+        for map_name, camera in [('yavin2', None), ('yavin1b', 'setviewpos -1200 2200 430 90 15')]:
+            commands += [f'devmap {map_name}', 'wait 120', 'exitview', 'cam_disable', 'lock_disable',
+                'god', 'notarget', 'noclip', 'cg_thirdPerson 0']
+            if camera: commands += [camera]
+            commands += ['wait 90', 'r_liquids', f'screenshot_tga reload_{map_name}']
     if args.fog_debug_roundtrip:
         commands += ['r_volumetricFogDebug 35', 'wait 60', 'screenshot_tga fog_debug',
             'r_volumetricFogDebug 0', 'wait 180', 'screenshot_tga fog_restored']
-    commands += ['r_waterBodies', 'r_waterfalls', 'imagelist', 'vbolist', 'zone_stats', 'zone_details',
+    commands += ['r_waterBodies', 'r_waterfalls', 'r_liquids', 'imagelist', 'vbolist', 'zone_stats', 'zone_details',
         'gfxinfo', 'echo YAVIN_DONE', 'wait 10', 'quit']
     (home / 'autoexec_sp.cfg').write_text('\n'.join(f'set {k} "{v}"' for k,v in settings.items()) + '\n' + '\n'.join(commands) + '\n')
     launch = [str(root / 'openjk_sp.x86_64.exe'), '+set', 'fs_basepath', str(args.installation.resolve()),

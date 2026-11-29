@@ -21,6 +21,11 @@
 // r_waterCausticsCompare 1: no caustics left of the split line, set first thing by the program
 // (lightall R_CompareSetup, the froxel injection after FroxelCompareSetup)
 bool g_liquidCausticOriginal = false;
+struct LiquidSpatialNode
+{
+	vec4 mins, maxs;
+	uvec4 info; // escape, leaf, descendant brush mask, reserved
+};
 layout(std140) uniform Liquids
 {
 	vec4 u_LiquidParams;		// visible brushes, camera liquid class (-1 none), sun path on, class mask
@@ -36,6 +41,7 @@ layout(std140) uniform Liquids
 	vec4 u_LiquidWaveTerms[MAX_GPU_LIQUIDS * 8];
 	vec4 u_LiquidWaveOmega[MAX_GPU_LIQUIDS * 2];
 	ivec4 u_LiquidSlices[FROXEL_MAX_SLICES / 4];	// per froxel slice: bit i = brush i may touch it
+	LiquidSpatialNode u_LiquidSpatial[MAX_GPU_LIQUIDS * 2 - 1];
 };
 
 uniform samplerBuffer u_LiquidPlanes;
@@ -43,10 +49,69 @@ uniform sampler2D u_LiquidCausticMap;	// tiling sun caustic pattern, mean 1 (mip
 
 #define LIQUID_WATER 0
 #define LIQUID_MAX_HITS 8
+#ifndef LIQUID_QUERY_LIMIT
+#define LIQUID_QUERY_LIMIT MAX_GPU_LIQUIDS
+#endif
 
 int LiquidCount()
 {
-	return int(u_LiquidParams.x);
+	return min(int(u_LiquidParams.x), LIQUID_QUERY_LIMIT);
+}
+
+// Conservative masks shared by point queries and ray queries in every liquid
+// consumer. Exact plane clipping / union and original brush order stay intact.
+uint LiquidPointCandidates(in vec3 p, in float eps)
+{
+#if LIQUID_QUERY_LIMIT <= 2
+	return 0xffffffffu;
+#else
+	int count = int(u_LiquidView.w);
+	if (count == 0) return 0xffffffffu;
+	uint mask = 0u;
+	int node = 0;
+	for (int visit = 0; visit < MAX_GPU_LIQUIDS * 2 - 1 && node < count; ++visit)
+	{
+		LiquidSpatialNode n = u_LiquidSpatial[node];
+		if (any(lessThan(p, n.mins.xyz - vec3(eps))) || any(greaterThan(p, n.maxs.xyz + vec3(eps))))
+			node = int(n.info.x);
+		else
+		{
+			if (n.info.y != 0u) mask |= n.info.z;
+			++node;
+		}
+	}
+	return mask;
+#endif
+}
+
+uint LiquidRayCandidates(in vec3 o, in vec3 dir, in float t0, in float t1, in uint requested)
+{
+#if LIQUID_QUERY_LIMIT <= 2
+	return requested;
+#else
+	int count = int(u_LiquidView.w);
+	if (count == 0 || requested == 0u) return requested;
+	vec3 inv = 1.0 / mix(dir, vec3(1e-8), lessThan(abs(dir), vec3(1e-8)));
+	uint mask = 0u;
+	int node = 0;
+	for (int visit = 0; visit < MAX_GPU_LIQUIDS * 2 - 1 && node < count; ++visit)
+	{
+		LiquidSpatialNode n = u_LiquidSpatial[node];
+		uint bits = n.info.z & requested;
+		vec3 ta = (n.mins.xyz - o) * inv, tb = (n.maxs.xyz - o) * inv;
+		vec3 lo = min(ta, tb), hi = max(ta, tb);
+		float enter = max(t0, max(lo.x, max(lo.y, lo.z)));
+		float exit = min(t1, min(hi.x, min(hi.y, hi.z)));
+		if (bits == 0u || enter >= exit)
+			node = int(n.info.x);
+		else
+		{
+			if (n.info.y != 0u) mask |= bits;
+			++node;
+		}
+	}
+	return mask;
+#endif
 }
 
 // gameplay class of the brush i (its contents)
@@ -120,8 +185,10 @@ bool LiquidInside(in int i, in vec3 p, in float eps)
 int LiquidPointClass(in vec3 p)
 {
 	int n = LiquidCount();
+	uint mask = LiquidPointCandidates(p, 0.0);
 	for (int i = 0; i < n; i++)
 	{
+		if ((mask & (1u << i)) == 0u) continue;
 		if (LiquidInside(i, p, 0.0))
 			return LiquidClassOf(i);
 	}
@@ -230,6 +297,8 @@ vec3 LiquidCoverageSorted(in vec3 o, in vec3 dir, in float t0, in float t1, in i
 // scratch memory on some GPUs (Intel UHD: ~20x the cost of the whole function) and runs only then.
 vec3 LiquidCoverage(in vec3 o, in vec3 dir, in float t0, in float t1, in int mask)
 {
+	mask = int(LiquidRayCandidates(o, dir, t0, t1, uint(mask)));
+	if (mask == 0) return vec3(0.0);
 	vec3 len = vec3(0.0);
 	vec3 firstEnter = vec3(0.0);
 	vec3 firstExit = vec3(0.0);
@@ -260,8 +329,10 @@ vec3 LiquidCoverage(in vec3 o, in vec3 dir, in float t0, in float t1, in int mas
 			many = true;
 		hits[c]++;
 	}
+#if LIQUID_QUERY_LIMIT > 2
 	if (many)
 		return LiquidCoverageSorted(o, dir, t0, t1, mask);
+#endif
 	return len;
 }
 
@@ -432,9 +503,11 @@ void LiquidRunAdd(inout LiquidRun r, in vec3 s)
 bool LiquidAnyInside(in vec3 p, in float eps)
 {
 	int n = LiquidCount();
+	uint mask = LiquidPointCandidates(p, eps);
+	if (mask == 0u) return false;
 	bool inside = false;
 	for (int i = 0; i < n && !inside; i++)
-		inside = LiquidInside(i, p, eps);
+		if ((mask & (1u << i)) != 0u) inside = LiquidInside(i, p, eps);
 	return inside;
 }
 
@@ -442,6 +515,7 @@ bool LiquidAnyInside(in vec3 p, in float eps)
 LiquidRun LiquidRunAlong(in vec3 p, in vec3 L, in float maxDistance)
 {
 	int n = LiquidCount();
+	uint mask = LiquidRayCandidates(p, L, -1.0, maxDistance, 0xffffffffu);
 	// the intervals along L: up to two in registers, more in the sorted hit list (see LiquidCoverage)
 	LiquidRun run;
 	LiquidRunInit(run);
@@ -449,6 +523,7 @@ LiquidRun LiquidRunAlong(in vec3 p, in vec3 L, in float maxDistance)
 	int count = 0;
 	for (int i = 0; i < n && count <= 2; i++)
 	{
+		if ((mask & (1u << i)) == 0u) continue;
 		vec2 interval = LiquidClip(i, p, L, -1.0, maxDistance);
 		if (interval.x >= interval.y)
 			continue;
@@ -472,12 +547,14 @@ LiquidRun LiquidRunAlong(in vec3 p, in vec3 L, in float maxDistance)
 		if (count == 2)
 			LiquidRunAdd(run, h1);
 	}
+#if LIQUID_QUERY_LIMIT > 2
 	else
 	{
 		LiquidHits h;
 		LiquidHitsInit(h);
 		for (int i = 0; i < n; i++)
 		{
+			if ((mask & (1u << i)) == 0u) continue;
 			vec2 interval = LiquidClip(i, p, L, -1.0, maxDistance);
 			if (interval.x < interval.y)
 				LiquidAddHit(h, interval, LiquidMediumOf(i));
@@ -485,6 +562,7 @@ LiquidRun LiquidRunAlong(in vec3 p, in vec3 L, in float maxDistance)
 		for (int k = 0; k < h.count; k++)
 			LiquidRunAdd(run, h.seg[k]);
 	}
+#endif
 	return run;
 }
 

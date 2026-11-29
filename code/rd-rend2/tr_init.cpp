@@ -189,6 +189,7 @@ cvar_t	*r_volumetricWater;
 cvar_t	*r_volumetricWaterActive;
 cvar_t	*r_volumetricWaterSurfaces;
 cvar_t	*r_volumetricWaterSunPath;
+cvar_t *r_liquidSpatialCache;
 cvar_t	*r_volumetricWaterCaustics;
 cvar_t	*r_volumetricWaterCausticScale;
 cvar_t	*r_volumetricWaterCausticSpeed;
@@ -3124,6 +3125,8 @@ void R_Register( void )
 	R_CvarRange(r_volumetricWaterSurfaces, 0, 1, qtrue);
 	r_volumetricWaterSunPath = R_Cvar("r_volumetricWaterSunPath", "1", CVAR_ARCHIVE, "r_volumetricWater: exact path of the sunlight through the liquid to the surface (deep water is darker and bluer), and in the froxel volume the path of the dynamic lights through the liquid; 0 = unattenuated");
 	R_CvarRange(r_volumetricWaterSunPath, 0, 1, qtrue);
+	r_liquidSpatialCache = R_Cvar("r_liquidSpatialCache", "1", CVAR_ARCHIVE, "Shared exact liquid-brush broad phase (0 = reference linear queries)");
+	R_CvarRange(r_liquidSpatialCache, 0, 1, qtrue);
 	r_volumetricWaterCaustics = R_Cvar("r_volumetricWaterCaustics", "0.35", CVAR_ARCHIVE, "r_volumetricWater: strength of the sun caustics under water (0 = off, 1 = full pattern contrast); the average sunlight is kept");
 	R_CvarRange(r_volumetricWaterCaustics, 0.0f, 1.0f, qfalse);
 	r_volumetricWaterCausticScale = R_Cvar("r_volumetricWaterCausticScale", "160", CVAR_ARCHIVE, "r_volumetricWater: caustic pattern period in world units");

@@ -107,6 +107,9 @@ struct froxelState_t
 };
 
 static froxelState_t s_vf;
+// Matches the Liquids block installed by RB_UpdateVolumetricConstants for
+// this backend view; never select a bounded program from another view's data.
+static int s_viewLiquidCount;
 
 qboolean R_VolumetricComputeAvailable( void )
 {
@@ -2274,6 +2277,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	tr.volumetricFogUboOffset = -1;
 	tr.volParticlesUboOffset = -1;
 	tr.liquidsUboOffset = -1;
+	s_viewLiquidCount = 0;
 	if ( !s_vf.resources )
 		return;
 
@@ -2737,6 +2741,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	{
 		numLiquids = R_LiquidsBuild(&liquids, view, forward, farZ, s_vf.depth, R_VolumetricDepthSlice,
 			cameraLiquid, refdef->floatTime);
+		s_viewLiquidCount = numLiquids;
 		// world size of a froxel per unit of view depth: lod of the caustics in the volume
 		liquids.view[2] = 2.0f * tanf(DEG2RAD(view->fovY * 0.5f)) / (float)MAX(1, s_vf.height);
 		tr.liquidsUboOffset = RB_AppendConstantsData(frame, &liquids, sizeof(liquids));
@@ -3141,6 +3146,11 @@ void RB_VolumetricBuild( void )
 	{
 		timer = RB_VolumetricBeginTimer("Froxel fog media");
 		shaderProgram_t *sp = compute ? &tr.volumetricMediaComputeShader : &tr.volumetricInjectShader;
+		if (r_liquidSpatialCache->integer && s_viewLiquidCount <= 2)
+		{
+			shaderProgram_t *boundedProgram = compute ? &tr.volumetricMediaSmallComputeShader : &tr.volumetricInjectSmallShader;
+			if (boundedProgram->program) sp = boundedProgram;
+		}
 		if ( !compute )
 			FBO_Bind(tr.froxelMediaFbo);
 		GL_SetViewportAndScissor(0, 0, s_vf.width, s_vf.height);
@@ -3171,6 +3181,11 @@ void RB_VolumetricBuild( void )
 	timer = RB_VolumetricBeginTimer("Froxel fog inject");
 	{
 		shaderProgram_t *sp = compute ? &tr.volumetricInjectComputeShader : &tr.volumetricInjectShader;
+		if (r_liquidSpatialCache->integer && s_viewLiquidCount <= 2)
+		{
+			shaderProgram_t *boundedProgram = compute ? &tr.volumetricInjectSmallComputeShader : &tr.volumetricInjectSmallShader;
+			if (boundedProgram->program) sp = boundedProgram;
+		}
 		if ( !compute )
 			FBO_Bind(tr.froxelInjectFbo);
 		GL_SetViewportAndScissor(0, 0, s_vf.width, s_vf.height);

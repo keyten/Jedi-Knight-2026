@@ -83,6 +83,10 @@ static struct
 	int				lastVisible;	// diagnostics: brushes of the last build
 	int				lastCandidates;
 	float			lastBuildUsec;
+	const world_t *spatialWorld;
+	int spatialBrush[MAX_GPU_LIQUIDS];
+	int spatialCount, spatialNodes;
+	liquidSpatialNode_t spatial[LIQUID_SPATIAL_NODES];
 } s_liq;
 
 static const char *s_liquidClassNames[LIQUID_CLASSES] = { "water", "slime", "lava" };
@@ -839,6 +843,11 @@ and r_volumetricWaterActive follows the new map.
 */
 void R_LiquidsWorldLoaded( void )
 {
+	// world_t storage can be reused across map loads. Pointer equality alone
+	// is not a geometry generation key.
+	s_liq.spatialWorld = NULL;
+	s_liq.spatialCount = s_liq.spatialNodes = 0;
+	s_liq.uploadedWorld = NULL;
 	if ( s_liquidsProgramState == 0 && R_LiquidsAvailableNow() )
 		ri.Printf(PRINT_ALL, "r_volumetricWater: the shaders were built without liquids, vid_restart to use them\n");
 	if ( R_LiquidsAvailable() )
@@ -1040,6 +1049,20 @@ int R_LiquidsBuild( LiquidsBlock *block, const viewParms_t *view, const vec3_t f
 			block->slices[k] |= 1 << n;
 	}
 	s_liq.lastVisible = count;
+	// Geometry is immutable; reuse the hierarchy until the selected brush IDs
+	// (including their bit order) change. Animated wave data stays independent.
+	if (r_liquidSpatialCache->integer && count >= 2)
+	{
+		if (s_liq.spatialWorld != tr.world || s_liq.spatialCount != count ||
+			memcmp(s_liq.spatialBrush, s_liq.blockBrush, count * sizeof(int)))
+		{
+			s_liq.spatialNodes = R_BuildLiquidSpatial(block->mins, block->maxs, count, s_liq.spatial);
+			s_liq.spatialWorld = tr.world;
+			s_liq.spatialCount = count;
+			Com_Memcpy(s_liq.spatialBrush, s_liq.blockBrush, count * sizeof(int));
+		}
+		Com_Memcpy(block->spatial, s_liq.spatial, s_liq.spatialNodes * sizeof(liquidSpatialNode_t));
+	}
 	if ( count )
 		s_liq.liquidFrame = backEndData->realFrameNumber;
 
@@ -1076,7 +1099,8 @@ int R_LiquidsBuild( LiquidsBlock *block, const viewParms_t *view, const vec3_t f
 	// fade before far; the world size of a froxel per unit of view depth (caustic
 	// lod) is set by the caller, which knows the froxel grid
 	const float fadeStart = farZ * 0.8f;
-	VectorSet4(block->view, fadeStart, 1.0f / MAX(farZ - fadeStart, 1.0f), 0.0f, 0.0f);
+	VectorSet4(block->view, fadeStart, 1.0f / MAX(farZ - fadeStart, 1.0f), 0.0f,
+		(r_liquidSpatialCache->integer && count >= 2) ? (float)s_liq.spatialNodes : 0.0f);
 	s_liq.lastBuildUsec = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - buildStart).count();
 	return count;
 }

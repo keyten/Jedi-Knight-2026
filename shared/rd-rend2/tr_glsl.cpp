@@ -5714,6 +5714,25 @@ static int GLSL_LoadGPUProgramVolumetric(
 		R_VolumetricEnsureRasterCarry();
 		ri.Printf(PRINT_ALL, "Froxel volumetric fog: raster path\n");
 	}
+	// Same exact math and UBO layout. A bounded loop removes unreachable
+	// dynamic hit-list paths when this view contains at most two brushes.
+	if (liquidLibrary && s_volumetricNormalView)
+	{
+		char smallDefines[512];
+		Com_sprintf(smallDefines, sizeof(smallDefines), "%s#define LIQUID_QUERY_LIMIT 2\n", injectDefines);
+		if (compute)
+		{
+			if (!loadCompute(&tr.volumetricInjectSmallComputeShader, "volumetric_inject_small_compute",
+				injectDesc, smallDefines, "") || (r_volumetricSelfShadow->integer &&
+				!loadCompute(&tr.volumetricMediaSmallComputeShader, "volumetric_media_small_compute",
+				injectDesc, smallDefines, "#define USE_FROXEL_MEDIA_PASS\n")))
+			{
+				GLSL_DeleteGPUShader(&tr.volumetricInjectSmallComputeShader);
+				GLSL_DeleteGPUShader(&tr.volumetricMediaSmallComputeShader);
+			}
+		}
+		else load(&tr.volumetricInjectSmallShader, "volumetric_inject_small", injectDesc, smallDefines);
+	}
 	load(&tr.volumetricCompositeShader, "volumetric_composite",
 		LoadProgramSource("volumetric_composite", allocator, fallback_volumetric_compositeProgram), "");
 	load(&tr.volumetricDebugShader, "volumetric_debug",
@@ -6828,6 +6847,7 @@ void GLSL_UpdateVolumetricDebug( void )
 	// cache for this rare mode switch, then release it again after rebuilding.
 	if (s_glslCache.enabled) GLSL_CacheReadFile(true);
 	shaderProgram_t *programs[] = { &tr.volumetricInjectShader, &tr.volumetricIntegrateShader,
+		&tr.volumetricInjectSmallShader, &tr.volumetricInjectSmallComputeShader, &tr.volumetricMediaSmallComputeShader,
 		&tr.volumetricInjectComputeShader, &tr.volumetricMediaComputeShader,
 		&tr.volumetricIntegrateComputeShader, &tr.volumetricCompositeShader, &tr.volumetricDebugShader };
 	for (shaderProgram_t *program : programs) GLSL_DeleteGPUShader(program);
@@ -6986,7 +7006,12 @@ static int GLSL_CountStartupPrograms()
 	// composite + debug, and the compute injection / media / integration or
 	// the raster injection / integration (GLSL_LoadGPUProgramVolumetric)
 	if (R_VolumetricFroxelEnabled())
-		count += 4 + (R_VolumetricComputeAvailable() && r_volumetricSelfShadow->integer ? 1 : 0);
+	{
+		const int media = R_VolumetricComputeAvailable() && r_volumetricSelfShadow->integer ? 1 : 0;
+		count += 4 + media;
+		if (R_LiquidsAvailable() && r_volumetricFogSpecialize->integer && !r_volumetricFogDebug->integer)
+			count += 1 + media;
+	}
 	if (R_RtSceneWanted())
 		count += 3 + (R_RtShadowsSunEnabled() ? 1 : 0) + (R_RtShadowsLightsEnabled() ? 1 : 0);
 	if (r_cubeMapping->integer) ++count;
@@ -7356,6 +7381,9 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_DeleteGPUShader(&tr.volumetricInjectShader);
 	GLSL_DeleteGPUShader(&tr.volumetricIntegrateShader);
 	GLSL_DeleteGPUShader(&tr.volumetricInjectComputeShader);
+	GLSL_DeleteGPUShader(&tr.volumetricInjectSmallShader);
+	GLSL_DeleteGPUShader(&tr.volumetricInjectSmallComputeShader);
+	GLSL_DeleteGPUShader(&tr.volumetricMediaSmallComputeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricMediaComputeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricIntegrateComputeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricCompositeShader);

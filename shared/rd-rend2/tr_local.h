@@ -94,6 +94,8 @@ typedef unsigned int glIndex_t;
 #define MAX_LIQUID_PLANES     4096
 #define MAX_LIQUID_SIDES      32		// planes per brush (6 bits of the GPU count)
 #define MAX_GPU_LIQUIDS       32		// slice masks are 32 bit
+#include "tr_liquid_spatial.h"
+static_assert(MAX_GPU_LIQUIDS == LIQUID_SPATIAL_BRUSHES, "Liquid spatial capacity");
 enum { LIQUID_WATER, LIQUID_SLIME, LIQUID_LAVA, LIQUID_CLASSES };
 
 // Volumetric FX particles (tr_volparticle.cpp): the scene takes up to
@@ -317,6 +319,7 @@ extern cvar_t	*r_volumetricWater;
 extern cvar_t	*r_volumetricWaterActive;
 extern cvar_t	*r_volumetricWaterSurfaces;
 extern cvar_t	*r_volumetricWaterSunPath;
+extern cvar_t *r_liquidSpatialCache;
 extern cvar_t	*r_volumetricWaterCaustics;
 extern cvar_t	*r_volumetricWaterCausticScale;
 extern cvar_t	*r_volumetricWaterCausticSpeed;
@@ -1830,6 +1833,7 @@ struct LiquidsBlock
 	vec4_t waveTerms[MAX_GPU_LIQUIDS][8];
 	vec4_t waveOmega[MAX_GPU_LIQUIDS][2];
 	int slices[FROXEL_MAX_SLICES];			// visible brushes that may touch a slice, bit i = brush i (ivec4[32])
+	liquidSpatialNode_t spatial[LIQUID_SPATIAL_NODES];
 };
 
 static_assert(sizeof(LiquidsBlock) <= 16384, "Liquids block above the GL 3.2 minimum UBO size");
@@ -4928,9 +4932,12 @@ typedef struct trGlobals_s {
 	shaderProgram_t fxParticleShader;
 	shaderProgram_t fxParticleSimShader;
 	shaderProgram_t volumetricInjectShader;
+	shaderProgram_t volumetricInjectSmallShader;
 	shaderProgram_t volumetricIntegrateShader;
 	shaderProgram_t volumetricInjectComputeShader;
 	shaderProgram_t volumetricMediaComputeShader;	// r_volumetricSelfShadow media pass
+	shaderProgram_t volumetricInjectSmallComputeShader;
+	shaderProgram_t volumetricMediaSmallComputeShader;
 	shaderProgram_t volumetricIntegrateComputeShader;
 	shaderProgram_t volumetricCompositeShader;
 	shaderProgram_t volumetricDebugShader;

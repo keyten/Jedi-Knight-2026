@@ -123,10 +123,10 @@ void main()
 '''
 
 
-def compile_probe(main_source):
+def compile_probe(main_source, liquid_source=None):
     defines = (f'#define MAX_GPU_LIQUIDS {MAX_GPU_LIQUIDS}\n#define FROXEL_MAX_SLICES {FROXEL_MAX_SLICES}\n'
                '#define USE_LIQUIDS\n#define M_PI 3.14159265358979323846\n')
-    text = '#version 430 core\n' + defines + fragment('water_surface_common') + fragment('liquid_common') + main_source
+    text = '#version 430 core\n' + defines + fragment('water_surface_common') + (liquid_source if liquid_source is not None else fragment('liquid_common')) + main_source
     prog = gl('glCreateProgram', U)()
     shader = gl('glCreateShader', U, U)(0x91B9)
     source = C.c_char_p(text.encode())
