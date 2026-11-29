@@ -243,6 +243,7 @@ extern cvar_t	*r_cloudShadowInterval;
 extern cvar_t	*r_cloudDebug;
 extern cvar_t	*r_volumetricFogAnisotropy;
 extern cvar_t	*r_volumetricFogTemporal;
+extern cvar_t	*r_volumetricFogSpecialize;
 extern cvar_t	*r_volumetricFogHistoryWeight;
 extern cvar_t	*r_volumetricFogSunScale;
 extern cvar_t	*r_volumetricFogDlightScale;
@@ -1975,9 +1976,10 @@ enum
 	// cookie, of lightall and volumetric_inject. Needs
 	// GL_MAX_TEXTURE_IMAGE_UNITS > 25, else r_spotLightCookies stays off.
 	TB_LIGHTCOOKIES      = 25,
-	// froxel fog extinction of this frame (r_volumetricSelfShadow), in
-	// volumetric_inject / volumetric_debug, which have no Forward+ index buffer
-	TB_FROXELMEDIA       = 13,
+	// Froxel extinction of this frame (r_volumetricSelfShadow), in injection
+	// and debug. Unit 13 holds their unsigned local-volume index buffer, so
+	// the 3D media sampler needs a distinct unit even when a branch skips it.
+	TB_FROXELMEDIA       = 17,
 
 	// in volumetric_inject; red / green use TB_SPECULARMAP / TB_SSAOMAP there
 
@@ -5942,6 +5944,7 @@ bool RB_UsesVoronoiFracturing(const shader_t *shader);
 void GLSL_ClearDrawVariants();
 bool GLSL_EnsureProgram( shaderProgram_t *program );
 void GLSL_UpdateLightallDebug( void );
+void GLSL_UpdateVolumetricDebug( void );
 void GLSL_EndRegistration( void );
 void GLSL_BindNullProgram(void);
 

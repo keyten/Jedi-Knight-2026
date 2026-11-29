@@ -31,6 +31,11 @@ void main()
 }
 
 /*[Fragment]*/
+#if defined(FROXEL_NORMAL_VIEW)
+#define FROXEL_DEBUG_VIEW 0
+#else
+#define FROXEL_DEBUG_VIEW int(u_FroxelDebugParams.x)
+#endif
 // Froxel fog injection (tr_volumetric.cpp): one slice of the froxel volume per draw.
 //
 // out_Color    RGBA16F  rgb = emission (extinction * albedo * light) of the baked light and the
@@ -1129,7 +1134,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 	// the same switch as the sun path: with it on the media pass leaves liquids out, so a
 	// self-shadowed light is not attenuated twice). Debug view 70 drops it (A/B with view 4).
 	bool liquidPath = u_LiquidParams.x > 0.5 && u_LiquidParams.z > 0.5 &&
-		int(u_FroxelDebugParams.x) != 70 && LiquidAnyInside(p, 1.0);
+		FROXEL_DEBUG_VIEW != 70 && LiquidAnyInside(p, 1.0);
 #endif
 	for (int j = 0; j < count; j++)
 	{
@@ -1403,7 +1408,7 @@ void main()
 	g_liquidCausticOriginal = FroxelOriginal(RC_WATERCAUSTICS);
 #endif
 	float temporal = u_FroxelJitter.w;
-	int debugView = int(u_FroxelDebugParams.x);
+	int debugView = FROXEL_DEBUG_VIEW;
 
 #if !defined(USE_FROXEL_COMPUTE)
 	// media pass of the raster path; compute has its own kernel (USE_FROXEL_MEDIA_PASS)
@@ -1823,7 +1828,9 @@ void main()
 }
 
 #if defined(USE_FROXEL_COMPUTE)
-layout(local_size_x = 4, local_size_y = 4, local_size_z = 4) in;
+// Keep a warp in one depth slice: adjacent lanes reuse the same media lists
+// and nearby light-grid / history texels rather than mixing four slice depths.
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(rgba16f, binding = 0) uniform restrict writeonly image3D u_InjectOutput;
 layout(r11f_g11f_b10f, binding = 1) uniform restrict writeonly image3D u_DynamicOutput;
 layout(r11f_g11f_b10f, binding = 2) uniform restrict writeonly image3D u_ParticleOutput;
@@ -1842,7 +1849,7 @@ void main()
 	if (any(greaterThanEqual(cell, ivec3(u_FroxelGridSize.xyz))))
 		return;
 	var_Slice = cell.z;
-	imageStore(u_MediaOutput, cell, vec4(FroxelMediaExtinction(cell.xy, cell.z, int(u_FroxelDebugParams.x))));
+	imageStore(u_MediaOutput, cell, vec4(FroxelMediaExtinction(cell.xy, cell.z, FROXEL_DEBUG_VIEW)));
 }
 #else
 void main()

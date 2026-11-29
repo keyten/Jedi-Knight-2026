@@ -5562,6 +5562,8 @@ static int GLSL_LoadGPUProgramForwardPlusCluster( Allocator& scratchAlloc )
 	return numPrograms;
 }
 
+static bool s_volumetricNormalView = false;
+
 static int GLSL_LoadGPUProgramVolumetric(
 	ShaderProgramBuilder& builder,
 	Allocator& scratchAlloc )
@@ -5633,6 +5635,15 @@ static int GLSL_LoadGPUProgramVolumetric(
 		liquidLibrary ? "#define USE_LIQUIDS\n" : "",
 		rainVolumeShaders ? "#define USE_RAIN_VOLUME\n" : "");
 
+	// Keep diagnostics out of the normal-view injection's register lifetime.
+	// The public debug cvar stays live: crossing normal/debug mode rebuilds the
+	// bounded program set at the next frame boundary, using the program cache.
+	s_volumetricNormalView = r_volumetricFogSpecialize->integer && !r_volumetricFogDebug->integer;
+	char injectDefines[512];
+	Q_strncpyz(injectDefines, particleDefines, sizeof(injectDefines));
+	if (s_volumetricNormalView)
+		Q_strcat(injectDefines, sizeof(injectDefines), "#define FROXEL_NORMAL_VIEW\n");
+
 	auto load = [&]( shaderProgram_t *sp, const char *name, const GPUProgramDesc *programDesc, const char *defines )
 	{
 		if ( !GLSL_LoadGPUShader(builder, sp, name, attribs, NO_XFB_VARS,
@@ -5682,10 +5693,10 @@ static int GLSL_LoadGPUProgramVolumetric(
 	{
 		compute =
 			loadCompute(&tr.volumetricInjectComputeShader, "volumetric_inject_compute",
-				injectDesc, particleDefines, "") &&
+				injectDesc, injectDefines, "") &&
 			(!r_volumetricSelfShadow->integer ||
 				loadCompute(&tr.volumetricMediaComputeShader, "volumetric_media_compute",
-					injectDesc, particleDefines, "#define USE_FROXEL_MEDIA_PASS\n")) &&
+					injectDesc, injectDefines, "#define USE_FROXEL_MEDIA_PASS\n")) &&
 			loadCompute(&tr.volumetricIntegrateComputeShader, "volumetric_integrate_compute",
 				integrateDesc, "", "");
 	}
@@ -5696,7 +5707,7 @@ static int GLSL_LoadGPUProgramVolumetric(
 		GLSL_DeleteGPUShader(&tr.volumetricInjectComputeShader);
 		GLSL_DeleteGPUShader(&tr.volumetricMediaComputeShader);
 		GLSL_DeleteGPUShader(&tr.volumetricIntegrateComputeShader);
-		load(&tr.volumetricInjectShader, "volumetric_inject", injectDesc, particleDefines);
+		load(&tr.volumetricInjectShader, "volumetric_inject", injectDesc, injectDefines);
 		load(&tr.volumetricIntegrateShader, "volumetric_integrate", integrateDesc, "");
 		R_VolumetricEnsureRasterCarry();
 		ri.Printf(PRINT_ALL, "Froxel volumetric fog: raster path\n");
@@ -6799,6 +6810,38 @@ void GLSL_UpdateLightallDebug( void )
 	GLSL_BuildLazy(LAZY_LIGHTALL, loaded.data());
 	ri.Printf(PRINT_ALL, "GLSL: rebuilt %d lightall programs %s the debug views in %d ms\n",
 		numLoaded, wanted ? "with" : "without", ri.Milliseconds() - start);
+}
+
+// Change the compile-time normal-view choice only between frames. Nonzero
+// diagnostic views share the full program, so scrolling them does not rebuild.
+void GLSL_UpdateVolumetricDebug( void )
+{
+	const bool wanted = r_volumetricFogSpecialize->integer && !r_volumetricFogDebug->integer;
+	if (!R_VolumetricFroxelEnabled() || wanted == s_volumetricNormalView ||
+		(!tr.volumetricInjectShader.program && !tr.volumetricInjectComputeShader.program))
+		return;
+	R_IssuePendingRenderCommands();
+	GLSL_BindNullProgram();
+	// Startup releases non-lazy binaries from RAM. Hydrate the bounded disk
+	// cache for this rare mode switch, then release it again after rebuilding.
+	if (s_glslCache.enabled) GLSL_CacheReadFile(true);
+	shaderProgram_t *programs[] = { &tr.volumetricInjectShader, &tr.volumetricIntegrateShader,
+		&tr.volumetricInjectComputeShader, &tr.volumetricMediaComputeShader,
+		&tr.volumetricIntegrateComputeShader, &tr.volumetricCompositeShader, &tr.volumetricDebugShader };
+	for (shaderProgram_t *program : programs) GLSL_DeleteGPUShader(program);
+	s_glslPrograms.erase(std::remove_if(s_glslPrograms.begin(), s_glslPrograms.end(),
+		[](const shaderProgram_t *program) { return !program->program; }), s_glslPrograms.end());
+	const int start = ri.Milliseconds();
+	Allocator allocator(4 * 1024 * 1024);
+	ShaderProgramBuilder builder;
+	const int count = GLSL_LoadGPUProgramVolumetric(builder, allocator);
+	if (s_glslCache.enabled)
+	{
+		GLSL_CacheFlush();
+		GLSL_CacheKeepLazyEntries();
+	}
+	ri.Printf(PRINT_ALL, "GLSL: rebuilt %d fog programs (%s) in %d ms\n", count,
+		wanted ? "specialized normal view" : "general/debug", ri.Milliseconds() - start);
 }
 
 static void GLSL_LazyFlush( void )

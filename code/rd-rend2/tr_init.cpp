@@ -153,6 +153,7 @@ cvar_t	*r_cloudShadowInterval;
 cvar_t	*r_cloudDebug;
 cvar_t	*r_volumetricFogAnisotropy;
 cvar_t	*r_volumetricFogTemporal;
+cvar_t	*r_volumetricFogSpecialize;
 cvar_t	*r_volumetricFogHistoryWeight;
 cvar_t	*r_volumetricFogSunScale;
 cvar_t	*r_volumetricFogDlightScale;
@@ -3058,6 +3059,8 @@ void R_Register( void )
 	r_volumetricFogAnisotropy = R_Cvar("r_volumetricFogAnisotropy", "0.2", CVAR_ARCHIVE, "Froxel fog: Henyey-Greenstein g of the sun and dynamic light scattering, 0 = isotropic, > 0 forward, < 0 backward; the default of the media without their own g (fogAnisotropy, local volume and FX anisotropy)");
 	R_CvarRange(r_volumetricFogAnisotropy, -0.9f, 0.9f, qfalse);
 	r_volumetricFogTemporal = R_Cvar("r_volumetricFogTemporal", "1", CVAR_ARCHIVE, "Froxel fog: temporal reprojection and jittered sampling");
+	r_volumetricFogSpecialize = R_Cvar("r_volumetricFogSpecialize", "1", CVAR_ARCHIVE, "Specialize normal-view fog shaders; debug views remain live (0 uses the general program for A/B)");
+	R_CvarRange(r_volumetricFogSpecialize, 0, 1, qtrue);
 	R_CvarRange(r_volumetricFogTemporal, 0, 1, qtrue);
 	r_volumetricFogHistoryWeight = R_Cvar("r_volumetricFogHistoryWeight", "0.9", CVAR_ARCHIVE, "Froxel fog: weight of the reprojected history");
 	R_CvarRange(r_volumetricFogHistoryWeight, 0.0f, 0.98f, qfalse);

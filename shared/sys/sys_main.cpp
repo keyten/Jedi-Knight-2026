@@ -32,6 +32,15 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "sys_public.h"
 #include "con_local.h"
 
+#if defined(_WIN32) && !defined(DEDICATED)
+// Hybrid-GPU selection happens at process startup, before a renderer DLL is
+// loaded. Export the preference from the executable as well as the renderer.
+extern "C" {
+	__declspec(dllexport) unsigned long NvOptimusEnablement = 1;
+	__declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+}
+#endif
+
 static char binaryPath[ MAX_OSPATH ] = { 0 };
 static char installPath[ MAX_OSPATH ] = { 0 };
 

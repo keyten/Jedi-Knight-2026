@@ -116,10 +116,10 @@ qboolean R_VolumetricComputeAvailable( void )
 		glRefConfig.maxComputeWorkGroupInvocations < 64 ||
 		glRefConfig.maxComputeWorkGroupSize[0] < 8 ||
 		glRefConfig.maxComputeWorkGroupSize[1] < 8 ||
-		glRefConfig.maxComputeWorkGroupSize[2] < 4 ||
-		(s_vf.width + 3) / 4 > glRefConfig.maxComputeWorkGroupCount[0] ||
-		(s_vf.height + 3) / 4 > glRefConfig.maxComputeWorkGroupCount[1] ||
-		(s_vf.depth + 3) / 4 > glRefConfig.maxComputeWorkGroupCount[2] )
+		glRefConfig.maxComputeWorkGroupSize[2] < 1 ||
+		(s_vf.width + 7) / 8 > glRefConfig.maxComputeWorkGroupCount[0] ||
+		(s_vf.height + 7) / 8 > glRefConfig.maxComputeWorkGroupCount[1] ||
+		s_vf.depth > glRefConfig.maxComputeWorkGroupCount[2] )
 		return qfalse;
 
 	GLint samplers = 0, combinedSamplers = 0, blocks = 0;
@@ -3127,7 +3127,7 @@ void RB_VolumetricBuild( void )
 	};
 	auto dispatchInject = [&]()
 	{
-		qglDispatchCompute((s_vf.width + 3) / 4, (s_vf.height + 3) / 4, (s_vf.depth + 3) / 4);
+		qglDispatchCompute((s_vf.width + 7) / 8, (s_vf.height + 7) / 8, s_vf.depth);
 		qglMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 	};
 
@@ -3158,7 +3158,7 @@ void RB_VolumetricBuild( void )
 		if ( compute )
 		{
 			bindOutput(5, tr.froxelMediaImage, GL_R16F, true);
-			qglDispatchCompute((s_vf.width + 3) / 4, (s_vf.height + 3) / 4, (s_vf.depth + 3) / 4);
+			qglDispatchCompute((s_vf.width + 7) / 8, (s_vf.height + 7) / 8, s_vf.depth);
 			// the injection samples the media; nothing else reads them as an image
 			qglMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
 		}

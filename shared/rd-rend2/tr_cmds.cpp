@@ -588,6 +588,7 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 	R_PomBeginFrame();
 	// lightall debug views compiled in only while one is on (tr_glsl.cpp)
 	GLSL_UpdateLightallDebug();
+	GLSL_UpdateVolumetricDebug();
 	// SSGI dependency notes, printed once (tr_ssgi.cpp)
 	R_SSGICheckDependencies();
 	if ( thisFrame->sync )

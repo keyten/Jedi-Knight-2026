@@ -1,0 +1,818 @@
+{
+  "date": "2026-11-29",
+  "gpu": "NVIDIA GeForce RTX 2060",
+  "driver": "616.92",
+  "render_size": [
+    1779,
+    1001
+  ],
+  "base_commit": "8aedecdae",
+  "quality_reduction": false,
+  "ablation": {
+    "upper_fall": {
+      "Froxel fog inject": {
+        "median_ms": 14.0445,
+        "samples": 60
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.432,
+        "samples": 60
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.209,
+        "samples": 60
+      },
+      "Main View 1": {
+        "median_ms": 48.863,
+        "samples": 60
+      }
+    },
+    "upper_fall_no_sun_path": {
+      "Froxel fog inject": {
+        "median_ms": 14.6395,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.43,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.2125,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 47.188,
+        "samples": 100
+      }
+    },
+    "upper_fall_no_sun_path_reference": {
+      "Froxel fog inject": {
+        "median_ms": 15.121,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.43,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.212,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 46.527,
+        "samples": 100
+      }
+    },
+    "upper_fall_no_dlights": {
+      "Froxel fog inject": {
+        "median_ms": 15.3225,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.429,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.214,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 47.03,
+        "samples": 100
+      }
+    },
+    "upper_fall_no_dlights_reference": {
+      "Froxel fog inject": {
+        "median_ms": 15.370999999999999,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.429,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.215,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 47.0025,
+        "samples": 100
+      }
+    },
+    "upper_fall_no_temporal": {
+      "Froxel fog inject": {
+        "median_ms": 13.0225,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.748,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.216,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 45.6425,
+        "samples": 100
+      }
+    },
+    "upper_fall_no_temporal_reference": {
+      "Froxel fog inject": {
+        "median_ms": 15.6425,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.428,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.217,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 47.699,
+        "samples": 100
+      }
+    },
+    "upper_pool": {
+      "Froxel fog inject": {
+        "median_ms": 17.9425,
+        "samples": 60
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.472,
+        "samples": 60
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.233,
+        "samples": 60
+      },
+      "Main View 1": {
+        "median_ms": 49.881,
+        "samples": 60
+      }
+    },
+    "upper_pool_no_sun_path": {
+      "Froxel fog inject": {
+        "median_ms": 17.4135,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.47,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.234,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 49.342,
+        "samples": 100
+      }
+    },
+    "upper_pool_no_sun_path_reference": {
+      "Froxel fog inject": {
+        "median_ms": 18.367,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.469,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.233,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 49.9775,
+        "samples": 100
+      }
+    },
+    "upper_pool_no_dlights": {
+      "Froxel fog inject": {
+        "median_ms": 18.469,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.469,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.235,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 50.634,
+        "samples": 100
+      }
+    },
+    "upper_pool_no_dlights_reference": {
+      "Froxel fog inject": {
+        "median_ms": 18.5435,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.469,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.2365,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 50.7415,
+        "samples": 100
+      }
+    },
+    "upper_pool_no_temporal": {
+      "Froxel fog inject": {
+        "median_ms": 16.195,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.776,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.234,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 49.1365,
+        "samples": 100
+      }
+    },
+    "upper_pool_no_temporal_reference": {
+      "Froxel fog inject": {
+        "median_ms": 18.886,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.469,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.238,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 51.492999999999995,
+        "samples": 100
+      }
+    }
+  },
+  "specialization": {
+    "upper_fall": {
+      "Froxel fog inject": {
+        "median_ms": 14.316500000000001,
+        "samples": 60
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.4295,
+        "samples": 60
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.2445,
+        "samples": 60
+      },
+      "Main View 1": {
+        "median_ms": 51.051,
+        "samples": 60
+      }
+    },
+    "upper_fall_specialize_0_0": {
+      "Froxel fog inject": {
+        "median_ms": 17.493000000000002,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.424,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.2385,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 56.329,
+        "samples": 100
+      }
+    },
+    "upper_fall_specialize_1_1": {
+      "Froxel fog inject": {
+        "median_ms": 14.986,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.428,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.25,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 52.29,
+        "samples": 100
+      }
+    },
+    "upper_fall_specialize_2_0": {
+      "Froxel fog inject": {
+        "median_ms": 17.898,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.426,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.2405,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 56.91,
+        "samples": 100
+      }
+    },
+    "upper_fall_specialize_3_1": {
+      "Froxel fog inject": {
+        "median_ms": 14.745999999999999,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.428,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.247,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 55.042500000000004,
+        "samples": 100
+      }
+    },
+    "upper_pool": {
+      "Froxel fog inject": {
+        "median_ms": 19.3515,
+        "samples": 60
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.47,
+        "samples": 60
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.259,
+        "samples": 60
+      },
+      "Main View 1": {
+        "median_ms": 56.731,
+        "samples": 60
+      }
+    },
+    "upper_pool_specialize_0_0": {
+      "Froxel fog inject": {
+        "median_ms": 23.252,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.466,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.257,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 59.701499999999996,
+        "samples": 100
+      }
+    },
+    "upper_pool_specialize_1_1": {
+      "Froxel fog inject": {
+        "median_ms": 20.0095,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.4675,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.264,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 56.852000000000004,
+        "samples": 100
+      }
+    },
+    "upper_pool_specialize_2_0": {
+      "Froxel fog inject": {
+        "median_ms": 25.171999999999997,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.4665,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.2635,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 61.698,
+        "samples": 100
+      }
+    },
+    "upper_pool_specialize_3_1": {
+      "Froxel fog inject": {
+        "median_ms": 21.259,
+        "samples": 100
+      },
+      "Froxel fog integrate": {
+        "median_ms": 0.4695,
+        "samples": 100
+      },
+      "Froxel fog composite": {
+        "median_ms": 0.266,
+        "samples": 100
+      },
+      "Main View 1": {
+        "median_ms": 58.471500000000006,
+        "samples": 100
+      }
+    }
+  },
+  "raw_abab": "build/yavin1b-fog-accepted-abab-archive",
+  "notes": [
+    "ABAB uses 8x8x1 workgroups in both modes; timed phases exclude compilation.",
+    "Final shared media sampler unit fix is additionally checked by the compatibility survey."
+  ],
+  "comparisons": {
+    "upper_fall": {
+      "Froxel fog inject": {
+        "general_phase_medians_ms": [
+          17.493000000000002,
+          17.898
+        ],
+        "specialized_phase_medians_ms": [
+          14.986,
+          14.745999999999999
+        ],
+        "reduction_percent": 15.98994094543812
+      },
+      "Main View 1": {
+        "general_phase_medians_ms": [
+          56.329,
+          56.91
+        ],
+        "specialized_phase_medians_ms": [
+          52.29,
+          55.042500000000004
+        ],
+        "reduction_percent": 5.215959166011707
+      }
+    },
+    "upper_pool": {
+      "Froxel fog inject": {
+        "general_phase_medians_ms": [
+          23.252,
+          25.171999999999997
+        ],
+        "specialized_phase_medians_ms": [
+          20.0095,
+          21.259
+        ],
+        "reduction_percent": 14.776763588303298
+      },
+      "Main View 1": {
+        "general_phase_medians_ms": [
+          59.701499999999996,
+          61.698
+        ],
+        "specialized_phase_medians_ms": [
+          56.852000000000004,
+          58.471500000000006
+        ],
+        "reduction_percent": 5.004962952895175
+      }
+    }
+  },
+  "ablation_memory": {
+    "texture_storage_bytes": 850218305,
+    "interaction_cpu_bytes": 8910920,
+    "peak_working_set_bytes": 1125175296,
+    "peak_private_bytes": 2989199360,
+    "actual_mode": [
+      "MODE: -1, 1779 x 1001 windowed hz:N/A"
+    ]
+  },
+  "abab_memory": {
+    "texture_storage_bytes": 850218305,
+    "interaction_cpu_bytes": 8910920,
+    "peak_working_set_bytes": 2011111424,
+    "peak_private_bytes": 3650797568,
+    "actual_mode": [
+      "MODE: -1, 1779 x 1001 windowed hz:N/A"
+    ]
+  },
+  "settings": {
+    "cl_renderer": "rdsp-rend2",
+    "r_hiddenWindow": 1,
+    "r_offscreenPresent": 1,
+    "s_initsound": 0,
+    "in_mouse": 0,
+    "in_nograb": 1,
+    "r_fullscreen": 0,
+    "r_mode": -1,
+    "r_customwidth": 1920,
+    "r_customheight": 1080,
+    "r_gl43": 1,
+    "r_swapInterval": 0,
+    "com_maxfps": 0,
+    "com_maxfpsUnfocused": 0,
+    "com_maxfpsMinimized": 0,
+    "com_bootlogo": 0,
+    "logfile": 2,
+    "developer": 0,
+    "r_ignoreGLErrors": 0,
+    "r_shaderProgramCache": 1,
+    "r_shaderProgramLazy": 1,
+    "r_shaderCompileProcesses": 0,
+    "r_picmip": 0,
+    "r_lodbias": 0,
+    "r_subdivisions": 4,
+    "r_ext_texture_filter_anisotropic": 16,
+    "r_hdr": 1,
+    "r_autoExposure": 0,
+    "r_toneMap": 1,
+    "r_smaa": 1,
+    "r_smaaQuality": 3,
+    "r_bloom": 1,
+    "r_aoMode": 2,
+    "r_gtaoQuality": 3,
+    "r_ssr": 1,
+    "r_ssrQuality": "2",
+    "r_ssgi": 1,
+    "r_autoPBR": 2,
+    "r_autoPBRConvert": 1,
+    "r_specularAA": 1,
+    "r_volumetricFog": 2,
+    "r_volumetricWater": 1,
+    "r_waterSurface": 1,
+    "r_waterfall": 1,
+    "r_waterfallQuality": 2,
+    "r_waterfallGeometry": 1,
+    "r_waterGeometry": 1,
+    "r_waterTessellation": 1,
+    "r_waterWaves": 1,
+    "r_waterInteraction": 1,
+    "r_waterFoamField": 1,
+    "r_waterfallImpact": 1,
+    "r_waterfallMist": 1,
+    "r_waterShoreline": 1,
+    "r_waterWhitewater": 1,
+    "r_captureShaderTime": 1300,
+    "cg_draw2D": 0,
+    "cg_drawGun": 0,
+    "cg_thirdPerson": 0,
+    "cg_bobup": 0,
+    "cg_bobpitch": 0,
+    "cg_bobroll": 0,
+    "con_notifytime": -1,
+    "r_ext_compress_textures": "2",
+    "r_ssrHalfRes": "1"
+  },
+  "abab_binary_sha256": {
+    "jagamex86_64.dll": "a9b83db263c28958624e182f3f01b5100bb85ffcf2a9a919ae9c06a5c21f3391",
+    "rdsp-rend2_x86_64.dll": "e6fecc63c431243e59ec0ca6ca211b687ffe21b5a8d8e52e2358aa8e5a885a58",
+    "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+  },
+  "runtime_validation": {
+    "final_compute": {
+      "views": [
+        "spawn_0",
+        "spawn_90",
+        "spawn_180",
+        "spawn_270",
+        "lower_fall",
+        "lower_away",
+        "upper_fall",
+        "upper_away",
+        "river",
+        "river_reverse",
+        "upper_pool"
+      ],
+      "memory": {
+        "texture_storage_bytes": 850218305,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152489,
+            "blocks": 7165
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58893,
+            "blocks": 1278
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 93256,
+            "blocks": 147
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 313447,
+            "blocks": 452
+          }
+        },
+        "peak_working_set_bytes": 1137020928,
+        "peak_private_bytes": 2942124032,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "executable": {
+        "name": "openjk_sp.x86_64.exe",
+        "sha256": "f3892372598761ebf9dda5bcb44d7af21e6d42a9253cfcc4164f436bd22c33c1"
+      }
+    },
+    "final_raster_selfshadow": {
+      "views": [
+        "upper_fall"
+      ],
+      "memory": {
+        "texture_storage_bytes": 853102497,
+        "interaction_cpu_bytes": 8910920,
+        "zone_tags": {
+          "HUNKALLOC": {
+            "bytes": 60152793,
+            "blocks": 7166
+          },
+          "FILESYS": {
+            "bytes": 1774440,
+            "blocks": 50
+          },
+          "G_ALLOC": {
+            "bytes": 73083,
+            "blocks": 976
+          },
+          "CLIENTS": {
+            "bytes": 239296,
+            "blocks": 2
+          },
+          "SMALL": {
+            "bytes": 58597,
+            "blocks": 1268
+          },
+          "MODEL_MD3": {
+            "bytes": 384949,
+            "blocks": 85
+          },
+          "MODEL_GLM": {
+            "bytes": 9608532,
+            "blocks": 32
+          },
+          "MODEL_GLA": {
+            "bytes": 18009293,
+            "blocks": 6
+          },
+          "ICARUS": {
+            "bytes": 79796,
+            "blocks": 245
+          },
+          "IMAGE_T": {
+            "bytes": 204800,
+            "blocks": 2
+          },
+          "TEMP_WORKSPACE": {
+            "bytes": 2506752,
+            "blocks": 8
+          },
+          "GHOUL2": {
+            "bytes": 262144,
+            "blocks": 1
+          },
+          "BSP": {
+            "bytes": 9502746,
+            "blocks": 144
+          },
+          "BSP_DISKIMAGE": {
+            "bytes": 10959860,
+            "blocks": 1
+          },
+          "ANIMATION_CFG": {
+            "bytes": 55341,
+            "blocks": 4
+          },
+          "SHADERTEXT": {
+            "bytes": 57160,
+            "blocks": 126
+          },
+          "R_TERRAIN": {
+            "bytes": 207888,
+            "blocks": 1
+          },
+          "NEWDEL": {
+            "bytes": 32784,
+            "blocks": 1
+          },
+          "MINIZIP": {
+            "bytes": 4032,
+            "blocks": 14
+          },
+          "GENERAL": {
+            "bytes": 271039,
+            "blocks": 389
+          }
+        },
+        "peak_working_set_bytes": 1839259648,
+        "peak_private_bytes": 3463020544,
+        "renderer": [
+          "GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2"
+        ],
+        "actual_mode": [
+          "MODE: -1, 1779 x 1001 windowed hz:N/A"
+        ]
+      },
+      "capture": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "settings": {
+        "r_gl43": 0,
+        "r_volumetricSelfShadow": 1
+      }
+    }
+  }
+}

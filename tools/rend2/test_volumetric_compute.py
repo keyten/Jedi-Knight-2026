@@ -38,7 +38,7 @@ def fragment(name):
 
 
 def program(name, compute, rgb, shadows, media=False, probe=None, legacy_bits=False, liquids=False,
-            physical=False):
+            physical=False, normal_view=False):
     constants = (ROOT / 'shared/rd-rend2/tr_local.h').read_text()
     defines = ''.join(f'#define {key} {value}\n' for key, value in re.findall(
         r'^#define\s+(MAX_GPU_\w+|FROXEL_\w+|VOL_PARTICLE_POOL)\s+(\d+)\b', constants, re.M))
@@ -54,6 +54,7 @@ def program(name, compute, rgb, shadows, media=False, probe=None, legacy_bits=Fa
     defines += '#define USE_SHADOWS2\n' if shadows else ''
     defines += '#define USE_FROXEL_COMPUTE\n' if compute else ''
     defines += '#define USE_FROXEL_MEDIA_PASS\n' if media else ''
+    defines += '#define FROXEL_NORMAL_VIEW\n' if normal_view else ''
     # the liquid library follows the froxel functions (GLSL_InitVolumetricShaders, r_volumetricWater)
     defines += '#define USE_LIQUIDS\n' if liquids else ''
     defines += ('#define USE_PHYSICAL_PBR\n'
@@ -288,6 +289,15 @@ def delete_buffers(buffers):
         gl('glDeleteBuffers', None, I, C.POINTER(U))(1, C.byref(buffer))
 
 
+def dispatch_volume(prog, width, height, depth):
+    group = (I * 3)()
+    gl('glGetProgramiv', None, U, U, C.POINTER(I))(prog, 0x8267, group)
+    gl('glDispatchCompute', None, U, U, U)(
+        (width + group[0] - 1) // group[0],
+        (height + group[1] - 1) // group[1],
+        (depth + group[2] - 1) // group[2])
+
+
 def run_compute(inject, media, textures, temporal, overrides=None):
     """Media kernel, then the injection kernel, as RB_VolumetricBuild dispatches them."""
     outputs = [texture(W, H, D, internal=fmt) for fmt in OUTPUT_FORMATS]
@@ -295,7 +305,7 @@ def run_compute(inject, media, textures, temporal, overrides=None):
     bind_image = gl('glBindImageTexture', None, U, U, I, U, I, U, U)
     buffers = bind_program(media, textures, temporal, overrides)
     bind_image(5, media_tex, 0, 1, 0, 0x88B9, 0x822D)
-    gl('glDispatchCompute', None, U, U, U)(2, 2, 5)
+    dispatch_volume(media, W, H, D)
     gl('glMemoryBarrier', None, U)(0x08)  # texture fetch
     delete_buffers(buffers)
     buffers = bind_program(inject, dict(textures, u_FroxelMedia=media_tex), temporal, overrides)
@@ -303,7 +313,7 @@ def run_compute(inject, media, textures, temporal, overrides=None):
         bind_image(unit, tex, 0, 1, 0, 0x88B9, fmt)
     bind_image(4, tail, 0, 0, 0, 0x88B9, 0x881A)
     uniform4(inject, 'u_ParticleLight', 1, 0, 0, 0)
-    gl('glDispatchCompute', None, U, U, U)(2, 2, 5)
+    dispatch_volume(inject, W, H, D)
     gl('glMemoryBarrier', None, U)(0x28)
     for unit in range(6):
         bind_image(unit, 0, 0, 0, 0, 0x88B9, 0x881A)
@@ -686,6 +696,17 @@ def main():
                     injection(programs['volumetric_inject', True], media, rgb)
                     raster_compute_match(programs['volumetric_inject', True], media,
                                          programs['volumetric_inject', False], rgb)
+                    specialized = program('volumetric_inject', True, rgb, shadows, normal_view=True)
+                    specialized_media = program('volumetric_inject', True, rgb, shadows, media=True, normal_view=True)
+                    specialized_raster = program('volumetric_inject', False, rgb, shadows, normal_view=True)
+                    raster_compute_match(specialized, specialized_media,
+                        programs['volumetric_inject', False], rgb, label=' specialized normal vs general raster')
+                    raster_compute_match(specialized, specialized_media,
+                        specialized_raster, rgb, label=' specialized compute vs specialized raster')
+                    gl('glDeleteProgram', None, U)(specialized)
+                    gl('glDeleteProgram', None, U)(specialized_media)
+                    gl('glDeleteProgram', None, U)(specialized_raster)
+                    permutations += 3
                     height_fog(programs['volumetric_inject', True], media,
                                programs['volumetric_inject', False], rgb)
                 for prog in list(programs.values()) + [media]:

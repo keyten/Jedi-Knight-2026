@@ -21,8 +21,16 @@ def main():
     ap.add_argument('--override', action='append', default=[])
     ap.add_argument('--views', nargs='+')
     ap.add_argument('--controls', action='store_true')
+    ap.add_argument('--fog-controls', action='store_true', help='Live fog ablations, bracketed by reference phases')
+    ap.add_argument('--fog-specialization', action='store_true', help='Same-process general/specialized ABAB and live debug round trip')
+    ap.add_argument('--fog-debug-roundtrip', action='store_true', help='Check live diagnostic mode after the view survey')
     ap.add_argument('--cache-from', type=Path)
+    ap.add_argument('--expect-renderer', help='Abort if GL_RENDERER does not contain this text')
+    ap.add_argument('--warmup-frames', type=int, default=180)
+    ap.add_argument('--sample-frames', type=int, default=160)
     args = ap.parse_args()
+    if args.warmup_frames < 1 or args.sample_frames <= 20:
+        ap.error('warmup must be positive and samples must exceed the 20 discarded frames')
     root = args.output.resolve()
     home = root / 'home/OpenJK'
     home.mkdir(parents=True, exist_ok=True)
@@ -67,8 +75,8 @@ def main():
     for name, camera in views:
         if args.views and name not in args.views:
             continue
-        commands += [camera, 'wait 180', 'viewpos', f'screenshot_tga {name}', 'wait 10',
-            f'echo YAVIN_BEGIN_{name}', 'r_speeds 100', 'wait 160', 'r_speeds 0',
+        commands += [camera, f'wait {args.warmup_frames}', 'viewpos', f'screenshot_tga {name}', 'wait 10',
+            f'echo YAVIN_BEGIN_{name}', 'r_speeds 100', f'wait {args.sample_frames}', 'r_speeds 0',
             'r_waterGeometryInfo', 'r_waterInfo', 'r_waterInteractionInfo',
             'gfxmeminfo', f'echo YAVIN_END_{name}']
         if args.controls:
@@ -80,7 +88,27 @@ def main():
                 commands += toggles + ['wait 180', f'echo YAVIN_BEGIN_{case}',
                     'r_speeds 100', 'wait 160', 'r_speeds 0',
                     f'echo YAVIN_END_{case}'] + restore + ['wait 30']
-    commands += ['r_waterBodies', 'r_waterfalls', 'imagelist', 'vbolist',
+        if args.fog_controls:
+            for label, toggles, restore in [
+                ('no_sun_path', ['r_volumetricWaterSunPath 0'], ['r_volumetricWaterSunPath 1']),
+                ('no_dlights', ['r_volumetricFogDlightScale 0'], ['r_volumetricFogDlightScale 1']),
+                ('no_temporal', ['r_volumetricFogTemporal 0'], ['r_volumetricFogTemporal 1'])]:
+                for suffix, changes in [(label, toggles), (label + '_reference', restore)]:
+                    case = name + '_' + suffix
+                    commands += changes + ['wait 180', f'echo YAVIN_BEGIN_{case}',
+                        'r_speeds 100', 'wait 240', 'r_speeds 0', f'echo YAVIN_END_{case}']
+        if args.fog_specialization:
+            for index, enabled in enumerate((0, 1, 0, 1)):
+                case = f'{name}_specialize_{index}_{enabled}'
+                commands += [f'r_volumetricFogSpecialize {enabled}', 'wait 180',
+                    f'echo YAVIN_BEGIN_{case}', 'r_speeds 100', 'wait 240', 'r_speeds 0',
+                    f'echo YAVIN_END_{case}', f'screenshot_tga {case}']
+            commands += ['r_volumetricFogDebug 35', 'wait 60', f'screenshot_tga {name}_fog_debug',
+                'r_volumetricFogDebug 0', 'wait 180', f'screenshot_tga {name}_fog_restored']
+    if args.fog_debug_roundtrip:
+        commands += ['r_volumetricFogDebug 35', 'wait 60', 'screenshot_tga fog_debug',
+            'r_volumetricFogDebug 0', 'wait 180', 'screenshot_tga fog_restored']
+    commands += ['r_waterBodies', 'r_waterfalls', 'imagelist', 'vbolist', 'zone_stats', 'zone_details',
         'gfxinfo', 'echo YAVIN_DONE', 'wait 10', 'quit']
     (home / 'autoexec_sp.cfg').write_text('\n'.join(f'set {k} "{v}"' for k,v in settings.items()) + '\n' + '\n'.join(commands) + '\n')
     launch = [str(root / 'openjk_sp.x86_64.exe'), '+set', 'fs_basepath', str(args.installation.resolve()),
@@ -90,21 +118,37 @@ def main():
         launch += ['+set',k,str(settings[k])]
     def games():
         result = subprocess.run(['powershell', '-NoProfile', '-Command',
-            'Get-Process openjk* -ErrorAction SilentlyContinue | Select-Object Id,Path,CPU | ConvertTo-Json -Compress'],
+            'Get-Process openjk*,jasp -ErrorAction SilentlyContinue | Select-Object Id,Path,CPU | ConvertTo-Json -Compress'],
             capture_output=True, text=True)
         return json.loads(result.stdout) if result.stdout.strip() else []
     metadata = dict(settings=settings, commands=commands, foreign_games_before=games(),
+        executable=dict(name='openjk_sp.x86_64.exe',
+            sha256=hashlib.sha256((root / 'openjk_sp.x86_64.exe').read_bytes()).hexdigest()),
         binaries={p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob('*.dll')})
     (root / 'manifest.json').write_text(json.dumps(metadata, indent=2))
+    # A reused output directory must not satisfy the adapter guard with an old log.
+    (home / 'qconsole.log').unlink(missing_ok=True)
     class MemoryCounters(C.Structure):
         _fields_ = [('cb', C.c_ulong), ('PageFaultCount', C.c_ulong)] + [
             (k, C.c_size_t) for k in ('PeakWorkingSetSize', 'WorkingSetSize',
             'QuotaPeakPagedPoolUsage', 'QuotaPagedPoolUsage', 'QuotaPeakNonPagedPoolUsage',
             'QuotaNonPagedPoolUsage', 'PagefileUsage', 'PeakPagefileUsage', 'PrivateUsage')]
     memory = []
+    renderer_checked = False
     memory_api = C.WinDLL('psapi').GetProcessMemoryInfo
     memory_api.argtypes = [C.c_void_p, C.POINTER(MemoryCounters), C.c_ulong]
     def sample(child):
+        nonlocal renderer_checked
+        console = home / 'qconsole.log'
+        if args.expect_renderer and not renderer_checked and console.exists():
+            match = re.search(r'GL_RENDERER: ([^\r\n]+)', console.read_text(errors='replace'))
+            if match:
+                renderer_checked = True
+                metadata['actual_renderer'] = match[1]
+                if args.expect_renderer.lower() not in match[1].lower():
+                    child.terminate()
+                    child.wait()
+                    raise RuntimeError('Unexpected GPU: ' + match[1])
         counters = MemoryCounters()
         counters.cb = C.sizeof(counters)
         if memory_api(int(child._handle), C.byref(counters), counters.cb):
@@ -131,8 +175,11 @@ def main():
     (root / 'memory-summary.json').write_text(json.dumps(dict(
         texture_storage_bytes=int(totals[-1]) if totals else None,
         interaction_cpu_bytes=int(buffers[-1][0]) if buffers else None,
+        zone_tags={name: dict(bytes=int(size), blocks=int(blocks)) for name, size, blocks in
+            re.findall(r'\b([A-Z_][A-Z_0-9]*)\s+(\d+) \(\s*\d+\.\d+MB\) in\s+(\d+) blocks', log)},
         peak_working_set_bytes=max((m['working_set'] for m in memory), default=0),
         peak_private_bytes=max((m['private_bytes'] for m in memory), default=0),
+        renderer=re.findall(r'GL_RENDERER: [^\r\n]+', log)[-1:],
         actual_mode=re.findall(r'MODE: [^\r\n]+', log)[-1:]), indent=2))
     print(json.dumps(result, indent=2), flush=True)
 
