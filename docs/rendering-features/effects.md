@@ -151,3 +151,34 @@ Many stock impacts and explosions are missing parts a modern game would show: a 
 **How it works.** Effects are recognized by their file names (for example `blaster/wall_impact` or `explosions/explosion1`), and the effect's own parts are checked, so a layer is added only when the effect doesn't have one already. The added parts use the same systems as [extra sparks](#extra-sparks-and-embers), [heat haze](#heat-haze), [light from sparks and fire](#light-from-sparks-and-fire) and the game's decals.
 
 Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#4-auto-layering-r_fxlayering).
+
+## Motion-blurred sparks
+
+A spark, ember or bit of debris that crosses the screen in one frame used to show as a dot jumping from place to place. With this, fast particles are drawn as short streaks along the way they moved since the last frame, counting both their own speed and the camera's turn, so they look like a camera saw them. A streak is as bright in total as the dot it replaces, so nothing gets brighter, and particles still fade softly where they touch walls. Slow particles and smoke stay as they were. Works on the effect sprites and on the [extra sparks](#extra-sparks-and-embers).
+
+**Cost:** light.
+
+- `r_fxMotionBlur 0` — 1 on.
+- `r_fxMotionBlurShutter 0.5` — streak length as a fraction of the last frame's motion, 0–1.
+- `r_fxMotionBlurMax 64` — longest streak in pixels.
+
+**Compare:** `r_fxMotionBlurCompare` — 1 split screen, 2 off.
+
+**How it works.** The game tells the renderer where each sprite was last frame; the renderer projects both positions with this and last frame's camera and stretches the sprite between them, dimming it by how much longer it got.
+
+Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#5-particle-motion-blur-r_fxmotionblur).
+
+## Effects before and after
+
+Stock effects on vjun2, the same frame with each feature off and on (layering: two runs of the same scene). The animations are split screens: left of the line as before, right with the feature.
+
+| | Before | After |
+| --- | --- | --- |
+| [Light from sparks and fire](#light-from-sparks-and-fire) | ![](../images/fx-upgrades/lights-before.jpg) | ![](../images/fx-upgrades/lights-after.jpg) |
+| [Heat haze](#heat-haze) | ![](../images/fx-upgrades/distortion-before.jpg) | ![](../images/fx-upgrades/distortion-after.jpg) |
+| [Extra sparks and embers](#extra-sparks-and-embers) | ![](../images/fx-upgrades/gpu-particles-before.jpg) | ![](../images/fx-upgrades/gpu-particles-after.jpg) |
+| [Fuller impacts and explosions](#fuller-impacts-and-explosions) | ![](../images/fx-upgrades/layering-before.jpg) | ![](../images/fx-upgrades/layering-after.jpg) |
+
+| Heat haze | Extra sparks | Motion-blurred sparks |
+| --- | --- | --- |
+| ![](../images/fx-upgrades/distortion-split.gif) | ![](../images/fx-upgrades/gpu-particles-split.gif) | ![](../images/fx-upgrades/motion-blur-split.gif) |
