@@ -3994,7 +3994,11 @@ float ComputeRainExposure(in vec3 worldPosition, in vec3 geometricNormal, in flo
 	vec4 d10 = texelFetch(u_WeatherDepthMap, clamp(base + ivec2(1, 0), ivec2(0), maxTexel), 0);
 	vec4 d01 = texelFetch(u_WeatherDepthMap, clamp(base + ivec2(0, 1), ivec2(0), maxTexel), 0);
 	vec4 d11 = texelFetch(u_WeatherDepthMap, clamp(base + ivec2(1, 1), ivec2(0), maxTexel), 0);
-	float e00 = step(z, d00.b), e10 = step(z, d10.b), e01 = step(z, d01.b), e11 = step(z, d11.b);
+	// The persistence comparison binds the raw depth texture instead of the
+	// wetness field. Its depth is R, while the field stores depth in B.
+	bool fieldBound = abs(u_WetnessParams3.w) > 0.5;
+	float e00 = step(z, fieldBound ? d00.b : d00.r), e10 = step(z, fieldBound ? d10.b : d10.r);
+	float e01 = step(z, fieldBound ? d01.b : d01.r), e11 = step(z, fieldBound ? d11.b : d11.r);
 	#else
 	float e00 = step(z, texelFetch(u_WeatherDepthMap, clamp(base,               ivec2(0), maxTexel), 0).r);
 	float e10 = step(z, texelFetch(u_WeatherDepthMap, clamp(base + ivec2(1, 0), ivec2(0), maxTexel), 0).r);

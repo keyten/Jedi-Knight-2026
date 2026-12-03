@@ -1,0 +1,41 @@
+{
+  "label": "caustic-bank",
+  "map": "t3_hevil",
+  "commands": [
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "fx_freeze 0",
+    "setviewpos -600 400 -440 0 15",
+    "wait 30",
+    "r_waterWaveAmplitude 2",
+    "r_waterWaveTime 10",
+    "r_waterCausticsMode 2",
+    "r_waterCausticsBakedMode 2",
+    "r_waterCausticsCompare 0",
+    "uimenu gallery_freeze",
+    "fx_freeze 1",
+    "wait 25",
+    "screenshot_tga caustic-bank-after",
+    "r_waterCausticsCompare 2",
+    "wait 25",
+    "screenshot_tga caustic-bank-before",
+    "wait 25",
+    "screenshot_tga caustic-bank-repeat"
+  ],
+  "camera_checks": [
+    {
+      "command": "setviewpos -600 400 -440 0 15",
+      "map": "t3_hevil",
+      "cluster": 1247,
+      "solid_brushes": [],
+      "free": true
+    }
+  ],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "caustic-bank-after",
+    "caustic-bank-before",
+    "caustic-bank-repeat"
+  ]
+}

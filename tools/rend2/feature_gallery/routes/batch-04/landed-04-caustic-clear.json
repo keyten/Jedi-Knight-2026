@@ -1,0 +1,41 @@
+{
+  "label": "caustic-clear",
+  "map": "t3_hevil",
+  "commands": [
+    "r_rainLensCompare 2",
+    "r_motionBlurCompare 2",
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "fx_freeze 0",
+    "setviewpos -600 400 -440 0 15",
+    "wait 30",
+    "uimenu gallery_freeze",
+    "fx_freeze 1",
+    "r_waterCausticsCompare 0",
+    "wait 25",
+    "screenshot_tga caustic-clear-after",
+    "r_waterCausticsCompare 2",
+    "wait 25",
+    "screenshot_tga caustic-clear-before",
+    "wait 25",
+    "screenshot_tga caustic-clear-repeat",
+    "viewpos",
+    "r_foliageInteractionList"
+  ],
+  "camera_checks": [
+    {
+      "command": "setviewpos -600 400 -440 0 15",
+      "map": "t3_hevil",
+      "cluster": 1247,
+      "solid_brushes": [],
+      "free": true
+    }
+  ],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "caustic-clear-after",
+    "caustic-clear-before",
+    "caustic-clear-repeat"
+  ]
+}

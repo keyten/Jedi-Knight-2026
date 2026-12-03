@@ -429,7 +429,12 @@ void Cmd_God_f (gentity_t *ent)
 		return;
 	}
 
-	ent->flags ^= FL_GODMODE;
+	if (gi.argc() > 1)
+	{
+		if (atoi(gi.argv(1))) ent->flags |= FL_GODMODE;
+		else ent->flags &= ~FL_GODMODE;
+	}
+	else ent->flags ^= FL_GODMODE;
 	if (!(ent->flags & FL_GODMODE) )
 		msg = "godmode OFF\n";
 	else

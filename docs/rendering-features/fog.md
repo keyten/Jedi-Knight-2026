@@ -88,6 +88,14 @@ Breaks uniform fog into drifting patches and wisps, so mist looks less like a sm
 
 - `r_volumetricFogDebug 13..15` — noise, density without and with noise.
 
+<!-- gallery:fog/uneven-fog -->
+**Before / after:** vjun1, Looking from the landing deck toward the canyon entrance and neighboring building. Noise mask 4, scale 900, contrast 1, wind 0; rain haze is held off.
+
+![Uniform map fog](../rendering-gallery/fog/uneven-fog-before.jpg)
+
+![Spatial patches in the map fog](../rendering-gallery/fog/uneven-fog-after.jpg)
+<!-- /gallery:fog/uneven-fog -->
+
 ## Shadows inside thick fog
 
 In thick smoke or dense mist, the side facing the light should be bright and the far side dark, because the fog itself blocks light. Plain volumetric fog lets light through every cell unhindered, so dense clouds glow evenly. This makes the fog shadow itself.

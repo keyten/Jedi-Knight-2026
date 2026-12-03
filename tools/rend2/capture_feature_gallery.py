@@ -46,6 +46,7 @@ def main():
     shutil.copy2(runtime / 'jagamex86_64.dll', home / 'jagamex86_64.dll')
     shutil.copy2(ROOT / 'lib/SDL2/bin/x64/SDL2.dll', runtime / 'SDL2.dll')
     settings = dict(cl_renderer='rdsp-rend2', r_hiddenWindow=1, s_initsound=0,
+        helpUsObi=1, sv_cheats=1,
         in_mouse=0, in_nograb=1, r_fullscreen=0, r_noborder=1, r_mode=-1, r_customwidth=1920,
         r_customheight=1080, r_gl43=1, r_offscreenPresent=1, r_hdr=1,
         r_picmip=0, r_lodbias=0, r_subdivisions=4, r_ext_texture_filter_anisotropic=16,
@@ -97,10 +98,10 @@ def main():
         (home/'gallery-queue.cfg').write_text('')
         commands = ['wait 120','r_norefresh 1','echo GALLERY_SESSION_READY','exec gallery-loop.cfg']
         if args.resume_from:
-            # load clears the command buffer; activeAction rearms the queue
-            # after the first active snapshot without taking keyboard focus.
-            (home/'gallery-resume.cfg').write_text('wait 240\nuimenu gallery_resume\ncl_paused 0\nr_norefresh 1\necho GALLERY_SESSION_READY\nexec gallery-loop.cfg\n')
-            commands = ['wait 120','r_norefresh 0','set activeAction "exec gallery-resume.cfg"','load gallery_resume']
+            # Arm after load: a save can restore an empty activeAction.
+            # The first active frame has registered game console commands.
+            (home/'gallery-resume.cfg').write_text('set helpUsObi 1\nset sv_cheats 1\ngod 1\nset d_npcfreeze 1\nuimenu gallery_resume\ncl_paused 0\nwait 120\nr_norefresh 1\necho GALLERY_SESSION_READY\nexec gallery-loop.cfg\n')
+            commands = ['wait 120','r_norefresh 0','load gallery_resume','set activeAction "exec gallery-resume.cfg"']
     (home/'autoexec_sp.cfg').write_text('\n'.join(f'set {k} "{v}"' for k,v in settings.items())+'\n'+'\n'.join(commands)+'\n')
     installation=args.installation.resolve() if args.installation else ROOT.parent/'OpenJK/build-rend2'
     if args.stock_only:

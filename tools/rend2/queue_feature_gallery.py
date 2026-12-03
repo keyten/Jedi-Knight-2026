@@ -16,6 +16,22 @@ def main():
     assert queue.exists() and not queue.read_text().strip(),'Previous queue has not been acknowledged'
     spec=json.loads(a.spec.read_text(encoding='utf-8'))
     commands=spec['commands']
+    if spec.get('landed') or spec.get('grounded'):
+        safety=['set helpUsObi 1','set sv_cheats 1','god 1','set d_npcfreeze 1']
+        protected=[]
+        if not any(c.split()[0] in ('devmap','load') for c in commands if c.split()):
+            protected.extend(safety)
+        for command in commands:
+            parts=command.split()
+            if parts and parts[0] in ('setviewpos','screenshot_tga','screenshot_png','screenshotJPEG'):
+                protected.append('god 1')
+            protected.append(command)
+            if parts and parts[0] in ('devmap','load'):
+                protected.extend(safety)
+                # Game console commands become available on the first active
+                # frame. Explicit state is safe to retry while loading.
+                protected.extend(['wait 1','god 1']*8)
+        commands=protected
     if spec.get('grounded'):
         for command in commands:
             assert command.split()[0] not in ('noclip','setviewpos','fxcam','cam_enable'), 'Grounded captures use player movement only: '+command

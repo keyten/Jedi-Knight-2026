@@ -55,31 +55,27 @@
   {
     "id": "post-processing/brightness-and-exposure",
     "title": "Brightness and exposure",
-    "status": "published-needs-grounded-review",
+    "status": "published",
     "reason": "",
     "media": [
       {
         "type": "image",
         "src": "assets/media/gallery/post-processing/brightness-and-exposure-before.jpg",
-        "caption": "Before: Exposure compensation 0 (hoth3)"
+        "caption": "Before: Exposure compensation 0 (vjun1)"
       },
       {
         "type": "image",
         "src": "assets/media/gallery/post-processing/brightness-and-exposure-after.jpg",
-        "caption": "After: Exposure compensation +1 stop (hoth3)"
+        "caption": "After: Exposure compensation +1.5 (vjun1)"
       }
     ],
     "location": {
-      "map": "hoth3",
-      "pose": "3464 700 40 90",
-      "description": "Dark clinic and bright display show a fixed exposure change without auto-metering drift."
+      "map": "vjun1",
+      "pose": "-6400 7000 892 180 0",
+      "description": "Standing beside the landing pad, looking across the Raven\u2019s Claw and its landing gear."
     },
-    "runtime": "production-01",
-    "batch": "01",
-    "publication": {
-      "main": "91ac3cb35",
-      "site": "5d00a4f95"
-    },
+    "runtime": "build/feature-gallery/landed-05",
+    "batch": "04",
     "location_search": {
       "maps": [
         "t3_stamp",
@@ -98,7 +94,11 @@
         1.0
       ]
     },
-    "retake_required": true
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "post-supported"
+    ]
   },
   {
     "id": "post-processing/bloom",
@@ -195,45 +195,69 @@
   {
     "id": "post-processing/motion-blur",
     "title": "Motion blur",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/post-processing/motion-blur-before.jpg",
+        "caption": "Before: Sharp camera pan (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/post-processing/motion-blur-after.jpg",
+        "caption": "After: Camera motion blur, 180-degree shutter (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/post-processing/motion-blur-comparison.gif",
+        "caption": "Animated comparison: before left, after right (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6400 7000 892 -127 0",
+      "description": "Turning on the landing pad past the ship, its landing gear and the railing."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-05",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "post-supported"
+    ]
   },
   {
     "id": "post-processing/anti-aliasing-smaa",
     "title": "Anti-aliasing (SMAA)",
-    "status": "published-needs-grounded-review",
+    "status": "published",
     "reason": "",
     "media": [
       {
         "type": "image",
         "src": "assets/media/gallery/post-processing/anti-aliasing-smaa-before.jpg",
-        "caption": "Before: No SMAA (mp/ffa3)"
+        "caption": "Before: SMAA disabled (vjun1)"
       },
       {
         "type": "image",
         "src": "assets/media/gallery/post-processing/anti-aliasing-smaa-after.jpg",
-        "caption": "After: SMAA 1x, ultra quality (mp/ffa3)"
+        "caption": "After: SMAA, quality 3 (vjun1)"
       }
     ],
     "location": {
-      "map": "mp/ffa3",
-      "pose": "671 -769 -70 290",
-      "description": "Door frame, curved column and fine diagonal floor texture expose edge aliasing."
+      "map": "vjun1",
+      "pose": "-6800 6800 892 315 8",
+      "description": "Diagonal edges of the landing pad and railing, seen from the metal deck."
     },
-    "runtime": "production-01",
-    "batch": "01",
-    "publication": {
-      "main": "91ac3cb35",
-      "site": "5d00a4f95"
-    },
+    "runtime": "build/feature-gallery/landed-05",
+    "batch": "04",
     "location_search": {
       "maps": [
         "t3_stamp",
@@ -252,7 +276,11 @@
         1.0
       ]
     },
-    "retake_required": true
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "post-supported"
+    ]
   },
   {
     "id": "post-processing/linear-lighting-experimental",
@@ -956,16 +984,39 @@
   {
     "id": "fog/uneven-fog",
     "title": "Uneven fog",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/uneven-fog-before.jpg",
+        "caption": "Before: Uniform map fog (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/uneven-fog-after.jpg",
+        "caption": "After: Spatial patches in the map fog (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "yavin1b"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-7000 6500 892 270 0",
+      "description": "Looking from the landing deck toward the canyon entrance and neighboring building."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-05",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "final-vjun"
+    ]
   },
   {
     "id": "fog/shadows-inside-thick-fog",
@@ -1264,16 +1315,39 @@
   {
     "id": "weather/wet-surfaces",
     "title": "Wet surfaces",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/wet-surfaces-before.jpg",
+        "caption": "Before: Dry metal, weather wetness disabled (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/wet-surfaces-after.jpg",
+        "caption": "After: Rain-darkened wet metal (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "vjun1"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6800 6500 867 270 8",
+      "description": "Crouched on the metal landing deck, looking toward its amber lamps."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "wetness-regression"
+    ]
   },
   {
     "id": "weather/wet-after-the-rain",
@@ -1292,30 +1366,84 @@
   {
     "id": "weather/puddles",
     "title": "Puddles",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/puddles-before.jpg",
+        "caption": "Before: Wet metal without puddles (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/puddles-after.jpg",
+        "caption": "After: Puddles reflecting the landing-pad lamps (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "vjun1"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6800 6500 867 270 8",
+      "description": "Crouched on the deck, looking across wet patches toward the low amber lamps."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-07",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "puddles-restored",
+      "puddles-dense",
+      "puddle-grazing"
+    ]
   },
   {
     "id": "weather/rain-rings-in-puddles",
     "title": "Rain rings in puddles",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-rings-in-puddles-before.jpg",
+        "caption": "Before: Still puddle reflections (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-rings-in-puddles-after.jpg",
+        "caption": "After: Rain-ring pattern bending the reflections (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-rings-in-puddles-comparison.gif",
+        "caption": "Animated comparison: before left, after right (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "vjun1"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6800 6500 867 270 8",
+      "description": "Crouched on the deck with the low lamps reflected in the puddles."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-07",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "puddle-grazing",
+      "puddle-rings"
+    ]
   },
   {
     "id": "weather/water-running-down-walls",
@@ -1700,9 +1828,25 @@
   {
     "id": "water/ripples-from-movement-and-impacts",
     "title": "Ripples from movement and impacts",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/ripples-from-movement-and-impacts-before.jpg",
+        "caption": "Before: Interaction ripples disabled (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/ripples-from-movement-and-impacts-after.jpg",
+        "caption": "After: Ripples bending the underwater floor (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/ripples-from-movement-and-impacts-comparison.gif",
+        "caption": "Animated comparison: before left, after right (t3_hevil)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_hevil",
@@ -1710,7 +1854,20 @@
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "384 200 -67 180 30",
+      "description": "Upper courtyard basin, viewed from a supported player position."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-04",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "water4-restart",
+      "ripple-spread"
+    ]
   },
   {
     "id": "water/splashes-wakes-and-rain-on-water",
@@ -1835,9 +1992,20 @@
   {
     "id": "water/underwater-light-patterns-caustics",
     "title": "Underwater light patterns (caustics)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/underwater-light-patterns-caustics-before.jpg",
+        "caption": "Before: Caustics disabled (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/underwater-light-patterns-caustics-after.jpg",
+        "caption": "After: Caustic light patterns across the pool floor (t3_hevil)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_hevil",
@@ -1845,7 +2013,21 @@
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "-600 400 -451 0 15",
+      "description": "Upper courtyard basin, viewed from a supported player position."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-04",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "water4-restart",
+      "caustic-bank",
+      "caustic-clear"
+    ]
   },
   {
     "id": "water/waterfalls-and-rapids",
@@ -1914,9 +2096,25 @@
   {
     "id": "water/underwater-specks-and-bubbles",
     "title": "Underwater specks and bubbles",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/underwater-specks-and-bubbles-before.jpg",
+        "caption": "Before: Underwater particles disabled (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/underwater-specks-and-bubbles-after.jpg",
+        "caption": "After: Drifting specks and bubbles, dirty-water profile (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/underwater-specks-and-bubbles-comparison.gif",
+        "caption": "Animated comparison: before left, after right (t3_hevil)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_hevil",
@@ -1924,7 +2122,22 @@
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "-600 400 -451 90 0",
+      "description": "Standing on the upper courtyard pool floor, looking north along the basin."
+    },
+    "batch": "04",
+    "runtime": "build/feature-gallery/landed-04",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "water4-scout",
+      "water4-check",
+      "water4-final",
+      "water4-motion"
+    ]
   },
   {
     "id": "foliage/recognizing-stock-plants",
@@ -2368,5 +2581,11 @@
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
     }
+  },
+  {
+    "id": "effects/motion-blurred-sparks",
+    "title": "Motion-blurred sparks",
+    "status": "published-needs-grounded-review",
+    "reason": "Existing vjun2 comparison added in e76ce3f17; camera support and native resolution have not been independently verified in the full gallery pass."
   }
 ]

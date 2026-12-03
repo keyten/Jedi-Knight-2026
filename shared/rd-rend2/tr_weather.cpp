@@ -2935,6 +2935,10 @@ static void R_WeatherMaterialPrint(const shader_t *shader, const vec3_t scale, w
 		printFrame = tr.frameCount;
 		memset(printed, 0, sizeof(printed));
 		ri.Printf(PRINT_ALL, "weather material response (wetness puddle runoff, exclusion):\n");
+		ri.Printf(PRINT_ALL, "  weather state: scene rain %d, live rain %d, depth valid %d, wetness %.3f, compare %d\n",
+			(int)backEnd.refdef.precipitation.current, (int)R_IsRaining(),
+			tr.weatherSystem ? (int)tr.weatherSystem->depthMapValid : 0,
+			r_weatherWetnessStrength->value, R_CompareMode(RC_WETNESS));
 	}
 	else if (printFrame != tr.frameCount)
 	{
@@ -2961,11 +2965,12 @@ void RB_WeatherWetnessBind(const shader_t *shader, const shaderStage_t *pStage,
 	// shader is active it historically receives rain even if the wetness cvar
 	// itself is off. The consumer mask is diagnostic; current comes from the
 	// resolved scene state.
-	const bool raining = ws && ws->depthMapValid && tr.weatherDepthImage &&
+	const bool compareDry = R_CompareOff(RC_WETNESS);
+	const bool raining = !compareDry && ws && ws->depthMapValid && tr.weatherDepthImage &&
 		precipitation.current;
 	// r_weatherWetnessPersistenceCompare 2: the wetness follows the rain at once
 	// (the stored water keeps being simulated)
-	const bool persistentMap = R_WeatherWetnessPersistenceEnabled() && !R_CompareOff(RC_WETNESSPERSISTENCE) &&
+	const bool persistentMap = !compareDry && R_WeatherWetnessPersistenceEnabled() && !R_CompareOff(RC_WETNESSPERSISTENCE) &&
 		s_persistentWetness.resources && s_persistentWetness.valid;
 	const bool persistentWorld = !entity && persistentMap;
 	const bool wetnessActive = raining || persistentWorld;
@@ -3020,7 +3025,9 @@ void RB_WeatherWetnessBind(const shader_t *shader, const shaderStage_t *pStage,
 		entity ? Com_Clamp(0.0f, 1.0f, r_weatherWetnessEntityFacing->value) : 0.5f,
 		pStage->materialClass == MATCLASS_GENERIC ? 1.0f : 0.0f,
 		(float)pStage->materialClass,
-		persistentWorld ? 1.0f : 0.0f
+		// Positive: accumulated world wetness; negative: field-bound entity.
+		// Both sample depth from B; the raw depth fallback samples R.
+		persistentMap ? (persistentWorld ? 1.0f : -1.0f) : 0.0f
 	};
 	uniformDataWriter.SetUniformVec4(UNIFORM_WETNESSPARAMS3, params3);
 	if (!wetnessActive)

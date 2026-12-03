@@ -1,0 +1,213 @@
+[
+  {
+    "id": "water/underwater-specks-and-bubbles",
+    "name": "particles-dense",
+    "runtime": "build/feature-gallery/landed-04",
+    "map": "t3_hevil",
+    "pose": "-600 400 -451 90 0",
+    "description": "Standing on the upper courtyard pool floor, looking north along the basin.",
+    "before": "Underwater particles disabled",
+    "after": "Drifting specks and bubbles, dirty-water profile",
+    "reviewed": true,
+    "note": "Dirty profile, density 2 and size 3 make the small particles readable in the comparison. Exposure compensation +2.5. The camera stands on the pool floor; no noclip or free camera.",
+    "animation": "build/feature-gallery/landed-04/particles-drift-comparison.gif",
+    "route_steps": [
+      "water4-scout",
+      "water4-check",
+      "water4-final",
+      "water4-motion"
+    ],
+    "original_sha256": {
+      "before": "613f3656cae93d3911ce3e78950b26b2e80b3e5f554f90292152d514f05653c1",
+      "after": "32223357defafb7585c07a5aec4e428351a7d77b6e6032a4247c08506d181cf0"
+    }
+  },
+  {
+    "id": "water/ripples-from-movement-and-impacts",
+    "name": "ripple-spread",
+    "runtime": "build/feature-gallery/landed-04",
+    "map": "t3_hevil",
+    "pose": "384 200 -67 180 30",
+    "description": "Upper courtyard basin, viewed from a supported player position.",
+    "before": "Interaction ripples disabled",
+    "after": "Ripples bending the underwater floor",
+    "reviewed": true,
+    "note": "Default-strength debug impulse (r_waterImpulse 3 32) isolates a single impact. Analytic wave amplitude is zero; exposure compensation +2.5. Standing on the stone bank.",
+    "route_steps": [
+      "water4-restart",
+      "ripple-spread"
+    ],
+    "animation": "build/feature-gallery/landed-04/ripple-spread-comparison.gif",
+    "original_sha256": {
+      "before": "93f34e0b7695b716a30becf88bf622f991ddc786e1a2777d0632955e7ece9553",
+      "after": "33c8909c5399b71f4af8bd101e03ab6b56aaafcccf82cf9774deabc823e8a380"
+    }
+  },
+  {
+    "id": "water/underwater-light-patterns-caustics",
+    "name": "caustic-clear",
+    "runtime": "build/feature-gallery/landed-04",
+    "map": "t3_hevil",
+    "pose": "-600 400 -451 0 15",
+    "description": "Upper courtyard basin, viewed from a supported player position.",
+    "before": "Caustics disabled",
+    "after": "Caustic light patterns across the pool floor",
+    "reviewed": true,
+    "note": "Baked-light pattern mode 2, baked strength 0.35, light mask 7. Exposure compensation +2.5. Standing on the pool floor.",
+    "route_steps": [
+      "water4-restart",
+      "caustic-bank",
+      "caustic-clear"
+    ],
+    "original_sha256": {
+      "before": "64aecbd5aa9a3828add635ff2ba621d0713029b48bd7003ac572beff0c6fdff8",
+      "after": "05620f550eebd9e8bf923317c7c06268e48d453fadd9f1f5473fe401b9a8b214"
+    }
+  },
+  {
+    "id": "post-processing/brightness-and-exposure",
+    "name": "exposure-pad",
+    "runtime": "build/feature-gallery/landed-05",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 0",
+    "description": "Standing beside the landing pad, looking across the Raven\u2019s Claw and its landing gear.",
+    "before": "Exposure compensation 0",
+    "after": "Exposure compensation +1.5",
+    "reviewed": true,
+    "note": "Automatic exposure is disabled; the camera and lighting are unchanged.",
+    "route_steps": [
+      "post-supported"
+    ],
+    "original_sha256": {
+      "before": "5cf453bd0aab8a18980d33dff02ba4e6a2ecc61e66772b3055088c6f0c68a165",
+      "after": "01154d5d6be5d1ed0e562833cf4fc2dc62d3cf181e14472f688a227ed6c7ce3b"
+    }
+  },
+  {
+    "id": "post-processing/anti-aliasing-smaa",
+    "name": "smaa-diagonal",
+    "runtime": "build/feature-gallery/landed-05",
+    "map": "vjun1",
+    "pose": "-6800 6800 892 315 8",
+    "description": "Diagonal edges of the landing pad and railing, seen from the metal deck.",
+    "before": "SMAA disabled",
+    "after": "SMAA, quality 3",
+    "reviewed": true,
+    "note": "Native 1920\u00d71080 stills preserve the fine edge differences.",
+    "route_steps": [
+      "post-supported"
+    ],
+    "original_sha256": {
+      "before": "d53b7afe406f43849d70b0210df1f0bd5949a0f89bc1f739c259fb1a80d920ae",
+      "after": "3c05bdda3e879a9d5716b5cfadb9cc3ef5fbb546988753b46afa4831fe171ce6"
+    }
+  },
+  {
+    "id": "post-processing/motion-blur",
+    "name": "pan-supported",
+    "runtime": "build/feature-gallery/landed-05",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 -127 0",
+    "description": "Turning on the landing pad past the ship, its landing gear and the railing.",
+    "before": "Sharp camera pan",
+    "after": "Camera motion blur, 180-degree shutter",
+    "reviewed": true,
+    "note": "The two takes use the same supported position and keyboard pan, fixedtime 16, cl_yawspeed 180, blur quality 2.",
+    "route_steps": [
+      "post-supported"
+    ],
+    "stills": {
+      "before": "pan-supported-before-08.tga",
+      "after": "pan-supported-after-08.tga"
+    },
+    "animation": "build/feature-gallery/landed-05/pan-supported-comparison.gif",
+    "original_sha256": {
+      "before": "6034b3305d55319f0558921058584d896a7e9a8d02a17d6ba475234f514cb9c3",
+      "after": "d2a6fafea1668a3c2cf5c83956f65758c4f17d6223ccd525fa47e9d8cfe97eff"
+    }
+  },
+  {
+    "id": "fog/uneven-fog",
+    "name": "final-noise",
+    "runtime": "build/feature-gallery/landed-05",
+    "map": "vjun1",
+    "pose": "-7000 6500 892 270 0",
+    "description": "Looking from the landing deck toward the canyon entrance and neighboring building.",
+    "before": "Uniform map fog",
+    "after": "Spatial patches in the map fog",
+    "reviewed": true,
+    "note": "Noise mask 4, scale 900, contrast 1, wind 0; rain haze is held off.",
+    "route_steps": [
+      "final-vjun"
+    ],
+    "original_sha256": {
+      "before": "5e8e61b122201424c5dcc39d8cc1138c473aba213d75ce3931f9e876ffd3b843",
+      "after": "72eddc818f2328252d181ec351f4960202ae0f31f2b812588394ecc589a1ccbc"
+    }
+  },
+  {
+    "id": "weather/puddles",
+    "name": "puddle-grazing",
+    "runtime": "build/feature-gallery/landed-07",
+    "map": "vjun1",
+    "pose": "-6800 6500 867 270 8",
+    "description": "Crouched on the deck, looking across wet patches toward the low amber lamps.",
+    "before": "Wet metal without puddles",
+    "after": "Puddles reflecting the landing-pad lamps",
+    "reviewed": true,
+    "note": "Puddle coverage 0.6, height-map shaping off, exposure +0.5; accumulated wetness stays enabled.",
+    "route_steps": [
+      "puddles-restored",
+      "puddles-dense",
+      "puddle-grazing"
+    ],
+    "original_sha256": {
+      "before": "79ac59cbb2f0fb52e85bdc889912db6d8e011326feaf41d6fe9f9651fc4f642c",
+      "after": "b4d3fe97570e0605e98bdaa41d41d2350995e594c940ba77e9410093d3bbbd1a"
+    }
+  },
+  {
+    "id": "weather/rain-rings-in-puddles",
+    "name": "puddle-rings",
+    "runtime": "build/feature-gallery/landed-07",
+    "map": "vjun1",
+    "pose": "-6800 6500 867 270 8",
+    "description": "Crouched on the deck with the low lamps reflected in the puddles.",
+    "before": "Still puddle reflections",
+    "after": "Rain-ring pattern bending the reflections",
+    "reviewed": true,
+    "note": "Pattern mode 1, ripple strength 0.35, coverage 0.6, height-map shaping off, exposure +0.5.",
+    "route_steps": [
+      "puddle-grazing",
+      "puddle-rings"
+    ],
+    "stills": {
+      "before": "puddle-rings-before-00.tga",
+      "after": "puddle-rings-after-00.tga"
+    },
+    "animation": "build/feature-gallery/landed-07/puddle-rings-comparison.gif",
+    "original_sha256": {
+      "before": "b917310d3535a876f428ad7d799c565d9e5a01ad794cfcb1c9a051683c1b2490",
+      "after": "461000910a59813bdc6dddb3c799ad2523997f3d0a0b1c733417768b4bd4bf6f"
+    }
+  },
+  {
+    "id": "weather/wet-surfaces",
+    "name": "wet-platform",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6800 6500 867 270 8",
+    "description": "Crouched on the metal landing deck, looking toward its amber lamps.",
+    "before": "Dry metal, weather wetness disabled",
+    "after": "Rain-darkened wet metal",
+    "reviewed": true,
+    "note": "Puddles are held off to isolate the wet material response. Exposure +0.5. The repeated dry frame is unchanged apart from sub-code-value fog history.",
+    "route_steps": [
+      "wetness-regression"
+    ],
+    "original_sha256": {
+      "before": "f5fb530b071fe2776aa4edb869a108e2bb5752c75a2c189ea5299a1ed0611030",
+      "after": "4dfa2b969bd79cc1439573d5edf10b22c250cdd5e0a0efaa67518af4f40d52b3"
+    }
+  }
+]

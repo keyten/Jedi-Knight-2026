@@ -1,0 +1,71 @@
+{
+  "label": "water4-scout",
+  "map": "t3_hevil",
+  "commands": [
+    "d_npcfreeze 1",
+    "devmap t3_hevil",
+    "wait 300",
+    "d_npcfreeze 1",
+    "god",
+    "notarget",
+    "cg_fov 90",
+    "r_ssaoCompare 2",
+    "r_ssgiCompare 2",
+    "r_ssrCompare 2",
+    "r_colorGradingCompare 2",
+    "r_forceSun 0",
+    "r_exposureCompensation 2.5",
+    "setviewpos 384 200 -60 180 25",
+    "wait 120",
+    "give all",
+    "weapon 3",
+    "r_waterWaveAmplitude 0",
+    "r_waterWaveTime 10",
+    "r_waterSplashes 1",
+    "r_waterSplashQuality 2",
+    "r_waterSplashDebug 1",
+    "+attack",
+    "wait 1",
+    "-attack",
+    "wait 8",
+    "screenshot_tga splash-scout",
+    "wait 60",
+    "setviewpos -600 400 -440 180 0",
+    "wait 120",
+    "weapon 1",
+    "cg_thirdPerson 1",
+    "cg_thirdPersonRange 100",
+    "cg_thirdPersonVertOffset 16",
+    "r_waterParticles 1",
+    "r_waterParticlesCompare 0",
+    "r_waterParticlesProfile 2",
+    "r_waterParticlesSize 2",
+    "r_waterCausticsCompare 2",
+    "wait 180",
+    "screenshot_tga particles-scout",
+    "viewpos",
+    "r_foliageInteractionList"
+  ],
+  "camera_checks": [
+    {
+      "command": "setviewpos 384 200 -60 180 25",
+      "map": "t3_hevil",
+      "cluster": 709,
+      "solid_brushes": [],
+      "free": true
+    },
+    {
+      "command": "setviewpos -600 400 -440 180 0",
+      "map": "t3_hevil",
+      "cluster": 1247,
+      "solid_brushes": [],
+      "free": true
+    }
+  ],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "splash-scout",
+    "particles-scout"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "label": "puddles-dense",
+  "map": "vjun1",
+  "commands": [
+    "set helpUsObi 1",
+    "set sv_cheats 1",
+    "god 1",
+    "set d_npcfreeze 1",
+    "r_weatherWetnessPersistenceCompare 0",
+    "r_weatherPuddlesCompare 0",
+    "r_weatherWetnessCompare 0",
+    "r_weatherPuddleUseHeightMap 0",
+    "r_weatherPuddleCoverage 0.6",
+    "r_weatherSurfaceDebug 0",
+    "wait 30",
+    "screenshot_tga puddles-dense-on",
+    "r_weatherSurfaceDebug 5",
+    "wait 10",
+    "screenshot_tga puddles-dense-debug-5",
+    "r_weatherSurfaceDebug 6",
+    "wait 10",
+    "screenshot_tga puddles-dense-debug-6",
+    "r_weatherSurfaceDebug 8",
+    "wait 10",
+    "screenshot_tga puddles-dense-debug-8",
+    "r_weatherSurfaceDebug 0",
+    "r_weatherPuddleSlope",
+    "r_weatherPuddleScale",
+    "r_weatherPuddleUseHeightMap"
+  ],
+  "camera_checks": [],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "puddles-dense-on",
+    "puddles-dense-debug-5",
+    "puddles-dense-debug-6",
+    "puddles-dense-debug-8"
+  ]
+}

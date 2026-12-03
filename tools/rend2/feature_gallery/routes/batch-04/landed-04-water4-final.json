@@ -1,0 +1,56 @@
+{
+  "label": "water4-final",
+  "map": "t3_hevil",
+  "commands": [
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "fx_freeze 0",
+    "d_npcfreeze 0",
+    "cg_drawGun 1",
+    "give all",
+    "weapon 3",
+    "wait 30",
+    "+attack",
+    "wait 15",
+    "-attack",
+    "screenshot_tga weapon-check",
+    "cg_drawGun 0",
+    "d_npcfreeze 1",
+    "setviewpos -600 400 -440 90 0",
+    "wait 40",
+    "r_waterParticlesCompare 0",
+    "r_waterParticlesProfile 3",
+    "r_waterParticlesDensity 2",
+    "r_waterParticlesSize 3",
+    "r_waterParticlesDebug 3",
+    "wait 90",
+    "uimenu gallery_freeze",
+    "fx_freeze 1",
+    "r_waterParticlesDebug 0",
+    "wait 30",
+    "screenshot_tga particles-dense-after",
+    "r_waterParticlesCompare 2",
+    "wait 30",
+    "screenshot_tga particles-dense-before",
+    "r_waterParticlesCompare 0",
+    "wait 30",
+    "screenshot_tga particles-dense-repeat"
+  ],
+  "camera_checks": [
+    {
+      "command": "setviewpos -600 400 -440 90 0",
+      "map": "t3_hevil",
+      "cluster": 1247,
+      "solid_brushes": [],
+      "free": true
+    }
+  ],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "weapon-check",
+    "particles-dense-after",
+    "particles-dense-before",
+    "particles-dense-repeat"
+  ]
+}

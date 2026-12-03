@@ -1,0 +1,54 @@
+{
+  "label": "puddle-grazing",
+  "map": "vjun1",
+  "commands": [
+    "set helpUsObi 1",
+    "set sv_cheats 1",
+    "god 1",
+    "set d_npcfreeze 1",
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "r_weatherSurfaceDebug 0",
+    "r_weatherWetnessPersistenceCompare 0",
+    "r_weatherWetnessCompare 0",
+    "r_weatherPuddlesCompare 0",
+    "r_weatherPuddleCoverage 0.6",
+    "r_weatherPuddleUseHeightMap 0",
+    "r_ssrCompare 0",
+    "r_ssr 1",
+    "r_rainLensCompare 2",
+    "r_rainStreakOpacity 0",
+    "r_exposureCompensation 0.5",
+    "setviewpos -6800 6500 880 270 8",
+    "wait 90",
+    "+movedown",
+    "wait 20",
+    "viewpos",
+    "r_foliageInteractionList",
+    "wait 30",
+    "screenshot_tga puddle-grazing-after",
+    "r_weatherPuddlesCompare 2",
+    "wait 30",
+    "screenshot_tga puddle-grazing-before",
+    "wait 30",
+    "screenshot_tga puddle-grazing-repeat",
+    "r_weatherPuddlesCompare 0",
+    "-movedown"
+  ],
+  "camera_checks": [
+    {
+      "command": "setviewpos -6800 6500 880 270 8",
+      "map": "vjun1",
+      "cluster": 658,
+      "solid_brushes": [],
+      "free": true
+    }
+  ],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "puddle-grazing-after",
+    "puddle-grazing-before",
+    "puddle-grazing-repeat"
+  ]
+}

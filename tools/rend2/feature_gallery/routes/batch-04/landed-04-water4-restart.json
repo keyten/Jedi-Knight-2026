@@ -1,0 +1,53 @@
+{
+  "label": "water4-restart",
+  "map": "t3_hevil",
+  "commands": [
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "fx_freeze 0",
+    "r_waterCausticsLightMask 7",
+    "r_weatherWetnessPersistence 1",
+    "r_rainSplashSurfaceResponse 1",
+    "r_clouds 1",
+    "r_dlightMode 2",
+    "r_forwardPlus 1",
+    "r_norefresh 0",
+    "vid_restart",
+    "wait 80",
+    "d_npcfreeze 1",
+    "r_waterCausticsMode 2",
+    "r_waterCausticsBakedMode 2",
+    "r_waterCausticsBakedStrength 0.35",
+    "r_waterWaveAmplitude 2",
+    "r_waterWaveTime 10",
+    "setviewpos -600 400 -440 90 45",
+    "wait 40",
+    "uimenu gallery_freeze",
+    "fx_freeze 1",
+    "r_waterCausticsCompare 2",
+    "wait 30",
+    "screenshot_tga caustic-baked-before",
+    "r_waterCausticsCompare 0",
+    "wait 30",
+    "screenshot_tga caustic-baked-after",
+    "r_waterCausticsCompare 2",
+    "wait 30",
+    "screenshot_tga caustic-baked-repeat"
+  ],
+  "camera_checks": [
+    {
+      "command": "setviewpos -600 400 -440 90 45",
+      "map": "t3_hevil",
+      "cluster": 1247,
+      "solid_brushes": [],
+      "free": true
+    }
+  ],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "caustic-baked-before",
+    "caustic-baked-after",
+    "caustic-baked-repeat"
+  ]
+}

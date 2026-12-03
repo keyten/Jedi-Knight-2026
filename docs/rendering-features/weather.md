@@ -86,6 +86,14 @@ Rain-exposed surfaces darken and become glossy: armor and metal gain sharp refle
 
 Design notes: [rend2-weather-material.md](../rend2-weather-material.md).
 
+<!-- gallery:weather/wet-surfaces -->
+**Before / after:** vjun1, Crouched on the metal landing deck, looking toward its amber lamps. Puddles are held off to isolate the wet material response. Exposure +0.5. The repeated dry frame is unchanged apart from sub-code-value fog history.
+
+![Dry metal, weather wetness disabled](../rendering-gallery/weather/wet-surfaces-before.jpg)
+
+![Rain-darkened wet metal](../rendering-gallery/weather/wet-surfaces-after.jpg)
+<!-- /gallery:weather/wet-surfaces -->
+
 ## Wet after the rain
 
 Surfaces get wet gradually when rain starts and dry slowly after it stops, instead of switching instantly. Steep surfaces dry faster. Needs `r_weatherWetness 1`.
@@ -138,6 +146,14 @@ Glossy puddles form on flat exposed floors and ground, with no map changes. On t
 - `r_weatherSurfaceDebug 5..15` — slope, noise, exposure, mask, roughness, eligibility, height, low/high areas, pattern layers, final mask.
 - `r_weatherSurfaceDebug 33..36` — edge model: zones (grey dry, brown damp, cyan film, blue water), roughness, darkening, normal.
 
+<!-- gallery:weather/puddles -->
+**Before / after:** vjun1, Crouched on the deck, looking across wet patches toward the low amber lamps. Puddle coverage 0.6, height-map shaping off, exposure +0.5; accumulated wetness stays enabled.
+
+![Wet metal without puddles](../rendering-gallery/weather/puddles-before.jpg)
+
+![Puddles reflecting the landing-pad lamps](../rendering-gallery/weather/puddles-after.jpg)
+<!-- /gallery:weather/puddles -->
+
 ## Rain rings in puddles
 
 Raindrops make spreading rings in puddles that distort reflections. Needs [puddles](#puddles).
@@ -166,6 +182,16 @@ Raindrops make spreading rings in puddles that distort reflections. Needs [puddl
 - `r_weatherPuddleRippleDebug 1..4` — impacts, height, velocity, final normal.
 
 Design notes: [rend2-puddle-ripples.md](../rend2-puddle-ripples.md).
+
+<!-- gallery:weather/rain-rings-in-puddles -->
+**Before / after:** vjun1, Crouched on the deck with the low lamps reflected in the puddles. Pattern mode 1, ripple strength 0.35, coverage 0.6, height-map shaping off, exposure +0.5.
+
+![Still puddle reflections](../rendering-gallery/weather/rain-rings-in-puddles-before.jpg)
+
+![Rain-ring pattern bending the reflections](../rendering-gallery/weather/rain-rings-in-puddles-after.jpg)
+
+![Animated before / after](../rendering-gallery/weather/rain-rings-in-puddles-comparison.gif)
+<!-- /gallery:weather/rain-rings-in-puddles -->
 
 ## Water running down walls
 

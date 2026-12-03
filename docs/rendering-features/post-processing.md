@@ -56,11 +56,11 @@ Instead of the original adaptation you can use real camera settings, mostly usef
 Design notes: [rend2-physical-camera.md](../rend2-physical-camera.md).
 
 <!-- gallery:post-processing/brightness-and-exposure -->
-**Before / after:** hoth3, Dark clinic and bright display show a fixed exposure change without auto-metering drift.
+**Before / after:** vjun1, Standing beside the landing pad, looking across the Raven’s Claw and its landing gear. Automatic exposure is disabled; the camera and lighting are unchanged.
 
 ![Exposure compensation 0](../rendering-gallery/post-processing/brightness-and-exposure-before.jpg)
 
-![Exposure compensation +1 stop](../rendering-gallery/post-processing/brightness-and-exposure-after.jpg)
+![Exposure compensation +1.5](../rendering-gallery/post-processing/brightness-and-exposure-after.jpg)
 <!-- /gallery:post-processing/brightness-and-exposure -->
 
 ## Bloom
@@ -149,6 +149,16 @@ Fast camera turns and moving characters or sabers leave short streaks, like film
 
 Design notes: [rend2-motion-blur.md](../rend2-motion-blur.md).
 
+<!-- gallery:post-processing/motion-blur -->
+**Before / after:** vjun1, Turning on the landing pad past the ship, its landing gear and the railing. The two takes use the same supported position and keyboard pan, fixedtime 16, cl_yawspeed 180, blur quality 2.
+
+![Sharp camera pan](../rendering-gallery/post-processing/motion-blur-before.jpg)
+
+![Camera motion blur, 180-degree shutter](../rendering-gallery/post-processing/motion-blur-after.jpg)
+
+![Animated before / after](../rendering-gallery/post-processing/motion-blur-comparison.gif)
+<!-- /gallery:post-processing/motion-blur -->
+
 ## Anti-aliasing (SMAA)
 
 Smooths jagged geometry edges.
@@ -163,11 +173,11 @@ Smooths jagged geometry edges.
 **How it works.** SMAA finds edges in the finished image and blends pixels along them. It does not fix shimmering of very thin moving details, such as distant fences or grass.
 
 <!-- gallery:post-processing/anti-aliasing-smaa -->
-**Before / after:** mp/ffa3, Door frame, curved column and fine diagonal floor texture expose edge aliasing.
+**Before / after:** vjun1, Diagonal edges of the landing pad and railing, seen from the metal deck. Native 1920×1080 stills preserve the fine edge differences.
 
-![No SMAA](../rendering-gallery/post-processing/anti-aliasing-smaa-before.jpg)
+![SMAA disabled](../rendering-gallery/post-processing/anti-aliasing-smaa-before.jpg)
 
-![SMAA 1x, ultra quality](../rendering-gallery/post-processing/anti-aliasing-smaa-after.jpg)
+![SMAA, quality 3](../rendering-gallery/post-processing/anti-aliasing-smaa-after.jpg)
 <!-- /gallery:post-processing/anti-aliasing-smaa -->
 
 ## Linear lighting (experimental)

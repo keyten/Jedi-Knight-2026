@@ -219,6 +219,16 @@ Shots, falling objects and characters send real ripples across a pool, which spr
 
 Design notes: [rend2-water-interaction.md](../rend2-water-interaction.md).
 
+<!-- gallery:water/ripples-from-movement-and-impacts -->
+**Before / after:** t3_hevil, Upper courtyard basin, viewed from a supported player position. Default-strength debug impulse (r_waterImpulse 3 32) isolates a single impact. Analytic wave amplitude is zero; exposure compensation +2.5. Standing on the stone bank.
+
+![Interaction ripples disabled](../rendering-gallery/water/ripples-from-movement-and-impacts-before.jpg)
+
+![Ripples bending the underwater floor](../rendering-gallery/water/ripples-from-movement-and-impacts-after.jpg)
+
+![Animated before / after](../rendering-gallery/water/ripples-from-movement-and-impacts-comparison.gif)
+<!-- /gallery:water/ripples-from-movement-and-impacts -->
+
 ## Splashes, wakes and rain on water
 
 Jumping in or climbing out throws spray, shots raise splashes, characters leave wakes, and rain dimples pools. Wakes and rain need [ripples](#ripples-from-movement-and-impacts) (`r_waterInteraction 1`) to show.
@@ -366,6 +376,14 @@ Rippling bright lines on the bottom of pools, made by waves focusing sunlight. M
 
 Design notes: [rend2-surface-caustics.md](../rend2-surface-caustics.md).
 
+<!-- gallery:water/underwater-light-patterns-caustics -->
+**Before / after:** t3_hevil, Upper courtyard basin, viewed from a supported player position. Baked-light pattern mode 2, baked strength 0.35, light mask 7. Exposure compensation +2.5. Standing on the pool floor.
+
+![Caustics disabled](../rendering-gallery/water/underwater-light-patterns-caustics-before.jpg)
+
+![Caustic light patterns across the pool floor](../rendering-gallery/water/underwater-light-patterns-caustics-after.jpg)
+<!-- /gallery:water/underwater-light-patterns-caustics -->
+
 ## Waterfalls and rapids
 
 Falling water breaks up into streaks, turns white where it is aerated, throws mist at the base and churns the pool it falls into. Rapids carry white water downstream. Supported stock waterfalls are recognized automatically; others keep their original look. Needs modern water.
@@ -434,3 +452,13 @@ Drifting specks and tiny rising bubbles around the camera underwater, so clear a
 - `r_waterParticlesDebug 1..3` — placement, without fog in front, statistics.
 
 Design notes: [rend2-water-particles.md](../rend2-water-particles.md).
+
+<!-- gallery:water/underwater-specks-and-bubbles -->
+**Before / after:** t3_hevil, Standing on the upper courtyard pool floor, looking north along the basin. Dirty profile, density 2 and size 3 make the small particles readable in the comparison. Exposure compensation +2.5. The camera stands on the pool floor; no noclip or free camera.
+
+![Underwater particles disabled](../rendering-gallery/water/underwater-specks-and-bubbles-before.jpg)
+
+![Drifting specks and bubbles, dirty-water profile](../rendering-gallery/water/underwater-specks-and-bubbles-after.jpg)
+
+![Animated before / after](../rendering-gallery/water/underwater-specks-and-bubbles-comparison.gif)
+<!-- /gallery:water/underwater-specks-and-bubbles -->
