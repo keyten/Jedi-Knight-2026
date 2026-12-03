@@ -72,6 +72,7 @@ public:
 	bool PhysicalizationComposite() const;
 	bool PhysicalizationAdaptive() const;
 	bool PhysicalizationEmission() const;
+	bool MotionBlurWanted() const;	// r_fxMotionBlur (rend2): sprites send last frame's position
 	void PhysicalizationPrint(const char* message, ...);
 
 	// These functions are wrapped and used by the fx system in case it makes things a bit more portable

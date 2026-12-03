@@ -45,6 +45,9 @@ static cvar_t *r_fxDistortionMax;
 static cvar_t *r_fxGpuParticles;
 static cvar_t *r_fxGpuParticlesDensity;
 static cvar_t *r_fxLayering;
+static cvar_t *r_fxMotionBlur;
+static cvar_t *r_fxMotionBlurShutter;
+static cvar_t *r_fxMotionBlurMax;
 
 namespace {
 
@@ -672,6 +675,15 @@ void R_FxUpgradesRegister(void)
 	r_fxLayering = R_Cvar("r_fxLayering", "0", CVAR_ARCHIVE | CVAR_LATCH,
 		"Missing layers of stock impacts and explosions: dust and sparks (GPU pool, GL 4.3), a light (r_forwardPlus), a shock ring, a scorch decal. 0 off, 1 on; vid_restart");
 	R_CvarRange(r_fxLayering, 0, 1, qtrue);
+	r_fxMotionBlur = R_Cvar("r_fxMotionBlur", "0", CVAR_ARCHIVE,
+		"Fast FX particles (efx sprites, GPU sparks) stretched along their screen motion of the last frame, particle and camera motion, energy conserved. 0 off, 1 on");
+	R_CvarRange(r_fxMotionBlur, 0, 1, qtrue);
+	r_fxMotionBlurShutter = R_Cvar("r_fxMotionBlurShutter", "0.5", CVAR_ARCHIVE,
+		"r_fxMotionBlur: fraction of the frame the shutter is open (streak length = screen motion x shutter)");
+	R_CvarRange(r_fxMotionBlurShutter, 0, 1, qfalse);
+	r_fxMotionBlurMax = R_Cvar("r_fxMotionBlurMax", "64", CVAR_ARCHIVE,
+		"r_fxMotionBlur: longest streak in pixels of the view");
+	R_CvarRange(r_fxMotionBlurMax, 1, 512, qfalse);
 }
 
 qboolean R_FxDistortionProgramsWanted(void) { return (qboolean)(r_fxDistortion->integer || r_fxLayering->integer); }
@@ -815,6 +827,122 @@ static bool EnsurePool()
 	return true;
 }
 
+// ------------------------------------------------------------------------
+// r_fxMotionBlur: camera history of the main view (own copy: the velocity
+// buffer history only exists with r_motionBlur / r_smaa 2)
+
+static struct
+{
+	matrix_t cur, prev;
+	vec3_t origin;
+	int frame;
+	bool have;
+} s_mb;
+
+static bool MotionBlurActive()
+{
+	return r_fxMotionBlur->integer && !R_CompareOff(RC_FXMOTIONBLUR) &&
+		backEnd.viewParms.viewParmType == VPT_MAIN && !backEnd.viewParms.isSkyPortal &&
+		!backEnd.viewParms.isMirror &&
+		!(backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_ORTHOGRAPHIC)) &&
+		!(backEnd.refdef.rdflags & RDF_NOWORLDMODEL);
+}
+
+// once per frame on the first use in the main view: last frame's world to
+// clip; a cut (frame skipped, teleport) restarts without blur
+static void MotionBlurHistory()
+{
+	if (s_mb.have && s_mb.frame == tr.frameCount)
+		return;
+	matrix_t vp;
+	WorldToClip(vp);
+	const bool cont = s_mb.have && s_mb.frame == tr.frameCount - 1 &&
+		Distance(s_mb.origin, backEnd.viewParms.ori.origin) < 256.0f;
+	memcpy(s_mb.prev, cont ? s_mb.cur : vp, sizeof(matrix_t));
+	memcpy(s_mb.cur, vp, sizeof(matrix_t));
+	VectorCopy(backEnd.viewParms.ori.origin, s_mb.origin);
+	s_mb.frame = tr.frameCount;
+	s_mb.have = true;
+}
+
+static void TransformPoint4(const matrix_t m, const vec3_t p, vec4_t out)
+{
+	for (int i = 0; i < 4; ++i)
+		out[i] = m[i] * p[0] + m[4 + i] * p[1] + m[8 + i] * p[2] + m[12 + i];
+}
+
+// CPU efx sprite (RT_SPRITE with RF_FX_PREVPOS, oldorigin = last frame's
+// position): a quad from the last frame's apparent position to the current
+// one. Returns false when the sprite stays as it is.
+qboolean RB_FxMotionBlurSprite(const refEntity_t *e, const shader_t *shader, vec3_t centre, vec3_t left, vec3_t up, float color[4])
+{
+	if (!(e->renderfx & RF_FX_PREVPOS) || e->reType != RT_SPRITE || !R_ParticleEntity(*e) ||
+		e->radius <= 0.0f || !MotionBlurActive())
+		return qfalse;
+	MotionBlurHistory();
+
+	vec4_t cur, prev;
+	TransformPoint4(s_mb.cur, e->origin, cur);
+	TransformPoint4(s_mb.prev, e->oldorigin, prev);
+	if (cur[3] < 1.0f || prev[3] < 1.0f)
+		return qfalse;
+	const float vw = (float)backEnd.viewParms.viewportWidth, vh = (float)backEnd.viewParms.viewportHeight;
+	const float split = R_CompareSplitX(RC_FXMOTIONBLUR);
+	if (split >= 0.0f &&
+		backEnd.viewParms.viewportX + (cur[0] / cur[3] * 0.5f + 0.5f) * vw < split)
+		return qfalse;
+
+	const float shutter = Com_Clamp(0.0f, 1.0f, r_fxMotionBlurShutter->value);
+	float dx = (cur[0] / cur[3] - prev[0] / prev[3]) * shutter;
+	float dy = (cur[1] / cur[3] - prev[1] / prev[3]) * shutter;
+	const float px = sqrtf(dx * dx * vw * vw + dy * dy * vh * vh) * 0.5f;
+	if (px < 1.0f)
+		return qfalse;
+	const float maxPx = r_fxMotionBlurMax->value;
+	if (px > maxPx)
+	{
+		dx *= maxPx / px;
+		dy *= maxPx / px;
+	}
+
+	// screen delta back to a world vector at the sprite's depth: rows 0 / 1
+	// of the view projection scaled to unit response (r . T / w = d ndc)
+	const float *m = s_mb.cur;
+	const vec3_t r0 = { m[0], m[4], m[8] }, r1 = { m[1], m[5], m[9] };
+	const float l0 = DotProduct(r0, r0), l1 = DotProduct(r1, r1);
+	if (l0 <= 0.0f || l1 <= 0.0f)
+		return qfalse;
+	vec3_t tail;
+	VectorScale(r0, dx * cur[3] / l0, tail);
+	VectorMA(tail, dy * cur[3] / l1, r1, tail);
+	const float *fwd = backEnd.viewParms.ori.axis[0];
+	VectorMA(tail, -DotProduct(tail, fwd), fwd, tail);
+	const float length = VectorLength(tail);
+	const float radius = e->radius;
+	// short streaks keep the round (rotated) sprite: no pop on slow particles
+	if (length < radius * 0.2f)
+		return qfalse;
+
+	vec3_t dir, side;
+	VectorScale(tail, 1.0f / length, dir);
+	CrossProduct(fwd, dir, side);
+	VectorNormalize(side);
+	const float halfLength = radius + length * 0.5f;
+	VectorMA(e->origin, -0.5f, tail, centre);
+	VectorScale(dir, halfLength, left);
+	VectorScale(side, radius, up);
+
+	// the streak covers halfLength / radius times the area: same total energy
+	const float k = radius / halfLength;
+	const uint32_t bits = (shader && shader->stages[0]) ? shader->stages[0]->stateBits : 0;
+	const uint32_t src = bits & GLS_SRCBLEND_BITS, dst = bits & GLS_DSTBLEND_BITS;
+	if (src == GLS_SRCBLEND_SRC_ALPHA || dst == GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA)
+		color[3] *= k;
+	else
+		VectorScale(color, k, color);
+	return qtrue;
+}
+
 static void RunParticles(bool depthValid)
 {
 	if (!EnsurePool())
@@ -885,6 +1013,13 @@ static void RunParticles(bool depthValid)
 		return;
 	shaderProgram_t *draw = &tr.fxParticleShader;
 	GLSL_BindProgram(draw);
+	// r_fxMotionBlur: [1] = last frame's world to clip (the draw does not use the inverse)
+	const bool motionBlur = MotionBlurActive();
+	if (motionBlur)
+	{
+		MotionBlurHistory();
+		memcpy(m[1], s_mb.prev, sizeof(matrix_t));
+	}
 	GLSL_SetUniformMatrix4x4(draw, UNIFORM_FXMATRIX, m[0], 2);
 	GL_BindToTMU(s_particleImage, TB_COLORMAP);
 	GL_BindToTMU(depthValid ? s_depthImage : tr.whiteImage, TB_LIGHTMAP);
@@ -898,6 +1033,16 @@ static void RunParticles(bool depthValid)
 		VectorSet4(params[2], 1.0f / tr.renderFbo->width, 1.0f / tr.renderFbo->height, 0.0f, 0.0f);
 		SetProjectionParams(params[2]);
 		VectorSet4(params[3], split, 0.0f, 0.0f, 0.0f);
+		if (motionBlur)
+		{
+			const float vw = (float)backEnd.viewParms.viewportWidth, vh = (float)backEnd.viewParms.viewportHeight;
+			const float mbSplit = R_CompareSplitX(RC_FXMOTIONBLUR);
+			params[1][2] = MAX(1.0e-4f, Com_Clamp(0.0f, 1.0f, r_fxMotionBlurShutter->value));
+			params[1][3] = r_fxMotionBlurMax->value / (0.5f * vw);	// in ndc x units
+			params[3][1] = vw / MAX(1.0f, vh);
+			params[3][2] = mbSplit >= 0.0f ? (mbSplit - backEnd.viewParms.viewportX) / vw * 2.0f - 1.0f : -2.0f;
+			params[3][3] = dt;
+		}
 		GLSL_SetUniformVec4N(draw, UNIFORM_FXPARAMS, params[0], 4);
 		GL_State(group == 0 ? (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE)
 			: (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA));

@@ -363,6 +363,10 @@ protected:
 	SFxVolumetricMedia	mVolume;
 	bool mPhysicalizationLogged = false;
 	uint64_t mPhysicalSourceReported = 0;
+	// r_fxMotionBlur: where the sprite was drawn last (RF_FX_PREVPOS)
+	vec3_t mPrevDrawOrigin;
+	int mPrevDrawTime = -1;
+	void SetMotionBlurOrigin();
 
 	bool		UpdateOrigin();
 	void		UpdateSize();

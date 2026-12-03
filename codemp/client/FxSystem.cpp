@@ -74,6 +74,7 @@ static cvar_t *fx_physicalization, *fx_physicalizationOptIn, *fx_physicalization
 static cvar_t *fx_physicalizationStrength;
 static cvar_t *fx_physicalizationComposite, *fx_physicalizationAdaptive, *fx_physicalizationEmission, *fx_physicalizationSources;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
+static cvar_t *fxMotionBlur;
 
 static bool FX_IsWaterfallMist(const char *effect)
 {
@@ -115,6 +116,7 @@ bool SFxHelper::PhysicalizationDebug() const { return fx_physicalizationDebug &&
 bool SFxHelper::PhysicalizationComposite() const { return fx_physicalizationComposite && fx_physicalizationComposite->integer == 1; }
 bool SFxHelper::PhysicalizationAdaptive() const { return fx_physicalizationAdaptive && fx_physicalizationAdaptive->integer == 1; }
 bool SFxHelper::PhysicalizationEmission() const { return fx_physicalizationEmission && fx_physicalizationEmission->integer == 1; }
+bool SFxHelper::MotionBlurWanted() const { return fxMotionBlur && fxMotionBlur->integer != 0; }
 
 void SFxHelper::PhysicalizationPrint(const char* message, ...) {
 	char text[1024];
@@ -153,6 +155,7 @@ void SFxHelper::ReInit(refdef_t* pRefdef)
 	waterfallMistDensity = Cvar_Get("r_waterfallMistDensity", "1", CVAR_ARCHIVE);
 	waterfallMistRadius = Cvar_Get("r_waterfallMistRadius", "1", CVAR_ARCHIVE);
 	waterfallMistBalance = Cvar_Get("r_waterfallMistBalance", "0.65", CVAR_ARCHIVE);
+	fxMotionBlur = Cvar_Get("r_fxMotionBlur", "0", CVAR_ARCHIVE);
 	mPhysicalSources.Reset();
 	for (auto& scene : mPhysicalSourceScenes) scene.Begin(mPhysicalSources.Generation());
 	mTime = 0;
