@@ -137,11 +137,39 @@ void CParticle::Draw(void)
 	{
 		// Add our refEntity to the scene
 		VectorCopy( mOrigin1, mRefEnt.origin );
+		SetMotionBlurOrigin();
 
 		theFxHelper.AddParticleSpriteToScene(mRefEnt, mVolMedia ? mVolume.autoEffect : nullptr, (mFlags & FX_USE_ALPHA) != 0);
 		DrawVolumetricMedia();
 	}
 	drawnFx++;
+}
+
+//----------------------------
+// r_fxMotionBlur (rend2): oldorigin = where the sprite was last frame, so the
+// renderer can stretch it along its screen motion. Off: the refEntity is untouched.
+//----------------------------
+void CParticle::SetMotionBlurOrigin()
+{
+	if ( !theFxHelper.MotionBlurWanted() || ( mFlags & FX_DEPTH_HACK ) )
+	{
+		mPrevDrawTime = -1;
+		mRefEnt.renderfx &= ~RF_FX_PREVPOS;
+		return;
+	}
+	const int now = theFxHelper.mTime;
+	if ( mPrevDrawTime >= 0 && now - mPrevDrawTime <= 250 )
+	{
+		VectorCopy( mPrevDrawOrigin, mRefEnt.oldorigin );
+	}
+	else
+	{
+		// first drawn frame: back along the velocity
+		VectorMA( mOrigin1, -theFxHelper.mFrameTime * 0.001f, mVel, mRefEnt.oldorigin );
+	}
+	mRefEnt.renderfx |= RF_FX_PREVPOS;
+	VectorCopy( mOrigin1, mPrevDrawOrigin );
+	mPrevDrawTime = now;
 }
 
 //----------------------------

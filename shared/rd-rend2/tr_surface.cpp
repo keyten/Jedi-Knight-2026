@@ -303,6 +303,13 @@ static void RB_SurfaceSprite( void ) {
 
 	VectorScale4(ent->e.shaderRGBA, 1.0f / 255.0f, colors);
 
+	// r_fxMotionBlur: stretched along the screen motion of the last frame
+	vec3_t centre;
+	if ( RB_FxMotionBlurSprite( &ent->e, tess.shader, centre, left, up, colors ) ) {
+		RB_AddQuadStamp( centre, left, up, colors );
+		return;
+	}
+
 	RB_AddQuadStamp( ent->e.origin, left, up, colors );
 }
 

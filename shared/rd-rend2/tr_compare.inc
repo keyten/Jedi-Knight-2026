@@ -91,6 +91,7 @@ COMPARE_FEATURE(RC_FXLIGHTS, "r_fxLightsCompare", "r_fxLights", 1, qfalse, "FX s
 COMPARE_FEATURE(RC_FXDISTORTION, "r_fxDistortionCompare", "r_fxDistortion", 1, qtrue, "FX heat haze and shock distortion (r_fxDistortion)", "no distortion", NULL)
 COMPARE_FEATURE(RC_FXGPUPARTICLES, "r_fxGpuParticlesCompare", "r_fxGpuParticles", 1, qtrue, "GPU secondary sparks and embers (r_fxGpuParticles)", "only the efx particles", NULL)
 COMPARE_FEATURE(RC_FXLAYERING, "r_fxLayeringCompare", "r_fxLayering", 1, qfalse, "automatic FX layers (r_fxLayering)", "the stock effects", "the added decals and lights belong to the world, not to one side")
+COMPARE_FEATURE(RC_FXMOTIONBLUR, "r_fxMotionBlurCompare", "r_fxMotionBlur", 1, qtrue, "velocity-stretched FX particles (r_fxMotionBlur)", "round, unstretched particles", NULL)
 COMPARE_FEATURE(RC_ACIDRAIN, "r_acidRainCompare", "r_acidRainVisuals", 1, qfalse, "the acid rain tint (r_acidRainVisuals)", "each effect's own color", "the tint is chosen once per frame for every rain effect")
 
 // water
