@@ -98,6 +98,7 @@ PAGES = [
         ("Heat haze", "Hot air above fire and explosions bends what is behind it; shock waves ripple the scene.", "r_fxDistortion"),
         ("Extra sparks and embers", "Impacts and explosions throw bouncing sparks and drifting embers, simulated on the GPU.", "r_fxGpuParticles"),
         ("Fuller impacts and explosions", "Stock impacts and explosions get the sparks, dust, light and scorch marks they lack.", "r_fxLayering"),
+        ("Motion-blurred sparks", "Fast sparks and debris stretch along their path of motion.", "r_fxMotionBlur"),
     ]),
     ("sky", [
         ("Atmosphere", "Distant scenery fades into bluish air, and the sky can be computed from the sun.", "r_atmosphere"),
@@ -153,9 +154,23 @@ PAGES = [
 ]
 
 # Doc sections deliberately left off the site.
-SKIP = {"loading": ["Testing and internal flags"]}
+SKIP = {"loading": ["Testing and internal flags"], "effects": ["Effects before and after"]}
 
 MEDIA = {
+    'water/underwater-specks-and-bubbles': [{'type': 'image', 'src': 'assets/media/gallery/water/underwater-specks-and-bubbles-before.jpg', 'caption': 'Before: Underwater particles disabled (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/water/underwater-specks-and-bubbles-after.jpg', 'caption': 'After: Drifting specks and bubbles, dirty-water profile (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/water/underwater-specks-and-bubbles-comparison.gif', 'caption': 'Animated comparison: before left, after right (t3_hevil)'}],
+    'water/ripples-from-movement-and-impacts': [{'type': 'image', 'src': 'assets/media/gallery/water/ripples-from-movement-and-impacts-before.jpg', 'caption': 'Before: Interaction ripples disabled (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/water/ripples-from-movement-and-impacts-after.jpg', 'caption': 'After: Ripples bending the underwater floor (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/water/ripples-from-movement-and-impacts-comparison.gif', 'caption': 'Animated comparison: before left, after right (t3_hevil)'}],
+    'water/underwater-light-patterns-caustics': [{'type': 'image', 'src': 'assets/media/gallery/water/underwater-light-patterns-caustics-before.jpg', 'caption': 'Before: Caustics disabled (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/water/underwater-light-patterns-caustics-after.jpg', 'caption': 'After: Caustic light patterns across the pool floor (t3_hevil)'}],
+    'post-processing/brightness-and-exposure': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/brightness-and-exposure-before.jpg', 'caption': 'Before: Exposure compensation 0 (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/brightness-and-exposure-after.jpg', 'caption': 'After: Exposure compensation +1.5 (vjun1)'}],
+    'post-processing/anti-aliasing-smaa': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/anti-aliasing-smaa-before.jpg', 'caption': 'Before: SMAA disabled (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/anti-aliasing-smaa-after.jpg', 'caption': 'After: SMAA, quality 3 (vjun1)'}],
+    'post-processing/motion-blur': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/motion-blur-before.jpg', 'caption': 'Before: Sharp camera pan (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/motion-blur-after.jpg', 'caption': 'After: Camera motion blur, 180-degree shutter (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/motion-blur-comparison.gif', 'caption': 'Animated comparison: before left, after right (vjun1)'}],
+    'fog/uneven-fog': [{'type': 'image', 'src': 'assets/media/gallery/fog/uneven-fog-before.jpg', 'caption': 'Before: Uniform map fog (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/fog/uneven-fog-after.jpg', 'caption': 'After: Spatial patches in the map fog (vjun1)'}],
+    'weather/puddles': [{'type': 'image', 'src': 'assets/media/gallery/weather/puddles-before.jpg', 'caption': 'Before: Wet metal without puddles (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/puddles-after.jpg', 'caption': 'After: Puddles reflecting the landing-pad lamps (vjun1)'}],
+    'weather/rain-rings-in-puddles': [{'type': 'image', 'src': 'assets/media/gallery/weather/rain-rings-in-puddles-before.jpg', 'caption': 'Before: Still puddle reflections (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/rain-rings-in-puddles-after.jpg', 'caption': 'After: Rain-ring pattern bending the reflections (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/rain-rings-in-puddles-comparison.gif', 'caption': 'Animated comparison: before left, after right (vjun1)'}],
+    'weather/wet-surfaces': [{'type': 'image', 'src': 'assets/media/gallery/weather/wet-surfaces-before.jpg', 'caption': 'Before: Dry metal, weather wetness disabled (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/wet-surfaces-after.jpg', 'caption': 'After: Rain-darkened wet metal (vjun1)'}],
+    "effects/motion-blurred-sparks": [
+        {"type": "image", "src": "assets/media/fx/motion-blur-split.jpg", "caption": "Motion blur: off left, on right (vjun2)"},
+        {"type": "image", "src": "assets/media/fx/motion-blur-split.gif", "caption": "Animated comparison: off left, on right (vjun2)"},
+    ],
     'foliage/walking-through-vegetation': [{'type': 'image', 'src': 'assets/media/gallery/foliage/walking-through-vegetation-before.jpg', 'caption': 'Before: Character contact disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/walking-through-vegetation-after.jpg', 'caption': 'After: Fronds bending away from the character (yavin1b)'}],
     'foliage/leaf-flutter': [{'type': 'image', 'src': 'assets/media/gallery/foliage/leaf-flutter-before.jpg', 'caption': 'Before: Leaf flutter disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/leaf-flutter-after.jpg', 'caption': 'After: Leaf flutter at default strength (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/leaf-flutter-comparison.gif', 'caption': 'Animated comparison: before left, after right (yavin1b)'}],
     'foliage/cutting-plants-with-a-saber': [{'type': 'image', 'src': 'assets/media/gallery/foliage/cutting-plants-with-a-saber-before.jpg', 'caption': 'Before: The same attacks with plant cuts disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/cutting-plants-with-a-saber-after.jpg', 'caption': 'After: Cut fronds and fallen pieces (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/cutting-plants-with-a-saber-comparison.gif', 'caption': 'Animated comparison: before left, after right (yavin1b)'}],
@@ -176,8 +191,6 @@ MEDIA = {
     'fog/ground-haze': [{'type': 'image', 'src': 'assets/media/gallery/fog/ground-haze-before.jpg', 'caption': 'Before: Height fog disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/fog/ground-haze-after.jpg', 'caption': 'After: Height fog enabled (yavin1b)'}],
     'lighting/ambient-occlusion-gtao': [{'type': 'image', 'src': 'assets/media/gallery/lighting/ambient-occlusion-gtao-before.jpg', 'caption': 'Before: Ambient occlusion disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/lighting/ambient-occlusion-gtao-after.jpg', 'caption': 'After: GTAO enabled (yavin1b)'}],
     'post-processing/tone-mapping': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/tone-mapping-before.jpg', 'caption': 'Before: Original Rend2 filmic curve (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/tone-mapping-after.jpg', 'caption': 'After: ACES fitted curve (yavin1b)'}],
-    'post-processing/brightness-and-exposure': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/brightness-and-exposure-before.jpg', 'caption': 'Before: Exposure compensation 0 (hoth3)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/brightness-and-exposure-after.jpg', 'caption': 'After: Exposure compensation +1 stop (hoth3)'}],
-    'post-processing/anti-aliasing-smaa': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/anti-aliasing-smaa-before.jpg', 'caption': 'Before: No SMAA (mp/ffa3)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/anti-aliasing-smaa-after.jpg', 'caption': 'After: SMAA 1x, ultra quality (mp/ffa3)'}],
     'materials/fine-material-detail': [{'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-before.jpg', 'caption': 'Before: Synthesized detail off (t1_sour)'}, {'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-after.jpg', 'caption': 'After: Synthesized detail on (t1_sour)'}],
     "effects/soft-smoke-contact": [
         {"type": "image", "src": "assets/media/particles/floor-before.png", "caption": "Before: flat smoke contact (controlled stock-texture fixture)"},
@@ -192,10 +205,12 @@ MEDIA = {
         {"type": "image", "src": "assets/media/fx/lights-after.jpg", "caption": "After: the walls and floor take its light"},
     ],
     "effects/heat-haze": [
+        {"type": "image", "src": "assets/media/fx/distortion-split.gif", "caption": "Animated comparison: off left, on right (vjun2)"},
         {"type": "image", "src": "assets/media/fx/distortion-before.jpg", "caption": "Before"},
         {"type": "image", "src": "assets/media/fx/distortion-after.jpg", "caption": "After (r_fxDistortionStrength 2.5): the floor seam wobbles through the heat"},
     ],
     "effects/extra-sparks-and-embers": [
+        {"type": "image", "src": "assets/media/fx/gpu-particles-split.gif", "caption": "Animated comparison: off left, on right (vjun2)"},
         {"type": "image", "src": "assets/media/fx/gpu-particles-before.jpg", "caption": "Before: stock explosion"},
         {"type": "image", "src": "assets/media/fx/gpu-particles-after.jpg", "caption": "After: embers rising around the fireball"},
     ],

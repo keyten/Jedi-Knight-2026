@@ -36,12 +36,12 @@ window.FEATURES = {
    {
     "type": "image",
     "src": "assets/media/gallery/post-processing/brightness-and-exposure-before.jpg",
-    "caption": "Before: Exposure compensation 0 (hoth3)"
+    "caption": "Before: Exposure compensation 0 (vjun1)"
    },
    {
     "type": "image",
     "src": "assets/media/gallery/post-processing/brightness-and-exposure-after.jpg",
-    "caption": "After: Exposure compensation +1 stop (hoth3)"
+    "caption": "After: Exposure compensation +1.5 (vjun1)"
    }
   ]
  },
@@ -101,7 +101,23 @@ window.FEATURES = {
     "html": "<p>Fast camera turns and moving characters or sabers leave short streaks, like film. The HUD and menus stay sharp. The original game has no motion blur. Needs <code>r_hdr 1</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; grows with resolution and sample count.</p>\n<ul><li><code>r_motionBlur 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_motionBlurShutterAngle 180</code> — streak length. 180° blurs half a frame of motion (the film standard); 360 is longer, 90 shorter.</li><li><code>r_motionBlurReferenceFps 60</code> — the frame rate the shutter angle refers to, so the blur looks the same at 60 and 144 fps. 0 uses your real frame time: blur gets shorter as fps rises.</li><li><code>r_motionBlurMaxPixels 32</code> — longest streak, in pixels at 1080p.</li><li><code>r_motionBlurQuality 1</code> — 0 low, 1 medium, 2 high. Higher removes graininess in long streaks.</li><li><code>r_motionBlurViewModelScale 0.5</code> — blur on your own hands, weapon and saber in first person.</li></ul>\n<p><strong>Compare:</strong> <code>r_motionBlurCompare</code> — 1 split screen (sharp left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>Every pixel stores how far its surface moved since the last frame. The blur samples along that movement. A camera cut or teleport would produce a huge false streak, so a jump bigger than the limits below resets the history instead.</p></div>\n<ul><li><code>r_motionBlurSamples 0</code> — exact samples per pixel; 0 takes them from the quality.</li><li><code>r_motionBlurCutDistance 256</code>, <code>r_motionBlurCutAngle 75</code> — camera movement (units) or rotation (degrees) in one frame treated as a cut.</li><li><code>r_motionBlurShutterScale 1</code>, <code>r_motionBlurReset 0</code> — set by the game (longer exposure during Force Speed, reset after cuts). Don't change them.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_motionBlurDebug 1..5</code> — velocity, camera velocity, object velocity, sample count, blur contribution.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-motion-blur.md\" target=\"_blank\" rel=\"noopener\">rend2-motion-blur.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/motion-blur-before.jpg",
+    "caption": "Before: Sharp camera pan (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/motion-blur-after.jpg",
+    "caption": "After: Camera motion blur, 180-degree shutter (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/motion-blur-comparison.gif",
+    "caption": "Animated comparison: before left, after right (vjun1)"
+   }
+  ]
  },
  "post-processing/anti-aliasing-smaa": {
   "group": "Image and camera",
@@ -117,12 +133,12 @@ window.FEATURES = {
    {
     "type": "image",
     "src": "assets/media/gallery/post-processing/anti-aliasing-smaa-before.jpg",
-    "caption": "Before: No SMAA (mp/ffa3)"
+    "caption": "Before: SMAA disabled (vjun1)"
    },
    {
     "type": "image",
     "src": "assets/media/gallery/post-processing/anti-aliasing-smaa-after.jpg",
-    "caption": "After: SMAA 1x, ultra quality (mp/ffa3)"
+    "caption": "After: SMAA, quality 3 (vjun1)"
    }
   ]
  },
@@ -661,7 +677,18 @@ window.FEATURES = {
     "html": "<p>Breaks uniform fog into drifting patches and wisps, so mist looks less like a smooth wall. Choose which fog sources get it.</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium.</p>\n<ul><li><code>r_volumetricFogNoise 0</code> — add bits: <strong>1</strong> ground haze, <strong>2</strong> map fog volumes, <strong>4</strong> whole-map fog, <strong>8</strong> local volumes marked for noise. Example: <code>3</code> for ground haze and map fog.</li><li><code>r_volumetricFogNoiseScale 4096</code> — size of the large patches, in world units.</li><li><code>r_volumetricFogNoiseContrast 1</code> — patchiness: 0 uniform, 1 between none and double density, higher sparser clumps. Average density stays the same.</li><li><code>r_volumetricFogNoiseWind \"0 0 0\"</code> — drift speed and direction, world units per second.</li><li><code>r_volumetricFogNoiseDetailScale 900</code>, <code>r_volumetricFogNoiseDetailContrast 0</code> — a second, finer noise layer; 0 contrast turns it off (cheaper).</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricFogNoiseCompare</code> — 1 split screen (uniform fog left), 2 off.</p>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 13..15</code> — noise, density without and with noise.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/uneven-fog-before.jpg",
+    "caption": "Before: Uniform map fog (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/uneven-fog-after.jpg",
+    "caption": "After: Spatial patches in the map fog (vjun1)"
+   }
+  ]
  },
  "fog/shadows-inside-thick-fog": {
   "group": "Fog and light beams",
@@ -853,6 +880,11 @@ window.FEATURES = {
   "media": [
    {
     "type": "image",
+    "src": "assets/media/fx/distortion-split.gif",
+    "caption": "Animated comparison: off left, on right (vjun2)"
+   },
+   {
+    "type": "image",
     "src": "assets/media/fx/distortion-before.jpg",
     "caption": "Before"
    },
@@ -874,6 +906,11 @@ window.FEATURES = {
    }
   ],
   "media": [
+   {
+    "type": "image",
+    "src": "assets/media/fx/gpu-particles-split.gif",
+    "caption": "Animated comparison: off left, on right (vjun2)"
+   },
    {
     "type": "image",
     "src": "assets/media/fx/gpu-particles-before.jpg",
@@ -906,6 +943,29 @@ window.FEATURES = {
     "type": "image",
     "src": "assets/media/fx/layering-after.jpg",
     "caption": "After: added sparks and light"
+   }
+  ]
+ },
+ "effects/motion-blurred-sparks": {
+  "group": "Smoke and effects",
+  "title": "Motion-blurred sparks",
+  "cvar": "r_fxMotionBlur",
+  "sections": [
+   {
+    "title": "Motion-blurred sparks",
+    "html": "<p>A spark, ember or bit of debris that crosses the screen in one frame used to show as a dot jumping from place to place. With this, fast particles are drawn as short streaks along the way they moved since the last frame, counting both their own speed and the camera's turn, so they look like a camera saw them. A streak is as bright in total as the dot it replaces, so nothing gets brighter, and particles still fade softly where they touch walls. Slow particles and smoke stay as they were. Works on the effect sprites and on the <a href=\"#f/effects/extra-sparks-and-embers\">extra sparks</a>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_fxMotionBlur 0</code> — 1 on.</li><li><code>r_fxMotionBlurShutter 0.5</code> — streak length as a fraction of the last frame's motion, 0–1.</li><li><code>r_fxMotionBlurMax 64</code> — longest streak in pixels.</li></ul>\n<p><strong>Compare:</strong> <code>r_fxMotionBlurCompare</code> — 1 split screen, 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>The game tells the renderer where each sprite was last frame; the renderer projects both positions with this and last frame's camera and stretches the sprite between them, dimming it by how much longer it got.</p></div>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-fx-upgrades.md#5-particle-motion-blur-r_fxmotionblur\" target=\"_blank\" rel=\"noopener\">rend2-fx-upgrades.md</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/fx/motion-blur-split.jpg",
+    "caption": "Motion blur: off left, on right (vjun2)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/fx/motion-blur-split.gif",
+    "caption": "Animated comparison: off left, on right (vjun2)"
    }
   ]
  },
@@ -991,7 +1051,18 @@ window.FEATURES = {
     "html": "<p>Rain-exposed surfaces darken and become glossy: armor and metal gain sharp reflections, stone darkens, fabric mostly just darkens. Areas under roofs stay dry. Each surface reacts according to its <a href=\"#f/materials/automatic-materials-from-stock-textures-auto-pbr\">material class</a>, so it works best with <code>r_autoPBR 2</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_weatherWetness 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_weatherWetnessStrength 1</code> — overall wetness, 0–1.</li><li><code>r_weatherWetnessEntityFacing 0.85</code> — wetness of the vertical sides of characters and props.</li></ul>\n<p><strong>Compare:</strong> <code>r_weatherWetnessCompare</code> — 1 split screen (dry left, puddles and runoff too), 2 dry.</p>\n<div class=\"how\"><h3>How it works</h3><p>The weather map tells how exposed each point is; the material class decides how much wetness darkens it, smooths it and flattens fine bumps.</p></div>\n<ul><li><code>r_weatherWetnessRoughness 1</code>, <code>r_weatherWetnessDarkening 1</code>, <code>r_weatherWetnessNormal 1</code> — scale the per-class smoothing, darkening and bump flattening.</li><li><code>r_weatherWetnessBias 2</code> — tolerance of the roof test; raise it if exposed edges stay dry.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_weatherSurfaceDebug 1..3</code> — exposure, wetness, roughness (the old dry/wet split 4 is <code>r_weatherWetnessCompare 1</code>).</li><li><code>r_weatherSurfaceDebug 16</code>, <code>21</code> — detected material class, surface normal.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-weather-material.md\" target=\"_blank\" rel=\"noopener\">rend2-weather-material.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/wet-surfaces-before.jpg",
+    "caption": "Before: Dry metal, weather wetness disabled (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/wet-surfaces-after.jpg",
+    "caption": "After: Rain-darkened wet metal (vjun1)"
+   }
+  ]
  },
  "weather/wet-after-the-rain": {
   "group": "Rain, wet surfaces and lens water",
@@ -1015,7 +1086,18 @@ window.FEATURES = {
     "html": "<p>Glossy puddles form on flat exposed floors and ground, with no map changes. On textures with a height map (texture packs), water fills cracks and low spots first. Needs <code>r_weatherWetness 1</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_weatherPuddles 0</code> — 1 on.</li><li><code>r_weatherPuddleCoverage 0.35</code> — share of flat exposed ground covered.</li><li><code>r_weatherPuddleScale 192</code> — size of the puddle pattern.</li><li><code>r_weatherPuddleEdgeModel 0</code> — 1: realistic edges, going from dry ground through a dark damp fringe and a thin film to standing water.</li><li><code>r_weatherPuddleUseHeightMap 1</code> — follow texture height maps where available.</li></ul>\n<p><strong>Compare:</strong> <code>r_weatherPuddlesCompare</code> — 1 split screen, 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>A world-space noise pattern, limited to flat (<code>r_weatherPuddleSlope</code>) and rain-exposed surfaces, decides where water stands. With a height map, a virtual water level fills the relief from the bottom.</p></div>\n<ul><li><code>r_weatherPuddleRoughness 0.04</code> — smoothness of standing water.</li><li><code>r_weatherPuddleSlope \"0.90 0.98\"</code> — how flat a surface must be (surface normal Z where puddles begin and reach full size).</li><li><code>r_weatherPuddleHeightSoftness 0.08</code> — sharpness of the water line in relief.</li><li><code>r_weatherPuddleWaterLevelBias 0</code> — above 0 floods more of the relief, below 0 only the deepest cracks.</li><li><code>r_weatherPuddleFringeDarkening 0.18</code>, <code>r_weatherPuddleFilmRoughness 0.18</code> — edge model: darkening of the damp fringe, smoothness of the thin film.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_weatherSurfaceDebug 5..15</code> — slope, noise, exposure, mask, roughness, eligibility, height, low/high areas, pattern layers, final mask.</li><li><code>r_weatherSurfaceDebug 33..36</code> — edge model: zones (grey dry, brown damp, cyan film, blue water), roughness, darkening, normal.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/puddles-before.jpg",
+    "caption": "Before: Wet metal without puddles (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/puddles-after.jpg",
+    "caption": "After: Puddles reflecting the landing-pad lamps (vjun1)"
+   }
+  ]
  },
  "weather/rain-rings-in-puddles": {
   "group": "Rain, wet surfaces and lens water",
@@ -1027,7 +1109,23 @@ window.FEATURES = {
     "html": "<p>Raindrops make spreading rings in puddles that distort reflections. Needs <a href=\"#f/weather/puddles\">puddles</a>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium.</p>\n<ul><li><code>r_weatherPuddleRipples 0</code> — <strong>0</strong> off. <strong>1</strong> a repeating pattern of rings. <strong>2</strong> rings where drops actually land. <strong>3</strong> real rings nearby, pattern farther away.</li></ul>\n<p><strong>Compare:</strong> <code>r_weatherPuddleRipplesCompare</code> — 1 split screen (still puddles left), 2 off.</p>\n<ul><li><code>r_weatherPuddleRippleStrength 0.35</code> — how much rings bend reflections.</li><li><code>r_weatherPuddleRippleScale 20</code> — ring size.</li><li><code>r_weatherPuddleRippleRate 1.1</code> — rings per second (mode 1).</li><li><code>r_weatherPuddleRippleDistance 1500</code> — modes 2–3: how far real rings are drawn.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p>In modes 2 and 3 every rain impact pushes a small water-height field, which spreads and settles like waves.</p></div>\n<ul><li><code>r_weatherPuddleRippleImpulse 0.45</code> — push per drop.</li><li><code>r_weatherPuddleRipplePropagation 10</code> — wave speed.</li><li><code>r_weatherPuddleRippleDamping 2.5</code> — how fast waves die out.</li><li><code>r_weatherPuddleRippleFieldScale 1</code> — area covered by the field.</li><li><code>r_weatherPuddleRippleResolution 256</code> <em>(restart)</em> — field resolution (64–1024).</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_weatherSurfaceDebug 17..20</code> — ring height, normal offset, masking, final normal.</li><li><code>r_weatherPuddleRippleDebug 1..4</code> — impacts, height, velocity, final normal.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-puddle-ripples.md\" target=\"_blank\" rel=\"noopener\">rend2-puddle-ripples.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-rings-in-puddles-before.jpg",
+    "caption": "Before: Still puddle reflections (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-rings-in-puddles-after.jpg",
+    "caption": "After: Rain-ring pattern bending the reflections (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-rings-in-puddles-comparison.gif",
+    "caption": "Animated comparison: before left, after right (vjun1)"
+   }
+  ]
  },
  "weather/water-running-down-walls": {
   "group": "Rain, wet surfaces and lens water",
@@ -1236,7 +1334,23 @@ window.FEATURES = {
     "html": "<p>Shots, falling objects and characters send real ripples across a pool, which spread, reflect from edges and fade. Needs modern water.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium, within memory budgets.</p>\n<ul><li><code>r_waterInteraction 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_waterInteractionStrength 1</code> — strength of all disturbances.</li><li><code>r_waterInteractionQuality 1</code> <em>(restart)</em> — detail: 0 coarse, 1 medium, 2 fine.</li><li><code>r_waterBathymetry 0</code> <em>(restart)</em> — 1: measure the depth under each body, so that with <code>r_waterInteractionVariableDepth 1</code> ripples slow down in shallow water as real waves do.</li></ul>\n<p><strong>Compare:</strong> <code>r_waterInteractionCompare</code> — 1 split screen (no ripples or rain rings on the water left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each body gets a small grid of water height and vertical speed that is simulated every frame.</p></div>\n<ul><li><code>r_waterInteractionSpeed 1</code>, <code>r_waterInteractionDamping 1</code> — spread speed and damping.</li><li><code>r_waterInteractionMaxBodies 8</code>, <code>r_waterInteractionMaxTexels 524288</code>, <code>r_waterInteractionMemoryMB 16</code> <em>(restart)</em> — budgets.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_waterInteractionDebug 1..9</code> — domain, mask, height, velocity, slope, sources, foam, sleep, mapping.</li><li><code>r_waterInteractionInfo</code> — fields and budgets. <code>r_waterBathymetryDebug 1</code> — depth-measurement audit.</li><li><code>r_waterImpulse [strength] [radius]</code> — poke the water you are aiming at.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-water-interaction.md\" target=\"_blank\" rel=\"noopener\">rend2-water-interaction.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/ripples-from-movement-and-impacts-before.jpg",
+    "caption": "Before: Interaction ripples disabled (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/ripples-from-movement-and-impacts-after.jpg",
+    "caption": "After: Ripples bending the underwater floor (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/ripples-from-movement-and-impacts-comparison.gif",
+    "caption": "Animated comparison: before left, after right (t3_hevil)"
+   }
+  ]
  },
  "water/splashes-wakes-and-rain-on-water": {
   "group": "Water, waves and waterfalls",
@@ -1323,7 +1437,18 @@ window.FEATURES = {
     "html": "<p>Rippling bright lines on the bottom of pools, made by waves focusing sunlight. Mode 1 uses a generic pattern; mode 2 derives it from the actual waves above. Needs <a href=\"#f/water/underwater-fog\">underwater fog</a> with <code>r_volumetricWaterSurfaces 1</code>; mode 2 also modern water.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; more light sources cost more.</p>\n<ul><li><code>r_waterCausticsMode 0</code> — <strong>0</strong> off, <strong>1</strong> generic pattern, <strong>2</strong> from the real water surface.</li></ul>\n<p><strong>Compare:</strong> <code>r_waterCausticsCompare</code> — 1 split screen (no caustics left, on surfaces and in the fog), 2 off.</p>\n<ul><li><code>r_waterCausticsLightMask 1</code> <em>(restart)</em> — light sources, add: <strong>1</strong> sun, <strong>2</strong> dynamic lights, <strong>4</strong> baked light.</li><li><code>r_waterCausticsQuality 1</code> — mode 2 detail: 0, 1, 2.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p>A curved water surface bends sunlight into bright lines and dark gaps. Mode 2 estimates that from the wave slopes above each underwater point.</p></div>\n<ul><li><code>r_waterCausticsSlope 1</code> — influence of wave slope.</li><li><code>r_waterCausticsFilter 1</code> — blur deeper patterns.</li><li><code>r_waterCausticsMaxDepth 2048</code> — depth where caustics fade out.</li><li><code>r_waterCausticsLocalMaxLights 1</code> — dynamic lights per point.</li><li><code>r_waterCausticsBakedMode 0</code> — baked light: <strong>0</strong> none, <strong>1</strong> from the surface, <strong>2</strong> generic pattern.</li><li><code>r_waterCausticsBakedStrength 0.35</code> — strength on baked light.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_waterCausticsDebug 1..7</code> — slope, refracted ray, focus, result, projection, attenuation, interaction.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-surface-caustics.md\" target=\"_blank\" rel=\"noopener\">rend2-surface-caustics.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/underwater-light-patterns-caustics-before.jpg",
+    "caption": "Before: Caustics disabled (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/underwater-light-patterns-caustics-after.jpg",
+    "caption": "After: Caustic light patterns across the pool floor (t3_hevil)"
+   }
+  ]
  },
  "water/waterfalls-and-rapids": {
   "group": "Water, waves and waterfalls",
@@ -1363,7 +1488,23 @@ window.FEATURES = {
     "html": "<p>Drifting specks and tiny rising bubbles around the camera underwater, so clear and murky water feel different. Decorative only.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_waterParticles 0</code> — 1 on.</li><li><code>r_waterParticlesProfile 0</code> — <strong>0</strong> automatic (from the map, else clean), <strong>1</strong> clean, <strong>2</strong> murky, <strong>3</strong> dirty, <strong>-1</strong> none.</li><li><code>r_waterParticlesDensity 1</code>, <code>r_waterParticlesSize 1</code>, <code>r_waterParticlesSpeed 1</code> — amount, size, drift and rise speed.</li><li><code>r_waterParticlesBubbles -1</code> — share of bubbles 0–1; -1 from the profile.</li><li><code>r_waterParticlesDistance 160</code> — radius of the particle cloud around the camera.</li></ul>\n<p><strong>Compare:</strong> <code>r_waterParticlesCompare</code> — 1 split screen, 2 off.</p>\n<h4>Debug</h4>\n<ul><li><code>r_waterParticlesDebug 1..3</code> — placement, without fog in front, statistics.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-water-particles.md\" target=\"_blank\" rel=\"noopener\">rend2-water-particles.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/underwater-specks-and-bubbles-before.jpg",
+    "caption": "Before: Underwater particles disabled (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/underwater-specks-and-bubbles-after.jpg",
+    "caption": "After: Drifting specks and bubbles, dirty-water profile (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/underwater-specks-and-bubbles-comparison.gif",
+    "caption": "Animated comparison: before left, after right (t3_hevil)"
+   }
+  ]
  },
  "foliage/recognizing-stock-plants": {
   "group": "Grass, plants and wind",
