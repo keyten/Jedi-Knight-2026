@@ -342,18 +342,32 @@ void main()
 	vec3 position = mix(attr_Position, attr_Position2, u_VertexLerp);
 	vec3 prevPosition = position;
 #elif defined(USE_SKELETAL_ANIMATION)
+#if defined(USE_G2_DUAL_QUAT)
+	mat4x3 influence = G2_DualQuatMatrix(
+		u_BoneMatrices[attr_BoneIndexes[0]], u_BoneMatrices[attr_BoneIndexes[1]],
+		u_BoneMatrices[attr_BoneIndexes[2]], u_BoneMatrices[attr_BoneIndexes[3]],
+		attr_BoneWeights);
+#else
 	mat4x3 influence =
 		GetBoneMatrix(u_BoneMatrices[attr_BoneIndexes[0]]) * attr_BoneWeights[0] +
         GetBoneMatrix(u_BoneMatrices[attr_BoneIndexes[1]]) * attr_BoneWeights[1] +
         GetBoneMatrix(u_BoneMatrices[attr_BoneIndexes[2]]) * attr_BoneWeights[2] +
         GetBoneMatrix(u_BoneMatrices[attr_BoneIndexes[3]]) * attr_BoneWeights[3];
+#endif
     vec3 position = influence * vec4(attr_Position, 1.0);
 #if !defined(USE_DEPTH_ONLY)
+#if defined(USE_G2_DUAL_QUAT)
+	mat4x3 prevInfluence = G2_DualQuatMatrix(
+		u_PreviousBoneMatrices[attr_BoneIndexes[0]], u_PreviousBoneMatrices[attr_BoneIndexes[1]],
+		u_PreviousBoneMatrices[attr_BoneIndexes[2]], u_PreviousBoneMatrices[attr_BoneIndexes[3]],
+		attr_BoneWeights);
+#else
 	mat4x3 prevInfluence =
 		GetBoneMatrix(u_PreviousBoneMatrices[attr_BoneIndexes[0]]) * attr_BoneWeights[0] +
         GetBoneMatrix(u_PreviousBoneMatrices[attr_BoneIndexes[1]]) * attr_BoneWeights[1] +
         GetBoneMatrix(u_PreviousBoneMatrices[attr_BoneIndexes[2]]) * attr_BoneWeights[2] +
         GetBoneMatrix(u_PreviousBoneMatrices[attr_BoneIndexes[3]]) * attr_BoneWeights[3];
+#endif
 	vec3 prevPosition = prevInfluence * vec4(attr_Position, 1.0);
 #endif
 #else

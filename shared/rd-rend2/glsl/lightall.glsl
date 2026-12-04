@@ -272,11 +272,18 @@ void main()
 	vec3 tangent   = mix(attr_Tangent.xyz, attr_Tangent2.xyz, u_VertexLerp);
 	#endif
 #elif defined(USE_SKELETAL_ANIMATION)
+#if defined(USE_G2_DUAL_QUAT)
+	mat4x3 influence = G2_DualQuatMatrix(
+		u_BoneMatrices[attr_BoneIndexes[0]], u_BoneMatrices[attr_BoneIndexes[1]],
+		u_BoneMatrices[attr_BoneIndexes[2]], u_BoneMatrices[attr_BoneIndexes[3]],
+		attr_BoneWeights);
+#else
 	mat4x3 influence =
 		GetBoneMatrix(attr_BoneIndexes[0]) * attr_BoneWeights[0] +
         GetBoneMatrix(attr_BoneIndexes[1]) * attr_BoneWeights[1] +
         GetBoneMatrix(attr_BoneIndexes[2]) * attr_BoneWeights[2] +
         GetBoneMatrix(attr_BoneIndexes[3]) * attr_BoneWeights[3];
+#endif
 
     vec3 position = influence * vec4(attr_Position, 1.0);
     vec3 normal = normalize(influence * vec4(attr_Normal - vec3(0.5), 0.0));

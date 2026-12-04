@@ -4028,10 +4028,20 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 		bc->uboOffset = -1;
 
 		SkeletonBoneMatricesBlock bonesBlock = {};
-		Com_Memcpy(
-			bonesBlock.matrices,
-			bc->boneMatrices,
-			sizeof(mat3x4_t) * bc->mBones.size());
+		if (r_g2DualQuat->integer)
+		{
+			// r_g2DualQuat: same slot size, dual quaternion contents; the
+			// CPU users (bolts, ray traced shadows) keep bc->boneMatrices
+			for (int bone = 0; bone < (int)bc->mBones.size(); bone++)
+				R_G2BoneToDualQuat(bc->boneMatrices[bone], bonesBlock.matrices[bone]);
+		}
+		else
+		{
+			Com_Memcpy(
+				bonesBlock.matrices,
+				bc->boneMatrices,
+				sizeof(mat3x4_t) * bc->mBones.size());
+		}
 
 		int uboOffset = RB_AppendConstantsData(
 			frame, &bonesBlock, sizeof(mat3x4_t) * bc->mBones.size());
@@ -4083,6 +4093,156 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 		else
 			bc->uboPreviousOffset = backEndData->previousFrame->cachedGhoulUboOffsets[foundCache].boneUboOffset;
 	}
+}
+
+/*
+r_g2DualQuat: dual quaternion skinning (Kavan et al. 2007, with the per bone
+scale applied before the rigid part). A Ghoul2 bone matrix is rows of
+(3x3 | translation). Its 3x3 is split into a rotation and a scale along the
+rest pose axes (column lengths, a mirror goes into the x scale), so
+M v = R (s * v) + t. GPU slot, 12 floats like the matrix it replaces:
+  [0..3]  real quaternion (x y z w) of R
+  [4..7]  dual part 0.5 * (t, 0) * real
+  [8..10] scale, [11] unused
+glsl header G2_DualQuatMatrix blends 4 slots and returns a mat4x3;
+R_G2BlendDualQuat is the same for the CPU (ray traced shadow skinning).
+*/
+void R_G2BoneToDualQuat(const float *m, float *slot)
+{
+	float r[3][3], s[3];
+	for (int c = 0; c < 3; c++)
+	{
+		const float len = sqrtf(m[c] * m[c] + m[4 + c] * m[4 + c] + m[8 + c] * m[8 + c]);
+		if (len > 1e-6f)
+		{
+			const float inv = 1.0f / len;
+			for (int row = 0; row < 3; row++)
+				r[row][c] = m[row * 4 + c] * inv;
+			s[c] = len;
+		}
+		else
+		{
+			// degenerate (unused or zero scaled) bone: unit axis, tiny scale
+			for (int row = 0; row < 3; row++)
+				r[row][c] = row == c ? 1.0f : 0.0f;
+			s[c] = 1e-6f;
+		}
+	}
+
+	const float det =
+		r[0][0] * (r[1][1] * r[2][2] - r[1][2] * r[2][1]) -
+		r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0]) +
+		r[0][2] * (r[1][0] * r[2][1] - r[1][1] * r[2][0]);
+	if (det < 0.0f)
+	{
+		s[0] = -s[0];
+		for (int row = 0; row < 3; row++)
+			r[row][0] = -r[row][0];
+	}
+
+	float q[4];	// x y z w
+	const float trace = r[0][0] + r[1][1] + r[2][2];
+	if (trace > 0.0f)
+	{
+		const float k = 0.5f / sqrtf(trace + 1.0f);
+		q[3] = 0.25f / k;
+		q[0] = (r[2][1] - r[1][2]) * k;
+		q[1] = (r[0][2] - r[2][0]) * k;
+		q[2] = (r[1][0] - r[0][1]) * k;
+	}
+	else if (r[0][0] > r[1][1] && r[0][0] > r[2][2])
+	{
+		const float k = 0.5f / sqrtf(1.0f + r[0][0] - r[1][1] - r[2][2]);
+		q[3] = (r[2][1] - r[1][2]) * k;
+		q[0] = 0.25f / k;
+		q[1] = (r[0][1] + r[1][0]) * k;
+		q[2] = (r[0][2] + r[2][0]) * k;
+	}
+	else if (r[1][1] > r[2][2])
+	{
+		const float k = 0.5f / sqrtf(1.0f + r[1][1] - r[0][0] - r[2][2]);
+		q[3] = (r[0][2] - r[2][0]) * k;
+		q[0] = (r[0][1] + r[1][0]) * k;
+		q[1] = 0.25f / k;
+		q[2] = (r[1][2] + r[2][1]) * k;
+	}
+	else
+	{
+		const float k = 0.5f / sqrtf(1.0f + r[2][2] - r[0][0] - r[1][1]);
+		q[3] = (r[1][0] - r[0][1]) * k;
+		q[0] = (r[0][2] + r[2][0]) * k;
+		q[1] = (r[1][2] + r[2][1]) * k;
+		q[2] = 0.25f / k;
+	}
+	// interpolated (smoothed) matrices are not quite orthonormal
+	const float qlen = sqrtf(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+	const float qinv = qlen > 1e-12f ? 1.0f / qlen : 0.0f;
+	for (int i = 0; i < 4; i++)
+		q[i] *= qinv;
+	if (qinv == 0.0f)
+		q[3] = 1.0f;
+
+	const float t[3] = { m[3], m[7], m[11] };
+	slot[0] = q[0];
+	slot[1] = q[1];
+	slot[2] = q[2];
+	slot[3] = q[3];
+	// 0.5 * (t, 0) * q
+	slot[4] = 0.5f * (q[3] * t[0] + t[1] * q[2] - t[2] * q[1]);
+	slot[5] = 0.5f * (q[3] * t[1] + t[2] * q[0] - t[0] * q[2]);
+	slot[6] = 0.5f * (q[3] * t[2] + t[0] * q[1] - t[1] * q[0]);
+	slot[7] = -0.5f * (t[0] * q[0] + t[1] * q[1] + t[2] * q[2]);
+	slot[8] = s[0];
+	slot[9] = s[1];
+	slot[10] = s[2];
+	slot[11] = 0.0f;
+}
+
+void R_G2BlendDualQuat(const float *const slots[4], const float weights[4], float *out)
+{
+	float r[4] = {}, d[4] = {}, s[3] = {};
+	for (int k = 0; k < 4; k++)
+	{
+		const float *b = slots[k];
+		const float w = weights[k];
+		if (w == 0.0f)
+			continue;
+		const float *b0 = slots[0];
+		const float sw = (b0[0] * b[0] + b0[1] * b[1] + b0[2] * b[2] + b0[3] * b[3]) < 0.0f ? -w : w;
+		for (int i = 0; i < 4; i++)
+		{
+			r[i] += b[i] * sw;
+			d[i] += b[4 + i] * sw;
+		}
+		for (int i = 0; i < 3; i++)
+			s[i] += b[8 + i] * w;
+	}
+	const float len2 = r[0] * r[0] + r[1] * r[1] + r[2] * r[2] + r[3] * r[3];
+	const float inv = 1.0f / sqrtf(len2 > 1e-12f ? len2 : 1e-12f);
+	for (int i = 0; i < 4; i++)
+	{
+		r[i] *= inv;
+		d[i] *= inv;
+	}
+	const float x = r[0], y = r[1], z = r[2], w = r[3];
+	// t = 2 * (w d.xyz - d.w r.xyz + r.xyz x d.xyz)
+	const float t[3] = {
+		2.0f * (w * d[0] - d[3] * x + (y * d[2] - z * d[1])),
+		2.0f * (w * d[1] - d[3] * y + (z * d[0] - x * d[2])),
+		2.0f * (w * d[2] - d[3] * z + (x * d[1] - y * d[0])) };
+	// rows of R * diag(s) | t
+	out[0] = (1.0f - 2.0f * (y * y + z * z)) * s[0];
+	out[1] = 2.0f * (x * y - w * z) * s[1];
+	out[2] = 2.0f * (x * z + w * y) * s[2];
+	out[3] = t[0];
+	out[4] = 2.0f * (x * y + w * z) * s[0];
+	out[5] = (1.0f - 2.0f * (x * x + z * z)) * s[1];
+	out[6] = 2.0f * (y * z - w * x) * s[2];
+	out[7] = t[1];
+	out[8] = 2.0f * (x * z - w * y) * s[0];
+	out[9] = 2.0f * (y * z + w * x) * s[1];
+	out[10] = (1.0f - 2.0f * (x * x + y * y)) * s[2];
+	out[11] = t[2];
 }
 
 int RB_GetBoneUboOffset(CRenderableSurface *surf)

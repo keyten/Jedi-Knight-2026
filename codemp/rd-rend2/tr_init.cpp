@@ -788,6 +788,7 @@ cvar_t	*r_noPrecacheGLA;
 cvar_t	*r_noServerGhoul2;
 cvar_t	*r_Ghoul2AnimSmooth=0;
 cvar_t	*r_ragSoftLimits=0;
+cvar_t	*r_g2DualQuat=0;
 cvar_t	*r_ragSoftLimitZone=0;
 cvar_t	*r_ragSoftLimitStiffness=0;
 cvar_t	*r_ragNeutralPull=0;
@@ -3703,6 +3704,7 @@ Ghoul2 Insert Start
 	r_Ghoul2AnimSmooth					= R_Cvar( "r_ghoul2animsmooth", "0.3", CVAR_NONE, "Ghoul2 animation blending time between animations" );
 	r_Ghoul2UnSqashAfterSmooth			= R_Cvar( "r_ghoul2unsqashaftersmooth", "1", CVAR_NONE, "Ghoul2: renormalize bones after blending: 0 off, 1 on" );
 	broadsword							= R_Cvar( "broadsword", "0", CVAR_ARCHIVE, "Ragdolls (broadsword physics): 0 off, 1 on, 2 on with debug" );
+	r_g2DualQuat						= R_Cvar( "r_g2DualQuat",					"0",						CVAR_ARCHIVE | CVAR_LATCH, "Ghoul2 GPU skinning: 0 linear blend of bone matrices, 1 dual quaternion blend (keeps volume at twisted and bent joints: no candy-wrapper wrists, no collapsing elbows). Needs vid_restart" );
 	r_ragSoftLimits						= R_Cvar( "r_ragSoftLimits",					"0",						CVAR_ARCHIVE, "Ragdoll soft joint limits: tension in the last part of each range, bounce back, weak pull to the range centre" );
 	r_ragSoftLimitZone					= R_Cvar( "r_ragSoftLimitZone",				"0.18",						CVAR_ARCHIVE, "Fraction of each half range where ragdoll joint tension builds" );
 	r_ragSoftLimitStiffness				= R_Cvar( "r_ragSoftLimitStiffness",			"0.25",						CVAR_ARCHIVE, "Ragdoll soft limit tension at the hard end (zone widths per solver iteration^2)" );

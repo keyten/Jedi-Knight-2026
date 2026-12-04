@@ -947,6 +947,7 @@ extern cvar_t	*r_noServerGhoul2;
 extern cvar_t	*r_Ghoul2AnimSmooth;
 extern cvar_t	*r_Ghoul2UnSqashAfterSmooth;
 extern cvar_t	*r_ragSoftLimits;
+extern cvar_t	*r_g2DualQuat;
 extern cvar_t	*r_ragSoftLimitZone;
 extern cvar_t	*r_ragSoftLimitStiffness;
 extern cvar_t	*r_ragNeutralPull;
@@ -6122,6 +6123,10 @@ int RB_GetBoneUboOffset(CRenderableSurface *surf);
 int RB_GetPreviousBoneUboOffset(CRenderableSurface *surf);
 void RB_SetBoneUboOffset(CRenderableSurface *surf, int offset, int currentFrameNum);
 void RB_FillBoneBlock(CRenderableSurface *surf, mat3x4_t *outMatrices);
+// r_g2DualQuat: bone matrix -> GPU bone slot (real quaternion, dual part,
+// xyz scale), and the blend of 4 slots back to a matrix (tr_ghoul2.cpp)
+void R_G2BoneToDualQuat(const float *bone, float *slot);
+void R_G2BlendDualQuat(const float *const slots[4], const float weights[4], float *outMatrix);
 /*
 Ghoul2 Insert End
 */

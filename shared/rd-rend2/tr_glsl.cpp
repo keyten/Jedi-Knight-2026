@@ -820,6 +820,39 @@ static size_t GLSL_GetShaderHeader(
 	// uniform the sources, and so the cache keys, do not depend on the resolution
 	GLSL_HeaderCat(dest, size, "uniform vec2 r_FBufScale;\n");
 
+	// r_g2DualQuat (latched): the Bones / PreviousBones slots hold dual
+	// quaternions (R_G2BoneToDualQuat); the skinned vertex shaders blend them
+	// into the same mat4x3 the linear path builds, so everything after the
+	// blend is shared. Vertex stage only: the only stage that skins.
+	if (shaderType == GL_VERTEX_SHADER && r_g2DualQuat && r_g2DualQuat->integer)
+	{
+		GLSL_HeaderCat(dest, size,
+			"#define USE_G2_DUAL_QUAT\n"
+			"mat4x3 G2_DualQuatMatrix(mat3x4 b0, mat3x4 b1, mat3x4 b2, mat3x4 b3, vec4 w)\n"
+			"{\n"
+			"\tvec4 sw = vec4(w.x,\n"
+			"\t\tdot(b0[0], b1[0]) < 0.0 ? -w.y : w.y,\n"
+			"\t\tdot(b0[0], b2[0]) < 0.0 ? -w.z : w.z,\n"
+			"\t\tdot(b0[0], b3[0]) < 0.0 ? -w.w : w.w);\n"
+			"\tvec4 r = b0[0] * sw.x + b1[0] * sw.y + b2[0] * sw.z + b3[0] * sw.w;\n"
+			"\tvec4 d = b0[1] * sw.x + b1[1] * sw.y + b2[1] * sw.z + b3[1] * sw.w;\n"
+			"\tvec3 s = b0[2].xyz * w.x + b1[2].xyz * w.y + b2[2].xyz * w.z + b3[2].xyz * w.w;\n"
+			"\tfloat inv = inversesqrt(max(dot(r, r), 1e-12));\n"
+			"\tr *= inv;\n"
+			"\td *= inv;\n"
+			"\tvec3 t = 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));\n"
+			"\tvec3 r2 = r.xyz + r.xyz;\n"
+			"\tvec3 sq = r.xyz * r2;\n"
+			"\tfloat xy = r.x * r2.y, xz = r.x * r2.z, yz = r.y * r2.z;\n"
+			"\tvec3 wr = r.w * r2;\n"
+			"\treturn mat4x3(\n"
+			"\t\tvec3(1.0 - sq.y - sq.z, xy + wr.z, xz - wr.y) * s.x,\n"
+			"\t\tvec3(xy - wr.z, 1.0 - sq.x - sq.z, yz + wr.x) * s.y,\n"
+			"\t\tvec3(xz + wr.y, yz - wr.x, 1.0 - sq.x - sq.y) * s.z,\n"
+			"\t\tt);\n"
+			"}\n");
+	}
+
 	if (r_deluxeSpecular->value > 0.000001f)
 		GLSL_HeaderCat(dest, size, va("#define r_deluxeSpecular %f\n", r_deluxeSpecular->value));
 
