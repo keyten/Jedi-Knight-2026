@@ -450,7 +450,18 @@ window.FEATURES = {
     "html": "<p>Characters, props and the world cast realtime sun shadows that move with them. Shadows are sharp where an object touches the ground and soften with distance, like real sunlight, and they no longer crawl and flicker when the camera moves.</p>\n<p class=\"req\"><strong>Stock maps don't get realtime sun shadows by default.</strong> Rend2 only draws them on maps whose sky shader has the Rend2 keyword <code>q3gl2_sun</code>, and stock JKA maps don't. <code>r_forceSun 1</code> turns them on with the map's own sun direction. Many other features use the sun too — character sun lighting, sun light in fog, atmosphere, clouds — and need the same.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; wide, high-quality soft shadows can be heavy.</p>\n<ul><li><code>r_forceSun 0</code> — 1 realtime sun on maps without <code>q3gl2_sun</code>. (2 is a test mode: the sun circles the sky.)</li><li><code>r_forceSunAmbientScale 0.5</code> — with <code>r_forceSun</code>: brightness left in shadow; 0 black shadows, 1 no shadows.</li><li><code>r_sunShadowMode 0</code> <em>(restart)</em> — <strong>0</strong> Rend2's original shadows, <strong>1</strong> the improved ones described here. Everything below in this section needs 1.</li><li><code>r_shadowPCSS 1</code> — soft shadows that harden near contact; 0 uniformly soft edges.</li><li><code>r_shadowPCSSQuality 1</code> — 0 low, 1 high, 2 ultra.</li><li><code>r_sunShadowAlphaCasters 1</code> <em>(restart)</em> — leaves, grates, grass and other see-through textures cast shadows with holes, not solid blocks.</li><li><code>r_sunShadowCache 1</code> <em>(restart)</em> — reuse static world shadows instead of redrawing them every frame: <strong>0</strong> off, <strong>1</strong> exact reuse (default), <strong>2</strong> scrolling cache, <strong>3</strong> scrolling cache with saved pages. 2 and 3 are experimental.</li></ul>\n<p><strong>Compare:</strong> <code>r_shadowPCSSCompare</code> — 1 split screen (uniformly soft edges left), 2 uniformly soft edges. The improved shadows themselves have no compare cvar: the two kinds use different shadow maps, so only <code>vid_restart</code> switches <code>r_sunShadowMode</code>.</p>\n<div class=\"how\"><h3>How it works</h3><p>The sun's view is rendered into several shadow maps (cascades), each covering a larger area farther from the camera. Their position is snapped so the shadow texels don't swim, and neighbouring cascades are blended. PCSS (percentage-closer soft shadows) finds how far each shadowed point is from its blocker and widens the blur accordingly.</p></div>\n<ul><li><code>r_shadowSunAngularDiameter 0.53</code> — apparent size of the sun in degrees; larger gives softer shadows.</li><li><code>r_shadowPCSSMaxPenumbra 32</code> — upper limit of the softness, in world units.</li><li><code>r_shadowCascadeBlend 0.10</code> — width of the blend between cascades.</li><li><code>r_forceSunLightScale 1.0</code>, <code>r_forceSunMapLightScale 1.0</code> — with <code>r_forceSun</code>: sun and lightmap brightness.</li></ul>\n<p>Bias settings fix two opposite artifacts: dark speckles on lit surfaces (\"acne\") when too low, and shadows detached from their objects (\"peter-panning\") when too high.</p>\n<ul><li><code>r_shadowDepthBias 0.15</code> — constant offset, in world units.</li><li><code>r_shadowNormalBias 0.75</code> — offset along the surface normal, in shadow-map texels.</li><li><code>r_shadowSlopeBias 1.0</code> — extra offset on surfaces at a steep angle to the sun.</li><li><code>r_shadowReceiverBiasClamp 4.0</code> — limit on that slope correction.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_shadowDebug 1..13</code> — cascades, depth, filtering, blockers, penumbra, PCSS, contact, final, bias, point shadows, character receivers, model sun split, character layers.</li><li><code>r_sunShadowVerify 1</code> — compare cached sun shadows with a full redraw on the next frame; 2 every frame (slow).</li><li><code>r_sunShadowBenchmark &lt;frames&gt;</code> — time that many frames without debug readbacks.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-shadows2.md\" target=\"_blank\" rel=\"noopener\">rend2-shadows2.md</a>, <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-sun-shadow-cache-validation.md\" target=\"_blank\" rel=\"noopener\">cache validation</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/sun-shadows-before.jpg",
+    "caption": "Before: Stock baked lighting, realtime sun disabled (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/sun-shadows-after.jpg",
+    "caption": "After: Realtime sunlight and landing-gear shadows (vjun1)"
+   }
+  ]
  },
  "shadows/character-sun-shadows": {
   "group": "Shadows",
@@ -606,7 +617,18 @@ window.FEATURES = {
     "html": "<p>Rend2's reflections come from cubemaps: 360° snapshots taken at a few points of the map when it loads (only with <code>r_cubeMapping 1</code>, which is off by default). They never show characters, sabers or anything that moves, and they are often misplaced. SSR reflects what is actually on screen: a polished floor mirrors the duelists standing on it, and a lit corridor shows in a wet wall. What SSR can't see — things off screen or behind other objects — falls back to the cubemap, or to no reflection without cubemaps. Works best with <code>r_hdr 1</code>; without it bright reflections are clipped.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; high quality and rough-surface rays can be heavy.</p>\n<ul><li><code>r_ssr 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_ssrQuality 1</code> — 0 low, 1 medium, 2 high, 3 ultra.</li><li><code>r_ssrTemporal 0</code> <em>(restart)</em> — 1: average reflections over frames. Smoother and less noisy, with slight ghosting when things move fast. Needed for <a href=\"#f/reflections/rough-reflections\">rough reflections</a>.</li><li><code>r_ssrMaxRoughness 0.6</code> — surfaces rougher than this use only the cubemap; lower it if blurry reflections look wrong.</li><li><code>r_ssrEmitters 1</code> — sabers, blaster bolts and other glowing effects are reflected even when off screen.</li><li><code>r_ssrEmitterIntensity 1</code> — their brightness.</li></ul>\n<p><strong>Compare:</strong> <code>r_ssrCompare</code> — 1 split screen (cubemap reflections left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>For each glossy pixel the shader marches a ray through the on-screen depth image until it hits a surface, and uses that pixel's color as the reflection. A confidence value fades SSR out near screen edges and where the ray misses, so it blends into the cubemap without a seam. Sabers and effects are added separately as analytic light sources, which is why they reflect from off screen too.</p></div>\n<ul><li><code>r_ssrMaxDistance 1024</code> — longest reflection ray, in world units.</li><li><code>r_ssrThickness 8</code> — how thick on-screen surfaces are assumed to be; too low lets rays pass behind thin objects.</li><li><code>r_ssrEdgeFade 0.1</code> — fade band at screen edges.</li><li><code>r_ssrBlendStrength 1</code> — 0 cubemap only … 1 full SSR where reliable.</li><li><code>r_ssrRoughOcclusion 1</code> <em>(restart)</em> — on rough surfaces SSR keeps the cubemap's darkening in baked shadow; 0 lets light reflections \"ghost\" on shadowed walls.</li><li><code>r_ssrEmitterMaxRoughness 0.35</code> — rougher surfaces don't reflect sabers and effects (their dynamic light already makes a highlight there).</li><li><code>r_ssrSteps 0</code>, <code>r_ssrRefineSteps 0</code> — march and refinement steps; 0 from the quality.</li><li><code>r_ssrHalfRes -1</code> — trace at half resolution: -1 from the quality, 0 full, 1 half.</li><li><code>r_ssrHiZ -1</code> — faster hierarchical tracing: -1 from the quality, 0 off, 1 on.</li><li><code>r_ssrTemporalWeight 0.9</code> — how much history frame averaging keeps.</li><li><code>r_depthPrepass 1</code> — the depth pre-pass SSR, AO and contact shadows rely on; keep it on.</li></ul>\n<p>Speed options. Defaults are measured to be fastest; change only to compare.</p>\n<ul><li><code>r_ssrReceiverCull -1</code> — skip pixels that need no reflection early: -1 automatic, 0 off, 1 always.</li><li><code>r_ssrResolveCache 1</code> — turn half-resolution hits into colors once per frame, then upsample.</li><li><code>r_ssrFusedResolve 1</code> — without frame averaging, resolve reflections inside the final blend instead of a separate pass.</li><li><code>r_ssrHitCache 0</code> — 1: reuse still-valid hits from previous frames. Checking an old hit costs about as much as tracing a new one, so it is off.</li><li><code>r_ssrFootprintDepth 1</code> — blurry reflections don't smear a foreground object into the background. Needs hierarchical tracing.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_ssrDebug 1..12</code> — normal, roughness, reflectance, hit/miss, hit distance, confidence, raw SSR, cubemap, combined, replaced part, saber/effect reflections, reused hits.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-ssr.md\" target=\"_blank\" rel=\"noopener\">rend2-ssr.md</a>, <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-ssr-validation.md\" target=\"_blank\" rel=\"noopener\">validation</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/reflections/screen-space-reflections-ssr-before.jpg",
+    "caption": "Before: SSR disabled, fallback reflections retained (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/reflections/screen-space-reflections-ssr-after.jpg",
+    "caption": "After: Screen-space reflection of the visible ship (vjun1)"
+   }
+  ]
  },
  "reflections/rough-reflections": {
   "group": "Reflections",
@@ -642,7 +664,18 @@ window.FEATURES = {
     "html": "<p>The original fog only fades surfaces toward a color with distance. Volumetric fog fills the space itself: sun beams fall through windows and are cut by shadows, sabers and blaster bolts glow in the haze around them, and lamps light the fog near them.</p>\n<p>It lights the fog a map already has (its fog volumes). <strong>A map without fog shows nothing new</strong> until you add a fog source: <a href=\"#f/fog/ground-haze\">ground haze</a>, <a href=\"#f/weather/rain-haze\">rain haze</a> or authored <a href=\"#f/fog/local-fog-volumes-mod-authors\">local fog</a>. Sun beams need realtime sun (<a href=\"#f/shadows/sun-shadows\"><code>r_forceSun 1</code></a> on stock maps).</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; fine grids and the extra options below can make it heavy.</p>\n<ul><li><code>r_volumetricFog 0</code> <em>(restart)</em> — <strong>0</strong> off. <strong>1</strong> Rend2's original volumetric fog: fog lit only by the map's baked light, no sun beams or dynamic lights (see <a href=\"#f/fog/original-rend2-volumetric-fog\">the end of this page</a>). <strong>2</strong> the volumetric fog described here.</li><li><code>r_volumetricFogQuality 1</code> <em>(restart)</em> — 0 low, 1 medium, 2 high: the size of the 3D grid the fog is computed in.</li><li><code>r_volumetricFogSunScale 1</code> — strength of sunlight in fog (beams).</li><li><code>r_volumetricFogDlightScale 1</code> — strength of dynamic lights in fog.</li><li><code>r_volumetricFogStaticScale 1</code> — strength of the map's baked light in fog.</li><li><code>r_volumetricFogAnisotropy 0.2</code> — how much fog glows when you look toward a light: 0 the same from every side, higher brighter toward the light (stronger beams against the sun), negative brighter with the light behind you.</li><li><code>r_volumetricFogDlightShadows 1</code> — dynamic lights cast shadows into fog (needs <code>r_dlightMode 2</code>).</li><li><code>r_volumetricFogBloom 0</code> — let bright fog glow add to bloom.</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricFogCompare 2</code> — no fog grid: surfaces get their own fog again (as with <code>r_volumetricFog 1</code>). No split screen: opaque surfaces get their fog either from one composite of the whole view or from their own fog passes.</p>\n<p>The features below build on the fog grid and can be split: their compare cvars split the grid by screen column, so the line is about one fog cell wide.</p>\n<div class=\"how\"><h3>How it works</h3><p>The space in front of the camera is divided into a 3D grid of small cells shaped to the view (froxels: frustum voxels). Every frame each cell gets its fog density and the light that reaches it — baked light from the map's light grid, the sun with its shadow maps, dynamic lights with theirs — and then light and fog are summed along each view ray. Where the map's baked light includes the sun, that part is replaced by the realtime sun, so it can cast beams. The grid is coarse, so results are jittered and averaged over frames.</p></div>\n<ul><li><code>r_volumetricFogGridScale 0</code> <em>(restart)</em> — screen pixels per cell; 0 from the quality.</li><li><code>r_volumetricFogSlices 0</code> <em>(restart)</em> — depth slices; 0 from the quality.</li><li><code>r_volumetricFogFar 0</code> — how far the grid reaches; 0 automatic (4096). Beyond it, the last slice is extended.</li><li><code>r_volumetricFogTemporal 1</code> — jitter and average over frames; 0 is noisier but reacts instantly.</li><li><code>r_volumetricFogHistoryWeight 0.9</code> — how much history to keep.</li><li><code>r_volumetricFogReset 0</code> — set by the game to clear history after a camera cut.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 1..29</code> — density, sun (unshadowed / shadowed), dynamic lights, baked light, scattering, transmittance, history, slices, density by source (map fog, ground haze, noise, local volumes, effects), dynamic lights per cell. Later numbers are listed in the sections below.</li><li><code>r_volumetricFogFreeze 1</code> — freeze the current fog volume and camera.</li><li><code>r_vfog</code> — inspect or change the fog state.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-volumetric-fog.md\" target=\"_blank\" rel=\"noopener\">rend2-volumetric-fog.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/volumetric-fog-before.jpg",
+    "caption": "Before: Original surface fog (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/volumetric-fog-after.jpg",
+    "caption": "After: Volumetric fog grid with sun lighting (vjun1)"
+   }
+  ]
  },
  "fog/ground-haze": {
   "group": "Fog and light beams",
@@ -736,7 +769,18 @@ window.FEATURES = {
     "html": "<p>Place a pocket of steam, a low smoke bank or a box of dusty air on a map without recompiling it. Volumes are lit and shadowed like any other fog. Needs <code>r_volumetricFog 2</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light for a few small volumes; many overlapping ones medium.</p>\n<p>Add a <code>FogVolumes</code> array to <code>cubemaps/&lt;map&gt;/env.json</code>:</p>\n<pre><code>{&quot;FogVolumes&quot;:[{&quot;Shape&quot;:&quot;sphere&quot;,&quot;Origin&quot;:[0,0,128],&quot;Radius&quot;:96,\n&quot;Opaque&quot;:250,&quot;Color&quot;:[0.55,0.55,0.58],&quot;Softness&quot;:0.6}]}</code></pre>\n<p><code>Origin</code> and <code>Radius</code> place it, <code>Opaque</code> is the distance at which it becomes opaque, <code>Color</code> its color. Boxes use <code>Size</code> and optional <code>Angles</code>; ellipsoids are also supported.</p>\n<p><strong>Compare:</strong> <code>r_fogVolumesCompare</code> — 1 split screen (no local volumes left), 2 off.</p>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 16..19</code> — local density, share, bounds, volumes per slice.</li><li><code>r_fogvol</code> — print volumes and statistics. <code>r_fogvol add ...</code> adds a test volume, <code>r_fogvol test &lt;count&gt; [spread]</code> a stress test, <code>r_fogvol remove &lt;index&gt; | clear</code> removes them, <code>r_fogvol slices</code> shows per-slice lists, <code>r_fogvol dump</code> prints test volumes as a <code>FogVolumes</code> array to paste into <code>env.json</code>.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/local-fog-volumes-mod-authors-before.jpg",
+    "caption": "Before: Local fog volume disabled (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/local-fog-volumes-mod-authors-after.jpg",
+    "caption": "After: Soft ellipsoidal fog bank (vjun1)"
+   }
+  ]
  },
  "fog/different-kinds-of-fog-mod-authors": {
   "group": "Fog and light beams",
@@ -748,7 +792,18 @@ window.FEATURES = {
     "html": "<p>Steam, dust and dark smoke scatter light differently: steam is bright and glows toward the light, smoke absorbs. Fog sources can set this individually; without it the global <code>r_volumetricFogAnisotropy</code> applies.</p>\n<ul><li>Map fog shaders: <code>fogAlbedo 0.9 0.4 0.3</code> (share of light scattered rather than absorbed, per color) and <code>fogAnisotropy 0.6</code> (how strongly it glows toward the light), next to <code>fogParms</code>.</li><li>Local volumes: <code>\"Anisotropy\": 0.6</code>. Effect media: <code>anisotropy 0.6</code>.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 35..39</code> — absorption, albedo, scattering lobes, mixed anisotropy, sun phase.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/different-kinds-of-fog-mod-authors-before.jpg",
+    "caption": "Before: Both banks use the same neutral medium (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/different-kinds-of-fog-mod-authors-after.jpg",
+    "caption": "After: Dark and pale media with separate scattering settings (vjun1)"
+   }
+  ]
  },
  "fog/original-rend2-volumetric-fog": {
   "group": "Fog and light beams",
@@ -1027,7 +1082,18 @@ window.FEATURES = {
     "html": "<p>Heavy rain hides the distance: courtyards fade into grey, and lamps glow through the downpour. This adds that haze where rain falls; covered interiors stay clear instead of getting a screen-wide grey tint. Needs <code>r_volumetricFog 2</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_rainVolume 0</code> — 1 on.</li><li><code>r_rainVolumeStrength 0.00018</code> — haze density in normal rain.</li><li><code>r_rainVolumeHeavyMultiplier 4</code> — extra density in heavy rain.</li><li><code>r_rainVolumeGroundStrength 0</code> — splash mist close to the ground in heavy rain; 0 off.</li><li><code>r_rainVolumeGroundHeight 96</code> — height of that mist layer.</li><li><code>r_rainVolumeMaxDistance 6000</code> — how far the haze reaches.</li><li><code>r_rainVolumeAnisotropy 0.72</code> — how strongly rain glows when you look toward a light.</li></ul>\n<p><strong>Compare:</strong> <code>r_rainVolumeCompare</code> — 1 split screen, 2 off.</p>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 71..74</code> — rain density, weather exposure, unshadowed light, final rain haze.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-haze-before.jpg",
+    "caption": "Before: Rain without volumetric rain haze (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-haze-after.jpg",
+    "caption": "After: Heavy-rain haze across the canyon (vjun1)"
+   }
+  ]
  },
  "weather/distant-rain": {
   "group": "Rain, wet surfaces and lens water",
@@ -1039,7 +1105,18 @@ window.FEATURES = {
     "html": "<p>Nearby rain is drawn as individual drops; farther away the drops thin out and the <a href=\"#f/weather/rain-haze\">rain haze</a> takes over. This removes the wall of tiny distant lines and the cost of drawing them. Without rain haze, the ordinary streaks stay.</p>\n<ul><li><code>r_rainLOD 0</code> — 1 on.</li></ul>\n<p><strong>Compare:</strong> <code>r_rainLODCompare 2</code> — full density at every distance. No split screen: the drops are thinned for the whole view.</p>\n<ul><li><code>r_rainLODNear 1200</code> — full drop density up to this distance.</li><li><code>r_rainLODMid 3600</code> — drops are gone beyond this distance.</li><li><code>r_rainLODDensityFloor 0.25</code> — lowest drop density between the two.</li><li><code>r_rainLODFarVolumeCoupling 1</code> — 1 rain haze fades in as drops fade out; 0 haze at every distance (the earlier behaviour).</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_rainLODDebug 1</code> — distance bands: green near, yellow middle, blue far.</li><li><code>r_speeds 100</code> — print the current rain distance state and weather counts.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/distant-rain-before.jpg",
+    "caption": "Before: Uniform rain density and haze (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/distant-rain-after.jpg",
+    "caption": "After: Distance thinning with near-haze coupling (vjun1)"
+   }
+  ]
  },
  "weather/wet-surfaces": {
   "group": "Rain, wet surfaces and lens water",
@@ -1074,7 +1151,23 @@ window.FEATURES = {
     "html": "<p>Surfaces get wet gradually when rain starts and dry slowly after it stops, instead of switching instantly. Steep surfaces dry faster. Needs <code>r_weatherWetness 1</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_weatherWetnessPersistence 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_weatherWetnessAccumulationRate 0.20</code> — how fast surfaces get wet.</li><li><code>r_weatherWetnessDryRate 0.02</code> — how fast they dry; 0.02 is about 50 seconds.</li><li><code>r_weatherWetnessSteepDryScale 2</code> — steep surfaces dry this much faster.</li><li><code>r_weatherWetnessAcidAccumulationScale 1</code>, <code>r_weatherWetnessAcidDryScale 1</code> — the same rates in acid rain.</li></ul>\n<p><strong>Compare:</strong> <code>r_weatherWetnessPersistenceCompare 2</code> — wetness that follows the rain at once (the stored water keeps being simulated). No split screen: without the stored water the shader can't tell drying ground from dry ground.</p>\n<div class=\"how\"><h3>How it works</h3><p>A world-space texture over the level stores how much water each spot holds; rain adds to it and time removes it.</p></div>\n<ul><li><code>r_weatherWetnessResolution 256</code> <em>(restart)</em> — resolution of that texture (64–1024).</li><li><code>r_weatherWetnessUpdateHz 10</code> — updates per second.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_weatherWetnessPersistenceDebug 1</code> — stored water.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-weather-wetness-persistence.md\" target=\"_blank\" rel=\"noopener\">rend2-weather-wetness-persistence.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/wet-after-the-rain-before.jpg",
+    "caption": "Before: Surfaces dry immediately when rain stops (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/wet-after-the-rain-after.jpg",
+    "caption": "After: Stored wetness remains after rain stops (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/wet-after-the-rain-comparison.gif",
+    "caption": "Animated comparison: before left, after right (vjun1)"
+   }
+  ]
  },
  "weather/puddles": {
   "group": "Rain, wet surfaces and lens water",
@@ -1090,12 +1183,12 @@ window.FEATURES = {
    {
     "type": "image",
     "src": "assets/media/gallery/weather/puddles-before.jpg",
-    "caption": "Before: Wet metal without puddles (vjun1)"
+    "caption": "Before: Wet surface without puddles (vjun1)"
    },
    {
     "type": "image",
     "src": "assets/media/gallery/weather/puddles-after.jpg",
-    "caption": "After: Puddles reflecting the landing-pad lamps (vjun1)"
+    "caption": "After: Puddles reflecting the ship and landing gear (vjun1)"
    }
   ]
  },
@@ -1161,7 +1254,23 @@ window.FEATURES = {
     "html": "<p>Beads, running drops and a wet film on the screen when you stand in rain or come out of water. Under cover the water keeps running down and dries instead of vanishing. Needs <code>r_hdr 1</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light while wet; nothing when dry.</p>\n<ul><li><code>r_rainLens 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_rainLensQuality 1</code> <em>(restart)</em> — 0–2: resolution, number of drops, blur quality.</li><li><code>r_rainLensFilmModel 0</code> — <strong>0</strong> long-lived beads and drops. <strong>1</strong> mostly a draining film with short-lived small drops.</li><li><code>r_rainLensDensity 1.0</code> — how much rain reaches the lens.</li><li><code>r_rainLensDropSize 1.0</code> — drop size (not the amount of water).</li><li><code>r_rainLensRefraction 1.0</code> — how strongly drops bend the image.</li><li><code>r_rainLensBlur 1.0</code> — drop blur.</li><li><code>r_rainLensFilm 1.0</code> — visibility of the film and trails.</li><li><code>r_rainLensReflection 1.0</code> — reflections and glints of the sun and lights in drops; 0 bending only.</li><li><code>r_rainLensInertia 0</code> — water lags behind sharp camera movement.</li><li><code>r_rainLensPeripheralBias 1.0</code> — keep big drops and flows away from the screen center.</li></ul>\n<p><strong>Compare:</strong> <code>r_rainLensCompare</code> — 1 split screen (dry lens left), 2 a dry lens (the water keeps running, so it is there when you switch back).</p>\n<p>Film model (<code>r_rainLensFilmModel 1</code>):</p>\n<ul><li><code>r_rainLensEmergeTime 1.0</code>, <code>r_rainLensEmergeWater 1.0</code> — how long the lens drains and how much water stays after leaving water.</li><li><code>r_rainLensFilmMicro 1.0</code> — fine distortion in the film.</li><li><code>r_rainLensImpactSplat 0</code> — slanted drops splat and smear along their direction; 0 off.</li><li><code>r_rainLensMist 0.04</code> — mist reaching the lens when not facing the rain.</li></ul>\n<p class=\"mod\"><strong>Mod authors:</strong> add <code>LensWaterEmitters</code> to <code>cubemaps/&lt;map&gt;/env.json</code> or an EFX <code>lensWater</code> primitive to wet the lens near a waterfall or spray. Scripts can call <code>r_we lenswater splash 1</code>.</p>\n<div class=\"how\"><h3>How it works</h3><p>A small simulation of drops and film produces a distortion map, and the final image is bent, blurred and given reflections through it.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_rainLensDebug 1..3</code>, <code>5..9</code> — blur weight, normal, offset, drops, film, sticking, transient state, control panel. Forces the effect on. (The old before/after split 4 is <code>r_rainLensCompare 1</code>.)</li><li><code>rainlens_event splash|spray|emerge</code>, <code>rainlens_profile light|rain|heavy|acid|auto</code>, <code>rainlens_clear</code>, <code>rainlens_stats</code> — test commands.</li><li><code>r_rainLensFieldHeight</code>, <code>r_rainLensAgentLimit</code>, <code>r_rainLensPinning</code>, <code>r_rainLensMerge</code>, <code>r_rainLensFilmDecay</code>, <code>r_rainLensWetDecay</code>, <code>r_rainLensHeavyFlow</code> — tuning of resolution, drop budget, sticking, merging, drying and flows.</li><li><code>r_rainLensPBO</code>, <code>r_rainLensMipBlur</code> — compare upload and blur methods for profiling.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-rain-lens.md\" target=\"_blank\" rel=\"noopener\">rend2-rain-lens.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/water-on-the-camera-lens-before.jpg",
+    "caption": "Before: Dry lens (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/water-on-the-camera-lens-after.jpg",
+    "caption": "After: Splash droplets refracting the engine and sky (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/water-on-the-camera-lens-comparison.gif",
+    "caption": "Animated comparison: before left, after right (vjun1)"
+   }
+  ]
  },
  "weather/acid-rain": {
   "group": "Rain, wet surfaces and lens water",
