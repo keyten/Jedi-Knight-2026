@@ -223,7 +223,18 @@ window.FEATURES = {
     "html": "<p>Stock JKA textures are only color pictures: nothing tells the renderer whether a surface is metal, leather or cloth. Rend2 therefore lights them all as the same fully matte, non-metallic material. Auto PBR guesses the material from texture and model names — <code>metal</code>, <code>leather</code>, <code>cloth</code>, <code>helmet</code>, droids, stormtroopers, weapons and so on — and gives each kind its own glossiness and metalness. Armor then shines differently from a robe under the same lamp.</p>\n<p>Textures that already come with material maps (PBR texture packs) are never changed.</p>\n<ul><li><code>r_autoPBR 0</code> — <strong>0</strong> original Rend2: everything fully matte, non-metal. <strong>1</strong> everything slightly less matte, still non-metal. <strong>2</strong> guess the material per texture.</li></ul>\n<p><strong>Compare:</strong> <code>r_autoPBRCompare</code> — 1 split screen (Rend2's material left), 2 Rend2's material.</p>\n<div class=\"how\"><h3>How it works</h3><p>When a material loads, its shader and texture names are split into words and matched against lists: material words (<code>steel</code>, <code>leather</code>, <code>robe</code>…), <code>models/weapons2</code> (metal), whole characters (droids → metal, troopers and vehicles → painted plastic, Wookiees → fur) and body parts (<code>head</code>, <code>hands</code> → skin; <code>torso</code>, <code>legs</code> → cloth). Each class has a fixed roughness and metalness. Nothing is computed per frame.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_autoPBRDebug 1</code> — color by guessed class: yellow metal, salmon skin, blue cloth, brown leather, green plastic, purple hair, grey generic, white authored.</li><li><code>r_autoPBRDebug 2</code> — where the values came from: authored map, automatic guess, converted legacy shine. Red means the surface is still drawn with the old vertex lighting (see <a href=\"#f/materials/shiny-stock-models-troopers-droids-weapons\">shiny models</a>).</li><li><code>r_pbrDumpMaterials [used|all|auto|authored|gouraud|&lt;class&gt;]</code> — list materials with their class and values.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-auto-pbr.md\" target=\"_blank\" rel=\"noopener\">rend2-auto-pbr.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/automatic-materials-from-stock-textures-auto-pbr-before.jpg",
+    "caption": "Before: Uniform non-metallic stock-material response (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/automatic-materials-from-stock-textures-auto-pbr-after.jpg",
+    "caption": "After: Automatically classified metal response (t3_stamp) Stock textures under a camera-attached white test spotlight; exposure +1, FOV 60."
+   }
+  ]
  },
  "materials/shiny-stock-models-troopers-droids-weapons": {
   "group": "Materials and surface detail",
@@ -271,7 +282,18 @@ window.FEATURES = {
     "html": "<p>Fine normal-map detail on glossy surfaces makes highlights sparkle and crawl when you move. Specular anti-aliasing widens highlights that are too small for a pixel, so armor and polished floors stay calm. Energy compensation keeps rough metal from looking too dark, and takes the light a surface reflects off its diffuse part so it isn't counted twice.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_specularAA 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_brdfEnergyCompensation 0</code> — 1 on: multiple-scattering compensation and the diffuse / specular energy split. 0 is Rend2's original BRDF.</li></ul>\n<p><strong>Compare:</strong> <code>r_specularAACompare</code>, <code>r_brdfEnergyCompensationCompare</code> — 1 split screen (original left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>The renderer estimates how much the surface normal varies inside one pixel (from screen derivatives and the normal map's mip levels) and raises the roughness of that pixel to match. The simple reflection model loses light on rough surfaces that would really bounce more than once inside the surface; energy compensation adds that light back.</p></div>\n<ul><li><code>r_specularAAStrength 0.15</code> — how much normal variation widens highlights.</li><li><code>r_specularAAMaxAdded 0.25</code> — limit on the added roughness.</li><li><code>r_pbrLegacyRoughness 1</code> — convert older glossiness conventions (Auto PBR, spec-gloss maps) to one roughness scale; 0 is a comparison mode.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_specularAADebug 1..6</code> — material roughness, material alpha, effective roughness, added roughness, normal variation, effective alpha.</li><li><code>r_pbrEnergyDebug 1..4</code> — diffuse, specular and total energy, lost energy.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-specular-aa.md\" target=\"_blank\" rel=\"noopener\">rend2-specular-aa.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/stable-highlights-before.jpg",
+    "caption": "Before: Original diffuse/specular energy split (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/stable-highlights-after.jpg",
+    "caption": "After: Energy-conserving PBR response (t3_stamp) Energy-compensation example under a fixed white test spotlight."
+   }
+  ]
  },
  "materials/matte-surfaces": {
   "group": "Materials and surface detail",
@@ -280,7 +302,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Matte surfaces",
-    "html": "<p>Changes how rough matte surfaces — cloth, plaster, stone — catch light. With the Burley model rough surfaces brighten a little toward grazing angles and smooth ones darken slightly at their edges, which looks less like plastic. The difference is subtle.</p>\n<ul><li><code>r_diffuseBRDF 0</code> — 0 Lambert (the classic model), 1 Burley/Disney.</li></ul>\n<p><strong>Compare:</strong> <code>r_diffuseBRDFCompare</code> — 1 split screen (Lambert left), 2 Lambert.</p>"
+    "html": "<p>Changes how rough matte surfaces — cloth, plaster, stone — catch light. With the Burley model rough surfaces brighten a little toward grazing angles and smooth ones darken slightly at their edges, which looks less like plastic. The difference is subtle.</p>\n<ul><li><code>r_diffuseBRDF 0</code> — 0 Lambert (the classic model), 1 Burley/Disney.</li></ul>\n<p><strong>Compare:</strong> <code>r_diffuseBRDFCompare</code> — 1 split screen (Lambert left), 2 Lambert.</p>\n<p>Use a per-pixel-lit surface for the comparison. On stock maps, <code>r_forceSun 2</code> with <code>r_sunlightMode 2</code> <em>(restart)</em> supplies a bright test sun. Mode 1 only modulates baked lighting with shadows, which can hide the difference.</p>"
    }
   ],
   "media": []
@@ -366,7 +388,18 @@ window.FEATURES = {
     "html": "<p>Rend2 allows at most 32 dynamic lights per frame — sabers, blaster bolts, explosions, muzzle flashes. In big fights the extra lights are simply dropped. Forward+ raises the limit to 256 and makes every pixel check only the lights that actually reach it. <a href=\"#f/lighting/lamp-shaped-lights-ltc\">Lamp-shaped lights</a> and <a href=\"#f/lighting/saber-light-along-the-blade\">blade-shaped saber light</a> need it.</p>\n<p class=\"cost\"><strong>Cost:</strong> light; it can be faster than the original in busy scenes.</p>\n<ul><li><code>r_forwardPlus 0</code> — 1 on.</li><li><code>r_forwardPlusMaxShadowLights 4</code> — with dynamic-light shadows (<code>r_dlightMode 2</code>, see <a href=\"#f/shadows/dynamic-light-shadows\">Shadows</a>), how many of the strongest lights cast them.</li></ul>\n<p><strong>Compare:</strong> <code>r_forwardPlusCompare 2</code> — the original 32-light path. No split screen: one frame uses one light path (and the picture only differs with more than 32 lights).</p>\n<div class=\"how\"><h3>How it works</h3><p>The view is split into screen tiles and depth slices (clusters). Each frame every light is added to the clusters it touches, and each pixel loops only over its cluster's list.</p></div>\n<ul><li><code>r_forwardPlusTileSize 64</code> — tile size in pixels.</li><li><code>r_forwardPlusSlices 16</code> — depth slices.</li><li><code>r_forwardPlusNearSlice 48</code> — depth covered by the first slice.</li><li><code>r_forwardPlusMaxLightsPerCluster 64</code> — lights kept per cluster; the least important ones are dropped.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_forwardPlusDebug 1..9</code> <em>(restart)</em> — tiles, slices, clusters, lights per cluster, overflow, shadowed and unshadowed lights, light spheres, one light (<code>r_forwardPlusDebugLight &lt;index&gt;</code>).</li><li><code>r_forwardPlusStats</code> — print cluster statistics.</li><li><code>r_forwardPlusBenchmark [frames]</code> — time the lighting path.</li><li><code>r_forwardPlusSpawnTestLights &lt;count&gt; [spread]</code> — spawn test lights.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-forward-plus.md\" target=\"_blank\" rel=\"noopener\">rend2-forward-plus.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/many-dynamic-lights-forward-before.jpg",
+    "caption": "Before: Legacy path limited to 32 dynamic lights (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/many-dynamic-lights-forward-after.jpg",
+    "caption": "After: Forward+ keeps the complete test-light set (t3_stamp) Controlled fixture: 64 stationary colored test lights, spread 512; exposure -1."
+   }
+  ]
  },
  "lighting/bounced-light-ssgi": {
   "group": "Lighting",
@@ -378,7 +411,23 @@ window.FEATURES = {
     "html": "<p>A saber or explosion near a wall lights the wall — and with this, the wall also throws a weaker, colored glow onto the floor and characters next to it. Glowing materials can light their surroundings the same way. The map's own baked lighting already contains bounced light, so by default only dynamic lights and glowing surfaces bounce. Works best with <code>r_hdr 1</code>; without it bright sources are clipped.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium to heavy.</p>\n<ul><li><code>r_ssgi 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_ssgiIntensity 1</code> — strength of the bounce.</li><li><code>r_ssgiQuality 1</code> — 0 low, 1 medium, 2 high, 3 ultra.</li><li><code>r_ssgiSource 0</code> — what bounces: <strong>0</strong> dynamic lights and glowing materials, <strong>1</strong> glowing materials only, <strong>2</strong> everything, including baked lighting (experimental: baked bounce is counted twice).</li></ul>\n<p><strong>Compare:</strong> <code>r_ssgiCompare</code> — 1 split screen (no bounce left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>For each pixel the shader traces a few short rays through the on-screen depth image and picks up the light of the surfaces they hit. It only sees what is on screen, and the noisy result is averaged over several frames and smoothed.</p></div>\n<ul><li><code>r_ssgiMaxDistance 256</code> — how far light bounces, in world units.</li><li><code>r_ssgiEmissiveScale 1</code> — strength of materials with their own glow maps as sources.</li><li><code>r_ssgiGlowScale 0</code> — strength of stock glow layers (and <a href=\"#f/materials/glowing-surfaces\">auto-emissive</a>) as sources; 0 ignores them.</li><li><code>r_ssgiRays 0</code>, <code>r_ssgiSteps 0</code> — rays per pixel and steps per ray; 0 takes them from the quality.</li><li><code>r_ssgiThickness 12</code> — assumed thickness of surfaces on screen.</li><li><code>r_ssgiTemporal 1</code>, <code>r_ssgiHistoryWeight 0.9</code> — averaging over frames and how much history to keep.</li><li><code>r_ssgiDenoise -1</code> — smoothing passes 0–4; -1 from the quality.</li><li><code>r_ssgiHalfRes -1</code> — trace at half resolution: -1 from the quality, 0 full, 1 half (applied at <code>vid_restart</code>).</li><li><code>r_ssgiHiZ -1</code> — faster hierarchical tracing: -1 from the quality, 0 off, 1 on.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_ssgiDebug 1..10</code> — hit mask, hit distance, raw / averaged / smoothed GI, history weight, dynamic and glow sources, final light, receiver color.</li><li><code>r_ssgiFreezeHistory 1</code> — stop updating the frame history.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-ssgi.md\" target=\"_blank\" rel=\"noopener\">rend2-ssgi.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/bounced-light-ssgi-before.jpg",
+    "caption": "Before: Dynamic direct lighting without SSGI (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/bounced-light-ssgi-after.jpg",
+    "caption": "After: Screen-space light bounced onto the adjacent floor (t3_stamp) Three test point lights; SSGI source 0, intensity 2, distance 128, thickness 4. The diagnostic below isolates indirect light."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/bounced-light-ssgi-indirect-light.jpg",
+    "caption": "Indirect diffuse light only (SSGI debug 6); lamp sprites remain visible."
+   }
+  ]
  },
  "lighting/lamp-shaped-lights-ltc": {
   "group": "Lighting",
@@ -414,7 +463,18 @@ window.FEATURES = {
     "html": "<p>Flashlight-like cones instead of lights that shine in every direction. Stock effects have no cones; a mod adds them in EFX files. Cones can cast shadows (<code>r_dlightMode 2</code>) and show a beam in <a href=\"#topic-fog\">volumetric fog</a>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light; shadows and fog beams medium.</p>\n<ul><li><code>r_spotLights 0</code> — 1 on; 0 draws authored spots as ordinary point lights.</li><li><code>r_spotLightShadows 1</code> — 0 no spot shadows.</li></ul>\n<p><strong>Compare:</strong> <code>r_spotLightsCompare 2</code> — spots as point lights. No split screen: a spot's shadow is a cone or a cube for the whole frame.</p>\n<p>Add a <code>spot</code> block inside an EFX <code>Light</code>; its size and color still set range and color:</p>\n<pre><code>spot\n{\n    innerAngle 16\n    outerAngle 26\n    direction 1 0 0\n    shadows 1\n}</code></pre>\n<h4>Debug</h4>\n<ul><li><code>r_spotLightDebug 1..4</code> — cones, shadow frustums, surfaces lit by spots only, fog lit by spots only.</li><li><code>r_spot add|attach|spin|noshadow|list|clear</code> — place test spots.</li><li><code>fxplay &lt;efx&gt; [distance|muzzle]</code> — play an EFX for testing (developer).</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-spot-lights.md\" target=\"_blank\" rel=\"noopener\">rend2-spot-lights.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/spot-lights-mod-authors-before.jpg",
+    "caption": "Before: Test light rendered as a point light (t2_rogue)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/spot-lights-mod-authors-after.jpg",
+    "caption": "After: The same test light restricted to a cone (t2_rogue) Authored test spotlight, not a stock map light: range 512, outer/inner angles 32/22 degrees, white. Placed at the player camera before moving to this supported viewpoint."
+   }
+  ]
  },
  "lighting/projected-patterns-mod-authors": {
   "group": "Lighting",
@@ -426,7 +486,18 @@ window.FEATURES = {
     "html": "<p>A spot light can project an image — a grate, a window frame, colored glass — onto walls and through fog. Needs an authored spot.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_spotLightCookies 0</code> — <strong>0</strong> off, <strong>1</strong> pattern brightness only, <strong>2</strong> in color.</li></ul>\n<p><strong>Compare:</strong> <code>r_spotLightCookiesCompare</code> — 1 split screen (no pattern left, also in fog), 2 off.</p>\n<p>Inside the EFX <code>spot</code> block add <code>cookie textures/imperial/grate02</code>; <code>cookieRoll &lt;degrees&gt;</code> rotates it.</p>\n<h4>Debug</h4>\n<ul><li><code>r_spotLightCookieDebug 1..3</code> — projected coordinates, pattern, pattern × shadow.</li><li><code>r_spot cookie &lt;index&gt; &lt;image|none&gt;</code> — put a pattern on a test spot.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/projected-patterns-mod-authors-before.jpg",
+    "caption": "Before: Plain spotlight (t2_rogue)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/projected-patterns-mod-authors-after.jpg",
+    "caption": "After: Four-pane window pattern projected onto the floor (t2_rogue) Authored demonstration, not a stock map effect. Range 512, outer/inner angles 30/24 degrees, white light, color cookie mode 2. The simple window mask is included in the capture fixtures."
+   }
+  ]
  },
  "shadows/ray-traced-shadows": {
   "group": "Shadows",
@@ -521,7 +592,18 @@ window.FEATURES = {
     "html": "<p>Close player and NPC bodies in scripted SP cinematics get smoother outlines, reducing visible triangle corners on heads and shoulders. It follows the original normals; it adds no sculpted detail and changes no collision or animation. Needs <code>r_gl43 1</code> and GPU tessellation support.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium to heavy; grows quickly with the subdivision level and number of selected characters.</p>\n<ul><li><code>r_phongTessellation 0</code> — 1 on.</li><li><code>r_phongTessMaxCharacters 1</code> — nearest visible bodies to smooth; 0 disables selection.</li><li><code>r_phongTessDistance 160</code> — maximum camera distance in game units; fades over the last quarter.</li><li><code>r_phongTessGameplay 0</code> <em>(restart)</em> — 1 also during gameplay. MP needs this because it has no SP scripted-camera signal.</li><li><code>r_phongTessLevel 4</code> — subdivisions per edge, 2–16.</li><li><code>r_phongTessStrength 0.5</code>, <code>r_phongTessMaxDisplacement 1</code> — smoothing strength and displacement limit in world units.</li></ul>\n<p><strong>Compare:</strong> <code>r_phongTessellationCompare</code> — 1 split screen, 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>Triangles are subdivided after skinning and projected toward their vertex tangent planes. Creases and material seams are preserved. Color, depth and motion use the same shape; shadow maps keep the original mesh. Unsupported material effects and view models keep their original path. SP needs the updated game DLL as well as the renderer; MP needs the updated cgame.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_phongTessDebug 1..3</code> — selection statistics, selected bodies, displacement.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-phong-tessellation.md\" target=\"_blank\" rel=\"noopener\">rend2-phong-tessellation.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/smoother-cinematic-characters-before.jpg",
+    "caption": "Before: Original character triangles (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/smoother-cinematic-characters-after.jpg",
+    "caption": "After: Phong-smoothed head and shoulder silhouette (t3_stamp) Frozen, spawned Kyle; gameplay tessellation enabled, level 4, strength 0.5, FOV 50."
+   }
+  ]
  },
  "characters/light-across-the-body": {
   "group": "Characters and animation",
@@ -569,7 +651,18 @@ window.FEATURES = {
     "html": "<p>In real life light enters skin, scatters under it and comes out a few millimetres away, often reddened by blood. That's why faces have soft light-to-shadow transitions, and why ears and fingers glow red against a bright light. Without it skin looks like painted plastic. This works on existing characters: faces and hands of organic characters are recognized automatically. Droids, armor and fur are left alone.</p>\n<p class=\"cost\"><strong>Cost:</strong> light for mode 1, medium for mode 2.</p>\n<ul><li><code>r_skinSSS 0</code> <em>(restart)</em> — <strong>0</strong> off. <strong>1</strong> cheap soft falloff: light wraps a little further around the face, reds more than blues. An approximation, not real scattering. <strong>2</strong> real screen-space scattering: the skin's lighting is blurred over a few millimetres around each pixel, so pores and hard shadow edges soften while highlights stay sharp. Needs <code>r_hdr 1</code>.</li><li><code>r_skinSSSStrength 1</code> — mode 2: how much of the skin lighting is replaced by the scattered version.</li><li><code>r_skinSSSWidth 8</code> — mode 2: scattering distance in millimetres; 8 matches real skin.</li><li><code>r_skinSSSTransmission 0</code> — light shining through thin parts (ears, fingers) from behind; 0 off.</li><li><code>r_skinSSSMixedHeads 0</code> <em>(restart)</em> — 1: also scatter <code>*_head</code> textures, which mix face, hair and ears in one image. Eyes and hair may then blur.</li></ul>\n<p><strong>Compare:</strong> <code>r_skinSSSCompare</code> — 1 split screen (no scattering left), 2 off.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> <code>skinScatter &lt;0..1&gt;</code> sets a material's scattering strength (0 turns it off); <code>skinMask &lt;image&gt;</code> limits it to skin on a mixed texture (red channel).</p>\n<div class=\"how\"><h3>How it works</h3><p>Mode 2 renders the scene, then blurs only the diffuse light of skin pixels with a skin-shaped profile, in two passes, stopping at depth and normal edges so the blur doesn't leak onto the background. Mode 1 just changes the shading falloff per color channel.</p></div>\n<ul><li><code>r_skinSSSQuality 1</code> — blur taps per pass: 0 = 11, 1 = 17, 2 = 25.</li><li><code>r_skinSSSFollowSurface 1</code> — how strongly depth and normal edges stop the blur.</li><li><code>r_skinSSSWrap 0.3</code> — mode 1: how far light wraps.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_skinSSSDebug 1..8</code> — classification, skin mask, raw skin lighting, blur passes, final change, everything but skin, blur radius.</li><li><code>r_skinSSSList [used|all|skin]</code> — which materials scatter and why.</li><li><code>r_skinSSSKernel</code> — print the blur profile.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-skin-sss.md\" target=\"_blank\" rel=\"noopener\">rend2-skin-sss.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/skin-subsurface-scattering-before.jpg",
+    "caption": "Before: Skin scattering and transmission bypassed (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/skin-subsurface-scattering-after.jpg",
+    "caption": "After: Optional approximate backlight transmission enabled (t3_stamp) Three test point lights behind Kyle; skin mode 2 and optional transmission 1. Approximate transmission, not default diffusion alone."
+   }
+  ]
  },
  "characters/hair-and-eyes": {
   "group": "Characters and animation",
@@ -778,7 +871,7 @@ window.FEATURES = {
    {
     "type": "image",
     "src": "assets/media/gallery/fog/local-fog-volumes-mod-authors-after.jpg",
-    "caption": "After: Soft ellipsoidal fog bank (vjun1)"
+    "caption": "After: Soft ellipsoidal fog bank (vjun1) Authored demonstration volume, not stock map content."
    }
   ]
  },
@@ -801,7 +894,7 @@ window.FEATURES = {
    {
     "type": "image",
     "src": "assets/media/gallery/fog/different-kinds-of-fog-mod-authors-after.jpg",
-    "caption": "After: Dark and pale media with separate scattering settings (vjun1)"
+    "caption": "After: Dark and pale media with separate scattering settings (vjun1) Authored demonstration media, not stock map content."
    }
   ]
  },
@@ -1242,7 +1335,23 @@ window.FEATURES = {
     "html": "<p>Small splashes where drops hit the ground, roofs and puddles.</p>\n<p class=\"cost\"><strong>Cost:</strong> light; medium in very heavy rain.</p>\n<ul><li><code>r_rainSplashes 0</code> — 1 on.</li><li><code>r_rainSplashSize 6</code>, <code>r_rainSplashLifetime 350</code>, <code>r_rainSplashOpacity 0.5</code> — radius, lifetime in ms, opacity.</li><li><code>r_rainSplashSurfaceResponse 0</code> <em>(restart)</em> — 1: splashes depend on the surface: metal, soil, plants, puddles and real water each react differently.</li><li><code>r_rainSplashHardDryStrength 1</code>, <code>r_rainSplashHardWetStrength 1</code>, <code>r_rainSplashMetalStrength 1</code>, <code>r_rainSplashSoilStrength 1</code>, <code>r_rainSplashVegetationStrength 1</code>, <code>r_rainSplashPuddleStrength 1</code>, <code>r_rainSplashWaterStrength 1</code> — splash strength per surface type.</li></ul>\n<p><strong>Compare:</strong> <code>r_rainSplashesCompare</code> — 1 split screen (no splashes left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>The GPU follows the falling drops and detects where they cross the weather map's surface; each crossing spawns a short-lived splash.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_rainSplashDebug 1..3</code> — impact points, crossing test, drop paths.</li><li><code>r_rainSplashSurfaceDebug 1</code> — surface-type map.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-rain-splashes.md\" target=\"_blank\" rel=\"noopener\">rend2-rain-splashes.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-splashes-before.jpg",
+    "caption": "Before: Rain splashes disabled (t1_rail)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-splashes-after.jpg",
+    "caption": "After: Small impact splashes on the metal roof (t1_rail) Splash size 12, opacity 1; the animation uses live time."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-splashes-comparison.gif",
+    "caption": "Animated comparison: before left, after right (t1_rail)"
+   }
+  ]
  },
  "weather/water-on-the-camera-lens": {
   "group": "Rain, wet surfaces and lens water",
@@ -1263,7 +1372,7 @@ window.FEATURES = {
    {
     "type": "image",
     "src": "assets/media/gallery/weather/water-on-the-camera-lens-after.jpg",
-    "caption": "After: Splash droplets refracting the engine and sky (vjun1)"
+    "caption": "After: Splash droplets refracting the engine and sky (vjun1) Triggered with rainlens_event splash 1; drop size 1.5, peripheral bias 0.5."
    },
    {
     "type": "image",
@@ -1282,7 +1391,18 @@ window.FEATURES = {
     "html": "<p>Gives acid rain one consistent sickly tint across streaks, haze, puddles, runoff, wet surfaces and lens water, instead of each using its own color. Only affects looks, not damage.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_acidRainVisuals 0</code> — 1 on.</li><li><code>r_acidRainTint \"0.78 1.00 0.62\"</code> — the tint.</li><li><code>r_acidRainStrength 1</code> — its strength.</li></ul>\n<p><strong>Compare:</strong> <code>r_acidRainCompare 2</code> — each effect's own color. No split screen: the tint is chosen once per frame for all rain effects.</p>\n<h4>Debug</h4>\n<ul><li><code>r_precipitationInfo</code> — print the current precipitation type, intensity and what uses it.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-acid-rain-profile.md\" target=\"_blank\" rel=\"noopener\">rend2-acid-rain-profile.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/acid-rain-before.jpg",
+    "caption": "Before: Separate rain-effect colors (t1_rail)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/acid-rain-after.jpg",
+    "caption": "After: Unified acid-rain optical tint (t1_rail)"
+   }
+  ]
  },
  "weather/weather-on-specific-materials-mod-authors": {
   "group": "Rain, wet surfaces and lens water",
