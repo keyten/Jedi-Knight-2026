@@ -152,7 +152,18 @@ window.FEATURES = {
     "html": "<p>Every stock map stores its lighting in screen color values, and the game mixes textures and light in those values. Linear lighting converts everything to real light amounts first, as on HDR-lit maps. Overlapping lights, dynamic lights on lightmapped walls and soft gradients add up more naturally, but stock maps can look noticeably different.</p>\n<p>Known side effects: sabers, blaster bolts, explosions and other effects drawn by game code look brighter and paler; the original dynamic glow gets weaker; 3D models in menus look darker.</p>\n<ul><li><code>r_linearLighting 0</code> <em>(restart)</em> — 1 on. Needs <code>r_hdr 1</code>, <code>r_toneMap 1</code> and <code>r_overBrightBits 0</code>; otherwise it is ignored.</li></ul>\n<p>No compare cvar: lightmaps and textures are converted when they load, so only <code>vid_restart</code> switches it.</p>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-tonemapping.md#linear-lighting-r_linearlighting-experimental\" target=\"_blank\" rel=\"noopener\">rend2-tonemapping.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/linear-lighting-experimental-before.jpg",
+    "caption": "Before: Stock display-encoded lighting (t2_rogue)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/linear-lighting-experimental-after.jpg",
+    "caption": "After: Experimental linear-light rendering (t2_rogue) Three fixed test point lights. HDR, tone mapping and overbright 0; SSR bypassed. Other comparison settings remain unchanged."
+   }
+  ]
  },
  "post-processing/distortion-color-fringes": {
   "group": "Image and camera",
@@ -246,7 +257,18 @@ window.FEATURES = {
     "html": "<p>In Rend2, about 130 stock shaders that use the original \"shiny\" effect are still drawn the old way, with lighting computed only at mesh vertices: every stormtrooper and droid, Boba Fett, most weapons, vehicles and some map objects. They get no normal maps, no sun shadows on themselves and no reflections, which is why they look flat next to everything else. This option converts them to the modern per-pixel path, and their old highlight mask decides which parts are glossy or metallic.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_autoPBRConvert 0</code> <em>(restart)</em> — 1 convert.</li></ul>\n<p>Combine it with <code>r_autoPBR 2</code> so the converted parts get the right material class.</p>\n<p>No compare cvar: the shaders are rebuilt when they load, so only <code>vid_restart</code> switches it.</p>\n<div class=\"how\"><h3>How it works</h3><p>The old shaders draw a lit color layer plus an additive \"specular\" layer masked by a <code>_spec</code> texture, and sometimes a fake chrome layer. The conversion removes those layers and turns the <code>_spec</code> mask into a per-pixel glossiness/metal map: bright areas of the mask become glossier and, on metal classes, metallic. With <code>r_cubeMapping 1</code>, the fake chrome layer is dropped because real reflections replace it.</p></div>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/shiny-stock-models-troopers-droids-weapons-before.jpg",
+    "caption": "Before: Legacy vertex-lit shiny shader (t2_rogue)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/shiny-stock-models-troopers-droids-weapons-after.jpg",
+    "caption": "After: Converted per-pixel material (t2_rogue) White test spotlight, FOV 40, exposure +1; SSR and SSGI bypassed. Inspect the helmet and shoulder highlights at full resolution."
+   }
+  ]
  },
  "materials/roughness-variation": {
   "group": "Materials and surface detail",
@@ -305,7 +327,18 @@ window.FEATURES = {
     "html": "<p>Changes how rough matte surfaces — cloth, plaster, stone — catch light. With the Burley model rough surfaces brighten a little toward grazing angles and smooth ones darken slightly at their edges, which looks less like plastic. The difference is subtle.</p>\n<ul><li><code>r_diffuseBRDF 0</code> — 0 Lambert (the classic model), 1 Burley/Disney.</li></ul>\n<p><strong>Compare:</strong> <code>r_diffuseBRDFCompare</code> — 1 split screen (Lambert left), 2 Lambert.</p>\n<p>Use a per-pixel-lit surface for the comparison. On stock maps, <code>r_forceSun 2</code> with <code>r_sunlightMode 2</code> <em>(restart)</em> supplies a bright test sun. Mode 1 only modulates baked lighting with shadows, which can hide the difference.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/matte-surfaces-before.jpg",
+    "caption": "Before: Lambert diffuse response (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/matte-surfaces-after.jpg",
+    "caption": "After: Burley diffuse response at grazing angles (t3_hevil) Three stationary test point lights near the floor; sun disabled, exposure -1. assets8_pbr1 textures. Subtle response difference on the angled wall."
+   }
+  ]
  },
  "materials/physical-light-units": {
   "group": "Materials and surface detail",
@@ -329,7 +362,18 @@ window.FEATURES = {
     "html": "<p>Makes cracks, brick joints and panel grooves look recessed instead of painted on, and shift correctly as you move. It only works on textures that come with a height map (<code>_nh</code> images from texture packs, or the <code>heightMap</code> shader keyword). Stock JKA textures have none, so without such a pack nothing changes.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium on large surfaces close to the camera.</p>\n<ul><li><code>r_parallaxMapping 0</code> — 1 on.</li><li><code>r_pomAdaptiveSteps 0</code> — 1: spend fewer samples when looking straight at a surface and more at shallow angles, where steps would show. Usually better quality for the same cost.</li><li><code>r_pomFadeStart 0</code>, <code>r_pomFadeEnd 0</code> — distances where relief starts to flatten and where it switches off (plain normal mapping). 0 = never.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p>For each pixel the shader walks a short ray into the texture's height map until it hits the surface, then draws the texture from that point. More steps remove stair-step artifacts at shallow angles.</p></div>\n<ul><li><code>r_pomMinSteps 8</code>, <code>r_pomMaxSteps 32</code> — ray steps when looking straight at a surface / along it (adaptive mode).</li><li><code>r_pomBinarySteps 8</code> — final refinement of the hit point.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_pomDebug 1..8</code> — height, displaced texture coordinates, ray depth, sun / local-light self-shadow, view steps, shadow steps, distance fade. Turning it on needs <code>vid_restart</code>.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-pom.md\" target=\"_blank\" rel=\"noopener\">rend2-pom.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/relief-detail-pom-before.jpg",
+    "caption": "Before: Normal mapping without POM (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/relief-detail-pom-after.jpg",
+    "caption": "After: POM shifts the height-mapped tile surface (t3_hevil) Uses color and normal-height textures from assets8_pbr1. Silhouette and relief self-shadows bypassed; only POM changes."
+   }
+  ]
  },
  "materials/shadows-inside-relief": {
   "group": "Materials and surface detail",
@@ -767,7 +811,18 @@ window.FEATURES = {
     "html": "<p>With volumetric fog, a distant object seen in a reflection should be as hazy as when you look at it directly. This makes the reflected ray pass through the fog too. It is on whenever SSR or modern water is; also used by water reflections. Needs <code>r_volumetricFog 2</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium.</p>\n<ul><li><code>r_ssrReflectedFog 1</code> <em>(restart)</em> — 0 off.</li></ul>\n<p><strong>Compare:</strong> <code>r_ssrReflectedFogCompare</code> — 1 split screen (no fog in reflections left), 2 off (also for water reflections).</p>\n<div class=\"how\"><h3>How it works</h3><p>The fog between the reflecting surface and the reflected hit is sampled along the ray and applied to the reflection. Cubemap fallback and saber/effect reflections don't get it.</p></div>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/reflections/fog-in-reflections-before.jpg",
+    "caption": "Before: Reflected ray without fog integration (vjun1)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/reflections/fog-in-reflections-after.jpg",
+    "caption": "After: Fog integrated along the reflected ray (vjun1) Authored local fog over the ship; puddles 0.6 coverage / 0.04 roughness, exposure +1. Small stochastic SSR noise remains between captures."
+   }
+  ]
  },
  "fog/volumetric-fog": {
   "group": "Fog and light beams",
