@@ -1033,13 +1033,13 @@ window.FEATURES = {
   "media": [
    {
     "type": "image",
-    "src": "assets/media/particles/floor-before.png",
-    "caption": "Before: flat smoke contact (controlled stock-texture fixture)"
+    "src": "assets/media/gallery/effects/soft-smoke-contact-before.jpg",
+    "caption": "Before: Smoke sprite ends at a hard floor intersection (t2_rogue)"
    },
    {
     "type": "image",
-    "src": "assets/media/particles/floor-after.png",
-    "caption": "After: rounded billboard contact, same fixture"
+    "src": "assets/media/gallery/effects/soft-smoke-contact-after.jpg",
+    "caption": "After: Soft depth contact removes the hard intersection (t2_rogue) Controlled sprite: distance 118, radius 64. Legacy hard contact versus the enabled soft-particle preset; particle lighting and SSR bypassed."
    }
   ]
  },
@@ -1148,13 +1148,13 @@ window.FEATURES = {
   "media": [
    {
     "type": "image",
-    "src": "assets/media/fx/lights-before.jpg",
-    "caption": "Before: the fire lights nothing"
+    "src": "assets/media/gallery/effects/light-from-sparks-and-fire-before.jpg",
+    "caption": "Before: Fire sprite without an extracted light (t3_stamp)"
    },
    {
     "type": "image",
-    "src": "assets/media/fx/lights-after.jpg",
-    "caption": "After: the walls and floor take its light"
+    "src": "assets/media/gallery/effects/light-from-sparks-and-fire-after.jpg",
+    "caption": "After: Fire lights nearby surfaces (t3_stamp) Authored stationary sprite with the stock fire2 shader, radius 24, color 1/0.25/0.05. Effect-light scale 28 (default 7), maximum 32, exposure +1. Area lights, SSGI and volumetric fog bypassed."
    }
   ]
  },
@@ -1171,18 +1171,13 @@ window.FEATURES = {
   "media": [
    {
     "type": "image",
-    "src": "assets/media/fx/distortion-split.gif",
-    "caption": "Animated comparison: off left, on right (vjun2)"
+    "src": "assets/media/gallery/effects/heat-haze-before.jpg",
+    "caption": "Before: Fire sprite without heat distortion (t2_rogue)"
    },
    {
     "type": "image",
-    "src": "assets/media/fx/distortion-before.jpg",
-    "caption": "Before"
-   },
-   {
-    "type": "image",
-    "src": "assets/media/fx/distortion-after.jpg",
-    "caption": "After (r_fxDistortionStrength 2.5): the floor seam wobbles through the heat"
+    "src": "assets/media/gallery/effects/heat-haze-after.jpg",
+    "caption": "After: Heat distortion bends the sprite and background (t2_rogue) Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison."
    }
   ]
  },
@@ -1199,18 +1194,13 @@ window.FEATURES = {
   "media": [
    {
     "type": "image",
-    "src": "assets/media/fx/gpu-particles-split.gif",
-    "caption": "Animated comparison: off left, on right (vjun2)"
+    "src": "assets/media/gallery/effects/extra-sparks-and-embers-before.jpg",
+    "caption": "Before: Stock thermal explosion only (t2_rogue)"
    },
    {
     "type": "image",
-    "src": "assets/media/fx/gpu-particles-before.jpg",
-    "caption": "Before: stock explosion"
-   },
-   {
-    "type": "image",
-    "src": "assets/media/fx/gpu-particles-after.jpg",
-    "caption": "After: embers rising around the fireball"
+    "src": "assets/media/gallery/effects/extra-sparks-and-embers-after.jpg",
+    "caption": "After: Secondary GPU sparks and embers (t2_rogue) Stock thermal/explosion effect spawned at distance 130. Secondary-particle density 4; additional FX layers, distortion and extracted sprite lights bypassed. Frozen at 35 frames after the event."
    }
   ]
  },
@@ -1227,13 +1217,13 @@ window.FEATURES = {
   "media": [
    {
     "type": "image",
-    "src": "assets/media/fx/layering-before.jpg",
-    "caption": "Before: stock blaster impact"
+    "src": "assets/media/gallery/effects/fuller-impacts-and-explosions-before.jpg",
+    "caption": "Before: Stock thermal explosion (t2_rogue)"
    },
    {
     "type": "image",
-    "src": "assets/media/fx/layering-after.jpg",
-    "caption": "After: added sparks and light"
+    "src": "assets/media/gallery/effects/fuller-impacts-and-explosions-after.jpg",
+    "caption": "After: Missing effect layers added (t2_rogue) Two replays of stock thermal/explosion at distance 130, captured 10 frames after each trigger. Additional GPU detail and standalone distortion bypassed; the layering supplies its own missing layers. Effect randomness and timing can differ between the replays."
    }
   ]
  },
@@ -1250,13 +1240,18 @@ window.FEATURES = {
   "media": [
    {
     "type": "image",
-    "src": "assets/media/fx/motion-blur-split.jpg",
-    "caption": "Motion blur: off left, on right (vjun2)"
+    "src": "assets/media/gallery/effects/motion-blurred-sparks-before.jpg",
+    "caption": "Before: Particle motion blur bypassed (t2_rogue)"
    },
    {
     "type": "image",
-    "src": "assets/media/fx/motion-blur-split.gif",
-    "caption": "Animated comparison: off left, on right (vjun2)"
+    "src": "assets/media/gallery/effects/motion-blurred-sparks-after.jpg",
+    "caption": "After: Particle motion blur enabled (t2_rogue) Adjacent-frame stills; the animation compares both modes within each frame. Particle shutter 1, max 96 pixels, fixedtime 16, GPU density 4."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/motion-blurred-sparks-comparison.gif",
+    "caption": "Animated comparison: before left, after right (t2_rogue)"
    }
   ]
  },

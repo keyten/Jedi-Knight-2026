@@ -206,10 +206,6 @@ MEDIA = {
     'fog/uneven-fog': [{'type': 'image', 'src': 'assets/media/gallery/fog/uneven-fog-before.jpg', 'caption': 'Before: Uniform map fog (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/fog/uneven-fog-after.jpg', 'caption': 'After: Spatial patches in the map fog (vjun1)'}],
     'weather/rain-rings-in-puddles': [{'type': 'image', 'src': 'assets/media/gallery/weather/rain-rings-in-puddles-before.jpg', 'caption': 'Before: Still puddle reflections (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/rain-rings-in-puddles-after.jpg', 'caption': 'After: Rain-ring pattern bending the reflections (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/rain-rings-in-puddles-comparison.gif', 'caption': 'Animated comparison: before left, after right (vjun1)'}],
     'weather/wet-surfaces': [{'type': 'image', 'src': 'assets/media/gallery/weather/wet-surfaces-before.jpg', 'caption': 'Before: Dry metal, weather wetness disabled (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/wet-surfaces-after.jpg', 'caption': 'After: Rain-darkened wet metal (vjun1)'}],
-    "effects/motion-blurred-sparks": [
-        {"type": "image", "src": "assets/media/fx/motion-blur-split.jpg", "caption": "Motion blur: off left, on right (vjun2)"},
-        {"type": "image", "src": "assets/media/fx/motion-blur-split.gif", "caption": "Animated comparison: off left, on right (vjun2)"},
-    ],
     'foliage/walking-through-vegetation': [{'type': 'image', 'src': 'assets/media/gallery/foliage/walking-through-vegetation-before.jpg', 'caption': 'Before: Character contact disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/walking-through-vegetation-after.jpg', 'caption': 'After: Fronds bending away from the character (yavin1b)'}],
     'foliage/leaf-flutter': [{'type': 'image', 'src': 'assets/media/gallery/foliage/leaf-flutter-before.jpg', 'caption': 'Before: Leaf flutter disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/leaf-flutter-after.jpg', 'caption': 'After: Leaf flutter at default strength (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/leaf-flutter-comparison.gif', 'caption': 'Animated comparison: before left, after right (yavin1b)'}],
     'foliage/cutting-plants-with-a-saber': [{'type': 'image', 'src': 'assets/media/gallery/foliage/cutting-plants-with-a-saber-before.jpg', 'caption': 'Before: The same attacks with plant cuts disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/cutting-plants-with-a-saber-after.jpg', 'caption': 'After: Cut fronds and fallen pieces (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/cutting-plants-with-a-saber-comparison.gif', 'caption': 'Animated comparison: before left, after right (yavin1b)'}],
@@ -231,32 +227,7 @@ MEDIA = {
     'lighting/ambient-occlusion-gtao': [{'type': 'image', 'src': 'assets/media/gallery/lighting/ambient-occlusion-gtao-before.jpg', 'caption': 'Before: Ambient occlusion disabled (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/lighting/ambient-occlusion-gtao-after.jpg', 'caption': 'After: GTAO enabled (yavin1b)'}],
     'post-processing/tone-mapping': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/tone-mapping-before.jpg', 'caption': 'Before: Original Rend2 filmic curve (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/tone-mapping-after.jpg', 'caption': 'After: ACES fitted curve (yavin1b)'}],
     'materials/fine-material-detail': [{'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-before.jpg', 'caption': 'Before: Synthesized detail off (t1_sour)'}, {'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-after.jpg', 'caption': 'After: Synthesized detail on (t1_sour)'}],
-    "effects/soft-smoke-contact": [
-        {"type": "image", "src": "assets/media/particles/floor-before.png", "caption": "Before: flat smoke contact (controlled stock-texture fixture)"},
-        {"type": "image", "src": "assets/media/particles/floor-after.png", "caption": "After: rounded billboard contact, same fixture"},
-    ],
-    "effects/smoke-and-glass-ordering": [
-        {"type": "image", "src": "assets/media/particles/glass-before.png", "caption": "Before: late glass reflection over smoke (controlled fixture)"},
-        {"type": "image", "src": "assets/media/particles/glass-after.png", "caption": "After: glass passes kept in their depth-ordered packet"},
-    ],
-    "effects/light-from-sparks-and-fire": [
-        {"type": "image", "src": "assets/media/fx/lights-before.jpg", "caption": "Before: the fire lights nothing"},
-        {"type": "image", "src": "assets/media/fx/lights-after.jpg", "caption": "After: the walls and floor take its light"},
-    ],
-    "effects/heat-haze": [
-        {"type": "image", "src": "assets/media/fx/distortion-split.gif", "caption": "Animated comparison: off left, on right (vjun2)"},
-        {"type": "image", "src": "assets/media/fx/distortion-before.jpg", "caption": "Before"},
-        {"type": "image", "src": "assets/media/fx/distortion-after.jpg", "caption": "After (r_fxDistortionStrength 2.5): the floor seam wobbles through the heat"},
-    ],
-    "effects/extra-sparks-and-embers": [
-        {"type": "image", "src": "assets/media/fx/gpu-particles-split.gif", "caption": "Animated comparison: off left, on right (vjun2)"},
-        {"type": "image", "src": "assets/media/fx/gpu-particles-before.jpg", "caption": "Before: stock explosion"},
-        {"type": "image", "src": "assets/media/fx/gpu-particles-after.jpg", "caption": "After: embers rising around the fireball"},
-    ],
-    "effects/fuller-impacts-and-explosions": [
-        {"type": "image", "src": "assets/media/fx/layering-before.jpg", "caption": "Before: stock blaster impact"},
-        {"type": "image", "src": "assets/media/fx/layering-after.jpg", "caption": "After: added sparks and light"},
-    ],
+    'effects/smoke-and-glass-ordering': [{'type': 'image', 'src': 'assets/media/particles/glass-before.png', 'caption': 'Before: late glass reflection over smoke (controlled fixture)'}, {'type': 'image', 'src': 'assets/media/particles/glass-after.png', 'caption': 'After: glass passes kept in their depth-ordered packet'}],
 }
 
 FORCE = [
