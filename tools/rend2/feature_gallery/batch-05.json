@@ -132,7 +132,8 @@
     "original_sha256": {
       "before": "8627c0951f598a6856f924286d7b2f622cf0f9b4d847fad84a970d2d6452a791",
       "after": "511038df981aa565082aa0d52209f903f1d4d7f7174a3be0f94e5865001fd31e"
-    }
+    },
+    "site_note": "Authored demonstration volume, not stock map content."
   },
   {
     "id": "fog/different-kinds-of-fog-mod-authors",
@@ -151,7 +152,8 @@
     "original_sha256": {
       "before": "8c3d323609c7086fc61295a7bc51bf28a45126104d1fcd3aaec0a2d2dee3f0c5",
       "after": "5c4915e329b047fe796a1ae1988831f536b9e04d272e55413a6a06cd3fb3ec78"
-    }
+    },
+    "site_note": "Authored demonstration media, not stock map content."
   },
   {
     "id": "fog/volumetric-fog",
@@ -190,6 +192,7 @@
     "original_sha256": {
       "before": "b8fa2011aaae7b4f346ec59877959238877e58c9f491ebab0921c2819903e9c3",
       "after": "7541156dbd6055d1357a19fa5003c2e95d64121722407a22e35ea4404878cd64"
-    }
+    },
+    "site_note": "Triggered with rainlens_event splash 1; drop size 1.5, peripheral bias 0.5."
   }
 ]

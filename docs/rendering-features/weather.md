@@ -267,6 +267,16 @@ Small splashes where drops hit the ground, roofs and puddles.
 
 Design notes: [rend2-rain-splashes.md](../rend2-rain-splashes.md).
 
+<!-- gallery:weather/rain-splashes -->
+**Before / after:** t1_rail, Crouching on the upper train roof, looking down the walkway. Splash size 12 and opacity 1 make the short-lived rings readable (defaults 6 and 0.5). The animation uses live shader time; background scenery moves with the train.
+
+![Rain splashes disabled](../rendering-gallery/weather/rain-splashes-before.jpg)
+
+![Small impact splashes on the metal roof](../rendering-gallery/weather/rain-splashes-after.jpg)
+
+![Animated before / after](../rendering-gallery/weather/rain-splashes-comparison.gif)
+<!-- /gallery:weather/rain-splashes -->
+
 ## Water on the camera lens
 
 Beads, running drops and a wet film on the screen when you stand in rain or come out of water. Under cover the water keeps running down and dries instead of vanishing. Needs `r_hdr 1`.
@@ -334,6 +344,14 @@ Gives acid rain one consistent sickly tint across streaks, haze, puddles, runoff
 - `r_precipitationInfo` — print the current precipitation type, intensity and what uses it.
 
 Design notes: [rend2-acid-rain-profile.md](../rend2-acid-rain-profile.md).
+
+<!-- gallery:weather/acid-rain -->
+**Before / after:** t1_rail, Standing on the train roof, looking along the powered rails. Acid-rain visuals at strength 1. Rain haze enabled; the shader clock is held for a matching background. Camera shake disabled in both images.
+
+![Separate rain-effect colors](../rendering-gallery/weather/acid-rain-before.jpg)
+
+![Unified acid-rain optical tint](../rendering-gallery/weather/acid-rain-after.jpg)
+<!-- /gallery:weather/acid-rain -->
 
 ## Weather on specific materials (mod authors)
 

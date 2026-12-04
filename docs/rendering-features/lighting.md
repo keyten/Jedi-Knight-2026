@@ -70,6 +70,14 @@ Rend2 allows at most 32 dynamic lights per frame — sabers, blaster bolts, expl
 
 Design notes: [rend2-forward-plus.md](../rend2-forward-plus.md).
 
+<!-- gallery:lighting/many-dynamic-lights-forward -->
+**Before / after:** t3_stamp, Standing in the factory hall, looking toward the Rancor and loading-bay wall. Controlled renderer fixture: 64 stationary colored test lights within spread 512, plus the existing scene light. This demonstrates the visible light-count limit; it is not a performance screenshot. Exposure compensation -1.
+
+![Legacy path limited to 32 dynamic lights](../rendering-gallery/lighting/many-dynamic-lights-forward-before.jpg)
+
+![Forward+ keeps the complete test-light set](../rendering-gallery/lighting/many-dynamic-lights-forward-after.jpg)
+<!-- /gallery:lighting/many-dynamic-lights-forward -->
+
 ## Bounced light (SSGI)
 
 A saber or explosion near a wall lights the wall — and with this, the wall also throws a weaker, colored glow onto the floor and characters next to it. Glowing materials can light their surroundings the same way. The map's own baked lighting already contains bounced light, so by default only dynamic lights and glowing surfaces bounce. Works best with `r_hdr 1`; without it bright sources are clipped.
@@ -101,6 +109,16 @@ A saber or explosion near a wall lights the wall — and with this, the wall als
 - `r_ssgiFreezeHistory 1` — stop updating the frame history.
 
 Design notes: [rend2-ssgi.md](../rend2-ssgi.md).
+
+<!-- gallery:lighting/bounced-light-ssgi -->
+**Before / after:** t3_stamp, Standing beside the painted wall and cargo container in the factory entrance. Controlled fixture: three stationary renderer test point lights near the wall, spread 1. Source 0 (dynamic light and emission), stock glow source disabled; baked light is not traced. Intensity 2 makes the subtle bounce easier to see; trace distance 128 and thickness 4. The additional diagnostic isolates indirect diffuse light.
+
+![Dynamic direct lighting without SSGI](../rendering-gallery/lighting/bounced-light-ssgi-before.jpg)
+
+![Screen-space light bounced onto the adjacent floor](../rendering-gallery/lighting/bounced-light-ssgi-after.jpg)
+
+![Indirect diffuse light only (SSGI debug 6); lamp sprites remain visible.](../rendering-gallery/lighting/bounced-light-ssgi-indirect-light.jpg)
+<!-- /gallery:lighting/bounced-light-ssgi -->
 
 ## Lamp-shaped lights (LTC)
 
@@ -182,6 +200,14 @@ spot
 
 Design notes: [rend2-spot-lights.md](../rend2-spot-lights.md).
 
+<!-- gallery:lighting/spot-lights-mod-authors -->
+**Before / after:** t2_rogue, Standing on the rooftop starting platform, looking across its stone floor. Authored test spotlight, not a stock map light: range 512, outer/inner angles 32/22 degrees, white. Placed at the player camera before moving to this supported viewpoint.
+
+![Test light rendered as a point light](../rendering-gallery/lighting/spot-lights-mod-authors-before.jpg)
+
+![The same test light restricted to a cone](../rendering-gallery/lighting/spot-lights-mod-authors-after.jpg)
+<!-- /gallery:lighting/spot-lights-mod-authors -->
+
 ## Projected patterns (mod authors)
 
 A spot light can project an image — a grate, a window frame, colored glass — onto walls and through fog. Needs an authored spot.
@@ -198,3 +224,11 @@ Inside the EFX `spot` block add `cookie textures/imperial/grate02`; `cookieRoll 
 
 - `r_spotLightCookieDebug 1..3` — projected coordinates, pattern, pattern × shadow.
 - `r_spot cookie <index> <image|none>` — put a pattern on a test spot.
+
+<!-- gallery:lighting/projected-patterns-mod-authors -->
+**Before / after:** t2_rogue, Standing on the rooftop platform, looking at an attached test spotlight’s footprint. Authored demonstration, not a stock map effect. Range 512, outer/inner angles 30/24 degrees, white light, color cookie mode 2. The simple window mask is included in the capture fixtures.
+
+![Plain spotlight](../rendering-gallery/lighting/projected-patterns-mod-authors-before.jpg)
+
+![Four-pane window pattern projected onto the floor](../rendering-gallery/lighting/projected-patterns-mod-authors-after.jpg)
+<!-- /gallery:lighting/projected-patterns-mod-authors -->

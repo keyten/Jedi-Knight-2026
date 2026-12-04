@@ -32,7 +32,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -81,7 +81,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -121,7 +121,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -172,7 +172,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -218,7 +218,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -263,7 +263,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -293,7 +293,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -308,7 +308,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -351,7 +351,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -376,23 +376,48 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
   {
     "id": "materials/automatic-materials-from-stock-textures-auto-pbr",
     "title": "Automatic materials from stock textures (Auto PBR)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/automatic-materials-from-stock-textures-auto-pbr-before.jpg",
+        "caption": "Before: Uniform non-metallic stock-material response (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/automatic-materials-from-stock-textures-auto-pbr-after.jpg",
+        "caption": "After: Automatically classified metal response (t3_stamp) Stock textures under a camera-attached white test spotlight; exposure +1, FOV 60."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "-440 568 124 153 14",
+      "description": "Standing beside the corrugated metal feeds under a factory tank."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-12",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-pipe",
+      "stamp-reflectivity"
+    ]
   },
   {
     "id": "materials/shiny-stock-models-troopers-droids-weapons",
@@ -404,7 +429,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -418,7 +443,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -432,23 +457,47 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
   {
     "id": "materials/stable-highlights",
     "title": "Stable highlights",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/stable-highlights-before.jpg",
+        "caption": "Before: Original diffuse/specular energy split (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/stable-highlights-after.jpg",
+        "caption": "After: Energy-conserving PBR response (t3_stamp) Energy-compensation example under a fixed white test spotlight."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "1038 700 124 180 20",
+      "description": "Standing on the factory floor beside the striped loading bay."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-12",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-materials"
+    ]
   },
   {
     "id": "materials/matte-surfaces",
@@ -460,7 +509,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -474,7 +523,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -488,7 +537,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -502,7 +551,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -516,7 +565,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -552,7 +601,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -575,30 +624,83 @@
   {
     "id": "lighting/many-dynamic-lights-forward",
     "title": "Many dynamic lights (Forward+)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/many-dynamic-lights-forward-before.jpg",
+        "caption": "Before: Legacy path limited to 32 dynamic lights (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/many-dynamic-lights-forward-after.jpg",
+        "caption": "After: Forward+ keeps the complete test-light set (t3_stamp) Controlled fixture: 64 stationary colored test lights, spread 512; exposure -1."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "256 400 124 0 8",
+      "description": "Standing in the factory hall, looking toward the Rancor and loading-bay wall."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-12",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-many-lights"
+    ]
   },
   {
     "id": "lighting/bounced-light-ssgi",
     "title": "Bounced light (SSGI)",
-    "status": "needs-better-capture",
-    "reason": "Crashed-ship fire on yavin1b has an A/B mean of only 0.002 display codes. Debug source/indirect views and full-frame comparison reviewed; scene rejected for SSGI.",
-    "media": [],
+    "status": "published",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/bounced-light-ssgi-before.jpg",
+        "caption": "Before: Dynamic direct lighting without SSGI (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/bounced-light-ssgi-after.jpg",
+        "caption": "After: Screen-space light bounced onto the adjacent floor (t3_stamp) Three test point lights; SSGI source 0, intensity 2, distance 128, thickness 4. The diagnostic below isolates indirect light."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/bounced-light-ssgi-indirect-light.jpg",
+        "caption": "Indirect diffuse light only (SSGI debug 6); lamp sprites remain visible."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "1000 640 124 36 17",
+      "description": "Standing beside the painted wall and cargo container in the factory entrance."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-12",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-corner-gi"
+    ]
   },
   {
     "id": "lighting/lamp-shaped-lights-ltc",
@@ -610,7 +712,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -624,37 +726,86 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
   {
     "id": "lighting/spot-lights-mod-authors",
     "title": "Spot lights (mod authors)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/spot-lights-mod-authors-before.jpg",
+        "caption": "Before: Test light rendered as a point light (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/spot-lights-mod-authors-after.jpg",
+        "caption": "After: The same test light restricted to a cone (t2_rogue) Authored test spotlight, not a stock map light: range 512, outer/inner angles 32/22 degrees, white. Placed at the player camera before moving to this supported viewpoint."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -515 145 25",
+      "description": "Standing on the rooftop starting platform, looking across its stone floor."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-10",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-start",
+      "rogue-floor-spots"
+    ]
   },
   {
     "id": "lighting/projected-patterns-mod-authors",
     "title": "Projected patterns (mod authors)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/projected-patterns-mod-authors-before.jpg",
+        "caption": "Before: Plain spotlight (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/projected-patterns-mod-authors-after.jpg",
+        "caption": "After: Four-pane window pattern projected onto the floor (t2_rogue) Authored demonstration, not a stock map effect. Range 512, outer/inner angles 30/24 degrees, white light, color cookie mode 2. The simple window mask is included in the capture fixtures."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -515 145 35",
+      "description": "Standing on the rooftop platform, looking at an attached test spotlight\u2019s footprint."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-10",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-start",
+      "rogue-window",
+      "rogue-final"
+    ]
   },
   {
     "id": "shadows/ray-traced-shadows",
@@ -666,7 +817,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -691,8 +842,8 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -717,7 +868,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -731,7 +882,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -745,7 +896,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -759,30 +910,41 @@
   {
     "id": "characters/smoother-cinematic-characters",
     "title": "Smoother cinematic characters",
-    "status": "needs-better-capture",
-    "reason": "Portrait capture has no character; rejected. Resume simulation through the UI before spawning.",
-    "media": [],
+    "status": "published",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/smoother-cinematic-characters-before.jpg",
+        "caption": "Before: Original character triangles (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/smoother-cinematic-characters-after.jpg",
+        "caption": "After: Phong-smoothed head and shoulder silhouette (t3_stamp) Frozen, spawned Kyle; gameplay tessellation enabled, level 4, strength 0.5, FOV 50."
+      }
+    ],
     "location": {
-      "id": "characters/smoother-cinematic-characters",
-      "map": "mp/ffa3",
-      "pose": "737 -949 -105 110",
-      "reason": "A controlled, front-lit Kyle close-up shows head/shoulder silhouette smoothing; gameplay override is explicit.",
-      "before": [
-        "r_phongTessellationCompare 2"
-      ],
-      "after": [
-        "r_phongTessellationCompare 0"
-      ],
-      "status": "capture-pending"
+      "map": "t3_stamp",
+      "pose": "938 680 124 29 8",
+      "description": "Standing on the factory floor for a close three-quarter portrait of Kyle."
     },
-    "runtime": "production-01",
+    "runtime": "build/feature-gallery/landed-12",
     "location_search": {
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "batch": "06",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-character-scout",
+      "stamp-kyle-floor-check",
+      "stamp-portrait-close"
+    ]
   },
   {
     "id": "characters/light-across-the-body",
@@ -794,7 +956,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -808,7 +970,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -822,23 +984,46 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
   {
     "id": "characters/skin-subsurface-scattering",
     "title": "Skin (subsurface scattering)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/skin-subsurface-scattering-before.jpg",
+        "caption": "Before: Skin scattering and transmission bypassed (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/skin-subsurface-scattering-after.jpg",
+        "caption": "After: Optional approximate backlight transmission enabled (t3_stamp) Three test point lights behind Kyle; skin mode 2 and optional transmission 1. Approximate transmission, not default diffusion alone."
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "938 680 124 29 8",
+      "description": "Standing on the factory floor in front of a frozen Kyle."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-13",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-skin-transmission"
+    ]
   },
   {
     "id": "characters/hair-and-eyes",
@@ -850,7 +1035,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -864,7 +1049,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -878,7 +1063,7 @@
       "maps": [
         "academy1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -886,7 +1071,7 @@
     "id": "reflections/screen-space-reflections-ssr",
     "title": "Screen-space reflections (SSR)",
     "status": "published",
-    "reason": "Current floor comparison is too subtle; select a more reflective surface.",
+    "reason": "",
     "media": [
       {
         "type": "image",
@@ -909,8 +1094,8 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "batch": "05",
     "retake_required": false,
@@ -929,7 +1114,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -943,7 +1128,7 @@
       "maps": [
         "t3_stamp"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -968,8 +1153,8 @@
       "maps": [
         "vjun1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1016,7 +1201,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -1057,7 +1242,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -1084,7 +1269,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1099,7 +1284,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1114,7 +1299,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1132,7 +1317,7 @@
       {
         "type": "image",
         "src": "assets/media/gallery/fog/local-fog-volumes-mod-authors-after.jpg",
-        "caption": "After: Soft ellipsoidal fog bank (vjun1)"
+        "caption": "After: Soft ellipsoidal fog bank (vjun1) Authored demonstration volume, not stock map content."
       }
     ],
     "location_search": {
@@ -1140,8 +1325,8 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1170,7 +1355,7 @@
       {
         "type": "image",
         "src": "assets/media/gallery/fog/different-kinds-of-fog-mod-authors-after.jpg",
-        "caption": "After: Dark and pale media with separate scattering settings (vjun1)"
+        "caption": "After: Dark and pale media with separate scattering settings (vjun1) Authored demonstration media, not stock map content."
       }
     ],
     "location_search": {
@@ -1178,8 +1363,8 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1205,7 +1390,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1219,7 +1404,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1233,7 +1418,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1247,7 +1432,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1261,7 +1446,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1275,7 +1460,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1289,7 +1474,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1303,7 +1488,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1317,7 +1502,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1331,7 +1516,7 @@
       "maps": [
         "t2_rogue"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1345,7 +1530,7 @@
       "maps": [
         "vjun1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1360,7 +1545,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1375,13 +1560,13 @@
     "id": "weather/rain-streaks",
     "title": "Rain streaks",
     "status": "pending",
-    "reason": "",
+    "reason": "Vjun1 and t1_rail candidates remain too faint, including the live-clock rail-rain-motion sequence; not approved for publication. Prefer a brighter background or dynamic lighting, and keep the live clock.",
     "media": [],
     "location_search": {
       "maps": [
         "t1_rail"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1406,8 +1591,8 @@
       "maps": [
         "t1_rail"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1443,8 +1628,8 @@
       "maps": [
         "t1_rail"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1480,7 +1665,7 @@
       "maps": [
         "vjun1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -1522,8 +1707,8 @@
       "maps": [
         "vjun1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1560,8 +1745,8 @@
       "maps": [
         "vjun1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1602,7 +1787,7 @@
       "maps": [
         "vjun1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -1629,23 +1814,52 @@
       "maps": [
         "t1_rail"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
   {
     "id": "weather/rain-splashes",
     "title": "Rain splashes",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-splashes-before.jpg",
+        "caption": "Before: Rain splashes disabled (t1_rail)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-splashes-after.jpg",
+        "caption": "After: Small impact splashes on the metal roof (t1_rail) Splash size 12, opacity 1; the animation uses live time."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-splashes-comparison.gif",
+        "caption": "Animated comparison: before left, after right (t1_rail)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t1_rail"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t1_rail",
+      "pose": "-1500 0 508 180 40",
+      "description": "Crouching on the upper train roof, looking down the walkway."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-10",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rail-exposed-top",
+      "rail-movies"
+    ]
   },
   {
     "id": "weather/water-on-the-camera-lens",
@@ -1661,7 +1875,7 @@
       {
         "type": "image",
         "src": "assets/media/gallery/weather/water-on-the-camera-lens-after.jpg",
-        "caption": "After: Splash droplets refracting the engine and sky (vjun1)"
+        "caption": "After: Splash droplets refracting the engine and sky (vjun1) Triggered with rainlens_event splash 1; drop size 1.5, peripheral bias 0.5."
       },
       {
         "type": "image",
@@ -1673,8 +1887,8 @@
       "maps": [
         "t1_rail"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
     },
     "location": {
       "map": "vjun1",
@@ -1692,16 +1906,39 @@
   {
     "id": "weather/acid-rain",
     "title": "Acid rain",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/acid-rain-before.jpg",
+        "caption": "Before: Separate rain-effect colors (t1_rail)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/acid-rain-after.jpg",
+        "caption": "After: Unified acid-rain optical tint (t1_rail)"
+      }
+    ],
     "location_search": {
       "maps": [
         "vjun1"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t1_rail",
+      "pose": "-2000 0 396 180 -5",
+      "description": "Standing on the train roof, looking along the powered rails."
+    },
+    "batch": "06",
+    "runtime": "build/feature-gallery/landed-10",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rail-locked"
+    ]
   },
   {
     "id": "weather/weather-on-specific-materials-mod-authors",
@@ -1714,7 +1951,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -1757,7 +1994,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -1801,7 +2038,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -1919,7 +2156,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -1966,7 +2203,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2010,7 +2247,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2054,7 +2291,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2082,7 +2319,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -2097,7 +2334,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -2128,7 +2365,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "runtime": "build/feature-gallery/grounded-03",
@@ -2175,7 +2412,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2213,7 +2450,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2269,7 +2506,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "previous_camera_floor_review": {
@@ -2322,7 +2559,7 @@
         "t3_hevil",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2369,7 +2606,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2412,7 +2649,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2456,7 +2693,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "runtime": "build/feature-gallery/grounded-03",
@@ -2510,7 +2747,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2556,7 +2793,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "runtime": "build/feature-gallery/grounded-03",
@@ -2627,7 +2864,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "location": {
@@ -2670,7 +2907,7 @@
       "maps": [
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     },
     "runtime": "build/feature-gallery/grounded-03",
@@ -2735,7 +2972,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -2750,7 +2987,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -2765,7 +3002,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },
@@ -2780,7 +3017,7 @@
         "t3_stamp",
         "yavin1b"
       ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
       "status": "pending-grounded-scout"
     }
   },

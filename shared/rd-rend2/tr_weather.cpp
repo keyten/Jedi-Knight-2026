@@ -1748,7 +1748,8 @@ void RE_WorldEffectCommand(const char *command)
 	else if (Q_stricmp(token, "outsideshake") == 0)
 	{
 #ifdef REND2_SP
-		tr.weatherSystem->shaking = true;
+		const char *enabled = COM_ParseExt(&command, qfalse);
+		tr.weatherSystem->shaking = !enabled || !*enabled || atoi(enabled) != 0;
 #else
 		ri.Printf(PRINT_DEVELOPER, "outsideshake isn't supported in MP\n");
 #endif
@@ -1782,7 +1783,7 @@ void RE_WorldEffectCommand(const char *command)
 		ri.Printf(PRINT_ALL, "	fog\n");
 		ri.Printf(PRINT_ALL, "	heavyrainfog\n");
 		ri.Printf(PRINT_ALL, "	light_fog\n");
-		ri.Printf(PRINT_ALL, "	outsideshake\n"); // not available in MP
+		ri.Printf(PRINT_ALL, "	outsideshake [0|1]\n"); // not available in MP
 		ri.Printf(PRINT_ALL, "	outsidepain\n"); // not available in MP
 	}
 #ifdef REND2_SP

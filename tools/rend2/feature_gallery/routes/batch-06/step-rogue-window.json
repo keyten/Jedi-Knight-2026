@@ -1,0 +1,42 @@
+{
+  "label": "rogue-window",
+  "map": "t2_rogue",
+  "commands": [
+    "set helpUsObi 1",
+    "set sv_cheats 1",
+    "god 1",
+    "set d_npcfreeze 1",
+    "uimenu gallery_freeze",
+    "r_spotLightsCompare 0",
+    "r_spot cookie 0 textures/gallery/window-gobo",
+    "r_spotLightCookiesCompare 2",
+    "wait 120",
+    "viewpos",
+    "god 1",
+    "screenshot_tga rogue-window-cookie-before",
+    "wait 1",
+    "r_spotLightCookiesCompare 0",
+    "wait 120",
+    "viewpos",
+    "god 1",
+    "screenshot_tga rogue-window-cookie-after",
+    "wait 1",
+    "r_spotLightCookiesCompare 2",
+    "wait 120",
+    "viewpos",
+    "god 1",
+    "screenshot_tga rogue-window-cookie-repeat",
+    "wait 1",
+    "r_spotLightCookiesCompare 2",
+    "uimenu gallery_resume",
+    "cl_paused 0"
+  ],
+  "camera_checks": [],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "rogue-window-cookie-before",
+    "rogue-window-cookie-after",
+    "rogue-window-cookie-repeat"
+  ]
+}

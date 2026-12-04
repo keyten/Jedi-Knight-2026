@@ -907,8 +907,8 @@ void RE_BeginScene(const refdef_t *fd)
 
 	// Developer captures can hold only the shader clock, leaving the actual FX
 	// simulation and camera independent. Default -1 preserves the game clock.
-	static const cvar_t *captureTime = R_Cvar("r_captureShaderTime", "-1", CVAR_CHEAT | CVAR_LATCH,
-		"Developer capture shader clock in milliseconds; -1 follows game time; vid_restart");
+	static const cvar_t *captureTime = R_Cvar("r_captureShaderTime", "-1", CVAR_CHEAT,
+		"Developer capture shader clock in milliseconds; -1 follows game time");
 	tr.refdef.time = captureTime->integer >= 0 ? captureTime->integer : fd->time;
 	tr.refdef.rdflags = fd->rdflags;
 	tr.refdef.characterCullEnabled = qfalse;

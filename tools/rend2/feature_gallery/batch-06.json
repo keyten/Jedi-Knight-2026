@@ -1,0 +1,229 @@
+[
+  {
+    "id": "weather/acid-rain",
+    "name": "rail-locked-acid",
+    "runtime": "build/feature-gallery/landed-10",
+    "map": "t1_rail",
+    "pose": "-2000 0 396 180 -5",
+    "before": "Separate rain-effect colors",
+    "after": "Unified acid-rain optical tint",
+    "description": "Standing on the train roof, looking along the powered rails.",
+    "note": "Acid-rain visuals at strength 1. Rain haze enabled; the shader clock is held for a matching background. Camera shake disabled in both images.",
+    "reviewed": true,
+    "route_steps": [
+      "rail-locked"
+    ],
+    "original_sha256": {
+      "before": "bfa4f81dfe58126eb16c30ab97d9c5baa593757d2daee54866efd130b3118209",
+      "after": "7f1844b7357755b03835fcf1497069fc1e7eaac3025ac4d4e592b29b317ca432"
+    }
+  },
+  {
+    "id": "weather/rain-splashes",
+    "name": "rail-splash-motion",
+    "runtime": "build/feature-gallery/landed-10",
+    "map": "t1_rail",
+    "pose": "-1500 0 508 180 40",
+    "before": "Rain splashes disabled",
+    "after": "Small impact splashes on the metal roof",
+    "description": "Crouching on the upper train roof, looking down the walkway.",
+    "note": "Splash size 12 and opacity 1 make the short-lived rings readable (defaults 6 and 0.5). The animation uses live shader time; background scenery moves with the train.",
+    "reviewed": true,
+    "route_steps": [
+      "rail-exposed-top",
+      "rail-movies"
+    ],
+    "animation": "build/feature-gallery/landed-10/rail-splash-motion-comparison.gif",
+    "stills": {
+      "before": "rail-splash-motion-before-04.tga",
+      "after": "rail-splash-motion-after-04.tga"
+    },
+    "site_note": "Splash size 12, opacity 1; the animation uses live time.",
+    "original_sha256": {
+      "before": "c339257dbe736d88715ef181bafdbd1b48b233abbf6a5ed5b6d84a48c008f8d2",
+      "after": "0264dc12e9e164dc5a3ef962ec72a65dbbc3a6a1a1a4c859d01aa0492935c219"
+    }
+  },
+  {
+    "id": "lighting/spot-lights-mod-authors",
+    "name": "rogue-floor-spot",
+    "runtime": "build/feature-gallery/landed-10",
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -515 145 25",
+    "before": "Test light rendered as a point light",
+    "after": "The same test light restricted to a cone",
+    "description": "Standing on the rooftop starting platform, looking across its stone floor.",
+    "note": "Authored test spotlight, not a stock map light: range 512, outer/inner angles 32/22 degrees, white. Placed at the player camera before moving to this supported viewpoint.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-start",
+      "rogue-floor-spots"
+    ],
+    "site_note": "Authored test spotlight, not a stock map light: range 512, outer/inner angles 32/22 degrees, white. Placed at the player camera before moving to this supported viewpoint.",
+    "original_sha256": {
+      "before": "1068b58c5f9d17abaa9300b2d7045c49c14df643d175c396f5d46d1aacb922e6",
+      "after": "a1097096e8e645c65cbd8a144e01730dd92bbf32726a1ba2cfaf9026ed9cb77f"
+    }
+  },
+  {
+    "id": "lighting/projected-patterns-mod-authors",
+    "name": "rogue-attached-window",
+    "runtime": "build/feature-gallery/landed-10",
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -515 145 35",
+    "before": "Plain spotlight",
+    "after": "Four-pane window pattern projected onto the floor",
+    "description": "Standing on the rooftop platform, looking at an attached test spotlight\u2019s footprint.",
+    "note": "Authored demonstration, not a stock map effect. Range 512, outer/inner angles 30/24 degrees, white light, color cookie mode 2. The simple window mask is included in the capture fixtures.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-start",
+      "rogue-window",
+      "rogue-final"
+    ],
+    "site_note": "Authored demonstration, not a stock map effect. Range 512, outer/inner angles 30/24 degrees, white light, color cookie mode 2. The simple window mask is included in the capture fixtures.",
+    "original_sha256": {
+      "before": "3eac8db3cc8cc22fc1eb873ebfa4e7a20236044445fa7b5b71c7021eb20d4ecd",
+      "after": "d9ae757414a50048619314fc2bb25cad54ed418303e634461d00f37c6a5034e3"
+    }
+  },
+  {
+    "id": "materials/stable-highlights",
+    "name": "stamp-energy",
+    "runtime": "build/feature-gallery/landed-12",
+    "map": "t3_stamp",
+    "pose": "1038 700 124 180 20",
+    "description": "Standing on the factory floor beside the striped loading bay.",
+    "before": "Original diffuse/specular energy split",
+    "after": "Energy-conserving PBR response",
+    "note": "Demonstrates the energy-compensation setting. A fixed white test spotlight uses range 512, cone 45/30 degrees and color 2/2/2. Other material settings remain fixed.",
+    "site_note": "Energy-compensation example under a fixed white test spotlight.",
+    "reviewed": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-materials"
+    ],
+    "original_sha256": {
+      "before": "608d02205dd7ff079006ae259dfcc305d88faf562e0181ef8cf85a34d377dbe9",
+      "after": "cf3bb5528643b7607d8647031178fe74e74c71b72a0aec30c8aab3328fb52a1b"
+    }
+  },
+  {
+    "id": "characters/smoother-cinematic-characters",
+    "name": "stamp-portrait-smooth",
+    "runtime": "build/feature-gallery/landed-12",
+    "map": "t3_stamp",
+    "pose": "938 680 124 29 8",
+    "description": "Standing on the factory floor for a close three-quarter portrait of Kyle.",
+    "before": "Original character triangles",
+    "after": "Phong-smoothed head and shoulder silhouette",
+    "note": "Kyle is spawned and frozen for this controlled portrait, with a fixed white side light. Gameplay tessellation enabled, level 4, strength 0.5; FOV 50. Both the camera and NPC stand on the floor at Z 64.",
+    "site_note": "Frozen, spawned Kyle; gameplay tessellation enabled, level 4, strength 0.5, FOV 50.",
+    "reviewed": true,
+    "route_steps": [
+      "stamp-character-scout",
+      "stamp-kyle-floor-check",
+      "stamp-portrait-close"
+    ],
+    "original_sha256": {
+      "before": "f1e0a89b0802bc7c676138da1cec737599f79a6384c951f2e83113ba969898b8",
+      "after": "48543717ad42df6144be1b072c2cdf3bff87f6dc99ab2f9635133d0cbb088ab7"
+    }
+  },
+  {
+    "id": "materials/automatic-materials-from-stock-textures-auto-pbr",
+    "name": "stamp-pipe-headlamp-pbr",
+    "runtime": "build/feature-gallery/landed-12",
+    "map": "t3_stamp",
+    "pose": "-440 568 124 153 14",
+    "description": "Standing beside the corrugated metal feeds under a factory tank.",
+    "before": "Uniform non-metallic stock-material response",
+    "after": "Automatically classified metal response",
+    "note": "Stock textures, with a fixed camera-attached white test spotlight (range 512, cone 45/30 degrees, color 2/2/2). Auto PBR changes the response of the metal-tagged pipe material; exposure compensation +1. FOV 60.",
+    "site_note": "Stock textures under a camera-attached white test spotlight; exposure +1, FOV 60.",
+    "reviewed": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-pipe",
+      "stamp-reflectivity"
+    ],
+    "original_sha256": {
+      "before": "5a6422c280e9e34fb0e98edce7632181d4380f60ed77d8be99813b1cf12e6273",
+      "after": "f807dd589eab7609c1cd11aa7737c27f3333b49678d19e0762847c0cf3cd77bb"
+    }
+  },
+  {
+    "id": "lighting/many-dynamic-lights-forward",
+    "name": "stamp-many-lights",
+    "runtime": "build/feature-gallery/landed-12",
+    "map": "t3_stamp",
+    "pose": "256 400 124 0 8",
+    "description": "Standing in the factory hall, looking toward the Rancor and loading-bay wall.",
+    "before": "Legacy path limited to 32 dynamic lights",
+    "after": "Forward+ keeps the complete test-light set",
+    "note": "Controlled renderer fixture: 64 stationary colored test lights within spread 512, plus the existing scene light. This demonstrates the visible light-count limit; it is not a performance screenshot. Exposure compensation -1.",
+    "site_note": "Controlled fixture: 64 stationary colored test lights, spread 512; exposure -1.",
+    "reviewed": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-many-lights"
+    ],
+    "original_sha256": {
+      "before": "ff17b836befaa71ec8ab10a4bfc84995aa6ec9b92ef1f3241e59aeb2620bf5f0",
+      "after": "e734e04acadf020636fb81899534d263b132a52cd2f6202f582fd0ea0bcddc9d"
+    }
+  },
+  {
+    "id": "lighting/bounced-light-ssgi",
+    "name": "stamp-corner-gi",
+    "runtime": "build/feature-gallery/landed-12",
+    "map": "t3_stamp",
+    "pose": "1000 640 124 36 17",
+    "description": "Standing beside the painted wall and cargo container in the factory entrance.",
+    "before": "Dynamic direct lighting without SSGI",
+    "after": "Screen-space light bounced onto the adjacent floor",
+    "stills": {
+      "before": "stamp-corner-gi-before.tga",
+      "after": "stamp-corner-gi-strength2.tga"
+    },
+    "note": "Controlled fixture: three stationary renderer test point lights near the wall, spread 1. Source 0 (dynamic light and emission), stock glow source disabled; baked light is not traced. Intensity 2 makes the subtle bounce easier to see; trace distance 128 and thickness 4. The additional diagnostic isolates indirect diffuse light.",
+    "site_note": "Three test point lights; SSGI source 0, intensity 2, distance 128, thickness 4. The diagnostic below isolates indirect light.",
+    "extra_stills": [
+      {
+        "suffix": "indirect-light",
+        "file": "stamp-corner-gi-debug.tga",
+        "caption": "Indirect diffuse light only (SSGI debug 6); lamp sprites remain visible."
+      }
+    ],
+    "reviewed": true,
+    "route_steps": [
+      "stamp-fast-start",
+      "stamp-corner-gi"
+    ],
+    "original_sha256": {
+      "before": "7e676a83d79cc767c3f94dff648c4cfdb42f6b9f0c8d268c4a19487964e07d26",
+      "after": "faae447d56a4cf3e0b43d88a740fa357560d5ffdfdcc00fb4ef5a3441356aded",
+      "indirect-light": "5e103b689c57e9567d0a8138b371a05539e88fa4413c8f263ebd54ccff8e9c63"
+    }
+  },
+  {
+    "id": "characters/skin-subsurface-scattering",
+    "name": "stamp-skin-transmission",
+    "runtime": "build/feature-gallery/landed-13",
+    "map": "t3_stamp",
+    "pose": "938 680 124 29 8",
+    "before": "Skin scattering and transmission bypassed",
+    "after": "Optional approximate backlight transmission enabled",
+    "description": "Standing on the factory floor in front of a frozen Kyle.",
+    "note": "Controlled fixture: three stationary point lights behind the character. Skin mode 2, strength 1, width 8 and optional transmission 1. This deliberately isolates the approximate transmission response; it is not a demonstration of the default diffusion blur alone.",
+    "site_note": "Three test point lights behind Kyle; skin mode 2 and optional transmission 1. Approximate transmission, not default diffusion alone.",
+    "reviewed": true,
+    "route_steps": [
+      "stamp-skin-transmission"
+    ],
+    "original_sha256": {
+      "before": "2048f28ae303452d0554ef2765299ca1328399fd99b280b7a372a3a172a6a35a",
+      "after": "d164c5f8ce33d3c0b93968c889f53fb11505c365889d6d335cad73be383cc8c9"
+    }
+  }
+]

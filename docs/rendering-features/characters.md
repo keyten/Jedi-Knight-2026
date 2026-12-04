@@ -99,6 +99,14 @@ In real life light enters skin, scatters under it and comes out a few millimetre
 
 Design notes: [rend2-skin-sss.md](../rend2-skin-sss.md).
 
+<!-- gallery:characters/skin-subsurface-scattering -->
+**Before / after:** t3_stamp, Standing on the factory floor in front of a frozen Kyle. Controlled fixture: three stationary point lights behind the character. Skin mode 2, strength 1, width 8 and optional transmission 1. This deliberately isolates the approximate transmission response; it is not a demonstration of the default diffusion blur alone.
+
+![Skin scattering and transmission bypassed](../rendering-gallery/characters/skin-subsurface-scattering-before.jpg)
+
+![Optional approximate backlight transmission enabled](../rendering-gallery/characters/skin-subsurface-scattering-after.jpg)
+<!-- /gallery:characters/skin-subsurface-scattering -->
+
 ## Hair and eyes
 
 Hair gets a stretched highlight shaped by the strand direction, like real hair, and eyes a smooth wet shine, where a material supports it. On stock models that is only the few hair surfaces named exactly `hair`/`hairs` (some Jedi, Ugnaught and Weequay heads). Most stock hair is painted into the head texture, and eyes share textures with the face, so they need modded assets.
@@ -141,6 +149,14 @@ Close player and NPC bodies in scripted SP cinematics get smoother outlines, red
 - `r_phongTessDebug 1..3` — selection statistics, selected bodies, displacement.
 
 Design notes: [rend2-phong-tessellation.md](../rend2-phong-tessellation.md).
+
+<!-- gallery:characters/smoother-cinematic-characters -->
+**Before / after:** t3_stamp, Standing on the factory floor for a close three-quarter portrait of Kyle. Kyle is spawned and frozen for this controlled portrait, with a fixed white side light. Gameplay tessellation enabled, level 4, strength 0.5; FOV 50. Both the camera and NPC stand on the floor at Z 64.
+
+![Original character triangles](../rendering-gallery/characters/smoother-cinematic-characters-before.jpg)
+
+![Phong-smoothed head and shoulder silhouette](../rendering-gallery/characters/smoother-cinematic-characters-after.jpg)
+<!-- /gallery:characters/smoother-cinematic-characters -->
 
 ## Softer ragdolls
 

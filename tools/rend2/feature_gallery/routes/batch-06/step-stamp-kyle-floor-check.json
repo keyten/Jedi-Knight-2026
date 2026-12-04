@@ -1,0 +1,41 @@
+{
+  "label": "stamp-kyle-floor-check",
+  "map": "t3_stamp",
+  "commands": [
+    "set helpUsObi 1",
+    "set sv_cheats 1",
+    "god 1",
+    "set d_npcfreeze 1",
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "timescale 1",
+    "fixedtime 0",
+    "cl_paused",
+    "g_gravity",
+    "noclip",
+    "noclip",
+    "god 1",
+    "setviewpos 900 640 112 39 25",
+    "wait 180",
+    "viewpos",
+    "r_foliageInteractionList",
+    "cl_paused",
+    "god 1",
+    "screenshot_tga stamp-kyle-floor-check",
+    "wait 1"
+  ],
+  "camera_checks": [
+    {
+      "command": "setviewpos 900 640 112 39 25",
+      "map": "t3_stamp",
+      "cluster": 131,
+      "solid_brushes": [],
+      "free": true
+    }
+  ],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "stamp-kyle-floor-check"
+  ]
+}

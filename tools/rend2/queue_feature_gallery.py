@@ -26,6 +26,10 @@ def main():
             if parts and parts[0] in ('setviewpos','screenshot_tga','screenshot_png','screenshotJPEG'):
                 protected.append('god 1')
             protected.append(command)
+            if parts and parts[0] in ('screenshot_tga','screenshot_png','screenshotJPEG'):
+                # Screenshot names are consumed by the render command later
+                # in this frame; a second request would replace the first.
+                protected.append('wait 1')
             if parts and parts[0] in ('devmap','load'):
                 protected.extend(safety)
                 # Game console commands become available on the first active

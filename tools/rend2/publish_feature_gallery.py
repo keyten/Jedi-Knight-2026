@@ -53,8 +53,26 @@ def main():
             image.save(output,quality=94,subsampling=0,optimize=True)
             shutil.copy2(output,site_dir/name)
             hashes[label]=hashlib.sha256(source.read_bytes()).hexdigest()
+            caption=label.capitalize()+': '+item[label]+' ('+item['map']+')'
+            if label=='after' and item.get('site_note'):
+                caption+=' '+item['site_note']
             entries.append(dict(type='image',src='assets/media/gallery/'+page+'/'+name,
-                caption=label.capitalize()+': '+item[label]+' ('+item['map']+')'))
+                caption=caption))
+        extra_md=''
+        for extra in item.get('extra_stills',[]):
+            suffix=extra['suffix']
+            assert re.fullmatch(r'[a-z0-9-]+',suffix)
+            source=ROOT/item['runtime']/'home/OpenJK/screenshots'/extra['file']
+            image=Image.open(source).convert('RGB')
+            assert image.size==(1920,1080),'Use native full HD captures'
+            name=slug+'-'+suffix+'.jpg'
+            output=directory/name
+            image.save(output,quality=94,subsampling=0,optimize=True)
+            shutil.copy2(output,site_dir/name)
+            hashes[suffix]=hashlib.sha256(source.read_bytes()).hexdigest()
+            entries.append(dict(type='image',src='assets/media/gallery/'+page+'/'+name,
+                caption=extra['caption']))
+            extra_md+='\n!['+extra['caption']+'](../rendering-gallery/'+page+'/'+name+')\n'
         animation_md=''
         if item.get('animation'):
             source=ROOT/item['animation'];name=slug+'-comparison.gif'
@@ -73,7 +91,7 @@ def main():
             ('**Before / after:** '+item['map']+', '+item['description']+' '+item.get('note','')).rstrip()+'\n\n'
             '!['+item['before']+'](../rendering-gallery/'+page+'/'+slug+'-before.jpg)\n\n'
             '!['+item['after']+'](../rendering-gallery/'+page+'/'+slug+'-after.jpg)\n'
-            +animation_md+'<!-- /gallery:'+fid+' -->\n')
+            +extra_md+animation_md+'<!-- /gallery:'+fid+' -->\n')
         marker='<!-- gallery:'+fid+' -->'
         if marker in text:
             assert a.replace,'Already published; use --replace for a reviewed retake'
@@ -88,10 +106,12 @@ def main():
         doc.write_text(text.rstrip()+'\n',encoding='utf-8')
         for row in coverage:
             if row['id']==fid:
-                row.update(status='published-prepared',media=entries,location=dict(map=item['map'],
+                row.update(status='published-prepared',reason='',media=entries,location=dict(map=item['map'],
                     pose=item['pose'],description=item['description']),batch=a.batch,
                     runtime=item['runtime'],retake_required=False,
                     grounded=True,route_steps=item.get('route_steps',[]))
+                if 'location_search' in row:
+                    row['location_search']['status']='reviewed-grounded'
         receipts.append(dict(**item,original_sha256=hashes))
     value=cards.read_text(encoding='utf-8')
     assert 'MEDIA = {\n' in value

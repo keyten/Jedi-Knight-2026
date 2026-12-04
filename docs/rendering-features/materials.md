@@ -24,6 +24,14 @@ Textures that already come with material maps (PBR texture packs) are never chan
 
 Design notes: [rend2-auto-pbr.md](../rend2-auto-pbr.md).
 
+<!-- gallery:materials/automatic-materials-from-stock-textures-auto-pbr -->
+**Before / after:** t3_stamp, Standing beside the corrugated metal feeds under a factory tank. Stock textures, with a fixed camera-attached white test spotlight (range 512, cone 45/30 degrees, color 2/2/2). Auto PBR changes the response of the metal-tagged pipe material; exposure compensation +1. FOV 60.
+
+![Uniform non-metallic stock-material response](../rendering-gallery/materials/automatic-materials-from-stock-textures-auto-pbr-before.jpg)
+
+![Automatically classified metal response](../rendering-gallery/materials/automatic-materials-from-stock-textures-auto-pbr-after.jpg)
+<!-- /gallery:materials/automatic-materials-from-stock-textures-auto-pbr -->
+
 ## Material classification
 
 The renderer can identify rock, masonry, metal, wood, fabric and other surface types from shader tags, authored material maps and conservative name hints. This is metadata: classification alone does not change the picture or replace Auto PBR. It lets the detail features below choose a suitable pattern. Uncertain surfaces stay unknown.
@@ -160,6 +168,14 @@ Fine normal-map detail on glossy surfaces makes highlights sparkle and crawl whe
 
 Design notes: [rend2-specular-aa.md](../rend2-specular-aa.md).
 
+<!-- gallery:materials/stable-highlights -->
+**Before / after:** t3_stamp, Standing on the factory floor beside the striped loading bay. Demonstrates the energy-compensation setting. A fixed white test spotlight uses range 512, cone 45/30 degrees and color 2/2/2. Other material settings remain fixed.
+
+![Original diffuse/specular energy split](../rendering-gallery/materials/stable-highlights-before.jpg)
+
+![Energy-conserving PBR response](../rendering-gallery/materials/stable-highlights-after.jpg)
+<!-- /gallery:materials/stable-highlights -->
+
 ## Matte surfaces
 
 Changes how rough matte surfaces — cloth, plaster, stone — catch light. With the Burley model rough surfaces brighten a little toward grazing angles and smooth ones darken slightly at their edges, which looks less like plastic. The difference is subtle.
@@ -167,6 +183,8 @@ Changes how rough matte surfaces — cloth, plaster, stone — catch light. With
 - `r_diffuseBRDF 0` — 0 Lambert (the classic model), 1 Burley/Disney.
 
 **Compare:** `r_diffuseBRDFCompare` — 1 split screen (Lambert left), 2 Lambert.
+
+Use a per-pixel-lit surface for the comparison. On stock maps, `r_forceSun 2` with `r_sunlightMode 2` *(restart)* supplies a bright test sun. Mode 1 only modulates baked lighting with shadows, which can hide the difference.
 
 ## Physical light units
 

@@ -9,6 +9,8 @@ Plan locations first and group the shots by map. Freeze NPCs after loading.
 Teleport or use noclip to scout, then disable noclip and land at a nearby
 playable position before capturing. Check `viewpos` and
 `r_foliageInteractionList`: the feet must be supported and stationary.
+Keep teleport destinations clear of NPC and breakable-model bounds:
+`setviewpos` telefrags anything overlapping the player's destination box.
 Let physics settle at normal time before slowing the clock. A short wait at
 `fixedtime 1` does not allow an airborne player to land.
 
@@ -23,6 +25,16 @@ Prefer live comparison controls over latched settings and renderer restarts.
 For static pairs, capture a repeated before frame and check that background
 motion or a different camera pose does not explain the difference. For moving
 features, record real frame sequences with `make_pair_gif.py`.
+
+On maps with scrolling scenery, hold `r_captureShaderTime` at a fixed
+millisecond value for static pairs. It changes live; use -1 to restore the
+game clock before recording animation. Pausing gameplay alone does not hold
+the renderer's shader clock. On weather maps such as t1_rail, also use
+`r_we outsideshake 0` to disable the stock outdoor camera shake; the
+argument-free command retains its original enable behavior.
+Keep the live clock for rain-particle animations and stored-wetness drying.
+A jump in capture time resets wetness history; for a static instant-wetness
+example, use `r_weatherWetnessPersistenceCompare 2` instead.
 
 Review at native size. Reject pairs where the effect is not readable and find
 a better supported viewpoint. Prepare exactly ten reviewed features with
