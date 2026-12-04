@@ -1,5 +1,6 @@
 """Prepare an explicitly reviewed group of gallery images and synchronized site inputs."""
 import argparse
+import ast
 import hashlib
 import json
 import re
@@ -8,6 +9,18 @@ from pathlib import Path
 from PIL import Image
 
 ROOT=Path(__file__).resolve().parents[2]
+
+def update_media_source(source, reviewed):
+    assignment=next(node for node in ast.parse(source).body
+        if isinstance(node,ast.Assign) and any(isinstance(target,ast.Name) and target.id=='MEDIA'
+            for target in node.targets))
+    entries=ast.literal_eval(assignment.value)
+    entries.update(reviewed)
+    replacement='MEDIA = {\n'+''.join('    '+repr(key)+': '+repr(value)+',\n'
+        for key,value in entries.items())+'}\n'
+    lines=source.splitlines(keepends=True)
+    return ''.join(lines[:assignment.lineno-1])+replacement+''.join(lines[assignment.end_lineno:])
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
@@ -33,7 +46,7 @@ def main():
             '        # Strip gallery examples here: the modal already shows the same images in MEDIA.\n'
             '        md = re.sub(r"<!-- gallery:.*?<!-- /gallery:[^>]* -->", "", md, flags=re.S)\n'+needle)
         builder.write_text(builder_text,encoding='utf-8')
-    media=[];receipts=[]
+    media={};receipts=[]
     coverage_path=ROOT/'tools/rend2/feature_gallery/coverage.json'
     coverage=json.loads(coverage_path.read_text())
     for item in selection:
@@ -82,7 +95,7 @@ def main():
             entries.append(dict(type='image',src='assets/media/gallery/'+page+'/'+name,
                 caption='Animated comparison: before left, after right ('+item['map']+')'))
             animation_md='\n![Animated before / after](../rendering-gallery/'+page+'/'+name+')\n'
-        media.append('    '+repr(fid)+': '+repr(entries)+',')
+        media[fid]=entries
         doc=ROOT/'docs/rendering-features'/(page+'.md')
         text=doc.read_text(encoding='utf-8')
         title=next(x['title'] for x in coverage if x['id']==fid)
@@ -115,12 +128,11 @@ def main():
                     row['location_search']['status']='reviewed-grounded'
         receipts.append(dict(**item,original_sha256=hashes))
     value=cards.read_text(encoding='utf-8')
-    assert 'MEDIA = {\n' in value
-    if a.replace:
-        for item in selection:
-            pattern=r'^    '+re.escape(repr(item['id']))+r': .*\n'
-            value=re.sub(pattern,'',value,flags=re.M)
-    cards.write_text(value.replace('\nMEDIA = {\n','\nMEDIA = {\n'+'\n'.join(media)+'\n',1),encoding='utf-8')
+    # Legacy entries may span lines and use either quote style. Reconcile
+    # earlier published batches too, rather than leaving overriding keys.
+    media.update({row['id']:row['media'] for row in coverage
+        if row['status'] in ('published','published-prepared') and row.get('media')})
+    cards.write_text(update_media_source(value,media),encoding='utf-8')
     coverage_path.write_text(json.dumps(coverage,indent=2),encoding='utf-8')
     (ROOT/'tools/rend2/feature_gallery'/('batch-'+a.batch+'.json')).write_text(json.dumps(receipts,indent=2))
     print('Prepared ten reviewed comparisons; build and inspect before commit/push.')
