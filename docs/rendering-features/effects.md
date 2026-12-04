@@ -25,6 +25,14 @@ No compare cvar: use the [modern](../samples/particles-modern.cfg) and [legacy](
 
 Design notes: [particle rendering](../rend2-particles.md), [smoke benchmark and screenshots](../rend2-smoke-volume-benchmark.md).
 
+<!-- gallery:effects/soft-smoke-contact -->
+**Before / after:** t2_rogue, Standing on the lower industrial floor, looking down at the intersecting smoke plane. Controlled renderer smoke sprite, distance 118 and radius 64. Particle lighting and SSR bypassed in both images. Legacy soft-particle settings (soft particles, rounded volume and near fade off) compared with the enabled preset, using a renderer restart. The same unobstructed BSP floor is used in both captures.
+
+![Smoke sprite ends at a hard floor intersection](../rendering-gallery/effects/soft-smoke-contact-before.jpg)
+
+![Soft depth contact removes the hard intersection](../rendering-gallery/effects/soft-smoke-contact-after.jpg)
+<!-- /gallery:effects/soft-smoke-contact -->
+
 ## Smoke and glass ordering
 
 Supported smoke, glass and translucent surface passes draw in depth order, so nearer smoke no longer disappears behind the reflection pass of stock glass. Each material's passes stay together. Compatible adjacent sprites also share draw calls. These settings are already enabled.
@@ -196,6 +204,14 @@ Hot air above fire, explosions and muzzle flashes bends what is behind it, and e
 
 Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#2-heat-haze--distortion-r_fxdistortion).
 
+<!-- gallery:effects/heat-haze -->
+**Before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison.
+
+![Fire sprite without heat distortion](../rendering-gallery/effects/heat-haze-before.jpg)
+
+![Heat distortion bends the sprite and background](../rendering-gallery/effects/heat-haze-after.jpg)
+<!-- /gallery:effects/heat-haze -->
+
 ## Extra sparks and embers
 
 Blaster impacts on metal, explosions and spark showers throw extra sparks that fly, fall, bounce off floors and walls and stretch with their speed; explosions and fires release glowing embers that drift up and swirl. The original effect is still drawn as before; this adds detail on top. The particles run on the graphics card, so thousands cost little. Needs a GL 4.3 card and `r_gl43 1`; otherwise the setting does nothing.
@@ -211,6 +227,14 @@ Blaster impacts on metal, explosions and spark showers throw extra sparks that f
 
 Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#3-gpu-secondary-particles-r_fxgpuparticles).
 
+<!-- gallery:effects/extra-sparks-and-embers -->
+**Before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Stock thermal/explosion effect spawned at distance 130. Secondary-particle density 4; additional FX layers, distortion and extracted sprite lights bypassed. Frozen at 35 frames after the event.
+
+![Stock thermal explosion only](../rendering-gallery/effects/extra-sparks-and-embers-before.jpg)
+
+![Secondary GPU sparks and embers](../rendering-gallery/effects/extra-sparks-and-embers-after.jpg)
+<!-- /gallery:effects/extra-sparks-and-embers -->
+
 ## Fuller impacts and explosions
 
 Many stock impacts and explosions are missing parts a modern game would show: a blaster hit on metal has no sparks, a hit on stone raises no dust, an explosion lights nothing and leaves no mark. This recognizes stock impacts and explosions and adds only what each one lacks: sparks, dust kicked up from the surface, a short flash of light, a shock ripple and a scorch mark. Flesh, water, glass, saber and Force effects are never changed. Sparks and dust need a GL 4.3 card (`r_gl43 1`), the light needs `r_forwardPlus 1`.
@@ -224,6 +248,14 @@ Many stock impacts and explosions are missing parts a modern game would show: a 
 **How it works.** Effects are recognized by their file names (for example `blaster/wall_impact` or `explosions/explosion1`), and the effect's own parts are checked, so a layer is added only when the effect doesn't have one already. The added parts use the same systems as [extra sparks](#extra-sparks-and-embers), [heat haze](#heat-haze), [light from sparks and fire](#light-from-sparks-and-fire) and the game's decals.
 
 Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#4-auto-layering-r_fxlayering).
+
+<!-- gallery:effects/fuller-impacts-and-explosions -->
+**Before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Two replays of stock thermal/explosion at distance 130, captured 10 frames after each trigger. Additional GPU detail and standalone distortion bypassed; the layering supplies its own missing layers. Effect randomness and timing can differ between the replays.
+
+![Stock thermal explosion](../rendering-gallery/effects/fuller-impacts-and-explosions-before.jpg)
+
+![Missing effect layers added](../rendering-gallery/effects/fuller-impacts-and-explosions-after.jpg)
+<!-- /gallery:effects/fuller-impacts-and-explosions -->
 
 ## Motion-blurred sparks
 
@@ -241,17 +273,27 @@ A spark, ember or bit of debris that crosses the screen in one frame used to sho
 
 Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#5-particle-motion-blur-r_fxmotionblur).
 
+<!-- gallery:effects/motion-blurred-sparks -->
+**Before / after:** t2_rogue, Standing on the industrial floor, observing a thermal explosion. Stock thermal/explosion at distance 160, secondary-particle density 4, fixedtime 16. Particle shutter 1 and maximum stretch 96 pixels. Still images are adjacent frames; the animation uses the same-frame split comparison (before left, after right). Whole-camera motion blur and additional effect layers bypassed.
+
+![Particle motion blur bypassed](../rendering-gallery/effects/motion-blurred-sparks-before.jpg)
+
+![Particle motion blur enabled](../rendering-gallery/effects/motion-blurred-sparks-after.jpg)
+
+![Animated before / after](../rendering-gallery/effects/motion-blurred-sparks-comparison.gif)
+<!-- /gallery:effects/motion-blurred-sparks -->
+
 ## Effects before and after
 
-Stock effects on vjun2, the same frame with each feature off and on (layering: two runs of the same scene). The animations are split screens: left of the line as before, right with the feature.
+Grounded examples on t2_rogue and t3_stamp. Controlled fixtures and capture settings are noted in the sections above. The motion-blur animation compares both modes within each frame.
 
 | | Before | After |
 | --- | --- | --- |
-| [Light from sparks and fire](#light-from-sparks-and-fire) | ![](../images/fx-upgrades/lights-before.jpg) | ![](../images/fx-upgrades/lights-after.jpg) |
-| [Heat haze](#heat-haze) | ![](../images/fx-upgrades/distortion-before.jpg) | ![](../images/fx-upgrades/distortion-after.jpg) |
-| [Extra sparks and embers](#extra-sparks-and-embers) | ![](../images/fx-upgrades/gpu-particles-before.jpg) | ![](../images/fx-upgrades/gpu-particles-after.jpg) |
-| [Fuller impacts and explosions](#fuller-impacts-and-explosions) | ![](../images/fx-upgrades/layering-before.jpg) | ![](../images/fx-upgrades/layering-after.jpg) |
+| [Light from sparks and fire](#light-from-sparks-and-fire) | ![](../rendering-gallery/effects/light-from-sparks-and-fire-before.jpg) | ![](../rendering-gallery/effects/light-from-sparks-and-fire-after.jpg) |
+| [Heat haze](#heat-haze) | ![](../rendering-gallery/effects/heat-haze-before.jpg) | ![](../rendering-gallery/effects/heat-haze-after.jpg) |
+| [Extra sparks and embers](#extra-sparks-and-embers) | ![](../rendering-gallery/effects/extra-sparks-and-embers-before.jpg) | ![](../rendering-gallery/effects/extra-sparks-and-embers-after.jpg) |
+| [Fuller impacts and explosions](#fuller-impacts-and-explosions) | ![](../rendering-gallery/effects/fuller-impacts-and-explosions-before.jpg) | ![](../rendering-gallery/effects/fuller-impacts-and-explosions-after.jpg) |
 
-| Heat haze | Extra sparks | Motion-blurred sparks |
-| --- | --- | --- |
-| ![](../images/fx-upgrades/distortion-split.gif) | ![](../images/fx-upgrades/gpu-particles-split.gif) | ![](../images/fx-upgrades/motion-blur-split.gif) |
+| Motion-blurred sparks |
+| --- |
+| ![](../rendering-gallery/effects/motion-blurred-sparks-comparison.gif) |

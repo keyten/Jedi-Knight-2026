@@ -1,0 +1,42 @@
+[
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/floorlarge2.jpg",
+    "bytes": 637516
+  },
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/floorlarge2_nh.tga",
+    "bytes": 4194348
+  },
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/evil_basicwall15.jpg",
+    "bytes": 577528
+  },
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/evil_basicwall15_nh.tga",
+    "bytes": 4194348
+  },
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/evil_basicwall10.jpg",
+    "bytes": 531474
+  },
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/evil_basicwall10_nh.tga",
+    "bytes": 4194348
+  },
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/light3.jpg",
+    "bytes": 275317
+  },
+  {
+    "archive": "..\\OpenJK\\build-rend2\\base\\assets8_pbr1.pk3",
+    "file": "textures/h_evil/light3_nh.tga",
+    "bytes": 2097196
+  }
+]

@@ -102,6 +102,14 @@ No compare cvar: the shaders are rebuilt when they load, so only `vid_restart` s
 
 **How it works.** The old shaders draw a lit color layer plus an additive "specular" layer masked by a `_spec` texture, and sometimes a fake chrome layer. The conversion removes those layers and turns the `_spec` mask into a per-pixel glossiness/metal map: bright areas of the mask become glossier and, on metal classes, metallic. With `r_cubeMapping 1`, the fake chrome layer is dropped because real reflections replace it.
 
+<!-- gallery:materials/shiny-stock-models-troopers-droids-weapons -->
+**Before / after:** t2_rogue, Standing on the lower industrial walkway in front of a frozen stormtrooper. Controlled white spotlight at the camera, range 512, outer/inner cone 30/20 degrees, color 2/2/2. FOV 40 and exposure +1. SSR and SSGI bypassed in both images, with the same stochastic-SSR resource setting. Inspect the helmet and shoulder highlights at native resolution; the conversion is a subtle material change, not a replacement texture pack.
+
+![Legacy vertex-lit shiny shader](../rendering-gallery/materials/shiny-stock-models-troopers-droids-weapons-before.jpg)
+
+![Converted per-pixel material](../rendering-gallery/materials/shiny-stock-models-troopers-droids-weapons-after.jpg)
+<!-- /gallery:materials/shiny-stock-models-troopers-droids-weapons -->
+
 ## Roughness variation
 
 With Auto PBR, a whole texture gets one glossiness value, so a wall or armor plate shines evenly. This adds subtle dull and glossy patches derived from the texture's own detail. It does not turn bright pixels into metal.
@@ -186,6 +194,14 @@ Changes how rough matte surfaces — cloth, plaster, stone — catch light. With
 
 Use a per-pixel-lit surface for the comparison. On stock maps, `r_forceSun 2` with `r_sunlightMode 2` *(restart)* supplies a bright test sun. Mode 1 only modulates baked lighting with shadows, which can hide the difference.
 
+<!-- gallery:materials/matte-surfaces -->
+**Before / after:** t3_hevil, Crouching on the upper tower gallery, looking along the tiles and angled wall. Controlled fixture: three stationary renderer point lights, spread 1, close to the floor at approximately (1000,-432,2446). Realtime sun disabled and exposure compensation -1. Replacement color and normal-height textures from assets8_pbr1. The response difference is subtle and strongest on the angled wall. POM silhouette and self-shadows bypassed.
+
+![Lambert diffuse response](../rendering-gallery/materials/matte-surfaces-before.jpg)
+
+![Burley diffuse response at grazing angles](../rendering-gallery/materials/matte-surfaces-after.jpg)
+<!-- /gallery:materials/matte-surfaces -->
+
 ## Physical light units
 
 Mostly for mod authors. Normally every light, the sun and glowing surfaces use the game's own unrelated brightness scales. This mode puts them on one real-world scale (lux, candela, nits), so authored lights and materials can be given real values. Stock content is converted to keep its look, but the image can change a little. Leave it at 0 if you only play stock content.
@@ -229,6 +245,14 @@ Makes cracks, brick joints and panel grooves look recessed instead of painted on
 - `r_pomDebug 1..8` — height, displaced texture coordinates, ray depth, sun / local-light self-shadow, view steps, shadow steps, distance fade. Turning it on needs `vid_restart`.
 
 Design notes: [rend2-pom.md](../rend2-pom.md).
+
+<!-- gallery:materials/relief-detail-pom -->
+**Before / after:** t3_hevil, Standing on the reachable upper tower gallery, looking across the stone tiles. Replacement color and normal-height textures from the installed assets8_pbr1 pack, copied only into the private capture home. Stock textures have no height maps. Silhouette and relief self-shadows bypassed in both images; only r_parallaxMapping changes.
+
+![Normal mapping without POM](../rendering-gallery/materials/relief-detail-pom-before.jpg)
+
+![POM shifts the height-mapped tile surface](../rendering-gallery/materials/relief-detail-pom-after.jpg)
+<!-- /gallery:materials/relief-detail-pom -->
 
 ## Shadows inside relief
 

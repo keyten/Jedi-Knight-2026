@@ -41,3 +41,5 @@ a better supported viewpoint. Prepare exactly ten reviewed features with
 `publish_feature_gallery.py`, build the site, compare the mirrored media,
 then commit and push the documentation and site together. Keep unrelated
 workspace changes out of the commits.
+
+For comparisons that require separate renderer sessions, `still_runtimes` can select the original runtime independently for `before` and `after`. Keep each native capture in its source session; the publication receipt records both paths and hashes. Do not combine unrelated rendering changes in a comparison.

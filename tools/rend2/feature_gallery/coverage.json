@@ -285,17 +285,41 @@
   {
     "id": "post-processing/linear-lighting-experimental",
     "title": "Linear lighting (experimental)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/post-processing/linear-lighting-experimental-before.jpg",
+        "caption": "Before: Stock display-encoded lighting (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/post-processing/linear-lighting-experimental-after.jpg",
+        "caption": "After: Experimental linear-light rendering (t2_rogue) Three fixed test point lights. HDR, tone mapping and overbright 0; SSR bypassed. Other comparison settings remain unchanged."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp",
         "yavin1b"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -516 145 12",
+      "description": "Standing on the lower industrial walkway beside a frozen stormtrooper."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-16",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-legacy-takes",
+      "rogue-linear-take"
+    ]
   },
   {
     "id": "post-processing/distortion-color-fringes",
@@ -422,16 +446,42 @@
   {
     "id": "materials/shiny-stock-models-troopers-droids-weapons",
     "title": "Shiny stock models (troopers, droids, weapons)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/shiny-stock-models-troopers-droids-weapons-before.jpg",
+        "caption": "Before: Legacy vertex-lit shiny shader (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/shiny-stock-models-troopers-droids-weapons-after.jpg",
+        "caption": "After: Converted per-pixel material (t2_rogue) White test spotlight, FOV 40, exposure +1; SSR and SSGI bypassed. Inspect the helmet and shoulder highlights at full resolution."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -516 133 -2",
+      "description": "Standing on the lower industrial walkway in front of a frozen stormtrooper."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-18",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-restart-baselines",
+      "rogue-final-baselines",
+      "rogue-conversion-fog",
+      "rogue-conversion-final"
+    ]
   },
   {
     "id": "materials/roughness-variation",
@@ -502,22 +552,46 @@
   {
     "id": "materials/matte-surfaces",
     "title": "Matte surfaces",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/matte-surfaces-before.jpg",
+        "caption": "Before: Lambert diffuse response (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/matte-surfaces-after.jpg",
+        "caption": "After: Burley diffuse response at grazing angles (t3_hevil) Three stationary test point lights near the floor; sun disabled, exposure -1. assets8_pbr1 textures. Subtle response difference on the angled wall."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "998 -700 2479 90 12",
+      "description": "Crouching on the upper tower gallery, looking along the tiles and angled wall."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hevil-height-start",
+      "hevil-grazing-materials"
+    ]
   },
   {
     "id": "materials/physical-light-units",
     "title": "Physical light units",
-    "status": "pending",
-    "reason": "",
+    "status": "excluded",
+    "reason": "Unit calibration rather than a distinct visual effect: stock light values are converted to preserve their intended appearance. A photograph with arbitrary authored candela/nit values would demonstrate those chosen values, not the unit conversion.",
     "media": [],
     "location_search": {
       "maps": [
@@ -530,16 +604,39 @@
   {
     "id": "materials/relief-detail-pom",
     "title": "Relief detail (POM)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/relief-detail-pom-before.jpg",
+        "caption": "Before: Normal mapping without POM (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/relief-detail-pom-after.jpg",
+        "caption": "After: POM shifts the height-mapped tile surface (t3_hevil) Uses color and normal-height textures from assets8_pbr1. Silhouette and relief self-shadows bypassed; only POM changes."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "944 -728 2492 110 35",
+      "description": "Standing on the reachable upper tower gallery, looking across the stone tiles."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hevil-height-start"
+    ]
   },
   {
     "id": "materials/shadows-inside-relief",
@@ -1169,16 +1266,41 @@
   {
     "id": "reflections/fog-in-reflections",
     "title": "Fog in reflections",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/reflections/fog-in-reflections-before.jpg",
+        "caption": "Before: Reflected ray without fog integration (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/reflections/fog-in-reflections-after.jpg",
+        "caption": "After: Fog integrated along the reflected ray (vjun1) Authored local fog over the ship; puddles 0.6 coverage / 0.04 roughness, exposure +1. Small stochastic SSR noise remains between captures."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6400 7000 892 180 5",
+      "description": "Standing on the landing pad beside the Raven\u2019s Claw, looking across wet decking."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-18",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "legacy-armor-vjun-reflections",
+      "vjun-live-weather",
+      "vjun-live-reflected-fog"
+    ]
   },
   {
     "id": "fog/volumetric-fog",
@@ -1514,16 +1636,40 @@
   {
     "id": "effects/soft-smoke-contact",
     "title": "Soft smoke contact",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/soft-smoke-contact-before.jpg",
+        "caption": "Before: Smoke sprite ends at a hard floor intersection (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/soft-smoke-contact-after.jpg",
+        "caption": "After: Soft depth contact removes the hard intersection (t2_rogue) Controlled sprite: distance 118, radius 64. Legacy hard contact versus the enabled soft-particle preset; particle lighting and SSR bypassed."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -516 225 30",
+      "description": "Standing on the lower industrial floor, looking down at the intersecting smoke plane."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-17",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-legacy-takes",
+      "rogue-modern-retakes"
+    ]
   },
   {
     "id": "effects/smoke-and-glass-ordering",
@@ -1695,44 +1841,115 @@
   {
     "id": "effects/heat-haze",
     "title": "Heat haze",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/heat-haze-before.jpg",
+        "caption": "Before: Fire sprite without heat distortion (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/heat-haze-after.jpg",
+        "caption": "After: Heat distortion bends the sprite and background (t2_rogue) Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -515 145 25",
+      "description": "Standing on the lower industrial walkway, looking toward the floor below the lit wall panels."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-heat-start"
+    ]
   },
   {
     "id": "effects/extra-sparks-and-embers",
     "title": "Extra sparks and embers",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/extra-sparks-and-embers-before.jpg",
+        "caption": "Before: Stock thermal explosion only (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/extra-sparks-and-embers-after.jpg",
+        "caption": "After: Secondary GPU sparks and embers (t2_rogue) Stock thermal/explosion effect spawned at distance 130. Secondary-particle density 4; additional FX layers, distortion and extracted sprite lights bypassed. Frozen at 35 frames after the event."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -515 145 25",
+      "description": "Standing on the lower industrial walkway, looking toward the floor below the lit wall panels."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-heat-start",
+      "rogue-explosion-effects"
+    ]
   },
   {
     "id": "effects/fuller-impacts-and-explosions",
     "title": "Fuller impacts and explosions",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/fuller-impacts-and-explosions-before.jpg",
+        "caption": "Before: Stock thermal explosion (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/fuller-impacts-and-explosions-after.jpg",
+        "caption": "After: Missing effect layers added (t2_rogue) Two replays of stock thermal/explosion at distance 130, captured 10 frames after each trigger. Additional GPU detail and standalone distortion bypassed; the layering supplies its own missing layers. Effect randomness and timing can differ between the replays."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -515 145 25",
+      "description": "Standing on the lower industrial walkway, looking toward the floor below the lit wall panels."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-heat-start",
+      "rogue-explosion-effects"
+    ]
   },
   {
     "id": "sky/atmosphere",
@@ -3262,7 +3479,37 @@
   {
     "id": "effects/motion-blurred-sparks",
     "title": "Motion-blurred sparks",
-    "status": "published-needs-grounded-review",
-    "reason": "Existing vjun2 comparison added in e76ce3f17; camera support and native resolution have not been independently verified in the full gallery pass."
+    "status": "published",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/motion-blurred-sparks-before.jpg",
+        "caption": "Before: Particle motion blur bypassed (t2_rogue)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/motion-blurred-sparks-after.jpg",
+        "caption": "After: Particle motion blur enabled (t2_rogue) Adjacent-frame stills; the animation compares both modes within each frame. Particle shutter 1, max 96 pixels, fixedtime 16, GPU density 4."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/motion-blurred-sparks-comparison.gif",
+        "caption": "Animated comparison: before left, after right (t2_rogue)"
+      }
+    ],
+    "location": {
+      "map": "t2_rogue",
+      "pose": "1930 -2070 -515 145 25",
+      "description": "Standing on the industrial floor, observing a thermal explosion."
+    },
+    "batch": "08",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "rogue-heat-start",
+      "rogue-spark-motion"
+    ]
   }
 ]

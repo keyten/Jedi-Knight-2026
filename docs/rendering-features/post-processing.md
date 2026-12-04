@@ -192,6 +192,14 @@ No compare cvar: lightmaps and textures are converted when they load, so only `v
 
 Design notes: [rend2-tonemapping.md](../rend2-tonemapping.md#linear-lighting-r_linearlighting-experimental).
 
+<!-- gallery:post-processing/linear-lighting-experimental -->
+**Before / after:** t2_rogue, Standing on the lower industrial walkway beside a frozen stormtrooper. Three stationary renderer test point lights, spread 1, illustrate overlapping colored light on the floor and armor. Linear lighting changes only between these two captures; overbright 0, HDR and tone mapping enabled. Auto PBR conversion, soft particles and stochastic SSR remain disabled in both. SSR is bypassed. A renderer restart and the same saved scene are required.
+
+![Stock display-encoded lighting](../rendering-gallery/post-processing/linear-lighting-experimental-before.jpg)
+
+![Experimental linear-light rendering](../rendering-gallery/post-processing/linear-lighting-experimental-after.jpg)
+<!-- /gallery:post-processing/linear-lighting-experimental -->
+
 ## Distortion color fringes
 
 Screen-distortion effects (Force push, some weapon shots, refractive shaders) split red, green and blue slightly, like a cheap lens. Rend2 always drew fixed fringes; this makes them adjustable.

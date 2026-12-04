@@ -1,0 +1,42 @@
+{
+  "label": "vjun-live-weather",
+  "map": "vjun1",
+  "commands": [
+    "set helpUsObi 1",
+    "set sv_cheats 1",
+    "god 1",
+    "set d_npcfreeze 1",
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "r_captureShaderTime -1",
+    "r_forceSunLightScale 1",
+    "r_volumetricFogSunScale 1",
+    "r_volumetricFogDlightScale 1",
+    "r_volumetricFogStaticScale 1",
+    "r_weatherWetnessPersistenceCompare 0",
+    "r_weatherPuddleCoverage 0.6",
+    "r_fogvol clear",
+    "r_exposureCompensation 1",
+    "wait 360",
+    "uimenu gallery_freeze",
+    "wait 60",
+    "god 1",
+    "screenshot_tga vjun-live-clock-reflection-scout",
+    "wait 1",
+    "r_weatherSurfaceDebug 2",
+    "wait 30",
+    "god 1",
+    "screenshot_tga vjun-live-clock-wetness-diagnostic",
+    "wait 1",
+    "r_weatherSurfaceDebug 0",
+    "uimenu gallery_resume",
+    "cl_paused 0"
+  ],
+  "camera_checks": [],
+  "grounded": false,
+  "landed": true,
+  "screenshots": [
+    "vjun-live-clock-reflection-scout",
+    "vjun-live-clock-wetness-diagnostic"
+  ]
+}

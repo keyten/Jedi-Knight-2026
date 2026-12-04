@@ -154,7 +154,8 @@ def main():
     finally:
         stop.set()
     log=(home/'qconsole.log').read_text(errors='replace')
-    assert 'GALLERY_CAPTURE_DONE' in log,log[-6000:]
+    if not args.interactive:
+        assert 'GALLERY_CAPTURE_DONE' in log,log[-6000:]
     assert 'ERROR: SG:' not in log, 'Engine/game save ABI mismatch; captures rejected'
     print('Capture complete',flush=True)
 

@@ -82,3 +82,11 @@ With volumetric fog, a distant object seen in a reflection should be as hazy as 
 **Compare:** `r_ssrReflectedFogCompare` — 1 split screen (no fog in reflections left), 2 off (also for water reflections).
 
 **How it works.** The fog between the reflecting surface and the reflected hit is sampled along the ray and applied to the reflection. Cubemap fallback and saber/effect reflections don't get it.
+
+<!-- gallery:reflections/fog-in-reflections -->
+**Before / after:** vjun1, Standing on the landing pad beside the Raven’s Claw, looking across wet decking. Controlled local fog ellipsoid centered at (-6800,6900,960), radii 220/200/180, opaque distance 300 and color 0.5/0.55/0.6. Puddle coverage 0.6, roughness 0.04; exposure +1. Added heavy rain; streaks, rain haze and lens drops bypassed. Persistent wetness uses the live game clock, paused only after accumulation. Stochastic SSR retains small temporal noise. Legacy model conversion stays disabled in both images.
+
+![Reflected ray without fog integration](../rendering-gallery/reflections/fog-in-reflections-before.jpg)
+
+![Fog integrated along the reflected ray](../rendering-gallery/reflections/fog-in-reflections-after.jpg)
+<!-- /gallery:reflections/fog-in-reflections -->

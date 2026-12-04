@@ -1,0 +1,227 @@
+[
+  {
+    "id": "materials/relief-detail-pom",
+    "name": "hevil-height-pom",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_hevil",
+    "pose": "944 -728 2492 110 35",
+    "before": "Normal mapping without POM",
+    "after": "POM shifts the height-mapped tile surface",
+    "description": "Standing on the reachable upper tower gallery, looking across the stone tiles.",
+    "note": "Replacement color and normal-height textures from the installed assets8_pbr1 pack, copied only into the private capture home. Stock textures have no height maps. Silhouette and relief self-shadows bypassed in both images; only r_parallaxMapping changes.",
+    "site_note": "Uses color and normal-height textures from assets8_pbr1. Silhouette and relief self-shadows bypassed; only POM changes.",
+    "reviewed": true,
+    "route_steps": [
+      "hevil-height-start"
+    ],
+    "original_sha256": {
+      "before": "d41a10f842e0ba13bbbf548a15d55aa67c99958df1883af82fb5db18df085fc0",
+      "after": "096ccbd33827a858dba51eb0d8a0f687ac7fc15ce98f9b108594dc4b24eb1960"
+    }
+  },
+  {
+    "id": "materials/matte-surfaces",
+    "name": "hevil-grazing-matte",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_hevil",
+    "pose": "998 -700 2479 90 12",
+    "before": "Lambert diffuse response",
+    "after": "Burley diffuse response at grazing angles",
+    "description": "Crouching on the upper tower gallery, looking along the tiles and angled wall.",
+    "note": "Controlled fixture: three stationary renderer point lights, spread 1, close to the floor at approximately (1000,-432,2446). Realtime sun disabled and exposure compensation -1. Replacement color and normal-height textures from assets8_pbr1. The response difference is subtle and strongest on the angled wall. POM silhouette and self-shadows bypassed.",
+    "site_note": "Three stationary test point lights near the floor; sun disabled, exposure -1. assets8_pbr1 textures. Subtle response difference on the angled wall.",
+    "reviewed": true,
+    "route_steps": [
+      "hevil-height-start",
+      "hevil-grazing-materials"
+    ],
+    "original_sha256": {
+      "before": "3917ad08e5f89e09c10be0369f0e417e72801452887cbad0db6483749cd3d253",
+      "after": "826a47fb362f982a78bb3d7381acfccfafa0880e1ee526018e1eb2f623df37bb"
+    }
+  },
+  {
+    "id": "effects/heat-haze",
+    "name": "rogue-fire-heat",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -515 145 25",
+    "before": "Fire sprite without heat distortion",
+    "after": "Heat distortion bends the sprite and background",
+    "description": "Standing on the lower industrial walkway, looking toward the floor below the lit wall panels.",
+    "note": "Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison.",
+    "site_note": "Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-heat-start"
+    ],
+    "original_sha256": {
+      "before": "bc6e8bf46c81b823e901ce3d96aa8a674ad2c34a5f2fcaec485f919d81f69ab4",
+      "after": "4c47df86045a1521fabdebd04bc024ef19cde2e72fb955a548333a53aeb62145"
+    }
+  },
+  {
+    "id": "effects/extra-sparks-and-embers",
+    "name": "rogue-explosion-embers",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -515 145 25",
+    "before": "Stock thermal explosion only",
+    "after": "Secondary GPU sparks and embers",
+    "description": "Standing on the lower industrial walkway, looking toward the floor below the lit wall panels.",
+    "note": "Stock thermal/explosion effect spawned at distance 130. Secondary-particle density 4; additional FX layers, distortion and extracted sprite lights bypassed. Frozen at 35 frames after the event.",
+    "site_note": "Stock thermal/explosion effect spawned at distance 130. Secondary-particle density 4; additional FX layers, distortion and extracted sprite lights bypassed. Frozen at 35 frames after the event.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-heat-start",
+      "rogue-explosion-effects"
+    ],
+    "original_sha256": {
+      "before": "bba235012c81589a8765de2ade5696fabb7866d913aa62e04e6b47849b889e29",
+      "after": "2508ea834cee9fdc6f2dacafec71dd065980ddee647ab25e54a5588cc4c23235"
+    }
+  },
+  {
+    "id": "effects/fuller-impacts-and-explosions",
+    "name": "rogue-explosion-layers",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -515 145 25",
+    "before": "Stock thermal explosion",
+    "after": "Missing effect layers added",
+    "description": "Standing on the lower industrial walkway, looking toward the floor below the lit wall panels.",
+    "note": "Two replays of stock thermal/explosion at distance 130, captured 10 frames after each trigger. Additional GPU detail and standalone distortion bypassed; the layering supplies its own missing layers. Effect randomness and timing can differ between the replays.",
+    "site_note": "Two replays of stock thermal/explosion at distance 130, captured 10 frames after each trigger. Additional GPU detail and standalone distortion bypassed; the layering supplies its own missing layers. Effect randomness and timing can differ between the replays.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-heat-start",
+      "rogue-explosion-effects"
+    ],
+    "original_sha256": {
+      "before": "edc365ecd3ed9f798510427511dcc67e1e55b42784f767d9f6cddde06d92394a",
+      "after": "3c214f5b9d334c4d30057e0df4369b83265c3fa995151edf1d1a90a9769c9a73"
+    }
+  },
+  {
+    "id": "effects/motion-blurred-sparks",
+    "name": "rogue-spark-motion",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -515 145 25",
+    "before": "Particle motion blur bypassed",
+    "after": "Particle motion blur enabled",
+    "description": "Standing on the industrial floor, observing a thermal explosion.",
+    "note": "Stock thermal/explosion at distance 160, secondary-particle density 4, fixedtime 16. Particle shutter 1 and maximum stretch 96 pixels. Still images are adjacent frames; the animation uses the same-frame split comparison (before left, after right). Whole-camera motion blur and additional effect layers bypassed.",
+    "site_note": "Adjacent-frame stills; the animation compares both modes within each frame. Particle shutter 1, max 96 pixels, fixedtime 16, GPU density 4.",
+    "animation": "build/feature-gallery/landed-14/rogue-spark-motion-comparison.gif",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-heat-start",
+      "rogue-spark-motion"
+    ],
+    "original_sha256": {
+      "before": "e0a6f4b94d4a896475b9ae28cc969441f4ae43954613df8742e64f391f2f91aa",
+      "after": "06a9dc8d335986d1fa64825b869e4d5167d125d15e590c9aa95c40ef9b240988"
+    }
+  },
+  {
+    "id": "post-processing/linear-lighting-experimental",
+    "name": "rogue-linear",
+    "runtime": "build/feature-gallery/landed-16",
+    "still_runtimes": {
+      "before": "build/feature-gallery/landed-15"
+    },
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -516 145 12",
+    "before": "Stock display-encoded lighting",
+    "after": "Experimental linear-light rendering",
+    "description": "Standing on the lower industrial walkway beside a frozen stormtrooper.",
+    "note": "Three stationary renderer test point lights, spread 1, illustrate overlapping colored light on the floor and armor. Linear lighting changes only between these two captures; overbright 0, HDR and tone mapping enabled. Auto PBR conversion, soft particles and stochastic SSR remain disabled in both. SSR is bypassed. A renderer restart and the same saved scene are required.",
+    "site_note": "Three fixed test point lights. HDR, tone mapping and overbright 0; SSR bypassed. Other comparison settings remain unchanged.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-legacy-takes",
+      "rogue-linear-take"
+    ],
+    "original_sha256": {
+      "before": "1d759cb9bc9a14cf79a970e1251d96fa100874f9473709deae781f14ba448f6c",
+      "after": "97b58f4f4cd34e5f7ef9cdb61affeba3dc4b7285cc9e36603ee37765e7d34435"
+    }
+  },
+  {
+    "id": "effects/soft-smoke-contact",
+    "name": "rogue-soft-corner",
+    "runtime": "build/feature-gallery/landed-17",
+    "still_runtimes": {
+      "before": "build/feature-gallery/landed-15"
+    },
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -516 225 30",
+    "before": "Smoke sprite ends at a hard floor intersection",
+    "after": "Soft depth contact removes the hard intersection",
+    "description": "Standing on the lower industrial floor, looking down at the intersecting smoke plane.",
+    "note": "Controlled renderer smoke sprite, distance 118 and radius 64. Particle lighting and SSR bypassed in both images. Legacy soft-particle settings (soft particles, rounded volume and near fade off) compared with the enabled preset, using a renderer restart. The same unobstructed BSP floor is used in both captures.",
+    "site_note": "Controlled sprite: distance 118, radius 64. Legacy hard contact versus the enabled soft-particle preset; particle lighting and SSR bypassed.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-legacy-takes",
+      "rogue-modern-retakes"
+    ],
+    "original_sha256": {
+      "before": "554ada309a6228d59ac6c899fedb0fcebf15cf9d7ac109f57c1dc12b3b49d43b",
+      "after": "a73479d79468d3271d204c19874b608a4ea67caca10055367fee326fa59a3abe"
+    }
+  },
+  {
+    "id": "reflections/fog-in-reflections",
+    "name": "vjun-live-reflected-fog",
+    "runtime": "build/feature-gallery/landed-18",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 5",
+    "before": "Reflected ray without fog integration",
+    "after": "Fog integrated along the reflected ray",
+    "description": "Standing on the landing pad beside the Raven\u2019s Claw, looking across wet decking.",
+    "note": "Controlled local fog ellipsoid centered at (-6800,6900,960), radii 220/200/180, opaque distance 300 and color 0.5/0.55/0.6. Puddle coverage 0.6, roughness 0.04; exposure +1. Added heavy rain; streaks, rain haze and lens drops bypassed. Persistent wetness uses the live game clock, paused only after accumulation. Stochastic SSR retains small temporal noise. Legacy model conversion stays disabled in both images.",
+    "site_note": "Authored local fog over the ship; puddles 0.6 coverage / 0.04 roughness, exposure +1. Small stochastic SSR noise remains between captures.",
+    "reviewed": true,
+    "route_steps": [
+      "legacy-armor-vjun-reflections",
+      "vjun-live-weather",
+      "vjun-live-reflected-fog"
+    ],
+    "original_sha256": {
+      "before": "37774accf8ca348215ffea3b69b29a84b08327d609278226ccd0749ed41f59c0",
+      "after": "871c7be50be3a921831523eeb78a74ceadaa8e4bfa422cec2819d43e530c5955"
+    }
+  },
+  {
+    "id": "materials/shiny-stock-models-troopers-droids-weapons",
+    "name": "rogue-conversion",
+    "stills": {
+      "before": "rogue-conversion-final-before.tga",
+      "after": "rogue-conversion-only-after.tga"
+    },
+    "runtime": "build/feature-gallery/landed-18",
+    "still_runtimes": {
+      "after": "build/feature-gallery/landed-17"
+    },
+    "map": "t2_rogue",
+    "pose": "1930 -2070 -516 133 -2",
+    "before": "Legacy vertex-lit shiny shader",
+    "after": "Converted per-pixel material",
+    "description": "Standing on the lower industrial walkway in front of a frozen stormtrooper.",
+    "note": "Controlled white spotlight at the camera, range 512, outer/inner cone 30/20 degrees, color 2/2/2. FOV 40 and exposure +1. SSR and SSGI bypassed in both images, with the same stochastic-SSR resource setting. Inspect the helmet and shoulder highlights at native resolution; the conversion is a subtle material change, not a replacement texture pack.",
+    "site_note": "White test spotlight, FOV 40, exposure +1; SSR and SSGI bypassed. Inspect the helmet and shoulder highlights at full resolution.",
+    "reviewed": true,
+    "route_steps": [
+      "rogue-restart-baselines",
+      "rogue-final-baselines",
+      "rogue-conversion-fog",
+      "rogue-conversion-final"
+    ],
+    "original_sha256": {
+      "before": "46363c19c9c4eaacc1a06929e4ddc03e5845b6e53375f3a1adf622a1167df900",
+      "after": "4db70f0869c3a43c5fa9eb92ec9434dede60b5918d90a5dc42dc7d8fd900faf6"
+    }
+  }
+]

@@ -45,7 +45,8 @@ def main():
         entries=[];hashes={}
         for label in ('before','after'):
             still=item.get('stills',{}).get(label,item.get('name',slug)+'-'+label+'.tga')
-            source=ROOT/item['runtime']/'home/OpenJK/screenshots'/still
+            still_runtime=item.get('still_runtimes',{}).get(label,item['runtime'])
+            source=ROOT/still_runtime/'home/OpenJK/screenshots'/still
             image=Image.open(source).convert('RGB')
             assert image.size==(1920,1080),'Use native full HD captures'
             name=slug+'-'+label+'.jpg'
