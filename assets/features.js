@@ -439,7 +439,18 @@ window.FEATURES = {
     "html": "<p>A dynamic light in JKA is a point. Real lamps have size and shape: a long ceiling strip should leave a long highlight on a glossy floor, not a round spot. Area lights give lights a rectangle or line shape. On stock maps, glowing lamp surfaces are detected automatically and turned into rectangle lights that add only highlights, since the lightmap already has their light. Needs <code>r_forwardPlus 1</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium where many shaped lights overlap.</p>\n<ul><li><code>r_ltcAreaLights 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_ltcAutoAreaLights 1</code> — find lamps on maps without a light file: <strong>0</strong> off, <strong>1</strong> clear lamp shapes, <strong>2</strong> also doubtful ones (more lamps, more mistakes). Applied at map load.</li><li><code>r_ltcIntensityScale 1</code> — brightness of map area lights.</li><li><code>r_ltcStaticShadows 0</code> — shadows of map area lights: <strong>0</strong> off, <strong>1</strong> world shadows (cached), <strong>2</strong> also characters near up to four lights.</li></ul>\n<p><strong>Compare:</strong> <code>r_ltcAreaLightsCompare</code> — 1 split screen (no map area lights left), 2 off (sabers fall back to their point light).</p>\n<p class=\"mod\"><strong>Mod authors:</strong> a map's own <code>maps/&lt;map&gt;.arealights.json</code> replaces auto-detection. A warm rectangle lamp:</p>\n<pre><code>{&quot;lights&quot;:[{&quot;type&quot;:&quot;rect&quot;,&quot;center&quot;:[0,0,128],&quot;right&quot;:[1,0,0],&quot;up&quot;:[0,1,0],\n&quot;halfWidth&quot;:64,&quot;halfHeight&quot;:8,&quot;color&quot;:[1,0.85,0.7],&quot;intensity&quot;:4,&quot;mode&quot;:&quot;static_specular&quot;}]}</code></pre>\n<p>A line light uses <code>start</code>, <code>end</code> and <code>radius</code>. <code>static_specular</code> adds only highlights over the baked light; <code>static_full</code> and <code>dynamic</code> also light surfaces. <code>r_ltcExtractLights</code> writes the auto-detected lamps to <code>maps/&lt;map&gt;.arealights.generated.json</code> as a starting point.</p>\n<div class=\"how\"><h3>How it works</h3><p>LTC (linearly transformed cosines) computes the light from a whole polygon exactly in one step, instead of summing many point lights, so there is no quality setting.</p></div>\n<ul><li><code>r_ltcMaxLights 64</code> — map lights used per scene, most important first.</li><li><code>r_ltcStaticDiffuse 0</code> — 1: auto-detected and <code>static_specular</code> lamps also light surfaces, although the lightmap usually contains that light already.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_ltcDebug 1..14</code> <em>(restart)</em> — specular/diffuse, light source, cluster counts, bounds, outlines, axes, strongest light, shadow and saber views. <code>r_ltcDebugLight &lt;id&gt;</code> picks the highlighted light; -1 the nearest.</li><li><code>r_ltcList</code>, <code>r_ltcNearest</code> — list loaded lights / print the nearest.</li><li><code>r_ltcReloadLights</code> — reload the light file or rerun detection.</li><li><code>r_ltcShadowStats</code> — shadow selection and cache statistics.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-ltc-area-lights.md\" target=\"_blank\" rel=\"noopener\">rend2-ltc-area-lights.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/lamp-shaped-lights-ltc-before.jpg",
+    "caption": "Before: Authored rectangular area light disabled (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/lighting/lamp-shaped-lights-ltc-after.jpg",
+    "caption": "After: Warm rectangular light illuminates the floor (t3_stamp) Authored two-sided rectangle, half size 80 x 12, intensity 12, static_full; static shadows disabled. Adds diffuse light over the stock lightmap."
+   }
+  ]
  },
  "lighting/saber-light-along-the-blade": {
   "group": "Lighting",
@@ -624,10 +635,21 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Sun on characters",
-    "html": "<p class=\"req\">Needs realtime sun shadows (<a href=\"#f/shadows/sun-shadows\"><code>r_forceSun 1</code></a> on stock maps).</p>\n<p>The light grid merges the sun and every lamp into one main light whose direction is an average, rarely where the sun really is. When a character steps into a sun shadow, Rend2 just darkens that merged light, so the shading still comes from the wrong side and doesn't match the shadow on the ground.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_entitySunLight 0</code> <em>(restart)</em> — 1: take the sun out of the grid light and light models from the real sun direction, with per-pixel sun shadows. Only with <code>r_entityLightGrid 0</code>.</li><li><code>r_entityShadowAmbient 0</code> — in sun shadow the world loses its ambient light too, but characters keep theirs and look too bright. 0 darkens only the main light (original), 1 also the whole ambient, like the world, values in between partly.</li></ul>\n<p><strong>Compare:</strong> <code>r_entitySunLightCompare 2</code> — the grid's merged light (no split screen: a model's light is split once per model). <code>r_entityShadowAmbientCompare</code> — 1 split screen, 2 off.</p>\n<h4>Debug</h4>\n<ul><li><code>r_shadowDebug 12</code> — sun on characters.</li></ul>"
+    "html": "<p class=\"req\">Needs realtime sun shadows (<a href=\"#f/shadows/sun-shadows\"><code>r_forceSun 1</code></a> on stock maps). The sky shader must also declare a sun direction and brightness (<code>sun</code>, <code>q3map_sun</code> or <code>q3gl2_sun</code>), and the light grid must contain enough samples aligned with it. Otherwise the renderer keeps the original grid lighting; <code>r_forceSun</code> alone does not supply this calibration. Stock examples with sun metadata include <code>t1_rail</code>, <code>t3_hevil</code>, <code>hoth2</code> and <code>t3_rift</code>.</p>\n<p>The light grid merges the sun and every lamp into one main light whose direction is an average, rarely where the sun really is. When a character steps into a sun shadow, Rend2 just darkens that merged light, so the shading still comes from the wrong side and doesn't match the shadow on the ground.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_entitySunLight 0</code> <em>(restart)</em> — 1: take the sun out of the grid light and light models from the real sun direction, with per-pixel sun shadows. Only with <code>r_entityLightGrid 0</code>.</li><li><code>r_entityShadowAmbient 0</code> — in sun shadow the world loses its ambient light too, but characters keep theirs and look too bright. 0 darkens only the main light (original), 1 also the whole ambient, like the world, values in between partly.</li></ul>\n<p><strong>Compare:</strong> <code>r_entitySunLightCompare 2</code> — the grid's merged light (no split screen: a model's light is split once per model). <code>r_entityShadowAmbientCompare</code> — 1 split screen, 2 off.</p>\n<h4>Debug</h4>\n<ul><li><code>r_shadowDebug 12</code> — sun on characters.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/sun-on-characters-before.jpg",
+    "caption": "Before: Merged light-grid direction on the character (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/sun-on-characters-after.jpg",
+    "caption": "After: Calibrated sun direction and per-pixel sun visibility (t3_hevil) Subtle change on the upper body and face. Entity sun lighting enabled; grid mode 0, exposure +1."
+   }
+  ]
  },
  "characters/ambient-light-from-the-surroundings": {
   "group": "Characters and animation",
@@ -826,7 +848,18 @@ window.FEATURES = {
     "html": "<p>In thick smoke or dense mist, the side facing the light should be bright and the far side dark, because the fog itself blocks light. Plain volumetric fog lets light through every cell unhindered, so dense clouds glow evenly. This makes the fog shadow itself.</p>\n<p class=\"cost\"><strong>Cost:</strong> heavy.</p>\n<ul><li><code>r_volumetricSelfShadow 0</code> <em>(restart)</em> — <strong>0</strong> off, <strong>1</strong> from the sun, <strong>2</strong> from the sun and the strongest dynamic lights.</li><li><code>r_volumetricSelfShadowMaxLights 2</code> — dynamic lights for mode 2 (0–4).</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricSelfShadowCompare</code> — 1 split screen, 2 off (light bouncing below turns off with it).</p>\n<div class=\"how\"><h3>How it works</h3><p>For each fog cell the renderer samples density along a short ray toward the light and dims the light by what it passes through. More samples, longer rays and more lights cost more.</p></div>\n<ul><li><code>r_volumetricSelfShadowSamples 6</code> — samples along the sun ray (dynamic lights use half).</li><li><code>r_volumetricSelfShadowDistance 768</code> — length of that ray, in world units.</li><li><code>r_volumetricSelfShadowOutsideHeightFog 1</code> — beyond the ray, count ground haze analytically; 0 ignore it.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 40..45</code> — density, optical depth toward the sun, fog shadow, geometry shadow, both.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/shadows-inside-thick-fog-before.jpg",
+    "caption": "Before: Unattenuated light through the fog (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/shadows-inside-thick-fog-after.jpg",
+    "caption": "After: Dense fog blocks light inside itself (t3_hevil) Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2, three selected lights, 12 samples; multiple scattering bypassed."
+   }
+  ]
  },
  "fog/light-bouncing-inside-fog": {
   "group": "Fog and light beams",
@@ -838,7 +871,18 @@ window.FEATURES = {
     "html": "<p>Real clouds and steam are white inside because light bounces around in them many times. With self-shadowing alone thick white fog gets unnaturally dark at its core. This adds back the light those bounces would bring, while dark smoke stays dark. Needs <code>r_volumetricSelfShadow 1</code> or <code>2</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium.</p>\n<ul><li><code>r_volumetricMultiScatter 0</code> — <strong>0</strong> off, <strong>1</strong> for the sun, <strong>2</strong> for the sun and self-shadowed dynamic lights.</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricMultiScatterCompare</code> — 1 split screen, 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>A few cheap extra scattering steps (\"octaves\") each let light penetrate deeper, with less energy and more evenly in all directions — an approximation of many bounces without tracing them.</p></div>\n<ul><li><code>r_volumetricMultiScatterOctaves 2</code> — extra steps, 1–3.</li><li><code>r_volumetricMultiScatterAttenuation 0.25</code> — how much deeper each step reaches; lower is deeper.</li><li><code>r_volumetricMultiScatterContribution 0.5</code> — light returned per step.</li><li><code>r_volumetricMultiScatterPhase 0.5</code> — how quickly the steps lose their direction.</li><li><code>r_volumetricMultiScatterLength 64</code> — typical size of a dense cloud; thin fog gets almost none.</li><li><code>r_volumetricMultiScatterShadowFill 0.25</code> — how far it may brighten geometry shadows inside thick fog (0–0.5).</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 46..50</code> — single, multiple and combined scattering, their ratio, optical depth.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/light-bouncing-inside-fog-before.jpg",
+    "caption": "Before: Self-shadowed fog with single scattering (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/light-bouncing-inside-fog-after.jpg",
+    "caption": "After: Approximate multiple scattering brightens the cloud (t3_hevil) Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2 remains enabled; multiple-scattering mode 2."
+   }
+  ]
  },
  "fog/colored-fog-absorption": {
   "group": "Fog and light beams",
@@ -850,7 +894,18 @@ window.FEATURES = {
     "html": "<p>Normally fog dims everything behind it evenly, so it can only darken or tint by its own glow. With this, fog can absorb colors differently: deep water swallows red first and turns things blue-green, colored smoke tints the scene behind it.</p>\n<p class=\"cost\"><strong>Cost:</strong> heavy (memory and time).</p>\n<ul><li><code>r_volumetricFogRGBExtinction 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_volumetricFogHeightExtinction \"1 1 1\"</code> — ground haze: relative absorption of red, green and blue.</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricFogRGBCompare</code> — 1 split screen (gray absorption left), 2 gray absorption.</p>\n<p>Underwater fog and water/slime/lava already define their colors; this lets the fog keep them. Effect smoke stays neutral.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> <code>fogExtinctionColor 3 0.5 0.5</code> in a map fog shader, <code>\"Extinction\": [3,0.5,0.5]</code> in a local volume.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each fog cell stores three transparencies, one per color channel, instead of one; compositing then needs two draws.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 51..56</code> — absorption, transparency, color shift, difference, chroma, far transparency.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/colored-fog-absorption-before.jpg",
+    "caption": "Before: Scalar extinction (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/colored-fog-absorption-after.jpg",
+    "caption": "After: Per-channel extinction changes the fog and background colors (t3_hevil) Controlled local-fog fixture with three fixed test point lights. RGB extinction enabled; authored relative extinction 3/0.5/0.5. Multiple scattering stays enabled."
+   }
+  ]
  },
  "fog/local-fog-volumes-mod-authors": {
   "group": "Fog and light beams",
@@ -966,7 +1021,18 @@ window.FEATURES = {
     "html": "<p>Original smoke is a stack of flat transparent pictures. It doesn't block what is behind it in proportion to its thickness, lamps don't color it, and sun beams don't enter it. With this, smoke from effects also becomes real fog in the volumetric fog grid: it is lit and shadowed like the rest of the fog, hides the background according to its depth, and sabers glow inside it. The original sprites are still drawn on top.</p>\n<p>Stock effects have no volume data, so the game recognizes known smoke effects automatically. Mods can also give their effects volume directly.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; heavy when large clouds overlap.</p>\n<ul><li><code>r_volumetricParticles 0</code> — 1 on. Without it nothing below is shown.</li><li><code>fx_physicalization 0</code> — automatic volume for stock smoke: <strong>0</strong> off, <strong>1</strong> every recognized effect, <strong>2</strong> only effects in <code>fx_physicalizationOptIn</code>, <strong>3</strong> every recognized effect except <code>fx_physicalizationOptOut</code>.</li><li><code>fx_physicalizationStrength 1</code> — density of the automatic smoke, 0–16.</li><li><code>fx_physicalizationOptIn \"\"</code>, <code>fx_physicalizationOptOut \"\"</code> — effect names for modes 2 and 3, separated by spaces, commas or semicolons, e.g. <code>\"volumetric/black_smoke;rocket/explosion\"</code>. A list only picks among recognized effects; it can't turn an unknown effect into smoke.</li><li><code>fx_physicalizationComposite 0</code> — 1: also smoke inside composite explosions.</li><li><code>fx_physicalizationEmission 0</code> — 1: known stock flames and fireballs <a href=\"#f/effects/glowing-gas\">glow</a>.</li><li><code>fx_physicalizationAdaptive 0</code> — 1: fit size, softness and density of automatic smoke to each effect.</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricParticlesCompare</code> — 1 split screen (flat sprites only left), 2 off. It covers the automatic smoke too.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> add this to an EFX <code>Particle</code> or <code>OrientedParticle</code>; it works even with <code>fx_physicalization 0</code>:</p>\n<pre><code>volumetricMedia\n{\n    extinction 0.04 0.06\n    albedo 0.07 0.07 0.07\n    radiusScale 1\n    aspect 1 1 0.8\n    softness 0.7\n}</code></pre>\n<p><code>extinction</code> sets how much light the smoke blocks, <code>albedo</code> its color (dark here), the rest its shape.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each accepted particle adds a soft 3D blob of density to the fog cells it covers, every frame. Authored data wins; automatic matching is conservative and only accepts effects it recognizes. The most important particles are uploaded first, up to a limit.</p></div>\n<ul><li><code>r_volumetricParticlesMax 128</code> — particles uploaded per frame.</li><li><code>r_volumetricParticlesScale 1</code> — density multiplier.</li><li><code>r_volumetricParticlesHistory 0.3</code> — how much frame averaging is kept where smoke changes; lower reduces smearing behind moving smoke.</li><li><code>fx_physicalizationAggregate 0</code> — experimental: merge exactly overlapping automatic clouds.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 26..28</code> — particle density, history reduction, bounds.</li><li><code>r_volumetricParticlesDebug 1</code> — print culling statistics.</li><li><code>r_volparticles</code> — submission, culling and upload limits.</li><li><code>fx_physicalizationDebug 1</code> — classification and submitted smoke.</li><li><code>fxaudit &lt;efx&gt;</code> — whether an effect qualifies (SP, <code>developer 1</code>).</li><li><code>fx_physicalizationSources 0</code> — 1: track which effect each particle belongs to, for <code>fxsources</code> (SP/MP, <code>developer 1</code>). No visual change.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/legacy-fx-physicalization.md\" target=\"_blank\" rel=\"noopener\">legacy-fx-physicalization.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/volumetric-smoke-before.jpg",
+    "caption": "Before: Smoke sprite without a fog-grid volume (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/volumetric-smoke-after.jpg",
+    "caption": "After: Authored smoke scatters light in the fog grid (t3_stamp) Authored stationary fixture, not automatic stock classification: radius 48, alpha 0.15, extinction 0.03, albedo 0.7, volume radius scale 1.5, softness 0.7. Three stationary test point lights, spread 1. Fog sun scale 0 and baked scale 1. Sprite retained in both images."
+   }
+  ]
  },
  "effects/lit-smoke-sprites": {
   "group": "Smoke and effects",
@@ -978,7 +1044,18 @@ window.FEATURES = {
     "html": "<p>Ordinary smoke sprites keep their painted color everywhere: bright white smoke in a dark room. With this, they take the light around them: dark in the dark, orange next to fire, blue next to a saber. Glowing additive effects (sparks, flames) stay unlit. Works on stock effects.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium.</p>\n<ul><li><code>r_particleLighting 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_particleLightingMix 1</code> — 0 the painted color … 1 fully lit.</li><li><code>r_particleLightingScale 1</code> — brightness of the light; 1 leaves smoke in average map light unchanged.</li><li><code>r_particleLightingFloor 0.03</code> — minimum brightness, so smoke never goes fully black.</li></ul>\n<p><strong>Compare:</strong> <code>r_particleLightingCompare</code> — 1 split screen (painted color left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each sprite samples baked, sun and dynamic light from the volumetric fog's light grid at its position. Only the color changes, not shape or motion.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_particleLightingDebug 1..5</code> — light field, baked only, sun only, dynamic only, which sprites are lit.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/lit-smoke-sprites-before.jpg",
+    "caption": "Before: Smoke with its painted color (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/lit-smoke-sprites-after.jpg",
+    "caption": "After: Smoke sampling the surrounding light field (t3_stamp) Controlled renderer sprite: distance 120, radius 36, count 1. Particle lighting mix 1, scale 1, floor 0.03. Fog grid enabled. Small background effect differences remain in the repeat control (mean 0.041/255), compared with a lighting change of 16.39/255."
+   }
+  ]
  },
  "effects/glowing-gas": {
   "group": "Smoke and effects",
@@ -990,7 +1067,18 @@ window.FEATURES = {
     "html": "<p>Lets fog and smoke glow by themselves: luminous gas, a fireball volume, hot smoke. It glows even with no lamp nearby, and adds to bloom, but doesn't light the surfaces around it. Stock content doesn't glow unless <code>fx_physicalizationEmission 1</code>; mods can author it.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_volumetricEmission 0</code> — global glow strength; 0 off, 1 as authored.</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricEmissionCompare</code> — 1 split screen, 2 off.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> local fog volumes take <code>\"Emissive\": [r,g,b]</code> and <code>\"EmissiveDensity\": value</code>. In EFX <code>volumetricMedia</code> add <code>emissive 6 3 1.2</code>, <code>emissiveDensity 0.02</code> and optionally <code>emissiveTint 1</code>.</p>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 30..34</code> — scattered light, glow, both, integrated glow, history.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/glowing-gas-before.jpg",
+    "caption": "Before: Local fog without emission (t3_hevil)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/glowing-gas-after.jpg",
+    "caption": "After: Warm light emitted inside the fog (t3_hevil) Authored local volume: emission 0.5/0.1/0.02, strength 1; sun and dynamic fog lighting disabled."
+   }
+  ]
  },
  "effects/light-from-sparks-and-fire": {
   "group": "Smoke and effects",
@@ -1127,7 +1215,18 @@ window.FEATURES = {
     "html": "<p>In real air distant mountains and buildings turn pale and bluish, and the sky is brighter near the horizon. JKA draws the far distance as crisp as the near one. This adds that haze, and optionally replaces the painted skybox with a computed sky that matches the sun.</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium.</p>\n<ul><li><code>r_atmosphere 0</code> — 1 on.</li><li><code>r_atmosphereAerialScale 1</code> — <strong>the main look setting.</strong> 1 is physically correct, but JKA views span only a few hundred metres of air, so the haze is barely visible. 8–30 makes it clearly visible.</li><li><code>r_atmosphereSky 0</code> — <strong>0</strong> keep the skybox, add horizon haze and sun glow. <strong>1</strong> blend skybox and computed sky. <strong>2</strong> computed sky only. Maps with sky portals always use 0.</li><li><code>r_atmosphereSkyBlend 0.5</code> — mode 1: share of the computed sky.</li><li><code>r_atmosphereStart 0</code> — no haze closer than this distance (world units).</li><li><code>r_atmosphereSunGlow 1</code> — mode 0: glow around the sun over the skybox. Lower it if the skybox's painted sun is elsewhere.</li></ul>\n<p><strong>Compare:</strong> <code>r_atmosphereCompare</code> — 1 split screen (original sky and distance left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>The renderer models two kinds of scattering along long view paths: air molecules (Rayleigh), which make the sky blue and distances bluish, and dust/haze (Mie), which makes a whitish glow around the sun. The result is applied to distant surfaces and the sky before volumetric fog.</p></div>\n<ul><li><code>r_atmosphereRayleigh 1</code>, <code>r_atmosphereMie 1</code>, <code>r_atmosphereOzone 1</code> — density of air, of haze, and of ozone (sky color only).</li><li><code>r_atmosphereMieG 0.8</code> — how tightly the haze glow hugs the sun.</li><li><code>r_atmosphereSunIntensity 1</code> — sun brightness.</li><li><code>r_atmosphereSunColor 1</code> — sun color: <strong>0</strong> the map's sun as seen above the atmosphere, <strong>1</strong> as seen on the ground, <strong>2</strong> white.</li><li><code>r_atmosphereSunSize 0.53</code> — sun disc size in degrees.</li><li><code>r_atmosphereUnitScale 0.03</code> — metres per world unit (a 64-unit player is about 1.8 m).</li><li><code>r_atmosphereGroundZ auto</code> — world height of the ground; auto picks the lowest floor.</li><li><code>r_atmosphereAltitude 0</code> — ground altitude above sea level, in metres.</li></ul>\n<p>The original <code>r_drawSun</code> still decides whether a sun disc is drawn, so it isn't drawn twice.</p>\n<h4>Debug</h4>\n<ul><li><code>r_atmosphereDebug 1..8</code> — air glow, haze glow, transparency, distance haze, computed sky alone, overlap with fog, lookup tables, distance bands.</li><li><code>r_atmosphereInfo</code> — configuration and status.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-atmosphere.md\" target=\"_blank\" rel=\"noopener\">rend2-atmosphere.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/sky/atmosphere-before.jpg",
+    "caption": "Before: Original overcast skybox (hoth2)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/sky/atmosphere-after.jpg",
+    "caption": "After: Computed atmosphere and aerial haze (hoth2) Snow disabled and map fog scale 0.03 in both images. Sky mode 2, aerial scale 16, sun intensity 8, exposure +1; clouds disabled."
+   }
+  ]
  },
  "sky/volumetric-clouds": {
   "group": "Sky, atmosphere and clouds",
