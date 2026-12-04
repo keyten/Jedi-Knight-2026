@@ -96,6 +96,14 @@ volumetricMedia
 
 Design notes: [legacy-fx-physicalization.md](../legacy-fx-physicalization.md).
 
+<!-- gallery:effects/volumetric-smoke -->
+**Before / after:** t3_stamp, Standing on the factory floor beside the cargo container. Authored stationary fixture, not automatic stock classification: radius 48, alpha 0.15, extinction 0.03, albedo 0.7, volume radius scale 1.5, softness 0.7. Three stationary test point lights, spread 1. Fog sun scale 0 and baked scale 1. Sprite retained in both images.
+
+![Smoke sprite without a fog-grid volume](../rendering-gallery/effects/volumetric-smoke-before.jpg)
+
+![Authored smoke scatters light in the fog grid](../rendering-gallery/effects/volumetric-smoke-after.jpg)
+<!-- /gallery:effects/volumetric-smoke -->
+
 ## Lit smoke sprites
 
 Ordinary smoke sprites keep their painted color everywhere: bright white smoke in a dark room. With this, they take the light around them: dark in the dark, orange next to fire, blue next to a saber. Glowing additive effects (sparks, flames) stay unlit. Works on stock effects.
@@ -115,6 +123,14 @@ Ordinary smoke sprites keep their painted color everywhere: bright white smoke i
 
 - `r_particleLightingDebug 1..5` — light field, baked only, sun only, dynamic only, which sprites are lit.
 
+<!-- gallery:effects/lit-smoke-sprites -->
+**Before / after:** t3_stamp, Standing on the factory floor beside the cargo container. Controlled renderer sprite: distance 120, radius 36, count 1. Particle lighting mix 1, scale 1, floor 0.03. Fog grid enabled. Small background effect differences remain in the repeat control (mean 0.041/255), compared with a lighting change of 16.39/255.
+
+![Smoke with its painted color](../rendering-gallery/effects/lit-smoke-sprites-before.jpg)
+
+![Smoke sampling the surrounding light field](../rendering-gallery/effects/lit-smoke-sprites-after.jpg)
+<!-- /gallery:effects/lit-smoke-sprites -->
+
 ## Glowing gas
 
 Lets fog and smoke glow by themselves: luminous gas, a fireball volume, hot smoke. It glows even with no lamp nearby, and adds to bloom, but doesn't light the surfaces around it. Stock content doesn't glow unless `fx_physicalizationEmission 1`; mods can author it.
@@ -130,6 +146,14 @@ Lets fog and smoke glow by themselves: luminous gas, a fireball volume, hot smok
 **Debug**
 
 - `r_volumetricFogDebug 30..34` — scattered light, glow, both, integrated glow, history.
+
+<!-- gallery:effects/glowing-gas -->
+**Before / after:** t3_hevil, Standing on the reachable upper tower gallery, looking toward the sea. Authored ellipsoid (radii 100/80/100, opaque distance 300), albedo 0.15/0.15/0.15, emission 0.5/0.1/0.02 and global emission strength 1. Sun and dynamic fog lighting disabled, baked-light scale 0.1. The test lamps are removed for both images; the volume supplies its own glow.
+
+![Local fog without emission](../rendering-gallery/effects/glowing-gas-before.jpg)
+
+![Warm light emitted inside the fog](../rendering-gallery/effects/glowing-gas-after.jpg)
+<!-- /gallery:effects/glowing-gas -->
 
 ## Light from sparks and fire
 
@@ -147,6 +171,14 @@ Sparks, blaster bolts, fire and flashes in stock effects are bright on screen, b
 **How it works.** Every frame the glowing (additive) effect sprites are collected, their brightness is estimated from color and size (stock fires use measured values from the effect tables), sprites close to each other are merged, and the brightest groups become point lights whose reach grows with the square root of their power.
 
 Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#1-fx-lights-r_fxlights).
+
+<!-- gallery:effects/light-from-sparks-and-fire -->
+**Before / after:** t3_stamp, Standing on the factory floor beside the cargo container. Authored stationary sprite with the stock fire2 shader, radius 24, color 1/0.25/0.05. Effect-light scale 28 (default 7), maximum 32, exposure +1. Area lights, SSGI and volumetric fog bypassed.
+
+![Fire sprite without an extracted light](../rendering-gallery/effects/light-from-sparks-and-fire-before.jpg)
+
+![Fire lights nearby surfaces](../rendering-gallery/effects/light-from-sparks-and-fire-after.jpg)
+<!-- /gallery:effects/light-from-sparks-and-fire -->
 
 ## Heat haze
 

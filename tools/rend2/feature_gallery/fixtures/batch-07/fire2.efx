@@ -1,0 +1,19 @@
+Particle
+{
+ count 1
+ life 600000
+ size
+ {
+ start 24
+ end 24
+ }
+ rgb
+ {
+ start 1 0.25 0.05
+ end 1 0.25 0.05
+ }
+ shader
+ [
+ gfx/effects/fire2
+ ]
+}

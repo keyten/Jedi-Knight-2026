@@ -1,0 +1,210 @@
+[
+  {
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_hevil",
+    "pose": "944 -728 2492 300 -5",
+    "description": "Standing on the reachable upper tower gallery, looking toward the sea.",
+    "reviewed": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ],
+    "id": "fog/shadows-inside-thick-fog",
+    "name": "hevil-sea-self-shadow",
+    "before": "Unattenuated light through the fog",
+    "after": "Dense fog blocks light inside itself",
+    "note": "Authored ellipsoid (radii 100/80/100, opaque distance 300) over the sea beside the tower. Three stationary renderer test point lights at approximately (1100,-1000,2492). Sun lighting disabled in the fog, baked-light scale 0.05; camera supported on the gallery, noclip off. Self-shadow mode 2, three selected lights, 12 samples; multiple scattering bypassed.",
+    "site_note": "Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2, three selected lights, 12 samples; multiple scattering bypassed.",
+    "original_sha256": {
+      "before": "c06db3aef5521c6ed04054b6097d6708d633dc6b0783d4723c34271af59403ba",
+      "after": "6fcfc8ab0ee26b2b3c9cada818619c27c6e936ec3be631765acaf2ebc410ba60"
+    }
+  },
+  {
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_hevil",
+    "pose": "944 -728 2492 300 -5",
+    "description": "Standing on the reachable upper tower gallery, looking toward the sea.",
+    "reviewed": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ],
+    "id": "fog/light-bouncing-inside-fog",
+    "name": "hevil-sea-multi",
+    "before": "Self-shadowed fog with single scattering",
+    "after": "Approximate multiple scattering brightens the cloud",
+    "note": "Authored ellipsoid (radii 100/80/100, opaque distance 300) over the sea beside the tower. Three stationary renderer test point lights at approximately (1100,-1000,2492). Sun lighting disabled in the fog, baked-light scale 0.05; camera supported on the gallery, noclip off. Self-shadow mode 2 remains enabled; multiple-scattering mode 2.",
+    "site_note": "Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2 remains enabled; multiple-scattering mode 2.",
+    "original_sha256": {
+      "before": "6fcfc8ab0ee26b2b3c9cada818619c27c6e936ec3be631765acaf2ebc410ba60",
+      "after": "22f39b5b8e3d35e5813203d227dac3cee0f66b88c3c1eb70378f4f72d77b3d96"
+    }
+  },
+  {
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_hevil",
+    "pose": "944 -728 2492 300 -5",
+    "description": "Standing on the reachable upper tower gallery, looking toward the sea.",
+    "reviewed": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ],
+    "id": "fog/colored-fog-absorption",
+    "name": "hevil-sea-rgb",
+    "before": "Scalar extinction",
+    "after": "Per-channel extinction changes the fog and background colors",
+    "note": "Authored ellipsoid (radii 100/80/100, opaque distance 300) over the sea beside the tower. Three stationary renderer test point lights at approximately (1100,-1000,2492). Sun lighting disabled in the fog, baked-light scale 0.05; camera supported on the gallery, noclip off. RGB extinction enabled; authored relative extinction 3/0.5/0.5. Multiple scattering stays enabled.",
+    "site_note": "Controlled local-fog fixture with three fixed test point lights. RGB extinction enabled; authored relative extinction 3/0.5/0.5. Multiple scattering stays enabled.",
+    "original_sha256": {
+      "before": "22f39b5b8e3d35e5813203d227dac3cee0f66b88c3c1eb70378f4f72d77b3d96",
+      "after": "d6d20e9fe5316f7c060c62a07fb05f5644ee374d34259a290d6cb422399188c3"
+    }
+  },
+  {
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_hevil",
+    "pose": "944 -728 2492 300 -5",
+    "description": "Standing on the reachable upper tower gallery, looking toward the sea.",
+    "reviewed": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ],
+    "id": "effects/glowing-gas",
+    "name": "hevil-sea-gas",
+    "before": "Local fog without emission",
+    "after": "Warm light emitted inside the fog",
+    "note": "Authored ellipsoid (radii 100/80/100, opaque distance 300), albedo 0.15/0.15/0.15, emission 0.5/0.1/0.02 and global emission strength 1. Sun and dynamic fog lighting disabled, baked-light scale 0.1. The test lamps are removed for both images; the volume supplies its own glow.",
+    "site_note": "Authored local volume: emission 0.5/0.1/0.02, strength 1; sun and dynamic fog lighting disabled.",
+    "original_sha256": {
+      "before": "521705dcea566b826c7bc588019b079ffdf07bd10091dedf29f79ef4953da99d",
+      "after": "e7798156c3903c4698ca2079969d9dc68c19ae7d4d83a8705852d0ff0a4ee249"
+    }
+  },
+  {
+    "id": "characters/sun-on-characters",
+    "name": "hevil-sun-final",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_hevil",
+    "pose": "1000 -300 1212 110 15",
+    "before": "Merged light-grid direction on the character",
+    "after": "Calibrated sun direction and per-pixel sun visibility",
+    "description": "Standing on the middle tower walkway beside a frozen Kyle at the edge of sunlight.",
+    "note": "Sun mode 2, entity sun lighting enabled with the default light-grid mode 0. Exposure compensation +1; the map supplies sun metadata for light-grid calibration. Weapon and HUD hidden. The effect is subtle: inspect the upper body and face.",
+    "site_note": "Subtle change on the upper body and face. Entity sun lighting enabled; grid mode 0, exposure +1.",
+    "reviewed": true,
+    "route_steps": [
+      "hevil-full-effects",
+      "hevil-sun-final"
+    ],
+    "original_sha256": {
+      "before": "f3bb357c18faebe3979b2fa5e2935bb58cd1185c103abd025be4136d1db023eb",
+      "after": "4f7422a860c216ce9729f0ddefd1899861e6cbd92e185503190e1f4ea0ff8759"
+    }
+  },
+  {
+    "id": "sky/atmosphere",
+    "name": "hoth-tuned-atmosphere",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "hoth2",
+    "pose": "-2312 9856 1064 270 -25",
+    "before": "Original overcast skybox",
+    "after": "Computed atmosphere and aerial haze",
+    "description": "Standing on the snow at the mission entrance, looking toward the mountain ridge.",
+    "note": "Controlled clear-weather presentation: snow disabled and map fog density scale 0.03 in both images. Computed sky mode 2, aerial scale 16, sun intensity 8, exposure +1. Clouds disabled. These illustrative settings make the atmosphere readable through the stock global-fog scene.",
+    "site_note": "Snow disabled and map fog scale 0.03 in both images. Sky mode 2, aerial scale 16, sun intensity 8, exposure +1; clouds disabled.",
+    "reviewed": true,
+    "route_steps": [
+      "hoth-sky-start",
+      "hoth-tuned-sky"
+    ],
+    "original_sha256": {
+      "before": "619f2ee65bb89951e056e30289e945f644e16c6c92471bf4f8ca0faf691fb134",
+      "after": "f2101fe9cebfc076c0bd853459552375630022c526374e683231314433ca49a2"
+    }
+  },
+  {
+    "id": "lighting/lamp-shaped-lights-ltc",
+    "name": "stamp-overhead-area",
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_stamp",
+    "pose": "1038 700 124 100 25",
+    "before": "Authored rectangular area light disabled",
+    "after": "Warm rectangular light illuminates the floor",
+    "description": "Standing on the factory floor beside the cargo container.",
+    "note": "Controlled authored light, not an automatically detected stock lamp: rectangle centered at (1000,850,180), half width 80, half height 12, color 1/0.8/0.55, intensity 12, two-sided static_full mode. Static shadowing disabled. The fixture demonstrates an area emitter; it intentionally adds diffuse lighting over the stock lightmap.",
+    "site_note": "Authored two-sided rectangle, half size 80 x 12, intensity 12, static_full; static shadows disabled. Adds diffuse light over the stock lightmap.",
+    "reviewed": true,
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-overhead-area"
+    ],
+    "original_sha256": {
+      "before": "aeb8fa9ab2bc381fd218da1a1dd5a142d5259121b5369adf5c482350bb6761ed",
+      "after": "0f07b0039939705e6948afaed34592b8177f78a14f7763f720186f19f951a84e"
+    }
+  },
+  {
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_stamp",
+    "reviewed": true,
+    "id": "effects/lit-smoke-sprites",
+    "name": "stamp-clean-smoke-lit",
+    "pose": "1038 700 124 180 5",
+    "before": "Smoke with its painted color",
+    "after": "Smoke sampling the surrounding light field",
+    "description": "Standing on the factory floor beside the cargo container.",
+    "note": "Controlled renderer sprite: distance 120, radius 36, count 1. Particle lighting mix 1, scale 1, floor 0.03. Fog grid enabled. Small background effect differences remain in the repeat control (mean 0.041/255), compared with a lighting change of 16.39/255.",
+    "site_note": "Controlled renderer sprite: distance 120, radius 36, count 1. Particle lighting mix 1, scale 1, floor 0.03. Fog grid enabled. Small background effect differences remain in the repeat control (mean 0.041/255), compared with a lighting change of 16.39/255.",
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-authored-effects"
+    ],
+    "original_sha256": {
+      "before": "5dc5eb2a4ca8007807d8322d3623e7e4640f176c507c4fb61389c79a29066c2d",
+      "after": "d285c1dd1bb843c60cabb1651ec2d97bdb5b32fce68c5413e43068c3fd56a5d0"
+    }
+  },
+  {
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_stamp",
+    "reviewed": true,
+    "id": "effects/volumetric-smoke",
+    "name": "stamp-lit-smoke-volume",
+    "pose": "1038 700 124 180 5",
+    "before": "Smoke sprite without a fog-grid volume",
+    "after": "Authored smoke scatters light in the fog grid",
+    "description": "Standing on the factory floor beside the cargo container.",
+    "note": "Authored stationary fixture, not automatic stock classification: radius 48, alpha 0.15, extinction 0.03, albedo 0.7, volume radius scale 1.5, softness 0.7. Three stationary test point lights, spread 1. Fog sun scale 0 and baked scale 1. Sprite retained in both images.",
+    "site_note": "Authored stationary fixture, not automatic stock classification: radius 48, alpha 0.15, extinction 0.03, albedo 0.7, volume radius scale 1.5, softness 0.7. Three stationary test point lights, spread 1. Fog sun scale 0 and baked scale 1. Sprite retained in both images.",
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-authored-effects2",
+      "stamp-strong-effects"
+    ],
+    "original_sha256": {
+      "before": "f3d139fd854fe5b76c44e692f49c8f47597f212fc68a4487df213fc1abce60d6",
+      "after": "663b0bf5096d0a4e98cd6bdd15e0029477cabd790492dd594b78e8c2a6595e56"
+    }
+  },
+  {
+    "runtime": "build/feature-gallery/landed-14",
+    "map": "t3_stamp",
+    "reviewed": true,
+    "id": "effects/light-from-sparks-and-fire",
+    "name": "stamp-fire-light-strong",
+    "pose": "1038 700 124 90 20",
+    "before": "Fire sprite without an extracted light",
+    "after": "Fire lights nearby surfaces",
+    "description": "Standing on the factory floor beside the cargo container.",
+    "note": "Authored stationary sprite with the stock fire2 shader, radius 24, color 1/0.25/0.05. Effect-light scale 28 (default 7), maximum 32, exposure +1. Area lights, SSGI and volumetric fog bypassed.",
+    "site_note": "Authored stationary sprite with the stock fire2 shader, radius 24, color 1/0.25/0.05. Effect-light scale 28 (default 7), maximum 32, exposure +1. Area lights, SSGI and volumetric fog bypassed.",
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-authored-effects2",
+      "stamp-strong-effects"
+    ],
+    "original_sha256": {
+      "before": "74bd2310d96620862271088f2c17a8285e28ac5345a4de325f777031c6a1e58a",
+      "after": "ea0b9e8c944dd96245eb92de5c4450f2dcdbc5782b46ef3f1654dbd6952266e1"
+    }
+  }
+]

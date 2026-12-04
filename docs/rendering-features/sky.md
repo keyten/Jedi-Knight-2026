@@ -39,6 +39,14 @@ The original `r_drawSun` still decides whether a sun disc is drawn, so it isn't 
 
 Design notes: [rend2-atmosphere.md](../rend2-atmosphere.md).
 
+<!-- gallery:sky/atmosphere -->
+**Before / after:** hoth2, Standing on the snow at the mission entrance, looking toward the mountain ridge. Controlled clear-weather presentation: snow disabled and map fog density scale 0.03 in both images. Computed sky mode 2, aerial scale 16, sun intensity 8, exposure +1. Clouds disabled. These illustrative settings make the atmosphere readable through the stock global-fog scene.
+
+![Original overcast skybox](../rendering-gallery/sky/atmosphere-before.jpg)
+
+![Computed atmosphere and aerial haze](../rendering-gallery/sky/atmosphere-after.jpg)
+<!-- /gallery:sky/atmosphere -->
+
 ## Volumetric clouds
 
 Real 3D clouds above the map, with shaded undersides and bright edges toward the sun, drifting with the wind. Optional cloud shadows move across the ground and through fog.

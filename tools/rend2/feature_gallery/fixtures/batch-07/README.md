@@ -1,0 +1,1 @@
+Controlled fixtures for batch 07. Install EFX files in the private capture home under effects/gallery/ and the area-light file under maps/. These are authored examples, not stock-map replacements. Positions and settings are recorded in batch-07.json and its archived routes.

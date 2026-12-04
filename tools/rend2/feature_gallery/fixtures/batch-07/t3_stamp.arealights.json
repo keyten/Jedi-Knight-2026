@@ -1,0 +1,32 @@
+{
+  "lights": [
+    {
+      "type": "rect",
+      "center": [
+        1000,
+        850,
+        180
+      ],
+      "right": [
+        1,
+        0,
+        0
+      ],
+      "up": [
+        0,
+        1,
+        0
+      ],
+      "halfWidth": 80,
+      "halfHeight": 12,
+      "color": [
+        1,
+        0.8,
+        0.55
+      ],
+      "intensity": 12,
+      "mode": "static_full",
+      "twoSided": true
+    }
+  ]
+}

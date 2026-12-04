@@ -156,6 +156,14 @@ A line light uses `start`, `end` and `radius`. `static_specular` adds only highl
 
 Design notes: [rend2-ltc-area-lights.md](../rend2-ltc-area-lights.md).
 
+<!-- gallery:lighting/lamp-shaped-lights-ltc -->
+**Before / after:** t3_stamp, Standing on the factory floor beside the cargo container. Controlled authored light, not an automatically detected stock lamp: rectangle centered at (1000,850,180), half width 80, half height 12, color 1/0.8/0.55, intensity 12, two-sided static_full mode. Static shadowing disabled. The fixture demonstrates an area emitter; it intentionally adds diffuse lighting over the stock lightmap.
+
+![Authored rectangular area light disabled](../rendering-gallery/lighting/lamp-shaped-lights-ltc-before.jpg)
+
+![Warm rectangular light illuminates the floor](../rendering-gallery/lighting/lamp-shaped-lights-ltc-after.jpg)
+<!-- /gallery:lighting/lamp-shaped-lights-ltc -->
+
 ## Saber light along the blade
 
 The saber light normally comes from one point at the middle of the blade, so floors and walls get a round spot. With this, the whole blade lights its surroundings: a long, even glow along the floor and long reflections in armor. Works with stock sabers. Needs `r_forwardPlus 1` and `r_ltcAreaLights 1`.

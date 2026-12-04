@@ -125,6 +125,14 @@ In thick smoke or dense mist, the side facing the light should be bright and the
 
 - `r_volumetricFogDebug 40..45` — density, optical depth toward the sun, fog shadow, geometry shadow, both.
 
+<!-- gallery:fog/shadows-inside-thick-fog -->
+**Before / after:** t3_hevil, Standing on the reachable upper tower gallery, looking toward the sea. Authored ellipsoid (radii 100/80/100, opaque distance 300) over the sea beside the tower. Three stationary renderer test point lights at approximately (1100,-1000,2492). Sun lighting disabled in the fog, baked-light scale 0.05; camera supported on the gallery, noclip off. Self-shadow mode 2, three selected lights, 12 samples; multiple scattering bypassed.
+
+![Unattenuated light through the fog](../rendering-gallery/fog/shadows-inside-thick-fog-before.jpg)
+
+![Dense fog blocks light inside itself](../rendering-gallery/fog/shadows-inside-thick-fog-after.jpg)
+<!-- /gallery:fog/shadows-inside-thick-fog -->
+
 ## Light bouncing inside fog
 
 Real clouds and steam are white inside because light bounces around in them many times. With self-shadowing alone thick white fog gets unnaturally dark at its core. This adds back the light those bounces would bring, while dark smoke stays dark. Needs `r_volumetricSelfShadow 1` or `2`.
@@ -148,6 +156,14 @@ Real clouds and steam are white inside because light bounces around in them many
 
 - `r_volumetricFogDebug 46..50` — single, multiple and combined scattering, their ratio, optical depth.
 
+<!-- gallery:fog/light-bouncing-inside-fog -->
+**Before / after:** t3_hevil, Standing on the reachable upper tower gallery, looking toward the sea. Authored ellipsoid (radii 100/80/100, opaque distance 300) over the sea beside the tower. Three stationary renderer test point lights at approximately (1100,-1000,2492). Sun lighting disabled in the fog, baked-light scale 0.05; camera supported on the gallery, noclip off. Self-shadow mode 2 remains enabled; multiple-scattering mode 2.
+
+![Self-shadowed fog with single scattering](../rendering-gallery/fog/light-bouncing-inside-fog-before.jpg)
+
+![Approximate multiple scattering brightens the cloud](../rendering-gallery/fog/light-bouncing-inside-fog-after.jpg)
+<!-- /gallery:fog/light-bouncing-inside-fog -->
+
 ## Colored fog absorption
 
 Normally fog dims everything behind it evenly, so it can only darken or tint by its own glow. With this, fog can absorb colors differently: deep water swallows red first and turns things blue-green, colored smoke tints the scene behind it.
@@ -168,6 +184,14 @@ Underwater fog and water/slime/lava already define their colors; this lets the f
 **Debug**
 
 - `r_volumetricFogDebug 51..56` — absorption, transparency, color shift, difference, chroma, far transparency.
+
+<!-- gallery:fog/colored-fog-absorption -->
+**Before / after:** t3_hevil, Standing on the reachable upper tower gallery, looking toward the sea. Authored ellipsoid (radii 100/80/100, opaque distance 300) over the sea beside the tower. Three stationary renderer test point lights at approximately (1100,-1000,2492). Sun lighting disabled in the fog, baked-light scale 0.05; camera supported on the gallery, noclip off. RGB extinction enabled; authored relative extinction 3/0.5/0.5. Multiple scattering stays enabled.
+
+![Scalar extinction](../rendering-gallery/fog/colored-fog-absorption-before.jpg)
+
+![Per-channel extinction changes the fog and background colors](../rendering-gallery/fog/colored-fog-absorption-after.jpg)
+<!-- /gallery:fog/colored-fog-absorption -->
 
 ## Local fog volumes (mod authors)
 

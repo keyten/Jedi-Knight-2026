@@ -705,16 +705,40 @@
   {
     "id": "lighting/lamp-shaped-lights-ltc",
     "title": "Lamp-shaped lights (LTC)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/lamp-shaped-lights-ltc-before.jpg",
+        "caption": "Before: Authored rectangular area light disabled (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/lighting/lamp-shaped-lights-ltc-after.jpg",
+        "caption": "After: Warm rectangular light illuminates the floor (t3_stamp) Authored two-sided rectangle, half size 80 x 12, intensity 12, static_full; static shadows disabled. Adds diffuse light over the stock lightmap."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "1038 700 124 100 25",
+      "description": "Standing on the factory floor beside the cargo container."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-overhead-area"
+    ]
   },
   {
     "id": "lighting/saber-light-along-the-blade",
@@ -963,16 +987,40 @@
   {
     "id": "characters/sun-on-characters",
     "title": "Sun on characters",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/sun-on-characters-before.jpg",
+        "caption": "Before: Merged light-grid direction on the character (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/sun-on-characters-after.jpg",
+        "caption": "After: Calibrated sun direction and per-pixel sun visibility (t3_hevil) Subtle change on the upper body and face. Entity sun lighting enabled; grid mode 0, exposure +1."
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "1000 -300 1212 110 15",
+      "description": "Standing on the middle tower walkway beside a frozen Kyle at the edge of sunlight."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hevil-full-effects",
+      "hevil-sun-final"
+    ]
   },
   {
     "id": "characters/ambient-light-from-the-surroundings",
@@ -1261,47 +1309,116 @@
   {
     "id": "fog/shadows-inside-thick-fog",
     "title": "Shadows inside thick fog",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/shadows-inside-thick-fog-before.jpg",
+        "caption": "Before: Unattenuated light through the fog (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/shadows-inside-thick-fog-after.jpg",
+        "caption": "After: Dense fog blocks light inside itself (t3_hevil) Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2, three selected lights, 12 samples; multiple scattering bypassed."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp",
         "yavin1b"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "944 -728 2492 300 -5",
+      "description": "Standing on the reachable upper tower gallery, looking toward the sea."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ]
   },
   {
     "id": "fog/light-bouncing-inside-fog",
     "title": "Light bouncing inside fog",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/light-bouncing-inside-fog-before.jpg",
+        "caption": "Before: Self-shadowed fog with single scattering (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/light-bouncing-inside-fog-after.jpg",
+        "caption": "After: Approximate multiple scattering brightens the cloud (t3_hevil) Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2 remains enabled; multiple-scattering mode 2."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp",
         "yavin1b"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "944 -728 2492 300 -5",
+      "description": "Standing on the reachable upper tower gallery, looking toward the sea."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ]
   },
   {
     "id": "fog/colored-fog-absorption",
     "title": "Colored fog absorption",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/colored-fog-absorption-before.jpg",
+        "caption": "Before: Scalar extinction (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/colored-fog-absorption-after.jpg",
+        "caption": "After: Per-channel extinction changes the fog and background colors (t3_hevil) Controlled local-fog fixture with three fixed test point lights. RGB extinction enabled; authored relative extinction 3/0.5/0.5. Multiple scattering stays enabled."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp",
         "yavin1b"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "944 -728 2492 300 -5",
+      "description": "Standing on the reachable upper tower gallery, looking toward the sea."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ]
   },
   {
     "id": "fog/local-fog-volumes-mod-authors",
@@ -1425,58 +1542,155 @@
   {
     "id": "effects/volumetric-smoke",
     "title": "Volumetric smoke",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/volumetric-smoke-before.jpg",
+        "caption": "Before: Smoke sprite without a fog-grid volume (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/volumetric-smoke-after.jpg",
+        "caption": "After: Authored smoke scatters light in the fog grid (t3_stamp) Authored stationary fixture, not automatic stock classification: radius 48, alpha 0.15, extinction 0.03, albedo 0.7, volume radius scale 1.5, softness 0.7. Three stationary test point lights, spread 1. Fog sun scale 0 and baked scale 1. Sprite retained in both images."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "1038 700 124 180 5",
+      "description": "Standing on the factory floor beside the cargo container."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-authored-effects2",
+      "stamp-strong-effects"
+    ]
   },
   {
     "id": "effects/lit-smoke-sprites",
     "title": "Lit smoke sprites",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/lit-smoke-sprites-before.jpg",
+        "caption": "Before: Smoke with its painted color (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/lit-smoke-sprites-after.jpg",
+        "caption": "After: Smoke sampling the surrounding light field (t3_stamp) Controlled renderer sprite: distance 120, radius 36, count 1. Particle lighting mix 1, scale 1, floor 0.03. Fog grid enabled. Small background effect differences remain in the repeat control (mean 0.041/255), compared with a lighting change of 16.39/255."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "1038 700 124 180 5",
+      "description": "Standing on the factory floor beside the cargo container."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-authored-effects"
+    ]
   },
   {
     "id": "effects/glowing-gas",
     "title": "Glowing gas",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/glowing-gas-before.jpg",
+        "caption": "Before: Local fog without emission (t3_hevil)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/glowing-gas-after.jpg",
+        "caption": "After: Warm light emitted inside the fog (t3_hevil) Authored local volume: emission 0.5/0.1/0.02, strength 1; sun and dynamic fog lighting disabled."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_hevil",
+      "pose": "944 -728 2492 300 -5",
+      "description": "Standing on the reachable upper tower gallery, looking toward the sea."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hevil-sea-effects"
+    ]
   },
   {
     "id": "effects/light-from-sparks-and-fire",
     "title": "Light from sparks and fire",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/light-from-sparks-and-fire-before.jpg",
+        "caption": "Before: Fire sprite without an extracted light (t3_stamp)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/effects/light-from-sparks-and-fire-after.jpg",
+        "caption": "After: Fire lights nearby surfaces (t3_stamp) Authored stationary sprite with the stock fire2 shader, radius 24, color 1/0.25/0.05. Effect-light scale 28 (default 7), maximum 32, exposure +1. Area lights, SSGI and volumetric fog bypassed."
+      }
+    ],
     "location_search": {
       "maps": [
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "t3_stamp",
+      "pose": "1038 700 124 90 20",
+      "description": "Standing on the factory floor beside the cargo container."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "stamp-ltc-start",
+      "stamp-authored-effects2",
+      "stamp-strong-effects"
+    ]
   },
   {
     "id": "effects/heat-haze",
@@ -1523,16 +1737,40 @@
   {
     "id": "sky/atmosphere",
     "title": "Atmosphere",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/sky/atmosphere-before.jpg",
+        "caption": "Before: Original overcast skybox (hoth2)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/sky/atmosphere-after.jpg",
+        "caption": "After: Computed atmosphere and aerial haze (hoth2) Snow disabled and map fog scale 0.03 in both images. Sky mode 2, aerial scale 16, sun intensity 8, exposure +1; clouds disabled."
+      }
+    ],
     "location_search": {
       "maps": [
         "vjun1"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "location": {
+      "map": "hoth2",
+      "pose": "-2312 9856 1064 270 -25",
+      "description": "Standing on the snow at the mission entrance, looking toward the mountain ridge."
+    },
+    "batch": "07",
+    "runtime": "build/feature-gallery/landed-14",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "hoth-sky-start",
+      "hoth-tuned-sky"
+    ]
   },
   {
     "id": "sky/volumetric-clouds",

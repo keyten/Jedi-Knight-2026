@@ -37,7 +37,7 @@ Design notes: [rend2-grid-reconstruction-removal.md](../rend2-grid-reconstructio
 
 ## Sun on characters
 
-Needs realtime sun shadows ([`r_forceSun 1`](shadows.md#sun-shadows) on stock maps).
+Needs realtime sun shadows ([`r_forceSun 1`](shadows.md#sun-shadows) on stock maps). The sky shader must also declare a sun direction and brightness (`sun`, `q3map_sun` or `q3gl2_sun`), and the light grid must contain enough samples aligned with it. Otherwise the renderer keeps the original grid lighting; `r_forceSun` alone does not supply this calibration. Stock examples with sun metadata include `t1_rail`, `t3_hevil`, `hoth2` and `t3_rift`.
 
 The light grid merges the sun and every lamp into one main light whose direction is an average, rarely where the sun really is. When a character steps into a sun shadow, Rend2 just darkens that merged light, so the shading still comes from the wrong side and doesn't match the shadow on the ground.
 
@@ -51,6 +51,14 @@ The light grid merges the sun and every lamp into one main light whose direction
 **Debug**
 
 - `r_shadowDebug 12` — sun on characters.
+
+<!-- gallery:characters/sun-on-characters -->
+**Before / after:** t3_hevil, Standing on the middle tower walkway beside a frozen Kyle at the edge of sunlight. Sun mode 2, entity sun lighting enabled with the default light-grid mode 0. Exposure compensation +1; the map supplies sun metadata for light-grid calibration. Weapon and HUD hidden. The effect is subtle: inspect the upper body and face.
+
+![Merged light-grid direction on the character](../rendering-gallery/characters/sun-on-characters-before.jpg)
+
+![Calibrated sun direction and per-pixel sun visibility](../rendering-gallery/characters/sun-on-characters-after.jpg)
+<!-- /gallery:characters/sun-on-characters -->
 
 ## Ambient light from the surroundings
 

@@ -1,0 +1,32 @@
+Particle
+{
+ count 1
+ life 600000
+ flags useAlpha
+ size
+ {
+ start 48
+ end 48
+ }
+ alpha
+ {
+ start 0.15
+ end 0.15
+ }
+ rgb
+ {
+ start 1 1 1
+ end 1 1 1
+ }
+ shader
+ [
+ gfx/effects/alpha_smoke
+ ]
+ volumetricMedia
+ {
+ extinction 0.03 0.03
+ albedo 0.7 0.7 0.7
+ radiusScale 1.5
+ softness 0.7
+ }
+}
