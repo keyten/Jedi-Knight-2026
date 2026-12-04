@@ -673,16 +673,39 @@
   {
     "id": "shadows/sun-shadows",
     "title": "Sun shadows",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/sun-shadows-before.jpg",
+        "caption": "Before: Stock baked lighting, realtime sun disabled (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/sun-shadows-after.jpg",
+        "caption": "After: Realtime sunlight and landing-gear shadows (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6400 7000 892 180 5",
+      "description": "Standing beside the Raven\u0432\u0402\u2122s Claw, looking across its landing gear."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-first"
+    ]
   },
   {
     "id": "shadows/character-sun-shadows",
@@ -862,30 +885,39 @@
   {
     "id": "reflections/screen-space-reflections-ssr",
     "title": "Screen-space reflections (SSR)",
-    "status": "needs-better-capture",
+    "status": "published",
     "reason": "Current floor comparison is too subtle; select a more reflective surface.",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/reflections/screen-space-reflections-ssr-before.jpg",
+        "caption": "Before: SSR disabled, fallback reflections retained (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/reflections/screen-space-reflections-ssr-after.jpg",
+        "caption": "After: Screen-space reflection of the visible ship (vjun1)"
+      }
+    ],
     "location": {
-      "id": "reflections/screen-space-reflections-ssr",
-      "map": "mp/ffa3",
-      "pose": "671 -769 -105 290",
-      "reason": "Low camera faces the lit door across the reflective floor.",
-      "before": [
-        "r_ssrCompare 2"
-      ],
-      "after": [
-        "r_ssrCompare 0"
-      ],
-      "status": "capture-pending"
+      "map": "vjun1",
+      "pose": "-6400 7000 892 180 5",
+      "description": "Standing on the landing pad with the ship visible above the puddles."
     },
-    "runtime": "production-01",
+    "runtime": "build/feature-gallery/landed-08",
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "batch": "05",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-last"
+    ]
   },
   {
     "id": "reflections/rough-reflections",
@@ -918,16 +950,39 @@
   {
     "id": "fog/volumetric-fog",
     "title": "Volumetric fog",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/volumetric-fog-before.jpg",
+        "caption": "Before: Original surface fog (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/volumetric-fog-after.jpg",
+        "caption": "After: Volumetric fog grid with sun lighting (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "vjun1"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6996 5800 814 285 -5",
+      "description": "Standing on the lower entrance ramp with a long view into the canyon."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-fog-rays"
+    ]
   },
   {
     "id": "fog/ground-haze",
@@ -1066,9 +1121,20 @@
   {
     "id": "fog/local-fog-volumes-mod-authors",
     "title": "Local fog volumes (mod authors)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/local-fog-volumes-mod-authors-before.jpg",
+        "caption": "Before: Local fog volume disabled (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/local-fog-volumes-mod-authors-after.jpg",
+        "caption": "After: Soft ellipsoidal fog bank (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp",
@@ -1076,14 +1142,37 @@
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6400 7000 892 180 5",
+      "description": "Standing beside the ship, looking at a shallow fog bank on the pad."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-last"
+    ]
   },
   {
     "id": "fog/different-kinds-of-fog-mod-authors",
     "title": "Different kinds of fog (mod authors)",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/different-kinds-of-fog-mod-authors-before.jpg",
+        "caption": "Before: Both banks use the same neutral medium (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/different-kinds-of-fog-mod-authors-after.jpg",
+        "caption": "After: Dark and pale media with separate scattering settings (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp",
@@ -1091,7 +1180,19 @@
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6400 7000 892 180 5",
+      "description": "Standing beside the ship, looking across two shallow fog banks."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-last"
+    ]
   },
   {
     "id": "fog/original-rend2-volumetric-fog",
@@ -1287,30 +1388,76 @@
   {
     "id": "weather/rain-haze",
     "title": "Rain haze",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-haze-before.jpg",
+        "caption": "Before: Rain without volumetric rain haze (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-haze-after.jpg",
+        "caption": "After: Heavy-rain haze across the canyon (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t1_rail"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6996 5800 814 285 -5",
+      "description": "Standing on the lower entrance ramp, looking into the canyon."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-first"
+    ]
   },
   {
     "id": "weather/distant-rain",
     "title": "Distant rain",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/distant-rain-before.jpg",
+        "caption": "Before: Uniform rain density and haze (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/distant-rain-after.jpg",
+        "caption": "After: Distance thinning with near-haze coupling (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t1_rail"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6996 5800 814 285 -5",
+      "description": "Standing on the entrance ramp, looking past the near building."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-distance-splashes"
+    ]
   },
   {
     "id": "weather/wet-surfaces",
@@ -1352,32 +1499,23 @@
   {
     "id": "weather/wet-after-the-rain",
     "title": "Wet after the rain",
-    "status": "pending",
-    "reason": "",
-    "media": [],
-    "location_search": {
-      "maps": [
-        "vjun1"
-      ],
-      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
-      "status": "pending-grounded-scout"
-    }
-  },
-  {
-    "id": "weather/puddles",
-    "title": "Puddles",
     "status": "published",
     "reason": "",
     "media": [
       {
         "type": "image",
-        "src": "assets/media/gallery/weather/puddles-before.jpg",
-        "caption": "Before: Wet metal without puddles (vjun1)"
+        "src": "assets/media/gallery/weather/wet-after-the-rain-before.jpg",
+        "caption": "Before: Surfaces dry immediately when rain stops (vjun1)"
       },
       {
         "type": "image",
-        "src": "assets/media/gallery/weather/puddles-after.jpg",
-        "caption": "After: Puddles reflecting the landing-pad lamps (vjun1)"
+        "src": "assets/media/gallery/weather/wet-after-the-rain-after.jpg",
+        "caption": "After: Stored wetness remains after rain stops (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/wet-after-the-rain-comparison.gif",
+        "caption": "Animated comparison: before left, after right (vjun1)"
       }
     ],
     "location_search": {
@@ -1389,17 +1527,53 @@
     },
     "location": {
       "map": "vjun1",
-      "pose": "-6800 6500 867 270 8",
-      "description": "Crouched on the deck, looking across wet patches toward the low amber lamps."
+      "pose": "-6400 7000 892 180 5",
+      "description": "Standing on the landing pad immediately after rain stops."
     },
-    "batch": "04",
-    "runtime": "build/feature-gallery/landed-07",
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
     "retake_required": false,
     "grounded": true,
     "route_steps": [
-      "puddles-restored",
-      "puddles-dense",
-      "puddle-grazing"
+      "batch5-memory-lens",
+      "batch5-polished"
+    ]
+  },
+  {
+    "id": "weather/puddles",
+    "title": "Puddles",
+    "status": "published",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/puddles-before.jpg",
+        "caption": "Before: Wet surface without puddles (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/puddles-after.jpg",
+        "caption": "After: Puddles reflecting the ship and landing gear (vjun1)"
+      }
+    ],
+    "location_search": {
+      "maps": [
+        "vjun1"
+      ],
+      "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
+      "status": "pending-grounded-scout"
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-6400 7000 892 180 5",
+      "description": "Standing on the landing pad beside the Raven\u0432\u0402\u2122s Claw."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-memory-lens"
     ]
   },
   {
@@ -1476,16 +1650,44 @@
   {
     "id": "weather/water-on-the-camera-lens",
     "title": "Water on the camera lens",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/water-on-the-camera-lens-before.jpg",
+        "caption": "Before: Dry lens (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/water-on-the-camera-lens-after.jpg",
+        "caption": "After: Splash droplets refracting the engine and sky (vjun1)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/water-on-the-camera-lens-comparison.gif",
+        "caption": "Animated comparison: before left, after right (vjun1)"
+      }
+    ],
     "location_search": {
       "maps": [
         "t1_rail"
       ],
       "policy": "Ordinary player route from map start; standing first-person view. No noclip, teleport, or free camera. Inspect assets and debug views before selecting a final scene.",
       "status": "pending-grounded-scout"
-    }
+    },
+    "location": {
+      "map": "vjun1",
+      "pose": "-7000 6500 892 90 -5",
+      "description": "Standing on the exposed landing pad, facing the ship\u0432\u0402\u2122s engines."
+    },
+    "batch": "05",
+    "runtime": "build/feature-gallery/landed-08",
+    "retake_required": false,
+    "grounded": true,
+    "route_steps": [
+      "batch5-polished"
+    ]
   },
   {
     "id": "weather/acid-rain",

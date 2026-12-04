@@ -42,6 +42,14 @@ The features below build on the fog grid and can be split: their compare cvars s
 
 Design notes: [rend2-volumetric-fog.md](../rend2-volumetric-fog.md).
 
+<!-- gallery:fog/volumetric-fog -->
+**Before / after:** vjun1, Standing on the lower entrance ramp with a long view into the canyon. Volumetric mode 2, quality 2 and realtime sun enabled. Rain haze and local test volumes disabled; the camera and simulation remain fixed.
+
+![Original surface fog](../rendering-gallery/fog/volumetric-fog-before.jpg)
+
+![Volumetric fog grid with sun lighting](../rendering-gallery/fog/volumetric-fog-after.jpg)
+<!-- /gallery:fog/volumetric-fog -->
+
 ## Ground haze
 
 Low mist that is thick near the ground and thins with height, on any map, without fog brushes. A simple way to get visible beams on maps without fog. Needs `r_volumetricFog 2`.
@@ -183,6 +191,14 @@ Add a `FogVolumes` array to `cubemaps/<map>/env.json`:
 - `r_volumetricFogDebug 16..19` — local density, share, bounds, volumes per slice.
 - `r_fogvol` — print volumes and statistics. `r_fogvol add ...` adds a test volume, `r_fogvol test <count> [spread]` a stress test, `r_fogvol remove <index> | clear` removes them, `r_fogvol slices` shows per-slice lists, `r_fogvol dump` prints test volumes as a `FogVolumes` array to paste into `env.json`.
 
+<!-- gallery:fog/local-fog-volumes-mod-authors -->
+**Before / after:** vjun1, Standing beside the ship, looking at a shallow fog bank on the pad. Authored demonstration volume, not a stock map effect: size 160 / 90 / 32, opaque distance 700, softness 0.8, centered at -6640 / 7000 / 850.
+
+![Local fog volume disabled](../rendering-gallery/fog/local-fog-volumes-mod-authors-before.jpg)
+
+![Soft ellipsoidal fog bank](../rendering-gallery/fog/local-fog-volumes-mod-authors-after.jpg)
+<!-- /gallery:fog/local-fog-volumes-mod-authors -->
+
 ## Different kinds of fog (mod authors)
 
 Steam, dust and dark smoke scatter light differently: steam is bright and glows toward the light, smoke absorbs. Fog sources can set this individually; without it the global `r_volumetricFogAnisotropy` applies.
@@ -193,6 +209,14 @@ Steam, dust and dark smoke scatter light differently: steam is bright and glows 
 **Debug**
 
 - `r_volumetricFogDebug 35..39` — absorption, albedo, scattering lobes, mixed anisotropy, sun phase.
+
+<!-- gallery:fog/different-kinds-of-fog-mod-authors -->
+**Before / after:** vjun1, Standing beside the ship, looking across two shallow fog banks. Authored demonstration volumes, not stock content. Geometry and opaque distance 700 stay fixed. One bank uses dark brown scattering; the other uses pale scattering and anisotropy 0 instead of 0.2.
+
+![Both banks use the same neutral medium](../rendering-gallery/fog/different-kinds-of-fog-mod-authors-before.jpg)
+
+![Dark and pale media with separate scattering settings](../rendering-gallery/fog/different-kinds-of-fog-mod-authors-after.jpg)
+<!-- /gallery:fog/different-kinds-of-fog-mod-authors -->
 
 ## Original Rend2 volumetric fog
 

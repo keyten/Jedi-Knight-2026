@@ -44,6 +44,14 @@ Bias settings fix two opposite artifacts: dark speckles on lit surfaces ("acne")
 
 Design notes: [rend2-shadows2.md](../rend2-shadows2.md), [cache validation](../rend2-sun-shadow-cache-validation.md).
 
+<!-- gallery:shadows/sun-shadows -->
+**Before / after:** vjun1, Standing beside the RavenвЂ™s Claw, looking across its landing gear. r_forceSun 0 / 1 demonstrates the stock-map opt-in, including direct lighting and shadows together. Improved shadow mode 1 stays selected in both images; this is not a comparison of shadow-map implementations. Puddles disabled.
+
+![Stock baked lighting, realtime sun disabled](../rendering-gallery/shadows/sun-shadows-before.jpg)
+
+![Realtime sunlight and landing-gear shadows](../rendering-gallery/shadows/sun-shadows-after.jpg)
+<!-- /gallery:shadows/sun-shadows -->
+
 ## Ray traced shadows
 
 Sun and selected dynamic lights can trace the scene's real triangles for shadow edges, including rigid props and skinned characters. This is a software BVH tracer using OpenGL shaders; it does not need an RTX card. Shadow maps still cover fog, water and unsupported casters. Enable realtime sun first for sun shadows (`r_forceSun 1` on stock maps).

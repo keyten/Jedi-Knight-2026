@@ -1,0 +1,195 @@
+[
+  {
+    "id": "weather/puddles",
+    "name": "puddles-ship-stable",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 5",
+    "description": "Standing on the landing pad beside the Raven\u0432\u0402\u2122s Claw.",
+    "before": "Wet surface without puddles",
+    "after": "Puddles reflecting the ship and landing gear",
+    "reviewed": true,
+    "note": "Coverage 0.6, height-map shaping disabled; realtime sun enabled in both images. Player feet rest on the pad at Z 832.",
+    "route_steps": [
+      "batch5-memory-lens"
+    ],
+    "original_sha256": {
+      "before": "9f7f6acc01b8ec68bd00f2b61b99af405d995787d7b3a08fe46b4f8d657ab6c0",
+      "after": "21e61b0f06930bb23dd6580fdcb118214feeb09655e11228882fcdae0609218a"
+    }
+  },
+  {
+    "id": "shadows/sun-shadows",
+    "name": "realtime-sun",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 5",
+    "description": "Standing beside the Raven\u0432\u0402\u2122s Claw, looking across its landing gear.",
+    "before": "Stock baked lighting, realtime sun disabled",
+    "after": "Realtime sunlight and landing-gear shadows",
+    "reviewed": true,
+    "note": "r_forceSun 0 / 1 demonstrates the stock-map opt-in, including direct lighting and shadows together. Improved shadow mode 1 stays selected in both images; this is not a comparison of shadow-map implementations. Puddles disabled.",
+    "route_steps": [
+      "batch5-first"
+    ],
+    "original_sha256": {
+      "before": "a24661bfa795f5c8e9ac3d2efea29503b3befd968df6829aebac60ee83fab752",
+      "after": "bd4ec29cc58efe3c4e402b88b33c015b9392daf433c706a5623dc78ff1651836"
+    }
+  },
+  {
+    "id": "weather/rain-haze",
+    "name": "rain-canyon-haze",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6996 5800 814 285 -5",
+    "description": "Standing on the lower entrance ramp, looking into the canyon.",
+    "before": "Rain without volumetric rain haze",
+    "after": "Heavy-rain haze across the canyon",
+    "reviewed": true,
+    "note": "Heavy rain, rain-volume density 0.00018 and density multiplier 4. Realtime sun enabled; distance thinning disabled for this pair.",
+    "route_steps": [
+      "batch5-first"
+    ],
+    "original_sha256": {
+      "before": "f1ab352cd8d8b435455a04e1831e30abe431ef3a5ad28c8fd72be63ab3fe46a5",
+      "after": "20b96a921a04a9387e57a19ca1a5d1351c85938bafd50f700b9e93bd5b4fa3fc"
+    }
+  },
+  {
+    "id": "weather/distant-rain",
+    "name": "distant-rain-stable",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6996 5800 814 285 -5",
+    "description": "Standing on the entrance ramp, looking past the near building.",
+    "before": "Uniform rain density and haze",
+    "after": "Distance thinning with near-haze coupling",
+    "reviewed": true,
+    "note": "Shows the visible haze transition rather than a performance claim. Near 1200, mid 3600, density floor 0.25 and haze coupling 1. The simulation is paused for matching frames.",
+    "route_steps": [
+      "batch5-distance-splashes"
+    ],
+    "original_sha256": {
+      "before": "b084a4d919bc6dc03fb53f2358a3c51a4fa40c3c011bb42cc7c2ea95028db722",
+      "after": "609f1cecc4e44085faf80709abe7e9d08f53a111cffdb22f30557b9dd97cdb95"
+    }
+  },
+  {
+    "id": "weather/wet-after-the-rain",
+    "name": "wet-memory",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 5",
+    "description": "Standing on the landing pad immediately after rain stops.",
+    "before": "Surfaces dry immediately when rain stops",
+    "after": "Stored wetness remains after rain stops",
+    "reviewed": true,
+    "note": "The animation compresses about 50 seconds of simulated drying into a short loop. Puddle coverage 0.6, height-map shaping disabled; realtime sun enabled.",
+    "route_steps": [
+      "batch5-memory-lens",
+      "batch5-polished"
+    ],
+    "animation": "build/feature-gallery/landed-08/wet-drying-full-comparison.gif",
+    "original_sha256": {
+      "before": "6b1ccfe73d467b72b3c5d2bb548f55c8fcdcf1ae751023a7c685ceeb67fb0ccd",
+      "after": "b4a5af30cf3b8cb019d9f13f6eb3272a50b1a5569f1d73c01208ea006c09a781"
+    }
+  },
+  {
+    "id": "reflections/screen-space-reflections-ssr",
+    "name": "ssr-ship",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 5",
+    "description": "Standing on the landing pad with the ship visible above the puddles.",
+    "before": "SSR disabled, fallback reflections retained",
+    "after": "Screen-space reflection of the visible ship",
+    "reviewed": true,
+    "note": "Puddles, wetness and sunlight remain enabled in both images; only SSR is toggled. Quality 3, temporal accumulation disabled.",
+    "route_steps": [
+      "batch5-last"
+    ],
+    "original_sha256": {
+      "before": "1363e0eab5221ff2527e979463be7ae923d4ed84e3c6a85d92ee777e51cf011c",
+      "after": "5313389288c7e2859925735ede046c5c3834dfc1908a6674ac13719f42ff335c"
+    }
+  },
+  {
+    "id": "fog/local-fog-volumes-mod-authors",
+    "name": "bank-fog",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 5",
+    "description": "Standing beside the ship, looking at a shallow fog bank on the pad.",
+    "before": "Local fog volume disabled",
+    "after": "Soft ellipsoidal fog bank",
+    "reviewed": true,
+    "note": "Authored demonstration volume, not a stock map effect: size 160 / 90 / 32, opaque distance 700, softness 0.8, centered at -6640 / 7000 / 850.",
+    "route_steps": [
+      "batch5-last"
+    ],
+    "original_sha256": {
+      "before": "8627c0951f598a6856f924286d7b2f622cf0f9b4d847fad84a970d2d6452a791",
+      "after": "511038df981aa565082aa0d52209f903f1d4d7f7174a3be0f94e5865001fd31e"
+    }
+  },
+  {
+    "id": "fog/different-kinds-of-fog-mod-authors",
+    "name": "bank-media",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6400 7000 892 180 5",
+    "description": "Standing beside the ship, looking across two shallow fog banks.",
+    "before": "Both banks use the same neutral medium",
+    "after": "Dark and pale media with separate scattering settings",
+    "reviewed": true,
+    "note": "Authored demonstration volumes, not stock content. Geometry and opaque distance 700 stay fixed. One bank uses dark brown scattering; the other uses pale scattering and anisotropy 0 instead of 0.2.",
+    "route_steps": [
+      "batch5-last"
+    ],
+    "original_sha256": {
+      "before": "8c3d323609c7086fc61295a7bc51bf28a45126104d1fcd3aaec0a2d2dee3f0c5",
+      "after": "5c4915e329b047fe796a1ae1988831f536b9e04d272e55413a6a06cd3fb3ec78"
+    }
+  },
+  {
+    "id": "fog/volumetric-fog",
+    "name": "canyon-fog-grid",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-6996 5800 814 285 -5",
+    "description": "Standing on the lower entrance ramp with a long view into the canyon.",
+    "before": "Original surface fog",
+    "after": "Volumetric fog grid with sun lighting",
+    "reviewed": true,
+    "note": "Volumetric mode 2, quality 2 and realtime sun enabled. Rain haze and local test volumes disabled; the camera and simulation remain fixed.",
+    "route_steps": [
+      "batch5-fog-rays"
+    ],
+    "original_sha256": {
+      "before": "73143a347a36d577474a52d8244731c657fded814437abcf52a7f730803b4040",
+      "after": "7b1b9d9abb48b6634e068681f16a0ea6a91781aab0c65dff75107afa8ffcd42e"
+    }
+  },
+  {
+    "id": "weather/water-on-the-camera-lens",
+    "name": "lens-splash-event",
+    "runtime": "build/feature-gallery/landed-08",
+    "map": "vjun1",
+    "pose": "-7000 6500 892 90 -5",
+    "description": "Standing on the exposed landing pad, facing the ship\u0432\u0402\u2122s engines.",
+    "before": "Dry lens",
+    "after": "Splash droplets refracting the engine and sky",
+    "reviewed": true,
+    "note": "Uses the documented rainlens_event splash 1 command to demonstrate a splash. Drop size 1.5 and peripheral bias 0.5; rain, refraction, blur and reflection enabled. The animation shows droplet motion.",
+    "route_steps": [
+      "batch5-polished"
+    ],
+    "animation": "build/feature-gallery/landed-08/lens-splash-event-motion-comparison.gif",
+    "original_sha256": {
+      "before": "b8fa2011aaae7b4f346ec59877959238877e58c9f491ebab0921c2819903e9c3",
+      "after": "7541156dbd6055d1357a19fa5003c2e95d64121722407a22e35ea4404878cd64"
+    }
+  }
+]

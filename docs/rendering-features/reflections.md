@@ -47,6 +47,14 @@ Speed options. Defaults are measured to be fastest; change only to compare.
 
 Design notes: [rend2-ssr.md](../rend2-ssr.md), [validation](../rend2-ssr-validation.md).
 
+<!-- gallery:reflections/screen-space-reflections-ssr -->
+**Before / after:** vjun1, Standing on the landing pad with the ship visible above the puddles. Puddles, wetness and sunlight remain enabled in both images; only SSR is toggled. Quality 3, temporal accumulation disabled.
+
+![SSR disabled, fallback reflections retained](../rendering-gallery/reflections/screen-space-reflections-ssr-before.jpg)
+
+![Screen-space reflection of the visible ship](../rendering-gallery/reflections/screen-space-reflections-ssr-after.jpg)
+<!-- /gallery:reflections/screen-space-reflections-ssr -->
+
 ## Rough reflections
 
 On a rough floor, a lamp's reflection should stretch into a long streak toward you at shallow angles. Ordinary SSR traces one mirror ray and blurs it, which gives a round smudge instead. This mode traces rays scattered the way a rough surface really scatters light, so reflections take the right shape. It looks grainy for a moment after fast movement, until the frame history settles. Needs `r_ssr 1` and `r_ssrTemporal 1`.

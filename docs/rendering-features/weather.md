@@ -45,6 +45,14 @@ Heavy rain hides the distance: courtyards fade into grey, and lamps glow through
 
 - `r_volumetricFogDebug 71..74` — rain density, weather exposure, unshadowed light, final rain haze.
 
+<!-- gallery:weather/rain-haze -->
+**Before / after:** vjun1, Standing on the lower entrance ramp, looking into the canyon. Heavy rain, rain-volume density 0.00018 and density multiplier 4. Realtime sun enabled; distance thinning disabled for this pair.
+
+![Rain without volumetric rain haze](../rendering-gallery/weather/rain-haze-before.jpg)
+
+![Heavy-rain haze across the canyon](../rendering-gallery/weather/rain-haze-after.jpg)
+<!-- /gallery:weather/rain-haze -->
+
 ## Distant rain
 
 Nearby rain is drawn as individual drops; farther away the drops thin out and the [rain haze](#rain-haze) takes over. This removes the wall of tiny distant lines and the cost of drawing them. Without rain haze, the ordinary streaks stay.
@@ -61,6 +69,14 @@ Nearby rain is drawn as individual drops; farther away the drops thin out and th
 
 - `r_rainLODDebug 1` — distance bands: green near, yellow middle, blue far.
 - `r_speeds 100` — print the current rain distance state and weather counts.
+
+<!-- gallery:weather/distant-rain -->
+**Before / after:** vjun1, Standing on the entrance ramp, looking past the near building. Shows the visible haze transition rather than a performance claim. Near 1200, mid 3600, density floor 0.25 and haze coupling 1. The simulation is paused for matching frames.
+
+![Uniform rain density and haze](../rendering-gallery/weather/distant-rain-before.jpg)
+
+![Distance thinning with near-haze coupling](../rendering-gallery/weather/distant-rain-after.jpg)
+<!-- /gallery:weather/distant-rain -->
 
 ## Wet surfaces
 
@@ -119,6 +135,16 @@ Surfaces get wet gradually when rain starts and dry slowly after it stops, inste
 
 Design notes: [rend2-weather-wetness-persistence.md](../rend2-weather-wetness-persistence.md).
 
+<!-- gallery:weather/wet-after-the-rain -->
+**Before / after:** vjun1, Standing on the landing pad immediately after rain stops. The animation compresses about 50 seconds of simulated drying into a short loop. Puddle coverage 0.6, height-map shaping disabled; realtime sun enabled.
+
+![Surfaces dry immediately when rain stops](../rendering-gallery/weather/wet-after-the-rain-before.jpg)
+
+![Stored wetness remains after rain stops](../rendering-gallery/weather/wet-after-the-rain-after.jpg)
+
+![Animated before / after](../rendering-gallery/weather/wet-after-the-rain-comparison.gif)
+<!-- /gallery:weather/wet-after-the-rain -->
+
 ## Puddles
 
 Glossy puddles form on flat exposed floors and ground, with no map changes. On textures with a height map (texture packs), water fills cracks and low spots first. Needs `r_weatherWetness 1`.
@@ -147,11 +173,11 @@ Glossy puddles form on flat exposed floors and ground, with no map changes. On t
 - `r_weatherSurfaceDebug 33..36` — edge model: zones (grey dry, brown damp, cyan film, blue water), roughness, darkening, normal.
 
 <!-- gallery:weather/puddles -->
-**Before / after:** vjun1, Crouched on the deck, looking across wet patches toward the low amber lamps. Puddle coverage 0.6, height-map shaping off, exposure +0.5; accumulated wetness stays enabled.
+**Before / after:** vjun1, Standing on the landing pad beside the RavenвЂ™s Claw. Coverage 0.6, height-map shaping disabled; realtime sun enabled in both images. Player feet rest on the pad at Z 832.
 
-![Wet metal without puddles](../rendering-gallery/weather/puddles-before.jpg)
+![Wet surface without puddles](../rendering-gallery/weather/puddles-before.jpg)
 
-![Puddles reflecting the landing-pad lamps](../rendering-gallery/weather/puddles-after.jpg)
+![Puddles reflecting the ship and landing gear](../rendering-gallery/weather/puddles-after.jpg)
 <!-- /gallery:weather/puddles -->
 
 ## Rain rings in puddles
@@ -280,6 +306,16 @@ Film model (`r_rainLensFilmModel 1`):
 - `r_rainLensPBO`, `r_rainLensMipBlur` — compare upload and blur methods for profiling.
 
 Design notes: [rend2-rain-lens.md](../rend2-rain-lens.md).
+
+<!-- gallery:weather/water-on-the-camera-lens -->
+**Before / after:** vjun1, Standing on the exposed landing pad, facing the shipвЂ™s engines. Uses the documented rainlens_event splash 1 command to demonstrate a splash. Drop size 1.5 and peripheral bias 0.5; rain, refraction, blur and reflection enabled. The animation shows droplet motion.
+
+![Dry lens](../rendering-gallery/weather/water-on-the-camera-lens-before.jpg)
+
+![Splash droplets refracting the engine and sky](../rendering-gallery/weather/water-on-the-camera-lens-after.jpg)
+
+![Animated before / after](../rendering-gallery/weather/water-on-the-camera-lens-comparison.gif)
+<!-- /gallery:weather/water-on-the-camera-lens -->
 
 ## Acid rain
 
