@@ -568,6 +568,13 @@ cvar_t  *r_foliageForceWaveStrength;
 cvar_t  *r_foliageSaberCut;
 cvar_t  *r_foliageSaberCutPieces;
 cvar_t  *r_foliageSaberCutPieceTime;
+cvar_t  *r_fracture;
+cvar_t  *r_fractureDetail;
+cvar_t  *r_fractureMaxPieces;
+cvar_t  *r_fractureLifetime;
+cvar_t  *r_fractureMaterial;
+cvar_t  *r_fractureSelfCollision;
+cvar_t  *r_fractureDebug;
 cvar_t  *r_foliageBendFieldSize;
 cvar_t  *r_foliageBendFieldExtent;
 cvar_t  *r_foliageBendFieldStrength;
@@ -2050,6 +2057,9 @@ static consoleCommand_t	commands[] = {
 	{ "r_plantSimInfo", R_PlantSimInfo_f },
 	{ "r_foliageSaberCutReset", R_PlantSimRestoreCuts_f },
 	{ "r_foliageSaberCutTest", R_PlantSimCutTest_f },
+	{ "r_fractureInfo", R_FractureInfo_f },
+	{ "r_fractureClear", R_FractureClear_f },
+	{ "r_fractureTest", R_FractureTest_f },
 	{ "r_forwardPlusStats",	R_ForwardPlusStats_f },
 	{ "r_forwardPlusVerify",	R_ForwardPlusVerify_f },
 	{ "r_vfogLightVerify",	R_VolumetricLightVerify_f },
@@ -2755,6 +2765,27 @@ void R_Register( void )
 	r_foliageSaberCutPieceTime = R_Cvar( "r_foliageSaberCutPieceTime", "20", CVAR_ARCHIVE,
 		"Seconds a piece cut off a plant lies on the ground before it sinks away" );
 	R_CvarRange( r_foliageSaberCutPieceTime, 0.0f, 600.0f, qfalse );
+	r_fracture = R_Cvar( "r_fracture", "0", CVAR_ARCHIVE,
+		"Physical fracture of the breakables: 0 = the stock chunk models, 1 = func_breakable / misc_model_breakable / func_glass break into pieces of their own surfaces, cut by the material (stone and concrete crumble toward the impact, wood splinters along the grain, glass shatters radially, metal tears and dents) and simulated as rigid bodies against the world" );
+	R_CvarRange( r_fracture, 0, 1, qtrue );
+	r_fractureDetail = R_Cvar( "r_fractureDetail", "1", CVAR_ARCHIVE,
+		"Pieces of a break (r_fracture), multiplier of the material's count: 0.25 = a few big pieces, 4 = fine debris (more fragments cost more contacts)" );
+	R_CvarRange( r_fractureDetail, 0.25f, 4.0f, qfalse );
+	r_fractureMaxPieces = R_Cvar( "r_fractureMaxPieces", "160", CVAR_ARCHIVE,
+		"Fragments (r_fracture) alive at most, resting pieces of old breaks go first" );
+	R_CvarRange( r_fractureMaxPieces, 16, 1024, qtrue );
+	r_fractureLifetime = R_Cvar( "r_fractureLifetime", "25", CVAR_ARCHIVE,
+		"Seconds a fragment (r_fracture) stays before it sinks into the ground; dust-sized pieces stay at most 6" );
+	R_CvarRange( r_fractureLifetime, 1.0f, 600.0f, qfalse );
+	r_fractureMaterial = R_Cvar( "r_fractureMaterial", "1", CVAR_ARCHIVE,
+		"Material of a break (r_fracture): 0 = the breakable's material key, 1 = the surface material of its textures when r_materialClassification knows it, else the key" );
+	R_CvarRange( r_fractureMaterial, 0, 1, qtrue );
+	r_fractureSelfCollision = R_Cvar( "r_fractureSelfCollision", "1", CVAR_ARCHIVE,
+		"Fragments (r_fracture) push each other apart (spheres), 0 = they only hit the world" );
+	R_CvarRange( r_fractureSelfCollision, 0, 1, qtrue );
+	r_fractureDebug = R_Cvar( "r_fractureDebug", "0", CVAR_CHEAT,
+		"r_fracture: 1 = print every break (pieces, triangles, time) and why one is refused" );
+	R_CvarRange( r_fractureDebug, 0, 1, qtrue );
 	r_foliageBendFieldSize = R_Cvar( "r_foliageBendFieldSize", "256", CVAR_ARCHIVE | CVAR_LATCH,
 		"r_foliageInteraction: texels per side of the grass bend field (64, 128 or 256)" );
 	R_CvarRange( r_foliageBendFieldSize, 64, 256, qtrue );
@@ -4219,6 +4250,7 @@ void RE_Shutdown( qboolean destroyWindow, qboolean restarting ) {
 		R_ShutdownForwardPlus();
 		R_RtSceneShutdown();
 		R_ShutdownPlantSim();
+		R_FractureReset(qtrue);
 		R_ClearAreaLights();
 		R_FoliageInteractionReset();
 		R_ShutdownPomSilhouette();
@@ -4413,6 +4445,19 @@ plants, tr_plantcut.cpp
 extern "C" Q_EXPORT const refFoliageCutExport_t* QDECL GetRefFoliageCutAPI ( void ) {
 	static const refFoliageCutExport_t foliageCut = { RE_AddFoliageSaberCut };
 	return &foliageCut;
+}
+
+/*
+@@@@@@@@@@@@@@@@@@@@@
+GetRefFractureAPI
+
+Optional extension (tr_public.h): the breakables break into pieces of their
+own surfaces, tr_fracture.cpp
+@@@@@@@@@@@@@@@@@@@@@
+*/
+extern "C" Q_EXPORT const refFractureExport_t* QDECL GetRefFractureAPI ( void ) {
+	static const refFractureExport_t fracture = { RE_AddFractureEvent, RE_GetFractureImpacts };
+	return &fracture;
 }
 
 /*

@@ -370,6 +370,14 @@ void	cgi_R_AddFoliageSaberCut( const foliageSaberCut_t *cut ) {
 	Q_syscall( CG_R_ADDFOLIAGESABERCUT, cut );
 }
 
+qboolean	cgi_R_AddFractureEvent( const refFractureEvent_t *event ) {
+	return (qboolean)( Q_syscall( CG_R_ADDFRACTUREEVENT, event ) != 0 );
+}
+
+int		cgi_R_GetFractureImpacts( refFractureImpact_t *impacts, int maxImpacts ) {
+	return (int)Q_syscall( CG_R_GETFRACTUREIMPACTS, impacts, maxImpacts );
+}
+
 void	cgi_R_RenderScene( const refdef_t *fd ) {
 	Q_syscall( CG_R_RENDERSCENE, fd );
 }

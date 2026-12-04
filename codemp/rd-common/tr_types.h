@@ -377,6 +377,49 @@ typedef struct {
 	float		duration;	// of the step, seconds (blade speed for the pieces)
 } foliageSaberCut_t;
 
+// Physical fracture of the breakables (rend2 r_fracture): sent by cgame when a
+// func_breakable / misc_model_breakable / func_glass breaks, through the
+// optional renderer extension GetRefFractureAPI. The renderer cuts the model's
+// own surfaces into fragments by the material and simulates them as rigid
+// bodies; qfalse from AddFractureEvent: not taken, throw the stock chunks.
+#define FRACTURE_MAT_AUTO		0	// from the surfaces (semantic classification), else stone
+#define FRACTURE_MAT_STONE		1
+#define FRACTURE_MAT_CONCRETE	2
+#define FRACTURE_MAT_PLASTER	3
+#define FRACTURE_MAT_WOOD		4
+#define FRACTURE_MAT_METAL		5
+#define FRACTURE_MAT_GLASS		6
+#define FRACTURE_MAT_PLASTIC	7
+#define FRACTURE_MAT_COUNT		8
+
+#define FRACTURE_F_EXPLOSIVE	1	// a blast at impactPoint: radial ejection
+
+typedef struct {
+	int			model;			// qhandle_t: inline brush model ("*N") or MD3
+	int			entityNum;		// the breakable (reported with the impacts), -1 none
+	vec3_t		origin;			// where the model is drawn
+	vec3_t		axis[3];
+	float		scale;			// uniform model scale, 0 = 1
+	int			skinNum;
+	int			material;		// FRACTURE_MAT_*
+	int			flags;			// FRACTURE_F_*
+	vec3_t		impactPoint;	// where the blow landed (or the blast centre)
+	vec3_t		impactDir;		// unit direction the blow travels
+	float		impactSpeed;	// units/s of the fastest fragments, 0 = by material
+	float		blastRadius;	// FRACTURE_F_EXPLOSIVE: debris within it is pushed
+	float		pieceScale;		// fragment count multiplier (designer key), 0 = 1
+	int			seed;
+} refFractureEvent_t;
+
+// a fragment hitting the world (cgame plays a bounce sound)
+typedef struct {
+	vec3_t		origin;
+	float		speed;			// normal speed of the impact, units/s
+	float		mass;			// relative
+	int			material;		// FRACTURE_MAT_*
+	int			entityNum;		// the breakable it came from
+} refFractureImpact_t;
+
 // Local fog volumes (rend2 froxel fog, r_volumetricFog 2): a small analytic
 // participating medium (smoke pocket, steam, haze, dust) with a soft edge,
 // added per scene like a dynamic light through the optional renderer

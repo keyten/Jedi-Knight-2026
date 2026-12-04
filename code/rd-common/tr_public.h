@@ -423,6 +423,17 @@ typedef struct refFoliageCutExport_s {
 
 typedef	const refFoliageCutExport_t* (QDECL *GetRefFoliageCutAPI_t) ( void );
 
+// Optional renderer extension (rend2 physical fracture, r_fracture), looked up
+// as "GetRefFractureAPI": cgame breaks a breakable through it (qfalse: not
+// taken, throw the stock chunks) and reads the fragments' world impacts once
+// per frame for their sounds.
+typedef struct refFractureExport_s {
+	qboolean	(*AddFractureEvent)( const refFractureEvent_t *event );
+	int			(*GetFractureImpacts)( refFractureImpact_t *impacts, int maxImpacts );
+} refFractureExport_t;
+
+typedef	const refFractureExport_t* (QDECL *GetRefFractureAPI_t) ( void );
+
 // Optional renderer extension (rend2 local fog volumes, r_volumetricFog 2),
 // looked up as "GetRefFogVolumeAPI". Same lifetime as a dynamic light: add
 // the volumes of a scene between ClearScene and RenderScene, every frame.

@@ -5276,6 +5276,8 @@ void RE_LoadWorldMap( const char *name ) {
 
 	// no colliders or persistent foliage bend of the previous map
 	R_FoliageInteractionReset();
+	// no fragments of the previous map (their models are gone)
+	R_FractureReset(qtrue);
 
 	// liquid media of this map: tells cgame which underwater tints the
 	// renderer replaces (r_volumetricWaterActive)

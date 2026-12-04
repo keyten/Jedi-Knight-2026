@@ -260,6 +260,11 @@ Ghoul2 Insert End
 	// one played efx event (rend2 r_fxGpuParticles / r_fxLayering); only
 	// called with cl_rendererFxEvents set by the engine
 	CG_R_ADDFXEVENT,
+
+	// physical fracture of a breakable and the fragments' world impacts (rend2
+	// r_fracture); only called with cl_rendererFracture set by the engine
+	CG_R_ADDFRACTUREEVENT,
+	CG_R_GETFRACTUREIMPACTS,
 } cgameImport_t;
 
 #ifdef JK2_MODE

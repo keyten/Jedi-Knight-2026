@@ -734,6 +734,12 @@ typedef struct cgameImport_s {
 		// one step of an attacking saber blade, cuts the foliage (rend2 foliage
 		// cut extension). NULL in the legacy VM
 		void			(*R_AddFoliageSaberCut)					( const foliageSaberCut_t *cut );
+		// physical fracture of a breakable (rend2 r_fracture): qfalse = not
+		// taken, throw the stock chunks; and the fragments' world impacts. Only
+		// read with cl_rendererFracture set by the engine (older engines' table
+		// ends before them); NULL in the legacy VM
+		qboolean		(*R_AddFractureEvent)					( const refFractureEvent_t *event );
+		int				(*R_GetFractureImpacts)					( refFractureImpact_t *impacts, int maxImpacts );
 	} ext;
 } cgameImport_t;
 

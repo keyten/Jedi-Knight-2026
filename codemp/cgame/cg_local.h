@@ -1920,7 +1920,10 @@ void CG_GlassShatter(int entnum, vec3_t dmgPt, vec3_t dmgDir, float dmgRadius, i
 void CG_ScorePlum( int client, vec3_t org, int score );
 
 void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins, const vec3_t maxs,
-						float speed, int numChunks, material_t chunkType, int customChunk, float baseScale );
+						float speed, int numChunks, material_t chunkType, int customChunk, float baseScale, qboolean breakOwner );
+qboolean CG_FractureBreakable( int owner, qhandle_t model, const vec3_t origin, const vec3_t angles,
+						const vec3_t mins, const vec3_t maxs, const vec3_t impact, const vec3_t dir, int material, float pieceScale, qboolean explosive );
+void CG_FractureImpactSounds( void );
 void CG_MiscModelExplosion( vec3_t mins, vec3_t maxs, int size, material_t chunkType );
 
 localEntity_t *CG_MakeExplosion( vec3_t origin, vec3_t dir,

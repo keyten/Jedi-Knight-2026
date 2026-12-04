@@ -584,6 +584,7 @@ extern	vmCvar_t		cg_rendererFxLayering;
 extern	vmCvar_t		cl_rendererWaterInteraction;
 extern	vmCvar_t		cl_rendererFoliageWaves;
 extern	vmCvar_t		cl_rendererFoliageCut;
+extern	vmCvar_t		cl_rendererFracture;
 extern	vmCvar_t		r_waterSplashes;
 extern	vmCvar_t		r_waterSplashQuality;
 extern	vmCvar_t		r_waterSplashStrength;
@@ -1077,6 +1078,11 @@ void	cgi_R_AddWaterImpulse( const refWaterImpulse_t *impulse );
 void	cgi_R_SetWaterSources( const refWaterSource_t *sources, int count );
 void	cgi_R_AddFoliageForceWave( const foliageForceWave_t *wave );
 void	cgi_R_AddFoliageSaberCut( const foliageSaberCut_t *cut );
+qboolean	cgi_R_AddFractureEvent( const refFractureEvent_t *event );
+int		cgi_R_GetFractureImpacts( refFractureImpact_t *impacts, int maxImpacts );
+qboolean	CG_FractureBreakable( int owner, qhandle_t model, const vec3_t origin, const vec3_t angles, float scale, int skinNum,
+			const vec3_t mins, const vec3_t maxs, const vec3_t impact, const vec3_t dir, int material, float pieceScale, qboolean explosive );
+void	CG_FractureImpactSounds( void );
 void	CG_FoliageSaberCut( int entityNum, int saberNum, int bladeNum, const vec3_t base0, const vec3_t tip0,
 			const vec3_t base1, const vec3_t tip1, float radius, int msec );
 void	cgi_R_RenderScene( const refdef_t *fd );

@@ -700,6 +700,13 @@ extern cvar_t  *r_foliageInteractionDebug;
 extern cvar_t  *r_foliageForceWaves;
 extern cvar_t  *r_foliageForceWaveStrength;
 extern cvar_t  *r_foliageSaberCut;
+extern cvar_t  *r_fracture;
+extern cvar_t  *r_fractureDetail;
+extern cvar_t  *r_fractureMaxPieces;
+extern cvar_t  *r_fractureLifetime;
+extern cvar_t  *r_fractureMaterial;
+extern cvar_t  *r_fractureSelfCollision;
+extern cvar_t  *r_fractureDebug;
 extern cvar_t  *r_foliageSaberCutPieces;
 extern cvar_t  *r_foliageSaberCutPieceTime;
 extern cvar_t  *r_foliageBendFieldSize;
@@ -6747,6 +6754,16 @@ void R_PlantCutBeginScene(const refdef_t *fd);
 trRefEntity_t *R_AddSceneEntity(const refEntity_t *ent);
 void R_PlantCutReset(void);
 void R_PlantCutInfo(void);
+
+// tr_fracture.cpp: physical fracture of the breakables (r_fracture)
+bool R_FractureEnabled(void);
+qboolean RE_AddFractureEvent(const refFractureEvent_t *ev);
+int RE_GetFractureImpacts(refFractureImpact_t *impacts, int maxImpacts);
+void R_FractureBeginScene(const refdef_t *fd);
+void R_FractureReset(qboolean deleteGL);
+void R_FractureClear_f(void);
+void R_FractureInfo_f(void);
+void R_FractureTest_f(void);
 
 // tr_plantsim.cpp: frond chains of the MD3 plants (wind, character contact)
 bool R_PlantSimActive(void);

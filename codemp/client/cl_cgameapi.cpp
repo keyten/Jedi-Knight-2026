@@ -394,6 +394,19 @@ static void CL_R_AddFoliageSaberCut( const foliageSaberCut_t *cut ) {
 		reFoliageCut->AddFoliageSaberCut( cut );
 }
 
+// optional renderer extension (tr_public.h): qfalse without it (stock chunks)
+static qboolean CL_R_AddFractureEvent( const refFractureEvent_t *event ) {
+	if ( reFracture && reFracture->AddFractureEvent )
+		return reFracture->AddFractureEvent( event );
+	return qfalse;
+}
+
+static int CL_R_GetFractureImpacts( refFractureImpact_t *impacts, int maxImpacts ) {
+	if ( reFracture && reFracture->GetFractureImpacts )
+		return reFracture->GetFractureImpacts( impacts, maxImpacts );
+	return 0;
+}
+
 // optional renderer extension (tr_public.h): nothing without it
 static void CL_R_AddLensWaterEvent( const refLensWaterEvent_t *event ) {
 	if ( reLensWater && reLensWater->AddLensWaterEvent )
@@ -1959,6 +1972,8 @@ void CL_BindCGame( void ) {
 		cgi.ext.R_SetWaterSources				= CL_R_SetWaterSources;
 		cgi.ext.R_AddFoliageForceWave			= CL_R_AddFoliageForceWave;
 		cgi.ext.R_AddFoliageSaberCut			= CL_R_AddFoliageSaberCut;
+		cgi.ext.R_AddFractureEvent				= CL_R_AddFractureEvent;
+		cgi.ext.R_GetFractureImpacts			= CL_R_GetFractureImpacts;
 
 		GetCGameAPI = (GetCGameAPI_t)cgvm->GetModuleAPI;
 		ret = GetCGameAPI( CGAME_API_VERSION, &cgi );
