@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_init.c -- functions that are not called every frame
 
 #include "tr_local.h"
+#include "tr_bevel.h"
 #include "tr_lightrecon.h"
 #include "ghoul2/g2_local.h"
 #include "tr_cache.h"
@@ -2039,6 +2040,7 @@ typedef struct consoleCommand_s {
 } consoleCommand_t;
 
 static consoleCommand_t	commands[] = {
+	{ "r_bevelCacheDelete", R_BevelCacheDelete_f },
 	{ "r_help",			R_CvarHelp_f },
 	{ "r_compare",		R_Compare_f },
 	{ "imagelist",			R_ImageList_f },
@@ -2894,6 +2896,15 @@ void R_Register( void )
 	R_CvarRange( r_ltcSaberShadows, -1, 3, qtrue );
 
 	r_normalMapping = R_Cvar( "r_normalMapping", "1", CVAR_ARCHIVE | CVAR_LATCH, "Disable/enable normal mapping" );
+	r_bevelNormals = R_Cvar("r_bevelNormals", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"Cached shading bevels on static BSP faces; requires map reload / vid_restart");
+	R_CvarRange(r_bevelNormals, 0, 1, qtrue);
+	r_bevelRadius = R_Cvar("r_bevelRadius", "4", CVAR_ARCHIVE | CVAR_LATCH,
+		"Baked bevel width in map units; rebuilds cache on map reload");
+	R_CvarRange(r_bevelRadius, 0.25f, 32.0f, qfalse);
+	r_bevelAtlasScale = R_Cvar("r_bevelAtlasScale", "4", CVAR_ARCHIVE | CVAR_LATCH,
+		"Bevel atlas resolution multiplier relative to lightmaps (1-8)");
+	R_CvarRange(r_bevelAtlasScale, 1, 8, qtrue);
 	r_specularMapping = R_Cvar( "r_specularMapping", "1", CVAR_ARCHIVE | CVAR_LATCH, "Disable/enable specular mapping" );
 	r_deluxeMapping = R_Cvar( "r_deluxeMapping", "1", CVAR_ARCHIVE | CVAR_LATCH, "Disable/enable reading deluxemaps when compiled with q3map2" );
 	r_deluxeSpecular = R_Cvar("r_deluxeSpecular", "1", CVAR_ARCHIVE | CVAR_LATCH, "Disable/enable/scale the specular response from deluxemaps");
@@ -4066,6 +4077,7 @@ static bool r_cacheGPUShaders = false;
 void R_ClearTr(void)
 {
 	R_ClearReconstructedLighting(); // before world/hunk pointers are reset
+	R_BevelClear();
 	if (r_cacheGPUShaders)
 	{
 		// clear all but GPU shaders in tr
@@ -4211,6 +4223,7 @@ RE_Shutdown
 */
 void RE_Shutdown( qboolean destroyWindow, qboolean restarting ) {
 	R_ClearReconstructedLighting(); // also valid after a failed/partial R_Init
+	R_BevelClear();
 
 	ri.Printf( PRINT_ALL, "RE_Shutdown( %i )\n", destroyWindow );
 

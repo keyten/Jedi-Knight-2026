@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_shade.c
 
 #include "tr_local.h"
+#include "tr_bevel.h"
 #include "tr_pbr_contract.h"
 #include "tr_allocator.h"
 
@@ -2497,7 +2498,8 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		}
 		else if ( pStage->glslShaderGroup == tr.lightallShader )
 		{
-			if (tr.world && tr.world->entityGridAmbient &&
+			if ((pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) == LIGHTDEF_USE_LIGHT_VECTOR &&
+				tr.world && tr.world->entityGridAmbient &&
 				(r_entityLightGrid->integer == 2 || r_entityLightGridDebug->integer))
 			{
 				uniformDataWriter.SetUniformVec3(UNIFORM_LIGHTGRIDORIGIN, tr.world->lightGridOrigin);
@@ -2507,6 +2509,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 				samplerBindingsWriter.AddStaticImage(tr.world->entityGridDirection, TB_ENTITYGRID_DIRECTION);
 			}
 			// rain wetness: set for every lightall draw so no stale strength
+			RB_BevelBind(pStage, uniformDataWriter, samplerBindingsWriter);
 			// carries over to a dry stage
 			if (R_WeatherWetnessEnabled())
 				RB_WeatherWetnessBind(tess.shader, pStage, uniformDataWriter, samplerBindingsWriter);
