@@ -398,6 +398,34 @@ window.FEATURES = {
    }
   ]
  },
+ "materials/screen-space-relief-ssdm": {
+  "group": "Materials and surface detail",
+  "title": "Screen-space relief (SSDM)",
+  "cvar": "r_reliefMapping",
+  "sections": [
+   {
+    "title": "Screen-space relief (SSDM)",
+    "html": "<p>Stone blocks can project beyond the original flat outline, while their joints affect ambient occlusion and other effects that read scene depth. SSDM is an alternative to POM. It re-samples the original material textures at the reconstructed surface, so the image keeps its texture detail.</p>\n<p class=\"req\">Needs height-mapped textures (<code>normalHeightMap</code>, <code>_nh</code>, or <code>heightMap</code>). Stock JKA textures do not supply height maps. Currently supports opaque static lightmapped world surfaces in the main view; hidden surfaces and animated models keep their existing geometry. MSAA must be off.</p>\n<p class=\"cost\"><strong>Cost:</strong> heavy at high resolutions and on large nearby surfaces. Screen buffers use about 147 MiB at 1080p; SSDM is off by default.</p>\n<ul><li><code>r_reliefMapping -1</code> <em>(restart)</em> — compatibility with the old <code>r_parallaxMapping</code> setting; <strong>0</strong> normal mapping, <strong>1</strong> POM, <strong>2</strong> SSDM.</li><li><code>r_normalMapping 1</code>, <code>r_ext_framebuffer_multisample 0</code> — required for SSDM; restart after changing them.</li><li><code>r_ssdmSilhouette 1</code> — 0 keeps displacement inside the original visible footprint.</li><li><code>r_ssdmStrength 1</code> — height multiplier, 0 disables SSDM live. Normal mapping remains on.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p>The renderer builds a mip pyramid of projected surface displacement and searches from coarse levels to fine ones. It writes the reconstructed depth before screen-space lighting, then samples the original material using the source triangle's coordinates. SSAO/GTAO, contact shadows, SSR and SSGI read that shared depth.</p></div>\n<ul><li><code>r_ssdmLevels 4</code> <em>(restart)</em> — pyramid levels, 1–6. More levels support larger screen offsets.</li><li><code>r_ssdmIterations 6</code> — maximum refinement steps per level, 1–8; converged pixels stop early.</li><li><code>r_ssdmMaxDisplacement 32</code> — maximum offset in pixels, limited by the allocated pyramid.</li><li><code>r_reliefFadeStart -1</code>, <code>r_reliefFadeEnd -1</code> — shared POM/SSDM distance fade; -1 inherits the older POM fade controls.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_ssdmDebug 1</code>, <code>2</code>, <code>3</code> — source offset, reconstructed depth, accepted surface / flat fallback.</li><li><code>r_speeds 100</code> — GPU timings, including the SSDM pass. Material shading is measured with the main pass.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-ssdm.md\" target=\"_blank\" rel=\"noopener\">rend2-ssdm.md</a>. <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/../tools/rend2/feature_gallery/sessions/ssdm/README.md\" target=\"_blank\" rel=\"noopener\">Location analysis and capture recipe</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/screen-space-relief-ssdm-before.jpg",
+    "caption": "Before: Normal mapping, no displacement (yavin2)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/screen-space-relief-ssdm-after.jpg",
+    "caption": "After: SSDM with external silhouettes (yavin2). Same height maps, lighting and camera; centered relief bias 0.5."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/screen-space-relief-ssdm-silhouette-off.jpg",
+    "caption": "Control: SSDM with external silhouettes disabled (yavin2). Compare with After to isolate the outline change."
+   }
+  ]
+ },
  "materials/shadows-inside-relief": {
   "group": "Materials and surface detail",
   "title": "Shadows inside relief",
