@@ -1,0 +1,321 @@
+{
+  "id": "fog/lamps-lighting-the-fog",
+  "title": "Lamps lighting the fog",
+  "map": "hoth3",
+  "pose": "3808 -400 60 270 -10",
+  "reviewed": true,
+  "grounded": false,
+  "landed": true,
+  "description": "Supported player camera on the storage-room floor, looking toward the two hanging lamps.",
+  "source_commit": "fddbcc82b",
+  "sources": {
+    "before": {
+      "runtime": "build/feature-gallery/volumetric-area-showcase",
+      "file": "hoth3-scale16-before.tga",
+      "sha256": "039862b489c9f7633174a98c5e20cd0cebaf0e08c22d479fc41580d6b71d749e"
+    },
+    "after": {
+      "runtime": "build/feature-gallery/volumetric-area-showcase",
+      "file": "hoth3-scale16-after.tga",
+      "sha256": "1db669d5cbc10303a74dff8fb29504ff11dca50cd4c0b5271747982f2289333a"
+    },
+    "stock-before": {
+      "runtime": "build/feature-gallery/volumetric-area-corrected",
+      "file": "hoth3-stock-before.tga",
+      "sha256": "e0948b5f769f151285634e0882d589e18c3769c9a5a006951b483509b355268f"
+    },
+    "stock-after": {
+      "runtime": "build/feature-gallery/volumetric-area-corrected",
+      "file": "hoth3-stock-after.tga",
+      "sha256": "151d6177d3cf2e935fbc368df49c895e2604baed307ed8ac265d955f210cf2fa"
+    }
+  },
+  "media": [
+    {
+      "type": "image",
+      "src": "assets/media/gallery/fog/lamps-lighting-the-fog-before.jpg",
+      "caption": "Before: Extracted ceiling lamps do not light the fog (hoth3). Showcase: uniform haze opaque distance 3000, lamp intensity scale 16, baked fog light scale 0.25; exposure +1. Identical settings in both images."
+    },
+    {
+      "type": "image",
+      "src": "assets/media/gallery/fog/lamps-lighting-the-fog-after.jpg",
+      "caption": "After: The same stock glow lamps illuminate the air below them (hoth3). Only r_volumetricAreaLightsCompare changes from 2 to 0; supported player camera, stock textures, cached lamp shadows."
+    },
+    {
+      "type": "image",
+      "src": "assets/media/gallery/fog/lamps-lighting-the-fog-stock-before.jpg",
+      "caption": "Stock settings, before: Area-light scattering disabled (hoth3). Original map fog; no added haze, lamp scale 1 and baked fog light scale 1; exposure +1."
+    },
+    {
+      "type": "image",
+      "src": "assets/media/gallery/fog/lamps-lighting-the-fog-stock-after.jpg",
+      "caption": "Stock settings, after: Area-light scattering enabled (hoth3). The same lamps add a subtler glow to the original map fog; identical camera, surfaces and exposure."
+    }
+  ],
+  "orientation_regression": {
+    "hoth3_tube_lights": 62,
+    "vjun1_grate_lights": 632
+  },
+  "validation": {
+    "showcase": [
+      {
+        "name": "hoth3-scale16",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 2073597,
+        "mean_absolute_channel_difference": 21.024979263117284,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "hoth3-scale8",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 1933507,
+        "mean_absolute_channel_difference": 10.291693672839507,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "vjun1-scale16",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 0,
+        "mean_absolute_channel_difference": 0.0008822016460905349,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "vjun1-scale8",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 0,
+        "mean_absolute_channel_difference": 0.00044415509259259256,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      }
+    ],
+    "stock": [
+      {
+        "name": "hoth3-haze16",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 2073080,
+        "mean_absolute_channel_difference": 7.986561374742799,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "hoth3-haze8",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 1239642,
+        "mean_absolute_channel_difference": 4.2359529320987654,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "hoth3-stock",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 80091,
+        "mean_absolute_channel_difference": 0.738056841563786,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "vjun1-haze16",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 0,
+        "mean_absolute_channel_difference": 0.0006688850308641976,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "vjun1-haze8",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 0,
+        "mean_absolute_channel_difference": 0.000331468621399177,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      },
+      {
+        "name": "vjun1-stock",
+        "size": [
+          1920,
+          1080
+        ],
+        "changed_pixels_over_3": 0,
+        "mean_absolute_channel_difference": 0.0004451195987654321,
+        "repeat_max": 0,
+        "repeat_pixels_over_1": 0,
+        "review": "pending"
+      }
+    ]
+  },
+  "settings": {
+    "r_forwardPlus": 1,
+    "r_ltcAreaLights": 1,
+    "r_ltcAutoAreaLights": 1,
+    "r_ltcSaberAreaLights": 0,
+    "r_ltcMaxLights": 64,
+    "r_volumetricAreaLights": 1,
+    "r_volumetricFog": 2,
+    "r_volumetricFogQuality": 2,
+    "r_volumetricFogTemporal": 0,
+    "r_forceSun": 0,
+    "r_ssgi": 0,
+    "r_ssr": 0,
+    "r_colorGrading": 0,
+    "r_autoExposure": 0,
+    "r_bloom": 0,
+    "r_exposureCompensation": 1,
+    "r_captureShaderTime": 100000,
+    "r_drawentities": 0,
+    "r_ltcIntensityScale": 8,
+    "r_volumetricFogStaticScale": 0.25,
+    "r_volumetricFogSunScale": 1,
+    "r_volumetricFogAnisotropy": 0.2,
+    "r_dlightMode": 2,
+    "r_ltcStaticShadows": 1,
+    "r_shadowMapSize": 512
+  },
+  "commands": [
+    "wait 120",
+    "devmap hoth3",
+    "wait 240",
+    "exitview",
+    "cam_disable",
+    "lock_disable",
+    "god 1",
+    "notarget",
+    "set d_npcfreeze 1",
+    "noclip",
+    "weapon 3",
+    "wait 30",
+    "cg_thirdPerson 0",
+    "setviewpos 3808 -400 80 270 -10",
+    "wait 30",
+    "noclip",
+    "wait 120",
+    "viewpos",
+    "r_ltcNearest",
+    "r_ltcExtractLights",
+    "r_vfog uniform 3000 0.8 0.85 0.9",
+    "fx_freeze 1",
+    "uimenu gallery_freeze",
+    "wait 60",
+    "r_ltcIntensityScale 8",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga hoth3-scale8-before",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 0",
+    "wait 90",
+    "screenshot_tga hoth3-scale8-after",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga hoth3-scale8-repeat",
+    "wait 1",
+    "r_ltcIntensityScale 16",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga hoth3-scale16-before",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 0",
+    "wait 90",
+    "screenshot_tga hoth3-scale16-after",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga hoth3-scale16-repeat",
+    "wait 1",
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "wait 15",
+    "r_vfog off",
+    "devmap vjun1",
+    "wait 240",
+    "exitview",
+    "cam_disable",
+    "lock_disable",
+    "god 1",
+    "notarget",
+    "set d_npcfreeze 1",
+    "noclip",
+    "weapon 3",
+    "wait 30",
+    "cg_thirdPerson 0",
+    "setviewpos 5912 1130 720 90 -10",
+    "wait 30",
+    "noclip",
+    "wait 120",
+    "viewpos",
+    "r_ltcNearest",
+    "r_ltcExtractLights",
+    "r_vfog uniform 3000 0.8 0.85 0.9",
+    "fx_freeze 1",
+    "uimenu gallery_freeze",
+    "wait 60",
+    "r_ltcIntensityScale 8",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga vjun1-scale8-before",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 0",
+    "wait 90",
+    "screenshot_tga vjun1-scale8-after",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga vjun1-scale8-repeat",
+    "wait 1",
+    "r_ltcIntensityScale 16",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga vjun1-scale16-before",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 0",
+    "wait 90",
+    "screenshot_tga vjun1-scale16-after",
+    "wait 1",
+    "r_volumetricAreaLightsCompare 2",
+    "wait 90",
+    "screenshot_tga vjun1-scale16-repeat",
+    "wait 1",
+    "uimenu gallery_resume",
+    "cl_paused 0",
+    "wait 15",
+    "r_vfog off"
+  ]
+}

@@ -128,7 +128,7 @@ A dynamic light in JKA is a point. Real lamps have size and shape: a long ceilin
 
 - `r_ltcAreaLights 0` *(restart)* — 1 on.
 - `r_ltcAutoAreaLights 1` — find lamps on maps without a light file: **0** off, **1** clear lamp shapes, **2** also doubtful ones (more lamps, more mistakes). Applied at map load.
-- `r_ltcIntensityScale 1` — brightness of map area lights.
+- `r_ltcIntensityScale 1` — brightness of map area lights. In [fog](fog.md#lamps-lighting-the-fog), enable `r_volumetricAreaLights 1` to let the same lamps light the air.
 - `r_ltcStaticShadows 0` — shadows of map area lights: **0** off, **1** world shadows (cached), **2** also characters near up to four lights.
 
 **Compare:** `r_ltcAreaLightsCompare` — 1 split screen (no map area lights left), 2 off (sabers fall back to their point light).

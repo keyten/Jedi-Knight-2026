@@ -49,7 +49,7 @@ A value a renderer cvar can't take — a word where it needs a number, a value o
 - [Shadows](rendering-features/shadows.md) (realtime sun shadows, character shadows, contact shadows, dynamic-light shadows)
 - [Characters](rendering-features/characters.md) (light across the body, sun on characters, skin, hair, softer ragdolls, feet on the ground, joint volume)
 - [Reflections](rendering-features/reflections.md) (screen-space reflections, rough reflections, fog in reflections)
-- [Fog and light beams](rendering-features/fog.md) (volumetric fog, ground haze, thick smoke)
+- [Fog and light beams](rendering-features/fog.md) (volumetric fog, lamps lighting the air, ground haze, thick smoke)
 - [Smoke and effects](rendering-features/effects.md) (volumetric smoke from effects, lit smoke sprites, light, heat haze, extra sparks and motion-blurred sparks from effects, before/after gallery)
 - [Sky](rendering-features/sky.md) (distance haze, computed sky, 3D clouds)
 - [Weather](rendering-features/weather.md) (rain streaks and haze, wet surfaces, puddles, splashes, lens water)

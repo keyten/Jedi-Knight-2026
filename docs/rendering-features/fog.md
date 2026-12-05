@@ -50,6 +50,39 @@ Design notes: [rend2-volumetric-fog.md](../rend2-volumetric-fog.md).
 ![Volumetric fog grid with sun lighting](../rendering-gallery/fog/volumetric-fog-after.jpg)
 <!-- /gallery:fog/volumetric-fog -->
 
+## Lamps lighting the fog
+
+Glowing ceiling panels and light strips can light the air beneath them, instead of only glowing on their own surface. Needs [volumetric fog](#volumetric-fog), [Forward+ and lamp-shaped lights](lighting.md#lamp-shaped-lights-ltc): `r_forwardPlus 1`, `r_ltcAreaLights 1` (restart), then `r_volumetricAreaLights 1`.
+
+**Cost:** medium; depends on how many lamps reach the fog. Cached area-light shadows and fog self-shadowing add cost.
+
+- `r_volumetricAreaLights 0` — **0** off, **1** area lights scatter in fog. Changes live; no restart.
+- `r_ltcAutoAreaLights 1` — use confident lamp shapes from glow, emissive and surfacelight shaders when the map has no area-light file; **2** also accepts looser shapes. Use `r_ltcReloadLights` after changing this.
+- `r_ltcIntensityScale 1` — brightness of these lamps, on surfaces and in fog.
+- `r_volumetricFogDlightScale 1` — strength of all local lights in fog, including these lamps.
+
+**Compare:** `r_volumetricAreaLightsCompare` — 1 split screen (no area-light scattering left), 2 off. Surface lighting, fog density and the baked-light baseline stay the same.
+
+The feature needs air to scatter in. A clear room may show very little; add [ground haze](#ground-haze) or a local fog volume for a dusty interior. Legacy glow textures carry relative brightness, so stock lamps at scale 1 can be subtle beside the baked light. The examples below explicitly state any showcase settings. `r_volumetricEmission` is separate: it makes the gas itself glow. Saber fog keeps its existing behaviour.
+
+**How it works.** The same rectangles used for surface lighting enter the fog's local-light lists. The rectangle's size, emitting side and distance set its contribution; four samples account for the scattering direction and available area-light shadows. Cached world and character shadows need `r_ltcStaticShadows`, `r_volumetricFogDlightShadows 1` and `r_dlightMode 2`. Lights without cached visibility remain unshadowed. Results are evaluated each frame, so switching the light leaves no temporal trail.
+
+Design notes and capture analysis: [rend2-volumetric-area-lights.md](../rend2-volumetric-area-lights.md).
+
+<!-- gallery:fog/lamps-lighting-the-fog -->
+**Before / after:** hoth3, standing on the storage-room floor at (3808,-400,60), looking toward the two hanging ceiling lamps (yaw 270, pitch -10). Real glow-texture lamps extracted from stock surfaces, not authored test lights. Showcase settings in both images: added uniform haze with opaque distance 3000 and color 0.8/0.85/0.9, lamp intensity scale 16, baked fog light scale 0.25, quality 2, cached lamp shadows, exposure +1. Only `r_volumetricAreaLightsCompare` changes (2 before, 0 after); fixed camera and simulation, no bloom, noclip off.
+
+![Extracted ceiling lamps do not light the fog](../rendering-gallery/fog/lamps-lighting-the-fog-before.jpg)
+
+![The same glow lamps illuminate the air below them](../rendering-gallery/fog/lamps-lighting-the-fog-after.jpg)
+
+**Stock fog and lamp brightness:** the same supported camera with added haze off, lamp intensity scale 1 and baked fog light scale 1. The contribution is subtler against the original baked lighting; exposure stays +1 in both frames.
+
+![Original map fog without area-light scattering](../rendering-gallery/fog/lamps-lighting-the-fog-stock-before.jpg)
+
+![Original map fog with area-light scattering](../rendering-gallery/fog/lamps-lighting-the-fog-stock-after.jpg)
+<!-- /gallery:fog/lamps-lighting-the-fog -->
+
 ## Ground haze
 
 Low mist that is thick near the ground and thins with height, on any map, without fog brushes. A simple way to get visible beams on maps without fog. Needs `r_volumetricFog 2`.
