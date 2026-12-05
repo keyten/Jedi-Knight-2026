@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_glsl.c
 #include "tr_local.h"
+#include "tr_bevel.h"
 #include "tr_allocator.h"
 #include "glsl_shaders.h"
 #include "tr_glslhelper.h"
@@ -176,6 +177,8 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_SpecularMap", GLSL_INT, 1 },
 	{ "u_SSAOMap",     GLSL_INT, 1 },
 	{ "u_EmissiveMap", GLSL_INT, 1 },
+	{ "u_BevelNormalMap", GLSL_INT, 1 },
+	{ "u_BevelStrength", GLSL_FLOAT, 1 },
 
 	{ "u_TextureMap", GLSL_INT, 1 },
 	{ "u_LevelsMap",  GLSL_INT, 1 },
@@ -819,6 +822,44 @@ static size_t GLSL_GetShaderHeader(
 	// window size in pixels, set once after linking (GLSL_SetFBufScale): as a
 	// uniform the sources, and so the cache keys, do not depend on the resolution
 	GLSL_HeaderCat(dest, size, "uniform vec2 r_FBufScale;\n");
+
+	// r_g2DualQuat (latched): the Bones / PreviousBones slots hold dual
+	// quaternions (R_G2BoneToDualQuat); the skinned vertex shaders blend them
+	// into the same mat4x3 the linear path builds, so everything after the
+	// blend is shared. Vertex stage only: the only stage that skins.
+	// r_g2SkinLinear (GLSL_BindProgram): r_g2DualQuatCompare 2, the slots
+	// hold matrices again and are blended linearly.
+	if (shaderType == GL_VERTEX_SHADER && r_g2DualQuat && r_g2DualQuat->integer)
+	{
+		GLSL_HeaderCat(dest, size,
+			"#define USE_G2_DUAL_QUAT\n"
+			"uniform int r_g2SkinLinear;\n"
+			"mat4x3 G2_DualQuatMatrix(mat3x4 b0, mat3x4 b1, mat3x4 b2, mat3x4 b3, vec4 w)\n"
+			"{\n"
+			"\tif (r_g2SkinLinear != 0)\n"
+			"\t\treturn transpose(b0 * w.x + b1 * w.y + b2 * w.z + b3 * w.w);\n"
+			"\tvec4 sw = vec4(w.x,\n"
+			"\t\tdot(b0[0], b1[0]) < 0.0 ? -w.y : w.y,\n"
+			"\t\tdot(b0[0], b2[0]) < 0.0 ? -w.z : w.z,\n"
+			"\t\tdot(b0[0], b3[0]) < 0.0 ? -w.w : w.w);\n"
+			"\tvec4 r = b0[0] * sw.x + b1[0] * sw.y + b2[0] * sw.z + b3[0] * sw.w;\n"
+			"\tvec4 d = b0[1] * sw.x + b1[1] * sw.y + b2[1] * sw.z + b3[1] * sw.w;\n"
+			"\tvec3 s = b0[2].xyz * w.x + b1[2].xyz * w.y + b2[2].xyz * w.z + b3[2].xyz * w.w;\n"
+			"\tfloat inv = inversesqrt(max(dot(r, r), 1e-12));\n"
+			"\tr *= inv;\n"
+			"\td *= inv;\n"
+			"\tvec3 t = 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));\n"
+			"\tvec3 r2 = r.xyz + r.xyz;\n"
+			"\tvec3 sq = r.xyz * r2;\n"
+			"\tfloat xy = r.x * r2.y, xz = r.x * r2.z, yz = r.y * r2.z;\n"
+			"\tvec3 wr = r.w * r2;\n"
+			"\treturn mat4x3(\n"
+			"\t\tvec3(1.0 - sq.y - sq.z, xy + wr.z, xz - wr.y) * s.x,\n"
+			"\t\tvec3(xy - wr.z, 1.0 - sq.x - sq.z, yz + wr.x) * s.y,\n"
+			"\t\tvec3(xz + wr.y, yz - wr.x, 1.0 - sq.x - sq.y) * s.z,\n"
+			"\t\tt);\n"
+			"}\n");
+	}
 
 	if (r_deluxeSpecular->value > 0.000001f)
 		GLSL_HeaderCat(dest, size, va("#define r_deluxeSpecular %f\n", r_deluxeSpecular->value));
@@ -2141,6 +2182,8 @@ bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 	shaderProgram->program = program;
 	if (glRefConfig.annotateResources) qglObjectLabel(GL_PROGRAM, program, -1, name);
 	GLSL_SetFBufScale(program);
+	shaderProgram->g2SkinLinearLocation = qglGetUniformLocation(program, "r_g2SkinLinear") + 1;
+	shaderProgram->g2SkinLinear = -1;
 	if ( cacheEntry )
 		GLSL_ResolveUniformLocations(shaderProgram, cacheEntry);
 
@@ -4289,6 +4332,7 @@ static int GLSL_LoadGPUProgramLightAll(
 		(r_entityLightGrid->integer == 2 || r_entityLightGridDebug->integer != 0) &&
 		maxFragmentSamplers > TB_ENTITYGRID_DIRECTION;
 	const bool useEntityGrid = r_entityLightGrid->integer == 1 || useEntityGpuGrid;
+	const bool useBevelNormals = R_BevelEnabled();
 	for ( int i = 0; i < LIGHTDEF_COUNT; i++ )
 	{
 		int lightType = i & LIGHTDEF_LIGHTTYPE_MASK;
@@ -4371,6 +4415,8 @@ static int GLSL_LoadGPUProgramLightAll(
 				{
 					Q_strcat(name, sizeof(name), "_LMAP");
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHTMAP\n");
+					if (useBevelNormals)
+						Q_strcat(extradefines, sizeof(extradefines), "#define USE_BEVEL_NORMALS\n");
 
 					if (r_deluxeMapping->integer && !useFastLight)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_DELUXEMAP\n");
@@ -4581,6 +4627,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			qglUseProgram(program->program);
 			GLSL_SetUniformInt(program, UNIFORM_DIFFUSEMAP,  TB_DIFFUSEMAP);
 			GLSL_SetUniformInt(program, UNIFORM_DETAILTEXTUREMAP, TB_DETAILTEXTURE);
+			GLSL_SetUniformInt(program, UNIFORM_BEVELNORMALMAP, TB_BEVELNORMAL);
 			GLSL_SetUniformInt(program, UNIFORM_LIGHTMAP,    TB_LIGHTMAP);
 			GLSL_SetUniformInt(program, UNIFORM_NORMALMAP,   TB_NORMALMAP);
 			GLSL_SetUniformInt(program, UNIFORM_DELUXEMAP,   TB_DELUXEMAP);
@@ -7494,6 +7541,17 @@ void GLSL_BindProgram(shaderProgram_t * program)
 		glState.currentProgram = program;
 		program->used = true;
 		backEnd.pc.c_glslShaderBinds++;
+	}
+
+	// r_g2DualQuatCompare 2: the bone slots of this frame hold matrices
+	if (program->g2SkinLinearLocation)
+	{
+		const int linear = R_G2DualQuatActive() ? 0 : 1;
+		if (program->g2SkinLinear != linear)
+		{
+			qglUniform1i(program->g2SkinLinearLocation - 1, linear);
+			program->g2SkinLinear = linear;
+		}
 	}
 }
 

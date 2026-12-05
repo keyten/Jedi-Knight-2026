@@ -954,6 +954,13 @@ extern cvar_t	*r_noServerGhoul2;
 extern cvar_t	*r_Ghoul2AnimSmooth;
 extern cvar_t	*r_Ghoul2UnSqashAfterSmooth;
 extern cvar_t	*r_ragSoftLimits;
+extern cvar_t	*r_g2DualQuat;
+extern cvar_t	*r_footIK;
+extern cvar_t	*r_footIKLock;
+extern cvar_t	*r_footIKMaxStep;
+extern cvar_t	*r_footIKAlign;
+extern cvar_t	*r_footIKLockSlide;
+extern cvar_t	*r_footIKDebug;
 extern cvar_t	*r_ragSoftLimitZone;
 extern cvar_t	*r_ragSoftLimitStiffness;
 extern cvar_t	*r_ragNeutralPull;
@@ -1918,6 +1925,7 @@ enum
 	TB_ENTITYGRID_AMBIENT = 16,
 	TB_VORONOIHEIGHT = 16, // static lightmap / vertex lit world, no entity grid
 	TB_ENTITYGRID_DIRECTED = 17,
+	TB_BEVELNORMAL = 17, // lightmap permutations only; entity grid uses LIGHT_VECTOR
 	TB_ENTITYGRID_DIRECTION = 18,
 
 	// screen-space GI inputs of the ssgi_*.glsl programs (tr_ssgi.cpp)
@@ -2849,6 +2857,8 @@ typedef enum
 	UNIFORM_SPECULARMAP,
 	UNIFORM_SSAOMAP,
 	UNIFORM_EMISSIVEMAP,
+	UNIFORM_BEVELNORMALMAP,
+	UNIFORM_BEVELSTRENGTH,
 
 	UNIFORM_TEXTUREMAP,
 	UNIFORM_LEVELSMAP,
@@ -3264,6 +3274,10 @@ typedef struct shaderProgram_s
 	bool usesPatches;
 	bool voronoiFracturing;
 	bool used;	// bound since it was loaded (glslusage)
+	// r_g2DualQuat header uniform r_g2SkinLinear: location + 1 (0 = none) and
+	// the value last set (-1 = not yet), updated in GLSL_BindProgram
+	GLint g2SkinLinearLocation;
+	int g2SkinLinear;
 } shaderProgram_t;
 
 // Resolved once for a render scene. Weather commands remain authoritative;
@@ -6129,6 +6143,13 @@ int RB_GetBoneUboOffset(CRenderableSurface *surf);
 int RB_GetPreviousBoneUboOffset(CRenderableSurface *surf);
 void RB_SetBoneUboOffset(CRenderableSurface *surf, int offset, int currentFrameNum);
 void RB_FillBoneBlock(CRenderableSurface *surf, mat3x4_t *outMatrices);
+// r_g2DualQuat: bone matrix -> GPU bone slot (real quaternion, dual part,
+// xyz scale), and the blend of 4 slots back to a matrix (tr_ghoul2.cpp)
+void R_G2BoneToDualQuat(const float *bone, float *slot);
+void R_G2BlendDualQuat(const float *const slots[4], const float weights[4], float *outMatrix);
+// this frame's bone slots hold dual quaternions: r_g2DualQuat (latched) and
+// not r_g2DualQuatCompare 2, which goes back to the linear blend live
+bool R_G2DualQuatActive(void);
 /*
 Ghoul2 Insert End
 */

@@ -703,11 +703,36 @@ static void R_RtGhoulSkinJobs( void *user, int begin, int end )
 		const int numVerts = (int)( t->xyz.size() / 3 );
 		const int numBones = job.part.numBones;
 		float *out = job.skinned.data();
+		// r_g2DualQuat: the shadow geometry skins like the GPU
+		const bool dualQuat = R_G2DualQuatActive();
+		mat3x4_t dqSlots[MAX_G2_BONES];
+		if ( dualQuat )
+		{
+			for ( int i = 0; i < numBones && i < MAX_G2_BONES; i++ )
+				R_G2BoneToDualQuat( job.part.bones[i], dqSlots[i] );
+		}
 		for ( int v = 0; v < numVerts; v++ )
 		{
 			const float *p = &t->xyz[(size_t)v * 3];
 			const byte *b = &t->bones[(size_t)v * 4];
 			const float *w = &t->weights[(size_t)v * 4];
+			if ( dualQuat )
+			{
+				const float *slots[4];
+				float ws[4];
+				for ( int k = 0; k < 4; k++ )
+				{
+					const bool valid = w[k] != 0.0f && b[k] < numBones && b[k] < MAX_G2_BONES;
+					slots[k] = dqSlots[valid ? b[k] : 0];
+					ws[k] = valid ? w[k] : 0.0f;
+				}
+				float m[12];
+				R_G2BlendDualQuat( slots, ws, m );
+				out[(size_t)v * 3] = m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[3];
+				out[(size_t)v * 3 + 1] = m[4] * p[0] + m[5] * p[1] + m[6] * p[2] + m[7];
+				out[(size_t)v * 3 + 2] = m[8] * p[0] + m[9] * p[1] + m[10] * p[2] + m[11];
+				continue;
+			}
 			float x = 0.0f, y = 0.0f, z = 0.0f;
 			for ( int k = 0; k < 4; k++ )
 			{

@@ -272,11 +272,18 @@ void main()
 	vec3 tangent   = mix(attr_Tangent.xyz, attr_Tangent2.xyz, u_VertexLerp);
 	#endif
 #elif defined(USE_SKELETAL_ANIMATION)
+#if defined(USE_G2_DUAL_QUAT)
+	mat4x3 influence = G2_DualQuatMatrix(
+		u_BoneMatrices[attr_BoneIndexes[0]], u_BoneMatrices[attr_BoneIndexes[1]],
+		u_BoneMatrices[attr_BoneIndexes[2]], u_BoneMatrices[attr_BoneIndexes[3]],
+		attr_BoneWeights);
+#else
 	mat4x3 influence =
 		GetBoneMatrix(attr_BoneIndexes[0]) * attr_BoneWeights[0] +
         GetBoneMatrix(attr_BoneIndexes[1]) * attr_BoneWeights[1] +
         GetBoneMatrix(attr_BoneIndexes[2]) * attr_BoneWeights[2] +
         GetBoneMatrix(attr_BoneIndexes[3]) * attr_BoneWeights[3];
+#endif
 
     vec3 position = influence * vec4(attr_Position, 1.0);
     vec3 normal = normalize(influence * vec4(attr_Normal - vec3(0.5), 0.0));
@@ -836,6 +843,11 @@ uniform sampler2D u_LightMap;
 #endif
 
 uniform sampler2D u_EmissiveMap;
+
+#if defined(USE_BEVEL_NORMALS)
+uniform sampler2D u_BevelNormalMap;
+uniform float u_BevelStrength;
+#endif
 
 #if defined(PER_PIXEL_LIGHTING)
 #if defined(USE_NORMALMAP)
@@ -4856,6 +4868,20 @@ void main()
 	N = CalcNormal(vertexNormal, var_Tangent, texCoords, normalMapMipVariance);
 	#else
 	N = CalcNormal(vertexNormal, var_Tangent, texCoords);
+	#endif
+	#if defined(USE_BEVEL_NORMALS)
+	if (u_BevelStrength > 0.0)
+	{
+		// The atlas contains a model-space normal delta with exact neutral 128.
+		// Static world only: no model transforms, no geometry/depth changes.
+		vec3 delta = (texture(u_BevelNormalMap, var_TexCoords.zw).rgb * 255.0 - 128.0) / 63.5;
+		vec3 base = normalize(vertexNormal);
+		delta *= dot(base, var_Normal.xyz) < 0.0 ? -1.0 : 1.0;
+		vec3 bevel = normalize(base + delta);
+		// Shortest-arc rotation preserves the material normal map's detail.
+		vec3 axis = cross(base, bevel);
+		N = normalize(N + cross(axis, N) + cross(axis, cross(axis, N)) / max(1.0 + dot(base, bevel), 1e-4));
+	}
 	#endif
 	#if defined(USE_VORONOI_FRACTURING)
 	if (stoneFade > 0.0)

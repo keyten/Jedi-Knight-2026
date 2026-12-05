@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_map.c
 
 #include "tr_local.h"
+#include "tr_bevel.h"
 #include "tr_loadprofile.h"
 #include "tr_lightrecon.h"
 #include "../map_load_profile_version.h"
@@ -5044,6 +5045,8 @@ world_t *R_LoadBSP(const char *name, int *bspIndex)
 	R_LoadNodesAndLeafs(worldData, &header->lumps[LUMP_NODES], &header->lumps[LUMP_LEAFS]);
 	R_ExpandLeafBoundsToSurfaces(worldData);
 	R_LoadSubmodels(worldData, worldIndex, &header->lumps[LUMP_MODELS]);
+	if (bspIndex == nullptr)
+		R_BevelLoadWorld(worldData);
 	R_LoadVisibility(worldData, &header->lumps[LUMP_VISIBILITY]);
 	R_LoadLightGrid(worldData, &header->lumps[LUMP_LIGHTGRID], observations);
 	R_LoadLightGridArray(worldData, &header->lumps[LUMP_LIGHTARRAY]);
