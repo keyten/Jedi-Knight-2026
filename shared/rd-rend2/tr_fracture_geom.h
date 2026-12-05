@@ -434,13 +434,13 @@ inline void ContactPoints(const std::vector<V3> &pts, V3 c, int maxPoints, std::
 		return;
 	std::vector<float> best(pts.size(), 1e30f);
 	size_t first = 0;
-	float far = -1.0f;
+	float farthest = -1.0f;
 	for (size_t i = 0; i < pts.size(); ++i)
 	{
 		const float d = Length(pts[i] - c);
-		if (d > far)
+		if (d > farthest)
 		{
-			far = d;
+			farthest = d;
 			first = i;
 		}
 	}

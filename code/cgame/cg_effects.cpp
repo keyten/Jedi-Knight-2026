@@ -593,7 +593,7 @@ void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins
 				scale = ( gent->s.modelScale[0] + gent->s.modelScale[1] + gent->s.modelScale[2] ) / 3.0f;
 			}
 		}
-		fractured = CG_FractureBreakable( owner, model, gent->currentOrigin, gent->currentAngles, scale, gent->s.skinNum,
+		fractured = CG_FractureBreakable( owner, model, gent->currentOrigin, gent->currentAngles, scale, 0,
 			mins, maxs, NULL, normal, chunkType, gent->radius > 0.0f ? gent->radius : 0.0f,
 			(qboolean)( gent->splashDamage > 0 && gent->splashRadius > 0 ) );
 	}

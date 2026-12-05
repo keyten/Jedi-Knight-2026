@@ -76,7 +76,7 @@ struct MaterialProps
 	float restitution;
 	float friction;		// Coulomb
 	float pieces;		// cells of a 64-unit solid at r_fractureDetail 1
-	float near;			// share of the seeds packed around the impact
+	float nearShare;			// share of the seeds packed around the impact
 	float concentration;// exponent of the radius of a near seed (higher = closer)
 	float grain;		// squeeze along the grain (< 1 = splinters), 1 = isotropic
 	float dent;			// plastic dent depth / size (ductile)
@@ -415,7 +415,6 @@ static void BuildVertexBuffer(Break *b, const std::vector<BuildVertex> &verts)
 
 	VBO_t *vbo = &b->vbo;
 	Com_Memset(vbo, 0, sizeof(*vbo));
-	Q_strncpyz(vbo->name, "*fracture", sizeof(vbo->name));
 	vbo->offsets[ATTR_INDEX_POSITION] = 0;
 	vbo->offsets[ATTR_INDEX_NORMAL] = (int)sizeof(vec3_t);
 	vbo->offsets[ATTR_INDEX_TEXCOORD0] = (int)(sizeof(vec3_t) + sizeof(uint32_t));
@@ -457,7 +456,6 @@ static void BuildVertexBuffer(Break *b, const std::vector<BuildVertex> &verts)
 	vbo->stepRates[ATTR_INDEX_LIGHTDIRECTION] = MAX_INSTANCES;
 
 	Com_Memset(&b->ibo, 0, sizeof(b->ibo));
-	Q_strncpyz(b->ibo.name, "*fracture", sizeof(b->ibo.name));
 }
 
 /*
@@ -898,7 +896,7 @@ static void VolumePattern(const Piece &pc, const MaterialProps &mat, V3 impact, 
 {
 	const V3 size = pc.maxs - pc.mins;
 	const float extent = Length(size);
-	const int nearCount = (int)(count * mat.near + 0.5f);
+	const int nearCount = (int)(count * mat.nearShare + 0.5f);
 	const V3 at = ClampToBox(impact, pc.mins, pc.maxs);
 	for (int i = 0; i < count * 3 && (int)pat.seeds.size() < count; ++i)
 	{
@@ -1779,13 +1777,21 @@ static void StepFragment(Fragment &f, float h, float now, float gravity)
 		}
 	// rolling resistance on the ground
 	f.w = f.w * expf(-2.5f * h);
+	// resting contact: the point impulses leave a jitter of a few units/s
+	// (one point at a time); a slow body on the ground loses it quickly
+	if (Dot(f.v, f.v) < 400.0f && Dot(f.w, f.w) < 4.0f)
+	{
+		const float settle = expf(-8.0f * h);
+		f.v = f.v * settle;
+		f.w = f.w * settle;
+	}
 	if (impactSpeed > 70.0f && now - f.lastImpact > 0.15f)
 	{
 		f.lastImpact = now;
 		ReportImpact(f, contacts[0].p, impactSpeed);
 	}
 	// sleep: still while touching
-	if (Dot(f.v, f.v) < 16.0f && Dot(f.w, f.w) < 0.3f)
+	if (Dot(f.v, f.v) < 36.0f && Dot(f.w, f.w) < 0.5f)
 	{
 		f.stillTime += h;
 		if (f.stillTime > FRACTURE_SLEEP_TIME)
@@ -1795,8 +1801,8 @@ static void StepFragment(Fragment &f, float h, float now, float gravity)
 			f.w = MakeV3(0, 0, 0);
 		}
 	}
-	else
-		f.stillTime = 0.0f;
+	else if (Dot(f.v, f.v) >= 400.0f || Dot(f.w, f.w) >= 4.0f)
+		f.stillTime = 0.0f;	// a small contact jitter only holds the count
 }
 
 // spheres of the fragments push each other apart
@@ -1821,7 +1827,9 @@ static void CollideFragments(float h)
 				continue;
 			const float dist = sqrtf(dist2);
 			const V3 n = d * (1.0f / dist);
-			const float pen = rr - dist;
+			// a soft push (slop, a fifth per step): a full one every step fights
+			// the ground contacts and keeps a resting pile trembling
+			const float pen = MAX(rr - dist - 0.5f, 0.0f) * 0.2f;
 			const float wa = a.asleep ? 0.0f : a.invMass, wb = b.asleep ? 0.0f : b.invMass;
 			const float wsum = wa + wb;
 			if (wsum <= 0.0f)
@@ -1875,6 +1883,12 @@ static void StepAll(float dt, float now)
 	{
 		Fragment *f = s_fr.fragments[i];
 		f->age += dt;
+		// fell out of the map (a shaft into the void): nothing left to see
+		if (tr.world && f->x.z < tr.world->bmodels[0].bounds[0][2] - 64.0f)
+		{
+			FreeFragment(f);
+			continue;
+		}
 		if (!f->sinking && f->age > f->lifetime && (f->asleep || f->age > f->lifetime + 10.0f))
 			f->sinking = true;
 		if (f->sinking && f->age > f->lifetime + FRACTURE_SINK_TIME + (f->asleep ? 0.0f : 10.0f))
@@ -2011,17 +2025,39 @@ void R_FractureInfo_f(void)
 		R_FractureEnabled() ? "on" : "off", breaks, (int)s_fr.fragments.size(), asleep, sinking, s_fr.breaksTotal, s_fr.refused);
 	ri.Printf(PRINT_ALL, "  last break: %d fragments, %d dust, %d triangles, %.0f ms\n",
 		s_fr.lastCells, s_fr.lastDust, s_fr.lastTris, s_fr.lastMs);
+	if (r_fractureDebug && r_fractureDebug->integer)
+	{
+		for (const Fragment *f : s_fr.fragments)
+			ri.Printf(PRINT_ALL, "  at (%.0f %.0f %.0f) speed %.1f spin %.2f mass %.1f age %.1f%s%s\n", f->x.x, f->x.y, f->x.z,
+				Length(f->v), Length(f->w), f->mass, f->age, f->asleep ? " asleep" : "", f->sinking ? " sinking" : "");
+	}
 }
 
 /*
 =============
 R_FractureTest_f
 
-r_fractureTest [material] [*N]: break an inline brush model of the map (the
+r_fractureTest [material] [*N] [here] | list: break an inline brush model of the last scene (the
 nearest one in front of the camera, or *N) where it stands. Only the
 fragments are new: the game still draws the brush model itself.
 =============
 */
+// a brush model with at least one surface the fracture can use (not a trigger)
+static bool BrushHasBreakable(const model_t *mod)
+{
+	const bmodel_t *bmodel = mod->data.bmodel;
+	world_t *world = R_GetWorld(bmodel->worldIndex);
+	if (!world)
+		return false;
+	for (int i = 0; i < bmodel->numSurfaces; ++i)
+	{
+		const msurface_t *surf = world->surfaces + bmodel->firstSurface + i;
+		if (surf->data && ShaderBreakable(surf->shader))
+			return true;
+	}
+	return false;
+}
+
 void R_FractureTest_f(void)
 {
 	if (!tr.world)
@@ -2031,11 +2067,16 @@ void R_FractureTest_f(void)
 	}
 	int material = FRACTURE_MAT_AUTO;
 	int forced = -1;
+	bool list = false, here = false;
 	for (int a = 1; a < ri.Cmd_Argc(); ++a)
 	{
 		const char *arg = ri.Cmd_Argv(a);
 		if (arg[0] == '*')
 			forced = atoi(arg + 1);
+		else if (!Q_stricmp(arg, "list"))
+			list = true;
+		else if (!Q_stricmp(arg, "here"))
+			here = true;
 		else
 		{
 			for (int m = 0; m < FRACTURE_MAT_COUNT; ++m)
@@ -2045,24 +2086,36 @@ void R_FractureTest_f(void)
 	}
 	const V3 eye = FromVec(tr.viewParms.ori.origin);
 	const V3 fwd = FromVec(tr.viewParms.ori.axis[0]);
-	int bestModel = 0;
+	// brush models placed by the last scene: their own origin and axis (a
+	// bmodel with an origin brush has its surfaces around the entity origin)
+	const refEntity_t *best = NULL;
 	float bestScore = 1e30f;
 	V3 bestCenter = eye;
-	for (int i = 1; i < tr.numModels; ++i)
+	for (int i = 0; i < tr.refdef.num_entities; ++i)
 	{
-		const model_t *mod = tr.models[i];
-		if (!mod || mod->type != MOD_BRUSH || !mod->data.bmodel)
+		const refEntity_t *ent = &tr.refdef.entities[i].e;
+		if (ent->reType != RT_MODEL)
+			continue;
+		const model_t *mod = R_GetModelByHandle(ent->hModel);
+		if (!mod || mod->type != MOD_BRUSH || !mod->data.bmodel || !Q_stricmp(mod->name, "*0"))
+			continue;
+		if (forced >= 0 && atoi(mod->name + 1) != forced)
+			continue;
+		if (!BrushHasBreakable(mod))
 			continue;
 		const bmodel_t *bm = mod->data.bmodel;
-		char want[16];
-		Com_sprintf(want, sizeof(want), "*%d", forced);
-		if (forced >= 0 && Q_stricmp(mod->name, want))
-			continue;
-		if (forced < 0 && !Q_stricmp(mod->name, "*0"))
-			continue;
-		const V3 c = (FromVec(bm->bounds[0]) + FromVec(bm->bounds[1])) * 0.5f;
+		const V3 lc = (FromVec(bm->bounds[0]) + FromVec(bm->bounds[1])) * 0.5f;
+		const V3 c = FromVec(ent->origin) + FromVec(ent->axis[0]) * lc.x + FromVec(ent->axis[1]) * lc.y +
+			FromVec(ent->axis[2]) * lc.z;
 		const V3 d = c - eye;
 		const float along = Dot(d, fwd);
+		if (list)
+		{
+			const V3 size = FromVec(bm->bounds[1]) - FromVec(bm->bounds[0]);
+			ri.Printf(PRINT_ALL, "  %s at (%.0f %.0f %.0f) size (%.0f %.0f %.0f) distance %.0f\n", mod->name, c.x, c.y, c.z,
+				size.x, size.y, size.z, Length(d));
+			continue;
+		}
 		if (forced < 0 && along < 8.0f)
 			continue;
 		const float off = Length(d - fwd * along);
@@ -2070,22 +2123,38 @@ void R_FractureTest_f(void)
 		if (score < bestScore)
 		{
 			bestScore = score;
-			bestModel = i;
+			best = ent;
 			bestCenter = c;
 		}
 	}
-	if (!bestModel)
+	if (list)
+		return;
+	if (!best)
 	{
-		ri.Printf(PRINT_ALL, "r_fractureTest: no brush model in front of the camera\n");
+		ri.Printf(PRINT_ALL, "r_fractureTest: no breakable brush model of the last scene in front of the camera\n");
 		return;
 	}
+	const int bestModel = best->hModel;
 	refFractureEvent_t ev;
 	Com_Memset(&ev, 0, sizeof(ev));
 	ev.model = bestModel;
 	ev.entityNum = -1;
-	VectorSet(ev.axis[0], 1, 0, 0);
-	VectorSet(ev.axis[1], 0, 1, 0);
-	VectorSet(ev.axis[2], 0, 0, 1);
+	VectorCopy(best->origin, ev.origin);
+	if (here)
+	{
+		// a copy in front of the camera, to watch it fall on the floor there
+		const model_t *mod = R_GetModelByHandle(best->hModel);
+		const float r = 0.5f * Length(FromVec(mod->data.bmodel->bounds[1]) - FromVec(mod->data.bmodel->bounds[0]));
+		const V3 flat = Normalize(MakeV3(fwd.x, fwd.y, 0.0f));
+		const V3 to = eye + flat * (r + 64.0f) + MakeV3(0.0f, 0.0f, 32.0f);
+		const V3 move = to - bestCenter;
+		ev.origin[0] += move.x;
+		ev.origin[1] += move.y;
+		ev.origin[2] += move.z;
+		bestCenter = to;
+	}
+	for (int k = 0; k < 3; ++k)
+		VectorCopy(best->axis[k], ev.axis[k]);
 	ev.material = material;
 	const V3 toward = Normalize(bestCenter - eye);
 	const V3 hitAt = bestCenter - toward * 4.0f;
@@ -2093,5 +2162,6 @@ void R_FractureTest_f(void)
 	VectorSet(ev.impactDir, toward.x, toward.y, toward.z);
 	ev.seed = ri.Milliseconds();
 	const qboolean ok = RE_AddFractureEvent(&ev);
-	ri.Printf(PRINT_ALL, "r_fractureTest: %s %s\n", tr.models[bestModel]->name, ok ? "broken" : "refused (r_fractureDebug 1 says why)");
+	ri.Printf(PRINT_ALL, "r_fractureTest: %s at (%.0f %.0f %.0f) %s\n", tr.models[bestModel]->name, bestCenter.x, bestCenter.y,
+		bestCenter.z, ok ? "broken" : "refused (r_fractureDebug 1 says why)");
 }
