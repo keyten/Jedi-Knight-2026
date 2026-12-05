@@ -72,6 +72,7 @@
 
   function mediaItem(m) {
     const cap = m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : '';
+    if (m.type === 'slot') return `<div class="media-slot"><div>${icons[m.kind || 'video']}${esc(m.caption || 'Video')}</div></div>`;
     if (m.type === 'video') return `<figure><video src="${esc(m.src)}" controls muted loop playsinline preload="metadata"></video>${cap}</figure>`;
     if (m.type === 'youtube') return `<figure><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.id)}" title="${esc(m.caption || 'Video')}" allowfullscreen loading="lazy"></iframe>${cap}</figure>`;
     return `<figure><img src="${esc(m.src)}" alt="${esc(m.caption || '')}" loading="lazy">${cap}</figure>`;

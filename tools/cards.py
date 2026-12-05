@@ -13,10 +13,12 @@ reports them so new docs don't go unnoticed.
             {"type": "image", "src": "assets/media/tonemap/aces.jpg", "caption": "ACES"},
             {"type": "video", "src": "assets/media/tonemap/compare.mp4"},
             {"type": "youtube", "id": "VIDEO_ID"},
+            {"type": "slot", "kind": "video", "caption": "Walking comparison (coming)"},
         ],
     }
 
-Cards with no media show empty slots in the modal.
+Cards with no media show empty slots in the modal; a "slot" entry reserves one
+empty slot (kind "image" or "video") next to real media.
 """
 
 PAGES = [
@@ -71,6 +73,7 @@ PAGES = [
         ("Hair and eyes", "Strand-shaped highlights on hair and a wet shine on eyes.", "r_materialModels"),
         ("Softer ragdolls", "Ragdoll joints slow down near their limits instead of stopping dead.", "r_ragSoftLimits"),
         ("Softer animation (SP)", "Limbs ease in and rebound slightly at the end of their movement.", "r_animSoftLimits"),
+        ("Feet on the ground (foot IK)", "Feet stand on stairs and slopes: the hips drop, the knees bend and the feet tilt along the ground.", "r_footIK"),
     ]),
     ("reflections", [
         ("Screen-space reflections (SSR)", "Reflections of what is on screen, combined with cubemaps for the rest.", "r_ssr"),
@@ -187,6 +190,7 @@ MEDIA = {
     'lighting/many-dynamic-lights-forward': [{'type': 'image', 'src': 'assets/media/gallery/lighting/many-dynamic-lights-forward-before.jpg', 'caption': 'Before: Legacy path limited to 32 dynamic lights (t3_stamp)'}, {'type': 'image', 'src': 'assets/media/gallery/lighting/many-dynamic-lights-forward-after.jpg', 'caption': 'After: Forward+ keeps the complete test-light set (t3_stamp) Controlled fixture: 64 stationary colored test lights, spread 512; exposure -1.'}],
     'lighting/bounced-light-ssgi': [{'type': 'image', 'src': 'assets/media/gallery/lighting/bounced-light-ssgi-before.jpg', 'caption': 'Before: Dynamic direct lighting without SSGI (t3_stamp)'}, {'type': 'image', 'src': 'assets/media/gallery/lighting/bounced-light-ssgi-after.jpg', 'caption': 'After: Screen-space light bounced onto the adjacent floor (t3_stamp) Three test point lights; SSGI source 0, intensity 2, distance 128, thickness 4. The diagnostic below isolates indirect light.'}, {'type': 'image', 'src': 'assets/media/gallery/lighting/bounced-light-ssgi-indirect-light.jpg', 'caption': 'Indirect diffuse light only (SSGI debug 6); lamp sprites remain visible.'}],
     'characters/skin-subsurface-scattering': [{'type': 'image', 'src': 'assets/media/gallery/characters/skin-subsurface-scattering-before.jpg', 'caption': 'Before: Skin scattering and transmission bypassed (t3_stamp)'}, {'type': 'image', 'src': 'assets/media/gallery/characters/skin-subsurface-scattering-after.jpg', 'caption': 'After: Optional approximate backlight transmission enabled (t3_stamp) Three test point lights behind Kyle; skin mode 2 and optional transmission 1. Approximate transmission, not default diffusion alone.'}],
+    'characters/feet-on-the-ground-foot-ik': [{'type': 'image', 'src': 'assets/media/gallery/characters/feet-on-the-ground-foot-ik-before.jpg', 'caption': 'Before: Feet as animated, hanging above the slope (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/characters/feet-on-the-ground-foot-ik-after.jpg', 'caption': 'After: Both feet on the slope, uphill knee bent (yavin1b) Frozen Kyle across a 27° slope; foot IK on, foot locking off; exposure +1, FOV 65.'}, {'type': 'slot', 'kind': 'video', 'caption': 'Video coming: feet held in place while walking (r_footIKLock)'}],
     'weather/puddles': [{'type': 'image', 'src': 'assets/media/gallery/weather/puddles-before.jpg', 'caption': 'Before: Wet surface without puddles (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/puddles-after.jpg', 'caption': 'After: Puddles reflecting the ship and landing gear (vjun1)'}],
     'shadows/sun-shadows': [{'type': 'image', 'src': 'assets/media/gallery/shadows/sun-shadows-before.jpg', 'caption': 'Before: Stock baked lighting, realtime sun disabled (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/shadows/sun-shadows-after.jpg', 'caption': 'After: Realtime sunlight and landing-gear shadows (vjun1)'}],
     'weather/rain-haze': [{'type': 'image', 'src': 'assets/media/gallery/weather/rain-haze-before.jpg', 'caption': 'Before: Rain without volumetric rain haze (vjun1)'}, {'type': 'image', 'src': 'assets/media/gallery/weather/rain-haze-after.jpg', 'caption': 'After: Heavy-rain haze across the canyon (vjun1)'}],

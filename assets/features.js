@@ -766,6 +766,34 @@ window.FEATURES = {
   ],
   "media": []
  },
+ "characters/feet-on-the-ground-foot-ik": {
+  "group": "Characters and animation",
+  "title": "Feet on the ground (foot IK)",
+  "cvar": "r_footIK",
+  "sections": [
+   {
+    "title": "Feet on the ground (foot IK)",
+    "html": "<p>The original animations are made for flat floors. On stairs, slopes and ledges the lower foot hangs in the air and the upper one sinks into the ground, and feet always stay level, even on a steep hillside. With foot IK each foot finds the ground under it: the hips drop to the lower foot, the other knee bends, and a foot standing on the ground tilts along the slope. Works for the player and every human NPC, in SP and MP.</p>\n<p class=\"cost\"><strong>Cost:</strong> light (CPU): three short traces per visible character per frame.</p>\n<ul><li><code>r_footIK 0</code> — 1 on.</li><li><code>r_footIKLock 0</code> — 1: a foot standing on the ground sticks to its spot while the character moves, so feet don't slide when the walk animation is slower or faster than the movement. The foot lets go when the animation lifts it.</li><li><code>r_footIKLockSlide 12</code> — with locking: a held foot lets go when the animated foot is this many units away.</li><li><code>r_footIKMaxStep 18</code> — the largest height difference a foot follows, up or down, in game units (18 = one stair step).</li><li><code>r_footIKAlign 35</code> — the largest tilt of a foot onto a slope, in degrees; 0 keeps feet level.</li></ul>\n<p><strong>Compare:</strong> <code>r_footIKCompare 2</code> — the feet as animated. No split screen: a pose is computed one way.</p>\n<div class=\"how\"><h3>How it works</h3><p>Once per frame the renderer finds what each character stands on, then traces the ground under each animated foot. The hips drop by the lowest foot's offset, each leg is bent with two-bone IK so its ankle reaches the ground, and a planted foot is turned to the ground's slope. Everything is smoothed over a few frames and fades out while jumping or falling. Only the displayed pose changes, and things attached to the body, such as a saber in the hand, follow it; collision, movement and animation choice don't. Needs the standard humanoid skeleton; ragdolls are left alone.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_footIKDebug 1</code> — ground heights, hip drop and foot locks per character, twice a second.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foot-ik.md\" target=\"_blank\" rel=\"noopener\">rend2-foot-ik.md</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/feet-on-the-ground-foot-ik-before.jpg",
+    "caption": "Before: Feet as animated, hanging above the slope (yavin1b)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/feet-on-the-ground-foot-ik-after.jpg",
+    "caption": "After: Both feet on the slope, uphill knee bent (yavin1b) Frozen Kyle across a 27° slope; foot IK on, foot locking off; exposure +1, FOV 65."
+   },
+   {
+    "type": "slot",
+    "kind": "video",
+    "caption": "Video coming: feet held in place while walking (r_footIKLock)"
+   }
+  ]
+ },
  "reflections/screen-space-reflections-ssr": {
   "group": "Reflections",
   "title": "Screen-space reflections (SSR)",

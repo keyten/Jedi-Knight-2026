@@ -85,7 +85,7 @@ class Renderer:
 
     def markdown(self, md):
         # Strip gallery examples here: the modal already shows the same images in MEDIA.
-        md = re.sub(r"<!-- gallery:.*?<!-- /gallery:[^>]* -->", "", md, flags=re.S)
+        md = re.sub(r"<!-- (gallery|video):.*?<!-- /\1:[^>]* -->", "", md, flags=re.S)
         out, lines, i = [], md.strip("\n").split("\n"), 0
         para, items = [], []
 
