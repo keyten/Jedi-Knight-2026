@@ -794,6 +794,29 @@ window.FEATURES = {
    }
   ]
  },
+ "characters/joint-volume-dual-quaternion-skinning": {
+  "group": "Characters and animation",
+  "title": "Joint volume (dual quaternion skinning)",
+  "cvar": "r_g2DualQuat",
+  "sections": [
+   {
+    "title": "Joint volume (dual quaternion skinning)",
+    "html": "<p>Bent and twisted joints keep their volume. The original skinning blends the bone matrices at each vertex, so a knee or hip bent far, or a forearm twisted, pinches thin, and a twist near 180° collapses the limb to a sliver (the \"candy wrapper\" look). With dual quaternion skinning the bend stays round. It applies to every Ghoul2 model: players, NPCs, creatures. A bent joint can bulge slightly on the outside of the bend, since the stock models' weights were painted for the original skinning. Works in SP and MP.</p>\n<p class=\"cost\"><strong>Cost:</strong> light. The vertex shader does more math per vertex for skinned models; bone data stays the same size.</p>\n<ul><li><code>r_g2DualQuat 0</code> <em>(restart)</em> — 1 on.</li></ul>\n<p><strong>Compare:</strong> <code>r_g2DualQuatCompare 2</code> — the original linear skinning, without <code>vid_restart</code>. No split screen: a vertex is skinned one way.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each bone's matrix is turned into a dual quaternion (rotation plus translation) and a scale along each axis. The vertex shader blends the four bones of a vertex as dual quaternions, which keeps the result a rigid rotation instead of an average of matrices that shrinks. The blend is turned back into a matrix, so normals, tangents, motion vectors and shadow passes use it unchanged. Ray traced shadows skin their copy of the model the same way. Bolted items, collision and animation are not affected.</p></div>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-g2-dual-quat.md\" target=\"_blank\" rel=\"noopener\">rend2-g2-dual-quat.md</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/joint-volume-dual-quaternion-skinning-before.jpg",
+    "caption": "Before: Original linear skinning: the bent thigh and hip pinch (t3_stamp)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/joint-volume-dual-quaternion-skinning-after.jpg",
+    "caption": "After: Dual quaternion skinning: the bent knee and hip keep their volume (t3_stamp) Kyle kneeling, one frozen pose switched live with r_g2DualQuatCompare; exposure +2, FOV 50."
+   }
+  ]
+ },
  "reflections/screen-space-reflections-ssr": {
   "group": "Reflections",
   "title": "Screen-space reflections (SSR)",
