@@ -42,7 +42,9 @@ def main():
     map_name=spec.get('map')
     from gallery_bsp import World
     worlds={}
-    installation=Path(__file__).resolve().parents[3]/'OpenJK/build-rend2'
+    manifest=json.loads((a.runtime/'manifest.json').read_text())
+    launch=manifest['launch']
+    installation=Path(launch[launch.index('fs_basepath')+1])
     camera_checks=[]
     screenshots=[]
     noclip=False

@@ -4,6 +4,10 @@ Use a freshly built SP engine, game DLL and renderer from the same checkout.
 Run the game through `capture_feature_gallery.py --interactive`: its private
 home keeps installed assets unchanged, the window hidden, sound disabled and
 mouse input released. Capture native 1920 x 1080 frames.
+Use `--binaries <directory>` when the same-checkout build is outside
+`build/msvc/Release`; `--installation` selects the read-only asset installation.
+Queue camera validation uses the session's recorded asset root, including its
+private stock-only directory.
 
 Plan locations first and group the shots by map. Freeze NPCs after loading.
 Teleport or use noclip to scout, then disable noclip and land at a nearby

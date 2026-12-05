@@ -4,7 +4,7 @@
 #include <cstdio>
 
 namespace BevelBake {
-constexpr uint32_t CacheVersion=1;
+constexpr uint32_t CacheVersion=3;
 inline void Put(std::vector<uint8_t>& out,uint64_t v,int bytes) {
     for(int k=0;k<bytes;++k) out.push_back(uint8_t(v>>(8*k)));
 }
