@@ -115,6 +115,8 @@ def main():
     early=('r_hiddenWindow','s_initsound','in_mouse','in_nograb','r_fullscreen','r_noborder','cl_renderer',
            'r_mode','r_customwidth','r_customheight','r_gl43','r_offscreenPresent','r_hdr',
            'r_shaderProgramCache','r_shaderProgramLazy','r_shaderCompileProcesses')
+    # latched renderer cvars of a spec (e.g. r_g2DualQuat) must be on the command line
+    early += tuple(spec.get('latched', [])) if spec else ()
     for key in early: launch += ['+set',key,str(settings[key])]
     metadata={'settings':settings,'cases':cases,'commands':commands,'spec':spec,'launch':launch,'binaries':{
         p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in runtime.glob('*.dll')}}
