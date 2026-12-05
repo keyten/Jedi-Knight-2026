@@ -184,3 +184,15 @@ hierarchy/inverse/depth passes depending on coverage and run. These exclude capt
 replay, and are not game frame times or evidence that SSDM is faster than POM. The implementation
 is intended as a separately selectable quality/performance tradeoff; compare `r_speeds 100` on
 representative target GPUs and scenes before choosing it as a default.
+
+## Reviewed Yavin2 comparison
+
+The [feature gallery](rendering-features/materials.md#screen-space-relief-ssdm) includes
+native 1920x1080 normal-mapping / SSDM captures and an external-silhouette-off control.
+The selected view is a supported player position beside a stone pier at
+`(-538, 4316, 66)`, yaw 124.992, pitch 0, FOV 65. Its `temple_interiorsmallwb`
+normal-height image comes from installed assets8_pbr2; stock geometry is retained.
+Both frames use bias 0.5, default height scale and fixed exposure +2.5. Only SSDM strength
+changes. Both before and after repeats are pixel exact. No test lights are used.
+See the [analytical selection and capture recipe](../tools/rend2/feature_gallery/sessions/ssdm/README.md)
+for material counts, rejected viewpoints, settings and source receipts.

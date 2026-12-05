@@ -667,6 +667,39 @@
     ]
   },
   {
+    "id": "materials/screen-space-relief-ssdm",
+    "title": "Screen-space relief (SSDM)",
+    "status": "published",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/screen-space-relief-ssdm-before.jpg",
+        "caption": "Before: Normal mapping, no displacement (yavin2)"
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/screen-space-relief-ssdm-after.jpg",
+        "caption": "After: SSDM with external silhouettes (yavin2). Same height maps, lighting and camera; centered relief bias 0.5."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/screen-space-relief-ssdm-silhouette-off.jpg",
+        "caption": "Control: SSDM with external silhouettes disabled (yavin2). Compare with After to isolate the outline change."
+      }
+    ],
+    "location": {
+      "map": "yavin2",
+      "pose": "-538 4316 66 124.992 0",
+      "description": "Supported player view beside the stone pier on the northern grass-lined temple path. Look at the foreground corner and the block edges against the grass."
+    },
+    "runtime": "build/feature-gallery/ssdm-yavin2-review",
+    "grounded": false,
+    "landed": true,
+    "retake_required": false,
+    "batch": "ssdm-yavin2"
+  },
+  {
     "id": "materials/shadows-inside-relief",
     "title": "Shadows inside relief",
     "status": "pending",

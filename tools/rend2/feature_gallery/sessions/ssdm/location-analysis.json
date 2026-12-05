@@ -1,0 +1,215 @@
+{
+  "map": "yavin2",
+  "bsp_surfaces": 12900,
+  "bsp_shaders": 70,
+  "matching_direct_height_materials": [
+    {
+      "shader": "textures/yavin/temple_interiorsmallwb",
+      "surfaces": 1300,
+      "height": [
+        "assets8_pbr2.pk3",
+        "textures/yavin/temple_interiorsmallwb_nh.tga"
+      ],
+      "height_stats": {
+        "size": [
+          1024,
+          1024
+        ],
+        "min": 52,
+        "max": 248,
+        "std": 42.11215250618227,
+        "percentiles": [
+          114.0,
+          239.0,
+          247.0
+        ]
+      }
+    },
+    {
+      "shader": "textures/yavin/supports",
+      "surfaces": 592,
+      "height": [
+        "assets8_pbr2.pk3",
+        "textures/yavin/supports_nh.tga"
+      ],
+      "height_stats": {
+        "size": [
+          1024,
+          1024
+        ],
+        "min": 201,
+        "max": 255,
+        "std": 6.172257936179903,
+        "percentiles": [
+          247.0,
+          255.0,
+          255.0
+        ]
+      }
+    },
+    {
+      "shader": "textures/yavin/stone_walk",
+      "surfaces": 198,
+      "height": [
+        "assets8_pbr2.pk3",
+        "textures/yavin/stone_walk_nh.tga"
+      ],
+      "height_stats": {
+        "size": [
+          1024,
+          1024
+        ],
+        "min": 163,
+        "max": 255,
+        "std": 13.87737342072857,
+        "percentiles": [
+          212.0,
+          253.0,
+          255.0
+        ]
+      }
+    },
+    {
+      "shader": "textures/yavin/trim_stone02",
+      "surfaces": 78,
+      "height": [
+        "assets8_pbr2.pk3",
+        "textures/yavin/trim_stone02_nh.tga"
+      ],
+      "height_stats": {
+        "size": [
+          512,
+          256
+        ],
+        "min": 166,
+        "max": 255,
+        "std": 27.837278945151684,
+        "percentiles": [
+          171.0,
+          212.0,
+          255.0
+        ]
+      }
+    },
+    {
+      "shader": "textures/yavin/door_stone01",
+      "surfaces": 47,
+      "height": [
+        "assets8_pbr2.pk3",
+        "textures/yavin/door_stone01_nh.tga"
+      ],
+      "height_stats": {
+        "size": [
+          1024,
+          1024
+        ],
+        "min": 208,
+        "max": 255,
+        "std": 11.31928079170408,
+        "percentiles": [
+          209.0,
+          255.0,
+          255.0
+        ]
+      }
+    },
+    {
+      "shader": "textures/yavin/paved",
+      "surfaces": 29,
+      "height": [
+        "assets8_pbr2.pk3",
+        "textures/yavin/paved_nh.tga"
+      ],
+      "height_stats": {
+        "size": [
+          1024,
+          1024
+        ],
+        "min": 235,
+        "max": 255,
+        "std": 6.299706435034425,
+        "percentiles": [
+          235.0,
+          255.0,
+          255.0
+        ]
+      }
+    },
+    {
+      "shader": "textures/bounty/basic1_dark_b",
+      "surfaces": 2,
+      "height": [
+        "assets8_pbr1.pk3",
+        "textures/bounty/basic1_dark_b_nh.tga"
+      ],
+      "height_stats": {
+        "size": [
+          1024,
+          1024
+        ],
+        "min": 199,
+        "max": 255,
+        "std": 17.772541495799576,
+        "percentiles": [
+          207.0,
+          255.0,
+          255.0
+        ]
+      }
+    }
+  ],
+  "selected": {
+    "command_pose": "-538 4316 70 124.992 0",
+    "recorded_eye": [
+      -538,
+      4316,
+      66
+    ],
+    "yaw": 124.992,
+    "pitch": 0,
+    "fov": 65,
+    "support": {
+      "floor_height": 6,
+      "brush": 3924,
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    },
+    "target_material": "textures/yavin/temple_interiorsmallwb",
+    "surface_family_example": 3636
+  },
+  "scouting": {
+    "initial_supported_views": 8,
+    "oblique_comparisons": 3,
+    "additional_edge_comparisons": 4,
+    "centered_relief_comparisons": 3
+  },
+  "review": [
+    {
+      "name": "ssdm-final-corner",
+      "repeat_exact": true,
+      "after_repeat_exact": true,
+      "changed8": 602055,
+      "silhouette_changed8": 20723,
+      "max_delta": 211
+    },
+    {
+      "name": "ssdm-final-rail",
+      "repeat_exact": true,
+      "after_repeat_exact": true,
+      "changed8": 56084,
+      "silhouette_changed8": 12787,
+      "max_delta": 224
+    },
+    {
+      "name": "ssdm-final-sky",
+      "repeat_exact": true,
+      "after_repeat_exact": true,
+      "changed8": 167793,
+      "silhouette_changed8": 2789,
+      "max_delta": 245
+    }
+  ]
+}

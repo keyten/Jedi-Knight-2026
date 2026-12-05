@@ -286,18 +286,42 @@ Design notes: [rend2-pom.md](../rend2-pom.md).
 
 ## Screen-space relief (SSDM)
 
-An alternative to POM that expands external silhouettes and updates depth before AO,
-contact shadows, SSR and SSGI. Material textures are sampled again from reconstructed
-source-triangle coordinates, preserving their original detail.
+Stone blocks can project beyond the original flat outline, while their joints affect ambient occlusion and other effects that read scene depth. SSDM is an alternative to POM. It re-samples the original material textures at the reconstructed surface, so the image keeps its texture detail.
 
-Set `r_reliefMapping 2`, `r_normalMapping 1`, `r_ext_framebuffer_multisample 0`, then
-`vid_restart`. `r_ssdmSilhouette 0` disables external silhouette expansion. The default
-`r_reliefMapping -1` preserves existing configurations; explicit 0 selects normal mapping
-and 1 selects POM. SSDM currently supports opaque static lightmapped world materials
-with height maps in the main view. It cannot reconstruct fully hidden surfaces.
+Needs height-mapped textures (`normalHeightMap`, `_nh`, or `heightMap`). Stock JKA textures do not supply height maps. Currently supports opaque static lightmapped world surfaces in the main view; hidden surfaces and animated models keep their existing geometry. MSAA must be off.
 
-See [architecture, controls, supported surfaces and measured costs](../rend2-ssdm.md).
+**Cost:** heavy at high resolutions and on large nearby surfaces. Screen buffers use about 147 MiB at 1080p; SSDM is off by default.
 
+- `r_reliefMapping -1` *(restart)* — compatibility with the old `r_parallaxMapping` setting; **0** normal mapping, **1** POM, **2** SSDM.
+- `r_normalMapping 1`, `r_ext_framebuffer_multisample 0` — required for SSDM; restart after changing them.
+- `r_ssdmSilhouette 1` — 0 keeps displacement inside the original visible footprint.
+- `r_ssdmStrength 1` — height multiplier, 0 disables SSDM live. Normal mapping remains on.
+
+**How it works.** The renderer builds a mip pyramid of projected surface displacement and searches from coarse levels to fine ones. It writes the reconstructed depth before screen-space lighting, then samples the original material using the source triangle's coordinates. SSAO/GTAO, contact shadows, SSR and SSGI read that shared depth.
+
+- `r_ssdmLevels 4` *(restart)* — pyramid levels, 1–6. More levels support larger screen offsets.
+- `r_ssdmIterations 6` — maximum refinement steps per level, 1–8; converged pixels stop early.
+- `r_ssdmMaxDisplacement 32` — maximum offset in pixels, limited by the allocated pyramid.
+- `r_reliefFadeStart -1`, `r_reliefFadeEnd -1` — shared POM/SSDM distance fade; -1 inherits the older POM fade controls.
+
+**Debug**
+
+- `r_ssdmDebug 1`, `2`, `3` — source offset, reconstructed depth, accepted surface / flat fallback.
+- `r_speeds 100` — GPU timings, including the SSDM pass. Material shading is measured with the main pass.
+
+Design notes: [rend2-ssdm.md](../rend2-ssdm.md). [Location analysis and capture recipe](../../tools/rend2/feature_gallery/sessions/ssdm/README.md).
+
+<!-- gallery:materials/screen-space-relief-ssdm -->
+**Before / after:** yavin2, standing beside the stone pier on the northern grass-lined temple path. Look at the foreground corner and block edges against the grass. Color, normal-height and material maps from the installed assets8_pbr2 pack are copied only into the private capture home; the BSP is stock. Both frames use the same exposure compensation +2.5, GTAO and centered relief bias (`r_forceParallaxBias 0.5`), with the standard material height scale. Gameplay, FX and renderer shader time are frozen. No test lights are added. Only `r_ssdmStrength` changes from 0 to 1; both before and after repeats are pixel exact.
+
+![Normal-mapped stone with flat geometry](../rendering-gallery/materials/screen-space-relief-ssdm-before.jpg)
+
+![SSDM reconstructs stone relief and the external silhouette](../rendering-gallery/materials/screen-space-relief-ssdm-after.jpg)
+
+**Silhouette control:** SSDM remains on below, with only `r_ssdmSilhouette` set to 0. Compare its clipped outer edge with the after image above.
+
+![SSDM with external silhouette expansion disabled](../rendering-gallery/materials/screen-space-relief-ssdm-silhouette-off.jpg)
+<!-- /gallery:materials/screen-space-relief-ssdm -->
 
 ## Shadows inside relief
 

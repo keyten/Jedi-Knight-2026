@@ -1,0 +1,310 @@
+{
+  "id": "materials/screen-space-relief-ssdm",
+  "title": "Screen-space relief (SSDM)",
+  "map": "yavin2",
+  "pose": "-538 4316 66 124.992 0",
+  "reviewed": true,
+  "landed": true,
+  "grounded": false,
+  "description": "Supported player view beside the stone pier on the northern grass-lined temple path. Look at the foreground corner and the block edges against the grass.",
+  "sources": {
+    "before": {
+      "runtime": "build/feature-gallery/ssdm-yavin2-review",
+      "file": "ssdm-final-corner-before.tga",
+      "sha256": "7db723d67dec96cc6e810a3e225d302f1ee0824563517388dc26ef2c2582bb7c"
+    },
+    "after": {
+      "runtime": "build/feature-gallery/ssdm-yavin2-review",
+      "file": "ssdm-final-corner-after.tga",
+      "sha256": "a29b7a4edea961531c1751b98e8ebddc9105ac4d94d5bb366d8fd3a368e7351a"
+    },
+    "silhouette-off": {
+      "runtime": "build/feature-gallery/ssdm-yavin2-review",
+      "file": "ssdm-final-corner-no-silhouette.tga",
+      "sha256": "4c3ba36074bfba3af06fc992b91a84e858d94eac03fc3d4df4d4f477dccb8bb3"
+    }
+  },
+  "media": [
+    {
+      "type": "image",
+      "src": "assets/media/gallery/materials/screen-space-relief-ssdm-before.jpg",
+      "caption": "Before: Normal mapping, no displacement (yavin2)"
+    },
+    {
+      "type": "image",
+      "src": "assets/media/gallery/materials/screen-space-relief-ssdm-after.jpg",
+      "caption": "After: SSDM with external silhouettes (yavin2). Same height maps, lighting and camera; centered relief bias 0.5."
+    },
+    {
+      "type": "image",
+      "src": "assets/media/gallery/materials/screen-space-relief-ssdm-silhouette-off.jpg",
+      "caption": "Control: SSDM with external silhouettes disabled (yavin2). Compare with After to isolate the outline change."
+    }
+  ],
+  "settings": {
+    "cl_renderer": "rdsp-rend2",
+    "r_hiddenWindow": 1,
+    "s_initsound": 0,
+    "helpUsObi": 1,
+    "sv_cheats": 1,
+    "in_mouse": 0,
+    "in_nograb": 1,
+    "r_fullscreen": 0,
+    "r_noborder": 1,
+    "r_mode": -1,
+    "r_customwidth": 1920,
+    "r_customheight": 1080,
+    "r_gl43": 1,
+    "r_offscreenPresent": 1,
+    "r_hdr": 1,
+    "r_picmip": 0,
+    "r_lodbias": 0,
+    "r_subdivisions": 4,
+    "r_ext_texture_filter_anisotropic": 16,
+    "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR",
+    "r_shaderProgramCache": 1,
+    "r_shaderProgramLazy": 1,
+    "r_shaderCompileProcesses": 0,
+    "r_swapInterval": 0,
+    "com_maxfps": 60,
+    "com_maxfpsUnfocused": 60,
+    "com_maxfpsMinimized": 60,
+    "com_bootlogo": 0,
+    "logfile": 2,
+    "developer": 0,
+    "cg_draw2D": 0,
+    "cg_drawGun": 0,
+    "cg_drawStatus": 0,
+    "cg_drawHUD": 0,
+    "cg_drawCrosshair": 0,
+    "cg_drawAmmoWarning": 0,
+    "cg_missionInfoFlashTime": 0,
+    "cg_subtitles": 0,
+    "con_notifytime": -1,
+    "r_autoExposure": 0,
+    "r_toneMap": 1,
+    "r_toneMapMode": 1,
+    "cg_thirdPersonCameraDamp": 1,
+    "cg_thirdPersonTargetDamp": 1,
+    "cg_thirdPersonRange": 0,
+    "cg_thirdPersonVertOffset": 0,
+    "cg_thirdPersonAlpha": 0,
+    "r_autoEmissive": 1,
+    "r_bloom": 0,
+    "r_bloomSceneIntensity": 0.15,
+    "r_smaa": 1,
+    "r_smaaQuality": 3,
+    "r_aoMode": 2,
+    "r_gtaoQuality": 3,
+    "r_ssr": 0,
+    "r_ssrQuality": 3,
+    "r_ssgi": 0,
+    "r_autoPBR": 2,
+    "r_autoPBRConvert": 1,
+    "r_specularAA": 1,
+    "r_diffuseBRDF": 1,
+    "r_colorGrading": 0,
+    "r_colorGradingLUT": "luts/gallery-warm.cube",
+    "r_captureShaderTime": 1300,
+    "r_motionBlur": 0,
+    "r_volumetricFog": 0,
+    "r_reliefMapping": 2,
+    "r_normalMapping": 1,
+    "r_ext_framebuffer_multisample": 0,
+    "r_ssdmLevels": 4,
+    "r_ssdmIterations": 6,
+    "r_ssdmStrength": 1,
+    "r_ssdmMaxDisplacement": 32,
+    "r_ssdmSilhouette": 1,
+    "r_ssdmDebug": 0,
+    "r_reliefFadeStart": 0,
+    "r_reliefFadeEnd": 0,
+    "r_parallaxMapping": 0,
+    "r_pomSilhouette": 0,
+    "r_pomSelfShadow": 0,
+    "r_gtaoDenoise": 2,
+    "r_sunlightMode": 0,
+    "r_weather": 0,
+    "r_flares": 0,
+    "r_dynamiclight": 1,
+    "r_forwardPlus": 1,
+    "r_exposureCompensation": 2.5,
+    "cg_shadows": 0,
+    "cg_fov": 65,
+    "r_vertexLight": 0,
+    "r_bevelNormals": 0,
+    "r_voronoiFracturing": 0,
+    "r_detailTextureSynthesis": 0,
+    "r_spotLights": 1,
+    "r_spotLightShadows": 0,
+    "r_forceParallaxBias": 0.5,
+    "r_drawentities": 0,
+    "cg_thirdPerson": 0
+  },
+  "source_commit": "d36eb5b3c157cf1d41057d2cba5720db262390f2",
+  "validation": {
+    "native_resolution": [
+      1920,
+      1080
+    ],
+    "before_repeat_exact": true,
+    "after_repeat_exact": true,
+    "changed_by_8": 602055,
+    "silhouette_control_changed_by_8": 20723,
+    "max_delta": 211,
+    "only_ssdm_strength_changed": true,
+    "scene_lighting_identical": true,
+    "added_test_lights": false,
+    "stock_geometry": true,
+    "resized": false,
+    "retouched": false
+  },
+  "asset_receipt": [
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/temple_interiorsmallwb.jpg",
+      "sha256": "cb8e782310423d4274ff44226e628b2826dea24c4fe79b5bcecf7bc2cd67b925",
+      "bytes": 446864
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/temple_interiorsmallwb_nh.tga",
+      "sha256": "2fae679957a5a4bd00d6d9bda5b8e77194aa09f91ad03421350b188fd7ccb550",
+      "bytes": 4194348
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/temple_interiorsmallwb_rmo.png",
+      "sha256": "568c3a15851783cc53aa04b21db06bd35e1fe5ba83e14847fde80c93f7b6a4d4",
+      "bytes": 1571269
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/supports.jpg",
+      "sha256": "6527a8a4133c44e18a66407f98b45828394f9c5b6b3edbbe91e55113782a007b",
+      "bytes": 400946
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/supports_nh.tga",
+      "sha256": "c835ac247a4dfc07fed5e0330b757bb12d5932cc371c08a509ac2b1cecb00560",
+      "bytes": 4194348
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/supports_rmo.png",
+      "sha256": "8d707080d9ec4fe75cc1b3b5480828a1d6bcc82890d7541e1cd7787bcab59c4f",
+      "bytes": 1215249
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/stone_walk.jpg",
+      "sha256": "ad58c0f4e92ecd6155362328ddafae54b37cef1abfd624c6f576dcf4b041c5d3",
+      "bytes": 698850
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/stone_walk_nh.tga",
+      "sha256": "2707cf193b37e01345a4d62a67418acf03ebefe5870739dd2afbe9977876104d",
+      "bytes": 4194348
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/stone_walk_rmo.png",
+      "sha256": "27aa7a3f3d3182bb9e955fdeb949b6a202493917c59cfddb983266e59a60390a",
+      "bytes": 1644137
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/trim_stone02.jpg",
+      "sha256": "71a4253a4c06613f634204f4518dc4098ad006a76a86f6ffbd030ef5fe1bf13a",
+      "bytes": 96688
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/trim_stone02_nh.tga",
+      "sha256": "2c6d654560713450079e923b15a7cd23a22b858fc18404f23a2a090468c58083",
+      "bytes": 524332
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/trim_stone02_rmo.png",
+      "sha256": "59a25b5db8fe694dacbcea7c44bd6ffc30d3041a605662c9ca25524514fa2702",
+      "bytes": 169417
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/door_stone01.jpg",
+      "sha256": "d0ab055abf3d188428f04ea898abaef3e47c39cb729dceb6c0f875d55b7a340c",
+      "bytes": 301872
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/door_stone01_nh.tga",
+      "sha256": "aa57ead3c2dba696206c324c3d5af6214cce48e5279739be416304896a69403d",
+      "bytes": 4194348
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/door_stone01_rmo.png",
+      "sha256": "2cd2ab77d2ec834e00bf74877060c94b503884700070e5b80d193d2b8ad235d5",
+      "bytes": 1464705
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/paved.jpg",
+      "sha256": "f65c9eea77b066563d18c147a49f459cba0307246b5feb40c260d0053097d911",
+      "bytes": 518470
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/paved_nh.tga",
+      "sha256": "c159d5746881748263406f68ab049d92a51172b8b72f70083b4dcc523529bda3",
+      "bytes": 4194348
+    },
+    {
+      "archive": "assets8_pbr2.pk3",
+      "path": "textures/yavin/paved_rmo.png",
+      "sha256": "e492452486349b254e140364081b3ddc86ee18207dbb4cf61bffc50d3f9b8e2b",
+      "bytes": 1616981
+    },
+    {
+      "archive": "assets8_pbr1.pk3",
+      "path": "textures/bounty/basic1_dark_b.jpg",
+      "sha256": "4bcb8eca74437e6a822f8e10317b5b925abbed085823217ed7eaff71399aab7d",
+      "bytes": 556902
+    },
+    {
+      "archive": "assets8_pbr1.pk3",
+      "path": "textures/bounty/basic1_dark_b_nh.tga",
+      "sha256": "b903f079979e14315e4246b38602051f7f58e9e2a02172af319bc0be15c46883",
+      "bytes": 4194348
+    },
+    {
+      "archive": "assets8_pbr1.pk3",
+      "path": "textures/bounty/basic1_dark_b_rmo.png",
+      "sha256": "ffe4c25244cde15a55ceeef1a4ee62bc55d1d85527fdfe26ccc41a41251cbbf2",
+      "bytes": 1400813
+    }
+  ],
+  "repeats": {
+    "before": {
+      "file": "ssdm-final-corner-repeat.tga",
+      "sha256": "7db723d67dec96cc6e810a3e225d302f1ee0824563517388dc26ef2c2582bb7c"
+    },
+    "after": {
+      "file": "ssdm-final-corner-after-repeat.tga",
+      "sha256": "a29b7a4edea961531c1751b98e8ebddc9105ac4d94d5bb366d8fd3a368e7351a"
+    }
+  },
+  "binaries": {
+    "jagamex86_64.dll": "bda932891dd002067be518b70216596282aea42776d9cd6fc3887f9a1eb04c7a",
+    "rdsp-rend2_x86_64.dll": "abc2574224004578090e27027d3cf3f71081158136b1ca9141421c7220124490",
+    "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+  },
+  "capture_status": {
+    "outcome": "clean_exit",
+    "visible_windows": []
+  },
+  "source_session_manifest": "build/feature-gallery/ssdm-yavin2-review/manifest.json"
+}
