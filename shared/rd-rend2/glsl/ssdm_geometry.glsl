@@ -41,7 +41,9 @@ void main()
  for(int i=0;i<3;++i) p[i]=(gl_in[i].gl_Position.xy/gl_in[i].gl_Position.w*0.5+0.5)*u_SSDMViewport.zw+u_SSDMViewport.xy;
 
  // Preserve hardware clipping for ineligible or near-plane-crossing triangles.
- if(u_SSDMParams.x<=0.0 || u_SSDMControl.x<=0.0 ||
+ // Eligible draws keep a conservative proxy even with silhouettes disabled:
+ // sources can cross internal triangle edges while staying inside the object.
+ if(u_SSDMParams.x<=0.0 ||
   gl_in[0].gl_Position.w<=0.0 || gl_in[1].gl_Position.w<=0.0 || gl_in[2].gl_Position.w<=0.0)
  {
   for(int j=0;j<3;++j)

@@ -145,12 +145,12 @@ def material_replay(programs):
  rows[:,3:6]=[.5,.5,1];rows[:,6:10]=1
  rows[:,10:12]=(pix-[20,12])/[45,41];rows[:,12:14]=rows[:,10:12]
  rows[:,14:18]=[1,.5,.5,1];rows[:,18:21]=[.5,.5,1]
- def render(prog,translated=False):
+ def render(prog,translated=False,silhouette=True,prepass=False):
   values=rows.copy()
   if translated:values[:,0]+=24/w
   vertex_buffer(values,[3,3,4,2,2,4,3])
   setup(prog)
-  v4(prog,'u_SSDMParams',(1,1,16,0));v4(prog,'u_SSDMControl',(1,16,0,0));v4(prog,'u_SSDMViewport',(0,0,w,h))
+  v4(prog,'u_SSDMParams',(1,1,16,0));v4(prog,'u_SSDMControl',(int(silhouette),16,0,0));v4(prog,'u_SSDMViewport',(0,0,w,h))
   sampler(prog,'u_SSDMHitMap',30);sampler(prog,'u_SSDMDepthMap',31)
   bind(hit,30);bind(flattex,31)
   # Use the production filtering for baked lighting; nearest sampling is discontinuous at UV .5.
@@ -167,13 +167,14 @@ def material_replay(programs):
   gl('glBindFramebuffer',None,U,U)(0x8D40,fb);gl('glViewport',None,I,I,I,I)(0,0,w,h)
   gl('glEnable',None,U)(0x0B71);gl('glDepthFunc',None,U)(0x0203);gl('glDepthMask',None,U)(1)
   gl('glDisable',None,U)(0x0B44)
-  gl('glClearColor',None,F,F,F,F)(0,0,0,0);gl('glClearDepth',None,C.c_double)(1);gl('glClear',None,U)(0x4100)
+  gl('glClearColor',None,F,F,F,F)(0,0,0,0);gl('glClearDepth',None,C.c_double)(.55 if prepass else 1);gl('glClear',None,U)(0x4100)
+  if prepass:gl('glDepthMask',None,U)(0)
   gl('glDrawArrays',None,U,I,I)(4,0,6)
   return read_color(fb,w,h),read_depth(fb,w,h)
  uv_a,_=render(programs['debug_actual'])
  uv_r,_=render(programs['debug_reference'],True)
  print('UV max error',float(np.max(abs(uv_a[mask,:2]-uv_r[mask,:2]))),flush=True)
- actual,ad=render(programs['material[]'])
+ actual,ad=render(programs['material[]'],prepass=True)
  reference,rd=render(programs['reference'],True)
  assert np.all(np.isfinite(actual)),'nonfinite material'
  assert np.all(actual[mask,3]>.9),'material missing at reconstructed hits'
@@ -188,6 +189,16 @@ def material_replay(programs):
  assert interior_error<.005,('original texture resampling differs inside surface',interior_error)
  assert float(np.mean(abs(actual[mask]-reference[mask])))<.001,'material detail lost'
  assert np.max(abs(ad[mask]-rd[mask]))<2e-7,'material and shared depth disagree'
+ # Disabling external silhouettes must still transport material across the
+ # original quad's internal diagonal. Both triangles need conservative proxies.
+ restricted=pipeline(programs,w,h,field,silhouette=False)
+ bind(hit,30);values=restricted.astype(np.float32)
+ gl('glTexSubImage2D',None,U,I,I,I,I,I,U,U,P)(0x0DE1,0,0,0,w,h,0x1908,0x1406,values.ctypes.data_as(P))
+ no_silhouette,_=render(programs['material[]'],silhouette=False,prepass=True)
+ retained=restricted[:,:,3]>0
+ assert np.all(no_silhouette[retained,3]>.9),'silhouette off opened an internal triangle seam'
+ assert not np.any((no_silhouette[:,:,3]>.9)&(field[:,:,3]==0)),'silhouette off extended external coverage'
+ print('PASS silhouette-off keeps internal triangle material transport',flush=True)
  expanded=mask&(field[:,:,3]==0)
  assert np.all(actual[expanded,3]>.9),'expanded pixels were depth only'
  print('PASS real lightall material beyond old silhouette, fresh 512px texture, barycentrics and depth:',error,flush=True)

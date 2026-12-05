@@ -2177,8 +2177,10 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			stateBits = RB_PomSilhouetteStateBits(stateBits, qfalse);
 		if (RB_SSDMCapturing())
 			stateBits = GLS_DEPTHFUNC_EQUAL; // capture visible flat geometry, leave depth intact
-		else if (R_SSDMResourcesEnabled() && RB_SSDMEligible(input->shader, pStage))
-			stateBits &= ~GLS_DEPTHFUNC_BITS; // same reconstructed depth as prepass, LEQUAL
+		else if (!backEnd.depthFill && RB_SSDMWantsView() && RB_SSDMEligible(input->shader, pStage))
+			// Exact depth was committed before AO. Colour uses a comparison bias,
+			// never writes that bias back into the shared depth seen by SSR/SSGI.
+			stateBits &= ~(GLS_DEPTHFUNC_BITS | GLS_DEPTHMASK_TRUE);
 
 		uniformDataWriter.Start(sp);
 		RB_TessellationUniforms(uniformDataWriter, sp);

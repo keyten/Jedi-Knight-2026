@@ -63,6 +63,8 @@ It does not implement texture-space hierarchical POM under a different name.
 5. A separate depth-only pass writes the result and copies it into the shared scene depth.
    This occurs before AO, contact shadows, traced shadow preparation and volumetric building.
    Static relief motion vectors are reconstructed with the previous camera transform.
+   The colour pass uses a two-D24-unit comparison bias without depth writes, so rounding cannot
+   open holes and the shared depth remains unbiased.
 6. For the material draw, `ssdm_geometry.glsl` conservatively expands raster coverage.
    It carries the original triangle's clip coordinates and attributes as flat outputs.
    A fragment follows the resolved source coordinate, checks its barycentrics and flat depth,
@@ -121,11 +123,11 @@ vid_restart
 
 | Cvar | Default | Meaning |
 |---|---|---|
-| `r_ssdmSilhouette` | 1 | Extend external silhouette; 0 restricts roots and raster coverage to the original footprint |
-| `r_ssdmLevels` | 4 | 1-6 requested pyramid levels, latched; allocation grows as needed for the requested displacement radius |
-| `r_ssdmIterations` | 4 | 1-8 maximum local refinement iterations per level; converged roots stop early |
+| `r_ssdmSilhouette` | 1 | Extend external silhouette; 0 restricts roots to the original footprint (triangle proxies still cover internal UV movement) |
+| `r_ssdmLevels` | 4 | 1-6 pyramid levels, latched; maximum supported displacement is `4 * 2^(levels-1)` pixels |
+| `r_ssdmIterations` | 6 | 1-8 maximum local refinement iterations per level; converged roots stop early |
 | `r_ssdmStrength` | 1 | 0-2 height multiplier; 0 skips the SSDM pass |
-| `r_ssdmMaxDisplacement` | 32 | Maximum screen displacement in pixels, 1-128; runtime value is clamped to allocated pyramid capacity; restart to grow it |
+| `r_ssdmMaxDisplacement` | 32 | Maximum screen displacement in pixels, 1-128; runtime value is clamped to pyramid capacity; increase levels and restart for a larger radius |
 | `r_ssdmDebug` | 0 | 1 source offset, 2 hit depth, 3 accepted green / fallback red |
 | `r_reliefFadeStart/End` | -1/-1 | Common distance fade; inherit legacy POM fade when negative |
 

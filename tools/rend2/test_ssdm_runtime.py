@@ -27,6 +27,9 @@ def prepare(args):
     shader += 'textures/ssdm_test/room\n{\n { map textures/ssdm_test/plain rgbGen identity }\n { map $lightmap blendFunc GL_DST_COLOR GL_ZERO rgbGen identity }\n}\n'
     (base/'shaders/ssdm_test.shader').write_text(shader)
     (base/'shaders/shaderlist.txt').write_text('ssdm_test\n')
+    (home/'ui').mkdir(exist_ok=True)
+    (home/'ui/ingame.txt').write_text('loadmenu { "ui/ssdm-freeze.menu" }\n')
+    (home/'ui/ssdm-freeze.menu').write_text('menuDef { name "ssdm_freeze" rect 0 0 0 0 fullScreen 0 visible 1 onOpen { setcvar "cl_paused" "1"; } }\n')
     source = base/'maps/ssdm_test.map'
     shutil.copy2(ROOT/'tools/rend2/ssdm_fixture.map', source)
     with (runtime/'compiler.log').open('w') as log:
@@ -57,8 +60,10 @@ def prepare(args):
         r_phongTessellation=0, r_pomSilhouette=0, r_autoExposure=0, r_dynamicGlow=0,
         cg_draw2D=0, cg_drawGun=0, cg_thirdPerson=0, r_drawentities=0, con_notifytime=-1)
     commands = ['wait 40', 'devmap ssdm_test', 'wait 120', 'exitview', 'cam_disable',
-        'lock_disable', 'god', 'notarget', 'noclip', 'setviewpos 180 -280 180 125',
-        'wait 30', 'r_reliefMapping', 'screenshot_tga ssdm_on', 'r_ssdmDebug 3',
+        'lock_disable', 'god', 'notarget', 'noclip', 'cg_draw2D 0', 'cg_drawGun 0',
+        'cg_thirdPerson 0', 'r_drawentities 0', 'con_notifytime 0', 'clear',
+        'setviewpos 180 -280 180 125',
+        'wait 60', 'uimenu ssdm_freeze', 'wait 10', 'r_reliefMapping', 'screenshot_tga ssdm_on', 'r_ssdmDebug 3',
         'wait 10', 'screenshot_tga ssdm_coverage', 'r_ssdmDebug 1', 'wait 10',
         'screenshot_tga ssdm_uv', 'r_ssdmDebug 0', 'r_ssdmSilhouette 0', 'wait 15',
         'screenshot_tga ssdm_no_silhouette', 'r_ssdmStrength 0', 'wait 15',

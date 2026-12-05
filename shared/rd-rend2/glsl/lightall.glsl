@@ -4793,7 +4793,9 @@ void main()
   float denom=z*(b.w-c.w)-(b.z-c.z);
   float t=(c.z-z*c.w)/(abs(denom)>1e-12 ? denom : -1e-12);
   var_ViewDir.xyz=destView*max(t,0.0);
-  gl_FragDepth=ssdmHit.z;
+  // The shared D24 prepass owns exact depth. A colour-only comparison can
+  // otherwise lose alternating pixels to float->D24 rounding on real drivers.
+  gl_FragDepth=max(ssdmHit.z-2.0/16777215.0,0.0);
  }
  g_ssdmGradX=dFdx(texCoords); g_ssdmGradY=dFdy(texCoords);
  // Rejecting a root at a seam must not select an arbitrarily blurry mip.

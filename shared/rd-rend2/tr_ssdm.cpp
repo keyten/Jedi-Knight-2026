@@ -33,7 +33,6 @@ void R_CreateSSDMImages(int width, int height)
 	s_capture = s_ready = false;
 	if (!s_resources) return;
 	s_levels = Com_Clampi(1, SSDM_MAX_LEVELS, r_ssdmLevels->integer);
-	while(s_levels<SSDM_MAX_LEVELS && (4 << (s_levels-1))<r_ssdmMaxDisplacement->value) ++s_levels;
 	while (s_levels > 1 && (width >> (s_levels-1) < 1 || height >> (s_levels-1) < 1)) --s_levels;
 	s_field = R_ScreenCreateMipImage("*ssdmField", width, height, GL_RGBA32F, GL_RGBA, GL_FLOAT, s_levels, qfalse);
 	s_seed=R_ScreenCreateMipImage("*ssdmSeed",Q_max(1,width/2),Q_max(1,height/2),GL_RG32F,GL_RG,GL_FLOAT,Q_max(1,s_levels-1),qfalse);
@@ -141,9 +140,19 @@ static void SSDMPass(FBO_t *fbo, int program, int level, int state=GLS_DEPTHTEST
 	GLSL_SetUniformVec4(sp,UNIFORM_SSDMCONTROL,control);
 	RB_InstantTriangle();
 }
+static void SSDMRestoreColorMask(void)
+{
+	qglColorMask(!backEnd.colorMask[0], !backEnd.colorMask[1],
+		!backEnd.colorMask[2], !backEnd.colorMask[3]);
+	GL_ResetScreenAuxWrite();
+}
 void RB_SSDMResolve(void)
 {
-	if (!s_captureDraws) return;
+	if (!s_captureDraws)
+	{
+		SSDMRestoreColorMask();
+		return;
+	}
 	// Restrict the sampled mip range before rendering into the next mip (GL feedback rule).
 	for (int level=1; level<s_levels; ++level)
 	{
@@ -200,4 +209,5 @@ void RB_SSDMResolve(void)
 		SSDMPass(tr.depthVelocityFbo,3,0);
 	}
 	s_ready=true;
+	SSDMRestoreColorMask();
 }

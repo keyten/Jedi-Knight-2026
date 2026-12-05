@@ -284,6 +284,21 @@ Design notes: [rend2-pom.md](../rend2-pom.md).
 ![POM shifts the height-mapped tile surface](../rendering-gallery/materials/relief-detail-pom-after.jpg)
 <!-- /gallery:materials/relief-detail-pom -->
 
+## Screen-space relief (SSDM)
+
+An alternative to POM that expands external silhouettes and updates depth before AO,
+contact shadows, SSR and SSGI. Material textures are sampled again from reconstructed
+source-triangle coordinates, preserving their original detail.
+
+Set `r_reliefMapping 2`, `r_normalMapping 1`, `r_ext_framebuffer_multisample 0`, then
+`vid_restart`. `r_ssdmSilhouette 0` disables external silhouette expansion. The default
+`r_reliefMapping -1` preserves existing configurations; explicit 0 selects normal mapping
+and 1 selects POM. SSDM currently supports opaque static lightmapped world materials
+with height maps in the main view. It cannot reconstruct fully hidden surfaces.
+
+See [architecture, controls, supported surfaces and measured costs](../rend2-ssdm.md).
+
+
 ## Shadows inside relief
 
 Raised parts of a POM texture cast shadows into its grooves, so brick and carved stone show depth when a light moves across them. Needs `r_parallaxMapping 1` and height-mapped textures, as above.

@@ -182,8 +182,16 @@ void main()
     // Only the originally visible layer is available. A displaced source may
     // expand over sky/background, but must never overwrite a nearer occluder.
     float baseDepth=texelFetch(u_SSDMDepthMap,ivec2(p),0).r;
-    float sourceFlat=texture(u_SSDMDepthMap,source/u_SSDMParams.zw).r;
-    bool ownBase=base.w==owner && abs(baseDepth-sourceFlat)<max(0.002,abs(baseDepth)*0.002);
+    // Hardware depth is affine on a projected source triangle. Extrapolate
+    // its plane to the destination; equal material IDs alone do not make two
+    // disconnected walls the same surface (especially at large view depths).
+    ivec2 sp=clamp(ivec2(source),ivec2(0),ivec2(u_SSDMParams.zw)-1);
+    ivec2 limit=ivec2(u_SSDMParams.zw)-1;
+    float sourceFlat=texelFetch(u_SSDMDepthMap,sp,0).r;
+    vec2 slope=vec2(texelFetch(u_SSDMDepthMap,min(sp+ivec2(1,0),limit),0).r-sourceFlat,
+     texelFetch(u_SSDMDepthMap,min(sp+ivec2(0,1),limit),0).r-sourceFlat);
+    float expectedBase=sourceFlat+dot(slope,p-(vec2(sp)+0.5));
+    bool ownBase=base.w==owner && abs(baseDepth-expectedBase)<2e-6;
     valid=valid && error<0.75 && (ownBase || field.z<=baseDepth+2e-7);
    }
    if(valid && (field.z<bestDepth-2e-7 || (abs(field.z-bestDepth)<=2e-7 && error<bestError)))

@@ -3678,7 +3678,7 @@ void R_Register( void )
  r_reliefFadeEnd = R_Cvar("r_reliefFadeEnd", "-1", CVAR_ARCHIVE, "Relief distance fade end (POM and SSDM); -1 inherits r_pomFadeEnd; end <= start disables fade");
  r_ssdmSilhouette = R_Cvar("r_ssdmSilhouette", "1", CVAR_ARCHIVE, "SSDM: extend external silhouettes using reconstructed source triangles, 0 limits to original coverage");
  r_ssdmLevels = R_Cvar("r_ssdmLevels", "4", CVAR_ARCHIVE | CVAR_LATCH, "SSDM pyramid levels, 1-6; fewer preserve finer detail");
- r_ssdmIterations = R_Cvar("r_ssdmIterations", "4", CVAR_ARCHIVE, "SSDM inverse displacement iterations per pyramid level, 1-8");
+ r_ssdmIterations = R_Cvar("r_ssdmIterations", "6", CVAR_ARCHIVE, "SSDM inverse displacement iterations per pyramid level, 1-8");
  r_ssdmStrength = R_Cvar("r_ssdmStrength", "1", CVAR_ARCHIVE, "SSDM displacement strength, 0-2");
  r_ssdmMaxDisplacement = R_Cvar("r_ssdmMaxDisplacement", "32", CVAR_ARCHIVE, "SSDM maximum screen displacement in pixels, 1-128");
  r_ssdmDebug = R_Cvar("r_ssdmDebug", "0", CVAR_CHEAT, "SSDM debug: 0 shaded, 1 source offset, 2 hit depth, 3 accepted reconstruction");
