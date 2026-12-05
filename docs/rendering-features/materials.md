@@ -47,6 +47,36 @@ The renderer can identify rock, masonry, metal, wood, fabric and other surface t
 
 Design notes: [rend2-material-classification.md](../rend2-material-classification.md).
 
+## Rounded map edges
+
+Small sharp corners on walls, pillars and steps catch a soft band of light, making old brush-built architecture look less razor-edged. The shape and collision stay the same: the outline of a corner is still sharp. The effect is clearest in highlights and directional light; existing baked shadows stay as they were.
+
+**Cost:** light on eligible surfaces; extra map-loading time and texture memory.
+
+- `r_bevelNormals 0` *(restart)* — 1 bake and use rounded-edge normals on static planar map surfaces.
+- `r_bevelRadius 4` *(restart)* — width of the shading transition in map units, 0.25–32.
+- `r_bevelAtlasScale 4` *(restart)* — requested texture resolution relative to the lightmaps, 1–8. Thin bevels need more texels; large maps automatically reduce the scale to fit the texture-size limit and a 256 MiB atlas budget.
+
+Needs normal or specular mapping and at least 18 fragment texture units. Curves, models, doors, transparent/two-sided surfaces and deforming materials keep their original shading. Shared lightmap texels that would need different bevels are left unchanged.
+
+No compare cvar: change `r_bevelNormals` with `vid_restart`.
+
+**How it works.** At map load, the renderer finds convex edges between neighboring faces and bakes the normal changes into separate textures using the map's lightmap coordinates. Subsequent loads reuse the saved atlas after checking the geometry, settings and checksum. In the material shader, one additional texture lookup rotates the lighting normal while retaining normal-map detail. Positions, triangles and depth are unchanged; no edge search runs during gameplay.
+
+**Debug**
+
+- `r_bevelCacheDelete [map basename]` — delete the current or named map's atlas from the active mod's writable `cache/bevel` directory. Use a plain name such as `t1_fatal`, without `maps/` or `.bsp`. The loaded atlas remains until map reload; the next enabled load generates a new one.
+
+Design notes: [rend2-bevel-normals.md](../rend2-bevel-normals.md).
+
+<!-- gallery:materials/rounded-map-edges -->
+**Before / after:** t1_fatal, Close view of the straight outer corner of a metal support. Stationary noclip camera; player, weapon, HUD and player shadows are hidden. FOV 20, stock textures with Auto PBR 2. A fixed camera-attached white test spotlight uses range 512, outer/inner cone 45/30 degrees and color 4/4/4, with Forward+ enabled. Radius 4 and atlas scale 4; only r_bevelNormals changes between sessions. Inspect the vertical edge near the centre: the lighting transition softens while the outline stays sharp.
+
+![Sharp original corner shading](../rendering-gallery/materials/rounded-map-edges-before.jpg)
+
+![Rounded corner shading from the cached normal atlas](../rendering-gallery/materials/rounded-map-edges-after.jpg)
+<!-- /gallery:materials/rounded-map-edges -->
+
 ## Fine material detail
 
 Close walls, armor, cloth and wood gain small pits, brushing, scratches, pores or weave selected by their material. The original texture keeps its larger pattern. Needs `r_materialClassification 1` and per-pixel lighting (normal or specular mapping enabled); unsupported materials and cards without enough texture units keep their original look.
