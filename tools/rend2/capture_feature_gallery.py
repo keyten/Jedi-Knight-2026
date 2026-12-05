@@ -19,6 +19,7 @@ def main():
     parser.add_argument('--spec', type=Path, help='Settings and full command stream for a reviewed scene batch')
     parser.add_argument('--stock-only', action='store_true', help='Read only original assets0-3; excludes replacement PBR packs')
     parser.add_argument('--installation',type=Path,help='Existing read-only game asset root')
+    parser.add_argument('--binaries',type=Path,help='Same-checkout SP engine, game DLL and renderer directory')
     parser.add_argument('--interactive', action='store_true', help='Keep one hidden game alive; review each map before queuing the next')
     parser.add_argument('--resume-from', type=Path, help='Resume a private checkpoint in an interactive session')
     args = parser.parse_args()
@@ -34,7 +35,7 @@ def main():
     (home / 'shaders').mkdir()
     (home / 'shaders/gallery.shader').write_text('gallery/transparent\n{\n {\n map $whiteimage\n blendFunc GL_ZERO GL_ONE\n }\n}\n')
     (home / 'ui/gallery.menu').write_text('assetGlobalDef { cursor "gallery/transparent" }\nmenuDef { name "gallery_freeze" rect 0 0 0 0 fullScreen 0 visible 1 onOpen { setcvar "cl_paused" "1"; } }\nmenuDef { name "gallery_resume" rect 0 0 0 0 fullScreen 0 visible 1 onOpen { uiScript closeingame ; } }\n')
-    binaries = ROOT / 'build/msvc/Release'
+    binaries = args.binaries.resolve() if args.binaries else ROOT / 'build/msvc/Release'
     if args.resume_from:
         assert args.interactive, '--resume-from requires --interactive'
         (home / 'saves').mkdir()

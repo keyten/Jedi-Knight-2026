@@ -36,8 +36,21 @@ using Strips = std::map<int,std::vector<Strip>>;
 // T-junctions match without requiring identical BSP vertex records.
 inline Strips FindEdges(const std::vector<Triangle>& tris) {
     using Key=std::array<int64_t,6>;
+    using FaceEdgeKey=std::array<int64_t,7>;
+    auto faceEdgeKey=[](const Triangle& t,int k) {
+        V3 a=t.p[k],b=t.p[(k+1)%3];
+        std::array<int64_t,3> x={{std::llround(a.x*32),std::llround(a.y*32),std::llround(a.z*32)}};
+        std::array<int64_t,3> y={{std::llround(b.x*32),std::llround(b.y*32),std::llround(b.z*32)}};
+        if(y<x) std::swap(x,y);
+        return FaceEdgeKey{{t.face,x[0],x[1],x[2],y[0],y[1],y[2]}};
+    };
+    std::map<FaceEdgeKey,int> incidence;
+    for(const auto& t:tris) for(int k=0;k<3;++k) ++incidence[faceEdgeKey(t,k)];
     std::map<Key,std::vector<Edge>> lines;
     for(const auto& t:tris) for(int k=0;k<3;++k) {
+        // A diagonal shared by two triangles is not a polygon boundary, even
+        // when an intersecting brush happens to end on the same line.
+        if(incidence[faceEdgeKey(t,k)]!=1) continue;
         V3 a=t.p[k],b=t.p[(k+1)%3],d=Unit(b-a);
         if(Length(b-a)<0.02f) continue;
         // Choose the dominant component for a stable direction sign.
@@ -116,27 +129,56 @@ inline void Raster(const Triangle& t,const std::vector<Strip>& strips,float radi
     int y0=std::max(0,int(std::floor(std::min(a.y,std::min(b.y,c.y)))));
     int x1=std::min(page.width-1,int(std::ceil(std::max(a.x,std::max(b.x,c.x)))));
     int y1=std::min(page.height-1,int(std::ceil(std::max(a.y,std::max(b.y,c.y)))));
-    // One texel conservative coverage provides linear-filter padding at chart
-    // boundaries. Clamp barycentrics before evaluating the world-space profile.
-    float eu=(std::fabs(c.y-a.y)+std::fabs(c.x-a.x))/std::fabs(det);
-    float ev=(std::fabs(b.y-a.y)+std::fabs(b.x-a.x))/std::fabs(det);
+    // Pad by an actual texel distance in UV space. Relaxing barycentric
+    // inequalities can overpad oblique triangle corners.
     for(int y=std::max(0,y0-1);y<=std::min(page.height-1,y1+1);++y)
     for(int x=std::max(0,x0-1);x<=std::min(page.width-1,x1+1);++x) {
         float px=x+0.5f-a.x,py=y+0.5f-a.y;
         float u=(px*(c.y-a.y)-py*(c.x-a.x))/det;
         float v=((b.x-a.x)*py-(b.y-a.y)*px)/det;
-        if(u< -eu||v< -ev||u+v>1+eu+ev) continue;
+        bool interior=u>=0&&v>=0&&u+v<=1;
+        if(!interior) {
+            V2 vertices[3]={a,b,c};float best=1.0001f,bestU=0,bestV=0;
+            bool covered=false;
+            for(int edge=0;edge<3;++edge) {
+                V2 q=vertices[edge],r=vertices[(edge+1)%3];
+                float dx=r.x-q.x,dy=r.y-q.y,denom=dx*dx+dy*dy;
+                if(denom<1e-12f) continue;
+                float along=std::max(0.0f,std::min(1.0f,((x+0.5f-q.x)*dx+(y+0.5f-q.y)*dy)/denom));
+                float ex=x+0.5f-q.x-along*dx,ey=y+0.5f-q.y-along*dy;
+                float d=ex*ex+ey*ey;
+                if(d>=best) continue;
+                best=d;covered=true;
+                bestU=edge==0?along:(edge==1?1-along:0);
+                bestV=edge==0?0:(edge==1?along:1-along);
+            }
+            if(!covered) continue;
+            u=bestU;v=bestV;
+        }
         size_t pixel=size_t(y)*page.width+x;
-        uint8_t priority=u>=0&&v>=0&&u+v<=1?2:1;
+        uint8_t priority=interior?2:1;
         if(!page.coverage.empty()) {
             if(page.coverage[pixel]>priority) continue;
-            page.coverage[pixel]=priority;
         }
         u=std::max(0.0f,u);v=std::max(0.0f,v);
         if(u+v>1){float sum=u+v;u/=sum;v/=sum;}
         V3 p=t.p[0]+(t.p[1]-t.p[0])*u+(t.p[2]-t.p[0])*v;
         V3 delta=Normal(p,t.normal,strips,radius)-t.normal;
         size_t at=(size_t(y)*page.width+x)*4;
+        if(!page.coverage.empty()) {
+            if(priority==2&&page.coverage[pixel]==2&&
+                (std::abs(int(page.rgba[at])-int(Encode(delta.x)))>2||
+                 std::abs(int(page.rgba[at+1])-int(Encode(delta.y)))>2||
+                 std::abs(int(page.rgba[at+2])-int(Encode(delta.z)))>2)) {
+                // RGB lightmaps may share UV texels between unrelated faces.
+                // A normal correction is not shareable when those faces need
+                // different bevels. Keep ambiguous texels permanently neutral.
+                page.coverage[pixel]=3;
+                page.rgba[at]=page.rgba[at+1]=page.rgba[at+2]=128;
+                continue;
+            }
+            page.coverage[pixel]=priority;
+        }
         page.rgba[at]=Encode(delta.x);page.rgba[at+1]=Encode(delta.y);page.rgba[at+2]=Encode(delta.z);
         page.rgba[at+3]=255;
     }
