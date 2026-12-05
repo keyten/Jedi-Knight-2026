@@ -33,6 +33,7 @@ PAGES = [
         ("Distortion color fringes", "Force push and refractive effects split colors slightly at their edges.", "r_refractionChromaticAberration"),
     ]),
     ("materials", [
+        ("Rounded map edges", "Small sharp map corners catch rounded highlights, using cached normals without changing geometry.", "r_bevelNormals"),
         ("Material classification", "Identifies surface types for procedural details; classification alone leaves the picture unchanged.", "r_materialClassification"),
         ("Fine material detail", "Close surfaces gain pits, brushing, grain or weave chosen for their material.", "r_detailTextureSynthesis"),
         ("Stone joints and relief", "Recesses painted stone joints and adds shallow cracks, with optional close-range displacement.", "r_voronoiFracturing"),
@@ -234,6 +235,7 @@ MEDIA = {
     'post-processing/tone-mapping': [{'type': 'image', 'src': 'assets/media/gallery/post-processing/tone-mapping-before.jpg', 'caption': 'Before: Original Rend2 filmic curve (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/post-processing/tone-mapping-after.jpg', 'caption': 'After: ACES fitted curve (yavin1b)'}],
     'materials/fine-material-detail': [{'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-before.jpg', 'caption': 'Before: Synthesized detail off (t1_sour)'}, {'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-after.jpg', 'caption': 'After: Synthesized detail on (t1_sour)'}],
     'effects/smoke-and-glass-ordering': [{'type': 'image', 'src': 'assets/media/particles/glass-before.png', 'caption': 'Before: late glass reflection over smoke (controlled fixture)'}, {'type': 'image', 'src': 'assets/media/particles/glass-after.png', 'caption': 'After: glass passes kept in their depth-ordered packet'}],
+    'materials/rounded-map-edges': [{'type': 'image', 'src': 'assets/media/gallery/materials/rounded-map-edges-before.jpg', 'caption': 'Before: Sharp original shading (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting.'}, {'type': 'image', 'src': 'assets/media/gallery/materials/rounded-map-edges-after.jpg', 'caption': 'After: Cached rounded-edge normals, radius 4 and atlas scale 4 (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting.'}],
 }
 
 FORCE = [

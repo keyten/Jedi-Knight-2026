@@ -177,6 +177,29 @@ window.FEATURES = {
   ],
   "media": []
  },
+ "materials/rounded-map-edges": {
+  "group": "Materials and surface detail",
+  "title": "Rounded map edges",
+  "cvar": "r_bevelNormals",
+  "sections": [
+   {
+    "title": "Rounded map edges",
+    "html": "<p>Small sharp corners on walls, pillars and steps catch a soft band of light, making old brush-built architecture look less razor-edged. The shape and collision stay the same: the outline of a corner is still sharp. The effect is clearest in highlights and directional light; existing baked shadows stay as they were.</p>\n<p class=\"cost\"><strong>Cost:</strong> light on eligible surfaces; extra map-loading time and texture memory.</p>\n<ul><li><code>r_bevelNormals 0</code> <em>(restart)</em> — 1 bake and use rounded-edge normals on static planar map surfaces.</li><li><code>r_bevelRadius 4</code> <em>(restart)</em> — width of the shading transition in map units, 0.25–32.</li><li><code>r_bevelAtlasScale 4</code> <em>(restart)</em> — requested texture resolution relative to the lightmaps, 1–8. Thin bevels need more texels; large maps automatically reduce the scale to fit the texture-size limit and a 256 MiB atlas budget.</li></ul>\n<p class=\"req\">Needs normal or specular mapping and at least 18 fragment texture units. Curves, models, doors, transparent/two-sided surfaces and deforming materials keep their original shading. Shared lightmap texels that would need different bevels are left unchanged.</p>\n<p>No compare cvar: change <code>r_bevelNormals</code> with <code>vid_restart</code>.</p>\n<div class=\"how\"><h3>How it works</h3><p>At map load, the renderer finds convex edges between neighboring faces and bakes the normal changes into separate textures using the map's lightmap coordinates. Subsequent loads reuse the saved atlas after checking the geometry, settings and checksum. In the material shader, one additional texture lookup rotates the lighting normal while retaining normal-map detail. Positions, triangles and depth are unchanged; no edge search runs during gameplay.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_bevelCacheDelete [map basename]</code> — delete the current or named map's atlas from the active mod's writable <code>cache/bevel</code> directory. Use a plain name such as <code>t1_fatal</code>, without <code>maps/</code> or <code>.bsp</code>. The loaded atlas remains until map reload; the next enabled load generates a new one.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-bevel-normals.md\" target=\"_blank\" rel=\"noopener\">rend2-bevel-normals.md</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/rounded-map-edges-before.jpg",
+    "caption": "Before: Sharp original shading (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/rounded-map-edges-after.jpg",
+    "caption": "After: Cached rounded-edge normals, radius 4 and atlas scale 4 (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting."
+   }
+  ]
+ },
  "materials/material-classification": {
   "group": "Materials and surface detail",
   "title": "Material classification",
