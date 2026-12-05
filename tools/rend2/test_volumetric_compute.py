@@ -213,7 +213,7 @@ SAMPLERS = ['u_FroxelHistory', 'u_VolumetricStaticGrid', 'u_VolumetricSunGrid',
             'u_VolumetricLegacyGrid',
             'u_ShadowMap', 'u_ShadowMap2', 'u_FroxelNoise', 'u_FroxelMedia',
             'u_FroxelExtinction', 'u_FPlusLights', 'u_FPlusGridMap', 'u_LightCookieMap',
-            'u_FPlusIndexMap']
+            'u_FPlusIndexMap', 'u_LtcShadowMap']
 # world = (ndc.x * d, ndc.y * d, d); clip = (x + .1 z, y - .05 z, 0, z): the history
 # lookup lands between froxel centers, as after a small camera turn
 REPROJECT = [1, 0, 0, 0, 0, 1, 0, 0, .1, -.05, 0, 1, 0, 0, 0, 0]
