@@ -355,8 +355,63 @@ struct SAnimSoftState
 };
 #endif
 
+#include "G2_footik.h"
+
+// r_footIK: per leg data of one bone cache (model space unless noted)
+struct SFootIKLeg
+{
+	int thigh, knee, ankle;
+	float bindHip[3], bindKnee[3], bindAnkle[3];	// bind pose pivots
+
+	// targets prepared once per rendered frame (G2_FootIKPrepare)
+	float delta[3];			// ankle offset on top of the dropped animation
+	float lockPos[3];		// r_footIKLock: held ankle position
+	float lockWeight;
+	float align[3][3];		// foot tilt onto the ground
+	bool alignActive;
+
+	// written by every solve: the animated ankle without the pelvis drop
+	float animAnkle[3];
+	bool animValid;
+
+	// temporal state of the prepare step (world space)
+	float offset;			// smoothed ground offset (units, along world up)
+	float normal[3];		// smoothed ground normal
+	bool locked;
+	float lockWorld[3];
+	float lockBlend;
+
+	// last raw measurements, for r_footIKDebug
+	float dbgGround, dbgLift;
+	bool dbgHit;
+};
+
+struct SFootIK
+{
+	const mdxaHeader_t *header;
+	bool hasLegs;
+	int pelvis;
+	float ankleRest;		// bind ankle height above the model floor
+	SFootIKLeg leg[2];
+
+	bool active;			// this traversal: record the animated ankles
+	bool apply;				// this traversal: change the pose
+
+	// prepared once per rendered frame
+	float drop[3];			// pelvis offset (model space, weighted)
+	bool prepValid;
+	int prepTime;			// G2 time of the last prepare
+	int prepRealMs;			// ri.Milliseconds() of the last prepare
+	float dropSmooth;		// world units
+	float weight;			// grounded weight, smoothed
+	float lastOrigin[3];
+	float ankleHeight;		// measured ankle height above the ground (world)
+	int debugMs;
+};
+
 class CBoneCache;
 static void G2_TransformBone( int index, CBoneCache &CB );
+static void G2_FootIKAfterBone( int index, CBoneCache &CB );
 
 class CBoneCache
 {
@@ -375,6 +430,13 @@ class CBoneCache
 			{
 				EvalLow(mFinalBones[index].parent); // make sure parent is evaluated
 
+				// r_footIK: evaluating the thigh also solves (and touches)
+				// the calf and the foot; don't redo them from the thigh
+				if ( mFinalBones[index].touch == mCurrentTouch )
+				{
+					return;
+				}
+
 				const SBoneCalc &par = mBones[mFinalBones[index].parent];
 				SBoneCalc &bone = mBones[index];
 				bone.newFrame = par.newFrame;
@@ -389,6 +451,11 @@ class CBoneCache
 			G2_TransformBone(index, *this);
 
 			mFinalBones[index].touch = mCurrentTouch;
+
+			if ( mFootIK.active )
+			{
+				G2_FootIKAfterBone(index, *this);
+			}
 		}
 	}
 
@@ -466,6 +533,15 @@ public:
 	int mSoftGen;
 #endif
 
+	// r_footIK state (not saved)
+	SFootIK mFootIK;
+
+	// r_footIK: evaluate a bone of the leg being solved
+	void EvalForIK( int index )
+	{
+		EvalLow(index);
+	}
+
 	// GPU Data
 	mat3x4_t boneMatrices[MAX_G2_BONES];
 	int      uboOffset;
@@ -498,6 +574,7 @@ public:
 		assert(aheader);
 
 		Com_Memset(boneMatrices, 0, sizeof(boneMatrices));
+		Com_Memset(&mFootIK, 0, sizeof(mFootIK));
 
 		int numBones = header->numBones;
 		mdxaSkelOffsets_t *offsets =
@@ -2369,6 +2446,566 @@ void G2_SetUpBolts(
 #define		GHOUL2_RAG_STARTED						0x0010
 //rwwFIXMEFIXME: Move this into the stupid header or something.
 
+/*
+==============================================================================
+r_footIK: feet stand on the ground and lie along it
+
+Once per rendered frame (G2_FootIKPrepare, from RB_TransformBones where the
+model's world matrix is known) the ground under each animated ankle is traced.
+The ground height relative to the model's floor (model z = 0, where the
+animation puts the feet) gives a per foot offset; the pelvis drops by the
+lowest one so the lower foot reaches down, and the higher foot's knee bends.
+Offsets and ground normals are smoothed over time and turned into model-space
+targets stored in the bone cache.
+
+Every skeleton traversal (render, bolts, collision) then applies the same
+targets while it evaluates the bones (G2_FootIKAfterBone): the pelvis matrix
+is moved, and evaluating a thigh also evaluates its calf and foot, solves the
+two-bone chain and left-multiplies the three matrices, so children follow and
+bolts (the saber in the hand) agree with the rendered pose.
+
+r_footIKLock 1 holds a planted foot at its world position until the animation
+lifts it or it slides r_footIKLockSlide units away, which removes foot
+sliding when the animation speed doesn't match the movement.
+
+Needs the _humanoid bone names (pelvis, l/rfemurYZ, l/rtibia, l/rtalus); other
+skeletons and ragdolls are left alone.
+==============================================================================
+*/
+
+static const mdxaSkel_t *G2_FootIKSkel( const mdxaHeader_t *header, int index )
+{
+	const mdxaSkelOffsets_t *offsets =
+		(const mdxaSkelOffsets_t *)((const byte *)header + sizeof(mdxaHeader_t));
+	return (const mdxaSkel_t *)((const byte *)offsets + offsets->offsets[index]);
+}
+
+static int G2_FootIKFindBone( const mdxaHeader_t *header, const char *name )
+{
+	for ( int i = 0; i < header->numBones; i++ )
+	{
+		if ( !Q_stricmp(G2_FootIKSkel(header, i)->name, name) )
+		{
+			return i;
+		}
+	}
+	return -1;
+}
+
+static void G2_FootIKResolve( SFootIK &ik, const mdxaHeader_t *header )
+{
+	if ( ik.header == header )
+	{
+		return;
+	}
+
+	Com_Memset(&ik, 0, sizeof(ik));
+	ik.header = header;
+	if ( !header || header->numBones < 8 )
+	{
+		return;
+	}
+
+	static const char *const names[2][3] = {
+		{ "lfemurYZ", "ltibia", "ltalus" },
+		{ "rfemurYZ", "rtibia", "rtalus" } };
+
+	ik.pelvis = G2_FootIKFindBone(header, "pelvis");
+	if ( ik.pelvis < 0 )
+	{
+		return;
+	}
+
+	float rest = 0.0f;
+	for ( int l = 0; l < 2; l++ )
+	{
+		SFootIKLeg &leg = ik.leg[l];
+		leg.thigh = G2_FootIKFindBone(header, names[l][0]);
+		leg.knee = G2_FootIKFindBone(header, names[l][1]);
+		leg.ankle = G2_FootIKFindBone(header, names[l][2]);
+		if ( leg.thigh < 0 || leg.knee < 0 || leg.ankle < 0 )
+		{
+			return;
+		}
+
+		const mdxaSkel_t *thigh = G2_FootIKSkel(header, leg.thigh);
+		const mdxaSkel_t *knee = G2_FootIKSkel(header, leg.knee);
+		const mdxaSkel_t *ankle = G2_FootIKSkel(header, leg.ankle);
+		if ( knee->parent != leg.thigh || ankle->parent != leg.knee )
+		{
+			return;
+		}
+
+		// the pelvis must be above the thigh, or its drop wouldn't reach it
+		int p = thigh->parent;
+		while ( p >= 0 && p != ik.pelvis )
+		{
+			p = G2_FootIKSkel(header, p)->parent;
+		}
+		if ( p != ik.pelvis )
+		{
+			return;
+		}
+
+		for ( int i = 0; i < 3; i++ )
+		{
+			leg.bindHip[i] = thigh->BasePoseMat.matrix[i][3];
+			leg.bindKnee[i] = knee->BasePoseMat.matrix[i][3];
+			leg.bindAnkle[i] = ankle->BasePoseMat.matrix[i][3];
+		}
+
+		float d[3];
+		g2ik::Sub(leg.bindKnee, leg.bindHip, d);
+		const float upper = g2ik::Length(d);
+		g2ik::Sub(leg.bindAnkle, leg.bindKnee, d);
+		const float lower = g2ik::Length(d);
+		if ( upper < 1.0f || lower < 1.0f )
+		{
+			return;
+		}
+		rest += leg.bindAnkle[2];
+	}
+
+	ik.ankleRest = Q_max(0.0f, rest * 0.5f);
+	ik.hasLegs = true;
+}
+
+// once per skeleton traversal
+static void G2_FootIKBegin( CBoneCache &BC, const CGhoul2Info &ghoul2, const mdxaHeader_t *header )
+{
+	SFootIK &ik = BC.mFootIK;
+	ik.active = false;
+	ik.apply = false;
+
+	if ( !r_footIK || r_footIK->integer <= 0 || R_CompareOff(RC_FOOTIK) ||
+		(ghoul2.mFlags & GHOUL2_RAG_STARTED) )
+	{
+		return;
+	}
+
+	G2_FootIKResolve(ik, header);
+	if ( !ik.hasLegs )
+	{
+		return;
+	}
+
+	ik.active = true;	// at least record the animated ankles for the prepare
+	ik.apply =
+		ik.prepValid &&
+		(ri.Milliseconds() - ik.prepRealMs) < 500 &&
+		ik.weight > 0.001f;
+}
+
+static void G2_FootIKAfterBone( int index, CBoneCache &BC )
+{
+	SFootIK &ik = BC.mFootIK;
+
+	if ( index == ik.pelvis )
+	{
+		if ( ik.apply )
+		{
+			mdxaBone_t &M = BC.mFinalBones[index].boneMatrix;
+			M.matrix[0][3] += ik.drop[0];
+			M.matrix[1][3] += ik.drop[1];
+			M.matrix[2][3] += ik.drop[2];
+		}
+		return;
+	}
+
+	for ( int l = 0; l < 2; l++ )
+	{
+		SFootIKLeg &leg = ik.leg[l];
+		if ( index != leg.thigh )
+		{
+			continue;
+		}
+
+		// the animated calf and foot, from the thigh as animated
+		BC.EvalForIK(leg.knee);
+		BC.EvalForIK(leg.ankle);
+
+		float (*Mt)[4] = BC.mFinalBones[leg.thigh].boneMatrix.matrix;
+		float (*Mk)[4] = BC.mFinalBones[leg.knee].boneMatrix.matrix;
+		float (*Ma)[4] = BC.mFinalBones[leg.ankle].boneMatrix.matrix;
+
+		float H[3], K[3], A[3];
+		g2ik::Point34(Mt, leg.bindHip, H);
+		g2ik::Point34(Mk, leg.bindKnee, K);
+		g2ik::Point34(Ma, leg.bindAnkle, A);
+
+		for ( int i = 0; i < 3; i++ )
+		{
+			leg.animAnkle[i] = A[i] - (ik.apply ? ik.drop[i] : 0.0f);
+		}
+		leg.animValid = true;
+
+		if ( !ik.apply )
+		{
+			return;
+		}
+
+		float T[3];
+		for ( int i = 0; i < 3; i++ )
+		{
+			T[i] = A[i] + leg.delta[i];
+			T[i] += (leg.lockPos[i] - T[i]) * leg.lockWeight;
+		}
+
+		float move[3];
+		g2ik::Sub(T, A, move);
+		if ( g2ik::Dot(move, move) < 1e-4f && !leg.alignActive )
+		{
+			return;
+		}
+
+		// knees bend forward: the GLA faces -y
+		static const float bindForward[3] = { 0.0f, -1.0f, 0.0f };
+		float pole[3];
+		g2ik::Dir34(Mt, bindForward, pole);
+		g2ik::Normalize(pole);
+
+		float G1[3][4], G2[3][4], G21[3][4], F[3][4], Aout[3];
+		g2ik::SolveTwoBone(H, K, A, T, pole, G1, G2, Aout);
+		g2ik::Mul34(G2, G1, G21);
+
+		g2ik::Mul34(G1, Mt, Mt);
+		g2ik::Mul34(G21, Mk, Mk);
+
+		// the foot keeps its animated orientation (not the leg's rotation),
+		// tilted onto the ground, at the ankle the leg reached
+		if ( leg.alignActive )
+		{
+			g2ik::RigidAbout(leg.align, A, Aout, F);
+		}
+		else
+		{
+			float I[3][3];
+			g2ik::Identity33(I);
+			g2ik::RigidAbout(I, A, Aout, F);
+		}
+		g2ik::Mul34(F, Ma, Ma);
+		return;
+	}
+}
+
+static void G2_FootIKTrace( const vec3_t start, const vec3_t end, trace_t &tr )
+{
+	Com_Memset(&tr, 0, sizeof(tr));
+#ifdef REND2_SP
+	ri.SV_Trace(&tr, start, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+#else
+	ri.CM_BoxTrace(&tr, start, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
+#endif
+}
+
+/*
+Once per rendered frame, before the render traversal: trace the ground under
+the ankles recorded by the last traversal and update the targets. Uses the
+worldMatrix G2_GenerateWorldMatrix just built for this entity; world =
+worldMatrix (scale * model), as G2API_GetBoltMatrix does it.
+*/
+static void G2_FootIKPrepare( CGhoul2Info &g2, const trRefEntity_t *ent, int time )
+{
+	CBoneCache *bc = g2.mBoneCache;
+	if ( !bc )
+	{
+		return;
+	}
+	SFootIK &ik = bc->mFootIK;
+
+	if ( !r_footIK || r_footIK->integer <= 0 || R_CompareOff(RC_FOOTIK) ||
+		(g2.mFlags & GHOUL2_RAG_STARTED) )
+	{
+		ik.prepValid = false;
+		return;
+	}
+
+	G2_FootIKResolve(ik, (const mdxaHeader_t *)g2.aHeader);
+	if ( !ik.hasLegs || !ik.leg[0].animValid || !ik.leg[1].animValid )
+	{
+		return;
+	}
+
+	const int now = ri.Milliseconds();
+	bool reset = !ik.prepValid || (now - ik.prepRealMs) > 500 || time < ik.prepTime;
+	if ( !reset && time == ik.prepTime )
+	{
+		ik.prepRealMs = now;	// another view of the same frame
+		return;
+	}
+
+	const float *origin = ent->e.origin;
+	if ( !reset && DistanceSquared(origin, ik.lastOrigin) > 96.0f * 96.0f )
+	{
+		reset = true;	// teleport
+	}
+	const float dt = reset ? 0.0f : Q_min((time - ik.prepTime) * 0.001f, 0.1f);
+
+	// model <-> world
+	float s[3];
+	for ( int i = 0; i < 3; i++ )
+	{
+		s[i] = ent->e.modelScale[i] > 0.0f ? ent->e.modelScale[i] : 1.0f;
+	}
+	float R[3][3], Rt[3][3], t[3];
+	for ( int i = 0; i < 3; i++ )
+	{
+		for ( int j = 0; j < 3; j++ )
+		{
+			R[i][j] = worldMatrix.matrix[i][j];
+		}
+		t[i] = worldMatrix.matrix[i][3];
+	}
+	g2ik::Transpose33(R, Rt);
+
+	const float maxStep = Com_Clamp(1.0f, 48.0f, r_footIKMaxStep->value) * s[2];
+	const float maxAlign = DEG2RAD(Com_Clamp(0.0f, 60.0f, r_footIKAlign->value));
+	const float slide = Com_Clamp(0.0f, 64.0f, r_footIKLockSlide->value);
+	const bool lockOn = r_footIKLock && r_footIKLock->integer > 0;
+	// The ankle's height above the sole: the bind pose value is only an upper
+	// bound (the _humanoid animations plant the ankle ~4 units up, not 7.5),
+	// so it follows the lowest planted ankle and creeps back up slowly.
+	const float ankleRestW = ik.ankleRest * s[2];
+	if ( reset || ik.ankleHeight <= 0.0f )
+	{
+		ik.ankleHeight = ankleRestW;
+	}
+	const float ankleH = ik.ankleHeight;
+
+	// an upright model only (lying, swimming poses etc. keep the animation)
+	const float upright = g2ik::Smoothstep(0.75f, 0.9f, R[2][2]);
+
+	// the animated ankles in the world; sole = ankle - its bind height
+	float Aw[2][3], sole[2];
+	for ( int l = 0; l < 2; l++ )
+	{
+		const SFootIKLeg &leg = ik.leg[l];
+		const float p[3] = {
+			leg.animAnkle[0] * s[0], leg.animAnkle[1] * s[1], leg.animAnkle[2] * s[2] };
+		g2ik::Apply33(R, p, Aw[l]);
+		Aw[l][0] += t[0]; Aw[l][1] += t[1]; Aw[l][2] += t[2];
+		sole[l] = Aw[l][2] - ankleH;
+	}
+
+	trace_t tr;
+	vec3_t start, end, mins, maxs;
+
+	// What the body stands on: a box narrower than the player's bbox swept
+	// down from the origin finds the highest ground under it, as player
+	// movement does. The animation puts the feet there on flat ground, so
+	// every height below is relative to it (the model's own origin and
+	// floor differ between players, NPCs and scaled models).
+	const float half = 12.0f * Q_min(s[0], s[1]);
+	const float lowest = Q_min(Q_min(sole[0], sole[1]), t[2]);
+	VectorSet(mins, -half, -half, 0.0f);
+	VectorSet(maxs, half, half, 1.0f);
+	VectorSet(start, t[0], t[1], t[2] + 2.0f);
+	VectorSet(end, t[0], t[1], lowest - maxStep - 16.0f);
+	Com_Memset(&tr, 0, sizeof(tr));
+#ifdef REND2_SP
+	ri.SV_Trace(&tr, start, mins, maxs, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+#else
+	ri.CM_BoxTrace(&tr, start, end, mins, maxs, 0, CONTENTS_SOLID, 0);
+#endif
+	bool haveBase = !tr.startsolid && !tr.allsolid && tr.fraction < 1.0f;
+	float base = tr.endpos[2];
+	if ( !haveBase )
+	{
+		// boxed in (crawling under something): a ray instead
+		G2_FootIKTrace(start, end, tr);
+		haveBase = !tr.startsolid && !tr.allsolid && tr.fraction < 1.0f;
+		base = tr.endpos[2];
+	}
+
+	float lift[2], raw[2], nrm[2][3];
+	bool hit[2];
+	float gap = 1e9f;
+	for ( int l = 0; l < 2; l++ )
+	{
+		SFootIKLeg &leg = ik.leg[l];
+		lift[l] = haveBase ? sole[l] - base : 1e3f;
+		gap = Q_min(gap, lift[l]);
+
+		VectorSet(nrm[l], 0.0f, 0.0f, 1.0f);
+		hit[l] = false;
+		raw[l] = 0.0f;
+		leg.dbgGround = 0.0f;
+		leg.dbgLift = lift[l];
+		leg.dbgHit = false;
+		if ( !haveBase )
+		{
+			continue;
+		}
+
+		VectorSet(start, Aw[l][0], Aw[l][1], base + maxStep + 2.0f);
+		VectorSet(end, Aw[l][0], Aw[l][1], base - maxStep - 16.0f);
+		G2_FootIKTrace(start, end, tr);
+		const bool valid = !tr.startsolid && !tr.allsolid;
+		hit[l] = valid && tr.fraction < 1.0f;
+		const float e = hit[l] ? tr.endpos[2] - base : -(maxStep + 16.0f);
+		if ( hit[l] && tr.plane.normal[2] > 0.1f )
+		{
+			VectorCopy(tr.plane.normal, nrm[l]);
+		}
+
+		// ground above the support raises the foot only past the
+		// animation's own lift; ground below lowers it
+		float o = 0.0f;
+		if ( valid )
+		{
+			o = e >= 0.0f ? Q_max(0.0f, e - Q_max(lift[l], 0.0f)) : e;
+		}
+		raw[l] = Com_Clamp(-maxStep, maxStep, o);
+
+		leg.dbgGround = e;
+		leg.dbgHit = hit[l];
+	}
+	const float support = haveBase ? base - t[2] : -1e9f;
+
+	if ( haveBase )
+	{
+		float low = 1e9f;
+		for ( int l = 0; l < 2; l++ )
+		{
+			if ( hit[l] && fabsf(ik.leg[l].dbgGround) < 1.0f )
+			{
+				low = Q_min(low, Aw[l][2] - base);	// ankle over flat support
+			}
+		}
+		if ( low > 0.25f * ankleRestW && low < ik.ankleHeight )
+		{
+			ik.ankleHeight = low;
+		}
+		else
+		{
+			ik.ankleHeight = Q_min(ankleRestW, ik.ankleHeight + 0.5f * s[2] * dt);
+		}
+	}
+
+	// on the ground: something under the body and a foot near it (not
+	// jumping, falling or hanging)
+	const float grounded = haveBase ?
+		upright * (1.0f - g2ik::Smoothstep(10.0f, 20.0f, gap)) : 0.0f;
+	ik.weight = reset ? grounded : g2ik::Approach(ik.weight, grounded, 8.0f, dt);
+
+	float off[2];
+	for ( int l = 0; l < 2; l++ )
+	{
+		SFootIKLeg &leg = ik.leg[l];
+		leg.offset = reset ? raw[l] : g2ik::Approach(leg.offset, raw[l], 18.0f, dt);
+		for ( int i = 0; i < 3; i++ )
+		{
+			leg.normal[i] = reset ? nrm[l][i] : g2ik::Approach(leg.normal[i], nrm[l][i], 15.0f, dt);
+		}
+		if ( g2ik::Normalize(leg.normal) < 1e-3f )
+		{
+			VectorSet(leg.normal, 0.0f, 0.0f, 1.0f);
+		}
+
+		// tilt the planted foot onto the ground
+		const float planted = 1.0f - g2ik::Smoothstep(2.0f, 8.0f, lift[l]);
+		const float slope = acosf(Com_Clamp(-1.0f, 1.0f, leg.normal[2]));
+		const float tilt = Q_min(slope, maxAlign) * planted * ik.weight;
+		leg.alignActive = tilt > 1e-3f;
+		g2ik::Identity33(leg.align);
+		off[l] = leg.offset;
+		if ( leg.alignActive )
+		{
+			static const float up[3] = { 0.0f, 0.0f, 1.0f };
+			float axis[3], Rw[3][3], tmp[3][3];
+			g2ik::Cross(up, leg.normal, axis);
+			g2ik::Normalize(axis);
+			g2ik::AxisAngle(axis, tilt, Rw);
+			g2ik::Mul33(Rt, Rw, tmp);
+			g2ik::Mul33(tmp, R, leg.align);
+
+			// a tilted sole keeps the ankle ankleRest above the slope
+			off[l] += ankleH * (1.0f / cosf(tilt) - 1.0f);
+		}
+	}
+
+	const float D = Com_Clamp(-maxStep, 0.0f, Q_min(off[0], off[1]));
+	ik.dropSmooth = D;
+
+	// model space vectors: (R^T v) / s
+	float v[3], w[3];
+	VectorSet(w, 0.0f, 0.0f, D * ik.weight);
+	g2ik::Apply33(Rt, w, v);
+	for ( int i = 0; i < 3; i++ )
+	{
+		ik.drop[i] = v[i] / s[i];
+	}
+
+	for ( int l = 0; l < 2; l++ )
+	{
+		SFootIKLeg &leg = ik.leg[l];
+		VectorSet(w, 0.0f, 0.0f, (off[l] - D) * ik.weight);
+		g2ik::Apply33(Rt, w, v);
+		for ( int i = 0; i < 3; i++ )
+		{
+			leg.delta[i] = v[i] / s[i];
+		}
+
+		// r_footIKLock: hold the planted foot in the world
+		const float target[3] = { Aw[l][0], Aw[l][1], Aw[l][2] + off[l] };
+		const bool planted =
+			lockOn && hit[l] && ik.weight > 0.5f && lift[l] < 3.0f * s[2];
+		if ( reset || !lockOn )
+		{
+			leg.locked = false;
+			leg.lockBlend = 0.0f;
+		}
+		if ( !leg.locked && planted && leg.lockBlend < 0.15f )
+		{
+			leg.locked = true;
+			VectorCopy(target, leg.lockWorld);
+		}
+		else if ( leg.locked )
+		{
+			const float dx = leg.lockWorld[0] - target[0];
+			const float dy = leg.lockWorld[1] - target[1];
+			if ( !planted || dx * dx + dy * dy > slide * slide )
+			{
+				leg.locked = false;
+			}
+		}
+		if ( lockOn && !reset )
+		{
+			leg.lockBlend = g2ik::Approach(leg.lockBlend, leg.locked ? 1.0f : 0.0f,
+				leg.locked ? 20.0f : 10.0f, dt);
+		}
+
+		float rel[3];
+		g2ik::Sub(leg.lockWorld, t, rel);
+		g2ik::Apply33(Rt, rel, v);
+		for ( int i = 0; i < 3; i++ )
+		{
+			leg.lockPos[i] = v[i] / s[i];
+		}
+		leg.lockWeight = leg.lockBlend * ik.weight;
+	}
+
+	ik.prepValid = true;
+	ik.prepTime = time;
+	ik.prepRealMs = now;
+	VectorCopy(origin, ik.lastOrigin);
+
+	if ( r_footIKDebug && r_footIKDebug->integer && now - ik.debugMs >= 500 )
+	{
+		ik.debugMs = now;
+		ri.Printf(PRINT_ALL,
+			"footIK %s @%.0f %.0f %.0f: support %.1f weight %.2f drop %.1f | "
+			"L ground %.1f%s lift %.1f off %.1f lock %d %.2f | "
+			"R ground %.1f%s lift %.1f off %.1f lock %d %.2f\n",
+			g2.mFileName, origin[0], origin[1], origin[2],
+			support < -1e8f ? -999.0f : support, ik.weight, D,
+			ik.leg[0].dbgGround, ik.leg[0].dbgHit ? "" : "(miss)", ik.leg[0].dbgLift, off[0],
+			ik.leg[0].locked ? 1 : 0, ik.leg[0].lockBlend,
+			ik.leg[1].dbgGround, ik.leg[1].dbgHit ? "" : "(miss)", ik.leg[1].dbgLift, off[1],
+			ik.leg[1].locked ? 1 : 0, ik.leg[1].lockBlend);
+	}
+}
+
 static void G2_TransformGhoulBones(
 	boneInfo_v &rootBoneList,
 	mdxaBone_t &rootMatrix,
@@ -2484,6 +3121,7 @@ static void G2_TransformGhoulBones(
 #ifdef REND2_SP
 	G2_AnimSoftBegin(*ghoul2.mBoneCache, ghoul2, aHeader);
 #endif
+	G2_FootIKBegin(*ghoul2.mBoneCache, ghoul2, aHeader);
 
 	SBoneCalc &TB = ghoul2.mBoneCache->Root();
 	TB.newFrame = 0;
@@ -3997,6 +4635,7 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 		}
 		else
 		{
+			G2_FootIKPrepare(g2Info, ent, currentTime);
 			G2_TransformGhoulBones(g2Info.mBlist, rootMatrix, g2Info, currentTime);
 		}
 

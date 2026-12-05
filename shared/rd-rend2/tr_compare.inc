@@ -54,6 +54,7 @@ COMPARE_FEATURE(RC_DIFFUSEIBL, "r_diffuseIBLCompare", "r_diffuseIBL", 1, qtrue, 
 COMPARE_FEATURE(RC_SKINSSS, "r_skinSSSCompare", "r_skinSSS", 1, qtrue, "skin scattering (r_skinSSS)", "skin without scattering", NULL)
 COMPARE_FEATURE(RC_RAGSOFTLIMITS, "r_ragSoftLimitsCompare", "r_ragSoftLimits", 1, qfalse, "soft ragdoll limits (r_ragSoftLimits)", "the hard joint limits", "a ragdoll is simulated one way or the other")
 COMPARE_FEATURE(RC_ANIMSOFTLIMITS, "r_animSoftLimitsCompare", "r_animSoftLimits", 1, qfalse, "soft animation limits (r_animSoftLimits)", "the unmodified animation", "a pose is computed one way or the other")
+COMPARE_FEATURE(RC_FOOTIK, "r_footIKCompare", "r_footIK", 1, qfalse, "foot IK (r_footIK)", "the feet as animated", "a pose is computed one way or the other")
 
 // reflections
 COMPARE_FEATURE(RC_SSR, "r_ssrCompare", "r_ssr", 1, qtrue, "screen-space reflections (r_ssr)", "cubemap reflections only", NULL)
