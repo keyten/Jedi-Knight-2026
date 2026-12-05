@@ -178,6 +178,7 @@ cvar_t	*r_volumetricMultiScatterShadowFill;
 cvar_t	*r_volumetricFogDlightShadows;
 cvar_t	*r_volumetricFogBloom;
 cvar_t	*r_volumetricEmission;
+cvar_t	*r_volumetricAreaLights;
 cvar_t	*r_volumetricFogReset;
 cvar_t	*r_volumetricFogDebug;
 cvar_t	*r_volumetricParticles;
@@ -3088,6 +3089,8 @@ void R_Register( void )
 	R_CvarRange(r_volumetricFogDlightShadows, 0, 1, qtrue);
 	r_volumetricFogBloom = R_Cvar("r_volumetricFogBloom", "0", CVAR_ARCHIVE, "Froxel fog: bright in-scattering added to the glow buffer (bloom), 0 = none");
 	R_CvarRange(r_volumetricFogBloom, 0.0f, 4.0f, qfalse);
+	r_volumetricAreaLights = R_Cvar("r_volumetricAreaLights", "0", CVAR_ARCHIVE, "Froxel fog: scatter light from emissive/glow surface area lights and scene rectangles; requires r_ltcAreaLights and r_forwardPlus (live)");
+	R_CvarRange(r_volumetricAreaLights, 0, 1, qtrue);
 	r_volumetricEmission = R_Cvar("r_volumetricEmission", "0", CVAR_ARCHIVE, "Froxel fog: scale of the emission of local fog volumes and FX particle media (glowing gas), 0 = off");
 	R_CvarRange(r_volumetricEmission, 0.0f, 16.0f, qfalse);
 	// liquid media (tr_liquid.cpp): the water / slime / lava brushes of the world model

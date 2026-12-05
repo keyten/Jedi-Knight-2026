@@ -392,7 +392,8 @@ void main()
 			for (int j = 0; j < count; j++)
 			{
 				int i = int(texelFetch(u_FPlusGridMap, first + j).r);
-				if (texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 3).x > -0.5)
+				if (texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 3).w > -999.0 &&
+					texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 3).x > -0.5)
 					spots++;
 			}
 			if (count > 0)

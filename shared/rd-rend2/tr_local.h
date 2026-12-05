@@ -312,6 +312,7 @@ extern cvar_t	*r_volumetricMultiScatterShadowFill;
 extern cvar_t	*r_volumetricFogDlightShadows;
 extern cvar_t	*r_volumetricFogBloom;
 extern cvar_t	*r_volumetricEmission;
+extern cvar_t	*r_volumetricAreaLights;
 extern cvar_t	*r_volumetricFogReset;
 extern cvar_t	*r_volumetricFogDebug;
 extern cvar_t	*r_volumetricParticles;
@@ -1993,6 +1994,7 @@ enum
 	// and debug. Unit 13 holds their unsigned local-volume index buffer, so
 	// the 3D media sampler needs a distinct unit even when a branch skips it.
 	TB_FROXELMEDIA       = 17,
+	TB_FROXELAREASHADOW  = 20, // cached area visibility; LTC LUTs are unused by fog
 
 	// in volumetric_inject; red / green use TB_SPECULARMAP / TB_SSAOMAP there
 

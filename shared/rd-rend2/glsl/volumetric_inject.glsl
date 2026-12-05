@@ -98,6 +98,7 @@ uniform sampler2DArray u_ShadowMap;		// raw sun cascade depth
 #else
 uniform sampler2DArrayShadow u_ShadowMap;	// legacy sun cascades
 #endif
+uniform sampler2DArrayShadow u_LtcShadowMap; // rectangle visibility, four cached emitter samples
 uniform sampler2DArrayShadow u_ShadowMap2;	// dynamic light cube faces, 6 layers per light
 
 #if defined(USE_CLOUD_SHADOWS)
@@ -1115,6 +1116,30 @@ vec3 FroxelMultiScatterClamp(in vec3 single, in vec3 multi, in vec3 unshadowed, 
 	return min(multi, max(unshadowed * max(phase, 1.0) - single, vec3(0.0)));
 }
 
+// Unsigned solid angle of a triangle, stable for large nearby emitters.
+float FroxelTriangleSolidAngle(in vec3 a, in vec3 b, in vec3 c)
+{
+	a = normalize(a); b = normalize(b); c = normalize(c);
+	return 2.0 * atan(abs(dot(a, cross(b, c))),
+		1.0 + dot(a, b) + dot(b, c) + dot(c, a));
+}
+
+float FroxelRectangleSolidAngle(in vec3 delta, in vec3 right, in vec3 up)
+{
+	vec3 a = delta - right - up, b = delta + right - up;
+	vec3 c = delta + right + up, d = delta - right + up;
+	return FroxelTriangleSolidAngle(a, b, c) + FroxelTriangleSolidAngle(a, c, d);
+}
+
+float FroxelRectangleShadow(in vec3 L, in float farPlane, in int cube)
+{
+	float dist = max(length(L), 1e-4);
+	vec3 biased = L - L / dist * min(2.0 + 0.02 * dist, 0.5 * dist);
+	vec3 coord = FroxelSampleCube(normalize(biased));
+	return texture(u_LtcShadowMap, vec4(coord.xy, coord.z + float(cube * 6),
+		FroxelLightDepth(biased, farPlane)));
+}
+
 // dynamic lights of the cluster at p (viewDir: camera to p, unit), with the phase of each g
 // (FroxelPhases): light0..2 for the lobe slots, lightGlobal for the global g. The lights, shadows
 // and cookies are evaluated once, each g only costs its phase.
@@ -1146,103 +1171,144 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		vec4 physical = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 4);
 		float radius = originRadius.w;
 
-		bool lineLight = spot2.w < -999.0;
+		bool rectangle = spot2.w < -1999.0;
+		bool lineLight = spot2.w < -999.0 && !rectangle;
+		if (rectangle && (FroxelOriginal(RC_VOLUMETRICAREALIGHTS) || FroxelOriginal(RC_LTC)))
+			continue;
 
 		// r_spotLightDebug 3: no dynamic light in the fog, 4: spot lights only
 		float spotDebug = u_ShadowDebug.z;
-		if (spotDebug == 3.0 || (spotDebug == 4.0 && (lineLight || spot2.x < -0.5)))
+		if (spotDebug == 3.0 || (spotDebug == 4.0 && (rectangle || lineLight || spot2.x < -0.5)))
 			continue;
 
-		// Saber fog proxy: use the closest point on the blade, while surface
-		// lighting continues to evaluate the LTC emitter exactly once.
-		vec3 source = originRadius.xyz;
-		if (lineLight)
-			source += spot.xyz * clamp(dot(p - source, spot.xyz), -spot2.x, spot2.x);
-		vec3 L = source - p;
-		float sqrDist = max(dot(L, L), 1e-4);
-		// Same canonical point-light law as lightall.
-#if defined(USE_PHYSICAL_PBR)
-		float attenuation = PBRPointAttenuation(radius, sqrDist,
-			PBR_METERS_PER_WORLD_UNIT_SQUARED, physical.x);
-#else
-		float attenuation = clamp(0.5 * radius * radius / sqrDist - 0.5, 0.0, 1.0);
-#endif
-		if (attenuation <= 0.0)
-			continue;
-
-		float dist = sqrt(sqrDist);
-		if (!lineLight)
-			attenuation *= SpotConeAttenuation(L / dist, spot, spot2.x);
-		if (attenuation <= 0.0)
-			continue;
-		// light travels from the light (-L) to the camera (-viewDir)
-		vec4 phase = FroxelPhases(g, dot(L / dist, viewDir));
-
-		float shadow = 1.0;
-		float geometryShadow = 1.0;
-		float mediaTau = -1.0;	// < 0: no media shadow, no octaves
-		// shadow cube layer (legacy: i, Forward+: slot or -1)
-		int shadowLayer = int(colorLayer.w);
-		if (u_FroxelShadowParams.z > 0.5 && shadowLayer >= 0)
+		vec3 right = spot.xyz * spot.w;
+		vec3 up = spot2.xyz * physical.x;
+		vec3 normal = rectangle ? normalize(cross(spot.xyz, spot2.xyz)) : vec3(0.0);
+		float solidAngle = 0.0, totalWeight = 0.0;
+		if (rectangle)
 		{
-			if (lineLight)
+			vec3 delta = p - originRadius.xyz;
+			if (abs(dot(delta, normal)) < 1e-4 ||
+				(physical.y < 0.5 && dot(delta, normal) <= 0.0))
+				continue;
+			vec3 closest = originRadius.xyz + spot.xyz * clamp(dot(delta, spot.xyz), -spot.w, spot.w) +
+				spot2.xyz * clamp(dot(delta, spot2.xyz), -physical.x, physical.x);
+			float rangeFade = clamp(1.0 - pow(length(p - closest) / radius, 4.0), 0.0, 1.0);
+			solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
+			for (int k = 0; k < 4; ++k)
 			{
-				vec3 shadowL = originRadius.xyz - p;
-				shadow = DynamicLightShadow(shadowL, max(length(shadowL), 1e-2), spot.w, shadowLayer);
+				vec3 ray = -delta + 0.57735026919 *
+					(((k & 1) != 0 ? right : -right) + ((k & 2) != 0 ? up : -up));
+				totalWeight += abs(dot(normal, normalize(ray))) / max(dot(ray, ray), 1e-4);
 			}
-			else if (spot2.y > 0.5)
-				shadow = SpotLightShadow(originRadius.xyz, L, dist, shadowLayer, spot.w);
-			else
-				shadow = DynamicLightShadow(L, dist,
-					spot2.x < -0.5 && spot2.w > 0.0 ? spot2.w : radius, shadowLayer);
 		}
-		geometryShadow = shadow;
-
-		// media self-shadow of the strongest few lights (r_volumetricSelfShadow 2, chosen by
-		// R_VolumetricBuildLightLists), half the sun samples; the others only get their geometry shadow.
-		// The octaves may lighten a geometry shadow a little, so the march also runs in it when they are on.
-		bool msLight = u_FroxelMultiScatter.x > 1.5 && msMedium.x > 0.0 && !FroxelOriginal(RC_MULTISCATTER) &&
-			!FroxelOriginal(RC_SELFSHADOW);
-		if (u_FroxelSelfShadow.x > 1.5 && !FroxelOriginal(RC_SELFSHADOW) &&
-			(shadow > 0.0 || (msLight && u_FroxelMultiScatter2.z > 0.0)) && any(equal(vec4(float(i)), u_FroxelSelfShadowLights)))
+		// Four Gauss samples resolve phase and cached visibility independently;
+		// normalising to the exact solid angle bounds the near-emitter energy.
+		for (int sampleIndex = 0; sampleIndex < (rectangle ? 4 : 1); ++sampleIndex)
 		{
-			int steps = max(3, int(u_FroxelSelfShadow.y) / 2);
-			mediaTau = FroxelMediaOpticalDepth(p, L / dist, min(dist, u_FroxelSelfShadow.z), dist, steps, jitter);
-			shadow *= exp(-mediaTau);
-		}
-
-		// cookie (tr_lightcookie.cpp): the radiance leaving the lamp towards p
-		vec3 cookie = SpotCookie(-L / dist, spot, spot2, length(p - u_FroxelViewOrigin.xyz));
-
-		// pointAtten * coneAtten * cookie * liquid * shadow * phase
-		vec3 unshadowed = colorLayer.rgb * cookie * attenuation;
-#if defined(USE_LIQUIDS)
-		// an attenuation of the light itself (as the clouds for the sun): the octaves' "unshadowed" too
-		if (liquidPath)
-			unshadowed *= LiquidLocalLightAbsorption(p, L / dist, dist);
+			// Saber fog proxy: use the closest point on the blade, while surface
+			// lighting continues to evaluate the LTC emitter exactly once.
+			vec3 source = originRadius.xyz;
+			if (lineLight)
+				source += spot.xyz * clamp(dot(p - source, spot.xyz), -spot2.x, spot2.x);
+			if (rectangle)
+				source += 0.57735026919 * (((sampleIndex & 1) != 0 ? right : -right) +
+					((sampleIndex & 2) != 0 ? up : -up));
+			vec3 L = source - p;
+			float sqrDist = max(dot(L, L), 1e-4);
+			// Same canonical point-light law as lightall.
+#if defined(USE_PHYSICAL_PBR)
+			float attenuation = PBRPointAttenuation(radius, sqrDist,
+				PBR_METERS_PER_WORLD_UNIT_SQUARED, physical.x);
+#else
+			float attenuation = clamp(0.5 * radius * radius / sqrDist - 0.5, 0.0, 1.0);
 #endif
-		vec3 light = unshadowed * shadow;
-		vec3 add0 = light * phase.x;
-		vec3 add1 = light * phase.y;
-		vec3 add2 = light * phase.z;
-		vec3 addGlobal = light * phase.w;
+			if (rectangle)
+				attenuation = solidAngle * abs(dot(normal, normalize(L))) /
+					(max(sqrDist, 1e-4) * max(totalWeight, 1e-20));
+			if (attenuation <= 0.0)
+				continue;
 
-		// multiple scattering octaves of a self-shadowed light (r_volumetricMultiScatter 2)
-		if (msLight && mediaTau >= 0.0)
-		{
-			vec4 weights = FroxelMultiScatterWeights(mediaTau, msMedium.x, msMedium.y);
-			vec4 msPhase = FroxelMultiScatterPhases(weights, g, dot(L / dist, viewDir));
-			vec3 msLightColor = unshadowed * mix(geometryShadow, 1.0, u_FroxelMultiScatter2.z * weights.w);
-			add0 += FroxelMultiScatterClamp(add0, msLightColor * msPhase.x, unshadowed, phase.x);
-			add1 += FroxelMultiScatterClamp(add1, msLightColor * msPhase.y, unshadowed, phase.y);
-			add2 += FroxelMultiScatterClamp(add2, msLightColor * msPhase.z, unshadowed, phase.z);
-			addGlobal += FroxelMultiScatterClamp(addGlobal, msLightColor * msPhase.w, unshadowed, phase.w);
-		}
+			float dist = sqrt(sqrDist);
+			if (!lineLight && !rectangle)
+				attenuation *= SpotConeAttenuation(L / dist, spot, spot2.x);
+			if (attenuation <= 0.0)
+				continue;
+			// light travels from the light (-L) to the camera (-viewDir)
+			vec4 phase = FroxelPhases(g, dot(L / dist, viewDir));
 
-		light0 += add0;
-		light1 += add1;
-		light2 += add2;
-		lightGlobal += addGlobal;
+			float shadow = 1.0;
+			float geometryShadow = 1.0;
+			float mediaTau = -1.0;	// < 0: no media shadow, no octaves
+			// shadow cube layer (legacy: i, Forward+: slot or -1)
+			int shadowLayer = int(colorLayer.w);
+			if (u_FroxelShadowParams.z > 0.5 && shadowLayer >= 0)
+			{
+				if (rectangle)
+				{
+					shadow = FroxelRectangleShadow(L, physical.w, shadowLayer * 4 + sampleIndex);
+					if (physical.z >= 0.0)
+						shadow = min(shadow, FroxelRectangleShadow(L, physical.w, int(physical.z) + sampleIndex));
+				}
+				else if (lineLight)
+				{
+					vec3 shadowL = originRadius.xyz - p;
+					shadow = DynamicLightShadow(shadowL, max(length(shadowL), 1e-2), spot.w, shadowLayer);
+				}
+				else if (spot2.y > 0.5)
+					shadow = SpotLightShadow(originRadius.xyz, L, dist, shadowLayer, spot.w);
+				else
+					shadow = DynamicLightShadow(L, dist,
+						spot2.x < -0.5 && spot2.w > 0.0 ? spot2.w : radius, shadowLayer);
+			}
+			geometryShadow = shadow;
+
+			// media self-shadow of the strongest few lights (r_volumetricSelfShadow 2, chosen by
+			// R_VolumetricBuildLightLists), half the sun samples; the others only get their geometry shadow.
+			// The octaves may lighten a geometry shadow a little, so the march also runs in it when they are on.
+			bool msLight = u_FroxelMultiScatter.x > 1.5 && msMedium.x > 0.0 && !FroxelOriginal(RC_MULTISCATTER) &&
+				!FroxelOriginal(RC_SELFSHADOW);
+			if (u_FroxelSelfShadow.x > 1.5 && !FroxelOriginal(RC_SELFSHADOW) &&
+				(shadow > 0.0 || (msLight && u_FroxelMultiScatter2.z > 0.0)) && any(equal(vec4(float(i)), u_FroxelSelfShadowLights)))
+			{
+				int steps = max(3, int(u_FroxelSelfShadow.y) / 2);
+				mediaTau = FroxelMediaOpticalDepth(p, L / dist, min(dist, u_FroxelSelfShadow.z), dist, steps, jitter);
+				shadow *= exp(-mediaTau);
+			}
+
+			// cookie (tr_lightcookie.cpp): the radiance leaving the lamp towards p
+			vec3 cookie = rectangle ? vec3(1.0) : SpotCookie(-L / dist, spot, spot2, length(p - u_FroxelViewOrigin.xyz));
+
+			// pointAtten * coneAtten * cookie * liquid * shadow * phase
+			vec3 unshadowed = colorLayer.rgb * cookie * attenuation;
+#if defined(USE_LIQUIDS)
+			// an attenuation of the light itself (as the clouds for the sun): the octaves' "unshadowed" too
+			if (liquidPath)
+				unshadowed *= LiquidLocalLightAbsorption(p, L / dist, dist);
+#endif
+			vec3 light = unshadowed * shadow;
+			vec3 add0 = light * phase.x;
+			vec3 add1 = light * phase.y;
+			vec3 add2 = light * phase.z;
+			vec3 addGlobal = light * phase.w;
+
+			// multiple scattering octaves of a self-shadowed light (r_volumetricMultiScatter 2)
+			if (msLight && mediaTau >= 0.0)
+			{
+				vec4 weights = FroxelMultiScatterWeights(mediaTau, msMedium.x, msMedium.y);
+				vec4 msPhase = FroxelMultiScatterPhases(weights, g, dot(L / dist, viewDir));
+				vec3 msLightColor = unshadowed * mix(geometryShadow, 1.0, u_FroxelMultiScatter2.z * weights.w);
+				add0 += FroxelMultiScatterClamp(add0, msLightColor * msPhase.x, unshadowed, phase.x);
+				add1 += FroxelMultiScatterClamp(add1, msLightColor * msPhase.y, unshadowed, phase.y);
+				add2 += FroxelMultiScatterClamp(add2, msLightColor * msPhase.z, unshadowed, phase.z);
+				addGlobal += FroxelMultiScatterClamp(addGlobal, msLightColor * msPhase.w, unshadowed, phase.w);
+			}
+
+			light0 += add0;
+			light1 += add1;
+			light2 += add2;
+			lightGlobal += addGlobal;
+		} // emitter samples
 	}
 }
 

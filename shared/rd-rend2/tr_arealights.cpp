@@ -27,7 +27,8 @@ they ride the Forward+ importance sort and cluster lists unchanged: the
 bounding sphere (origin = centre, radius = influence range) is the cull
 volume. lightall shades them with LTC (USE_LTC, compiled in only when the
 latched cvar is set). They never enter the legacy 32 light path, the legacy
-Lights UBO (froxel fog) nor the shadow cube selection.
+Lights UBO nor the point shadow cube selection. Froxel fog consumes their
+shape separately when r_volumetricAreaLights is enabled.
 
 Sources, merged into the scene light list:
   map file    maps/<map>.arealights.json, loaded with the map, reloaded with

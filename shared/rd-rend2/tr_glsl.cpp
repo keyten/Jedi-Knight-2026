@@ -5643,6 +5643,8 @@ static int GLSL_LoadGPUProgramVolumetric(
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELDYNAMIC, TB_NORMALMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_SHADOWMAP, TB_SHADOWMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_SHADOWMAP2, TB_SHADOWMAPARRAY);
+		// The usual LTC shadow unit aliases RGB extinction in this pass.
+		GLSL_SetUniformInt(sp, UNIFORM_LTCSHADOWMAP, TB_FROXELAREASHADOW);
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELNOISE, TB_DELUXEMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELMEDIA, TB_FROXELMEDIA);
 		// RGB extinction: the history (inject) or source (integrate, debug) and the carry
