@@ -362,6 +362,7 @@ struct SFootIKLeg
 {
 	int thigh, knee, ankle;
 	float bindHip[3], bindKnee[3], bindAnkle[3];	// bind pose pivots
+	float length;			// thigh + calf (bind pose)
 
 	// targets prepared once per rendered frame (G2_FootIKPrepare)
 	float delta[3];			// ankle offset on top of the dropped animation
@@ -370,7 +371,8 @@ struct SFootIKLeg
 	float align[3][3];		// foot tilt onto the ground
 	bool alignActive;
 
-	// written by every solve: the animated ankle without the pelvis drop
+	// written by every solve: the animated hip and ankle without the pelvis drop
+	float animHip[3];
 	float animAnkle[3];
 	bool animValid;
 
@@ -2563,6 +2565,7 @@ static void G2_FootIKResolve( SFootIK &ik, const mdxaHeader_t *header )
 		{
 			return;
 		}
+		leg.length = upper + lower;
 		rest += leg.bindAnkle[2];
 	}
 
@@ -2635,6 +2638,7 @@ static void G2_FootIKAfterBone( int index, CBoneCache &BC )
 
 		for ( int i = 0; i < 3; i++ )
 		{
+			leg.animHip[i] = H[i] - (ik.apply ? ik.drop[i] : 0.0f);
 			leg.animAnkle[i] = A[i] - (ik.apply ? ik.drop[i] : 0.0f);
 		}
 		leg.animValid = true;
@@ -2777,6 +2781,7 @@ static void G2_FootIKPrepare( CGhoul2Info &g2, const trRefEntity_t *ent, int tim
 
 	// the animated ankles in the world; sole = ankle - its bind height
 	float Aw[2][3], sole[2];
+	float standing = 1.0f;
 	for ( int l = 0; l < 2; l++ )
 	{
 		const SFootIKLeg &leg = ik.leg[l];
@@ -2785,6 +2790,15 @@ static void G2_FootIKPrepare( CGhoul2Info &g2, const trRefEntity_t *ent, int tim
 		g2ik::Apply33(R, p, Aw[l]);
 		Aw[l][0] += t[0]; Aw[l][1] += t[1]; Aw[l][2] += t[2];
 		sole[l] = Aw[l][2] - ankleH;
+
+		// a leg that doesn't hang down (lying, sitting, kicking, flipping)
+		// keeps its animation
+		const float h[3] = {
+			leg.animHip[0] * s[0], leg.animHip[1] * s[1], leg.animHip[2] * s[2] };
+		float Hw[3];
+		g2ik::Apply33(R, h, Hw);
+		const float down = (Hw[2] - (Aw[l][2] - t[2])) / Q_max(1.0f, leg.length * s[2]);
+		standing = Q_min(standing, g2ik::Smoothstep(0.45f, 0.7f, down));
 	}
 
 	trace_t tr;
@@ -2885,8 +2899,9 @@ static void G2_FootIKPrepare( CGhoul2Info &g2, const trRefEntity_t *ent, int tim
 	// on the ground: something under the body and a foot near it (not
 	// jumping, falling or hanging)
 	const float grounded = haveBase ?
-		upright * (1.0f - g2ik::Smoothstep(10.0f, 20.0f, gap)) : 0.0f;
-	ik.weight = reset ? grounded : g2ik::Approach(ik.weight, grounded, 8.0f, dt);
+		upright * standing * (1.0f - g2ik::Smoothstep(10.0f, 20.0f, gap)) : 0.0f;
+	ik.weight = reset ? grounded :
+		g2ik::Approach(ik.weight, grounded, grounded < ik.weight ? 16.0f : 8.0f, dt);
 
 	float off[2];
 	for ( int l = 0; l < 2; l++ )
