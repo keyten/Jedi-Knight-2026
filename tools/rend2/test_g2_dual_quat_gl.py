@@ -177,6 +177,20 @@ def gpu_blend_test(lib, rng, header):
     err = float(np.max(np.abs(got - ref)))
     check('GLSL G2_DualQuatMatrix matches the CPU blend (%d random 4 bone vertices)' % N, err < 2e-3, 'max %.2e' % err)
 
+    # r_g2DualQuatCompare 2: same program, r_g2SkinLinear 1, slots = matrices
+    rows = np.array([np.asarray(m, np.float32).ravel() for m in mats], np.float32)
+    lbs = np.array([sum(w[v][k] * np.asarray(mats[idx[v][k]]) for k in range(4)) @ np.append(pts[v], 1.0)
+                    for v in range(N)])
+    gl('glUseProgram', None, U)(prog)
+    gl('glUniform4fv', None, I, I, P)(uloc(prog, 'u_Slots'), K * 3, fptr(rows))
+    gl('glUniform1i', None, I, I)(uloc(prog, 'r_g2SkinLinear'), 1)
+    gl('glBindFramebuffer', None, U, U)(0x8D40, fb)
+    gl('glClear', None, U)(0x4000)
+    gl('glDrawArrays', None, U, I, I)(0x0000, 0, N)
+    got = np.asarray(read_color(fb, N, 1)).reshape(N, -1)[:, :3]
+    err = float(np.max(np.abs(got - lbs)))
+    check('r_g2SkinLinear 1 is the linear blend of the matrices (live compare)', err < 2e-3, 'max %.2e' % err)
+
 
 def compile_production(header):
     programs = [

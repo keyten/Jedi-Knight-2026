@@ -3267,6 +3267,10 @@ typedef struct shaderProgram_s
 	bool usesPatches;
 	bool voronoiFracturing;
 	bool used;	// bound since it was loaded (glslusage)
+	// r_g2DualQuat header uniform r_g2SkinLinear: location + 1 (0 = none) and
+	// the value last set (-1 = not yet), updated in GLSL_BindProgram
+	GLint g2SkinLinearLocation;
+	int g2SkinLinear;
 } shaderProgram_t;
 
 // Resolved once for a render scene. Weather commands remain authoritative;
@@ -6136,6 +6140,9 @@ void RB_FillBoneBlock(CRenderableSurface *surf, mat3x4_t *outMatrices);
 // xyz scale), and the blend of 4 slots back to a matrix (tr_ghoul2.cpp)
 void R_G2BoneToDualQuat(const float *bone, float *slot);
 void R_G2BlendDualQuat(const float *const slots[4], const float weights[4], float *outMatrix);
+// this frame's bone slots hold dual quaternions: r_g2DualQuat (latched) and
+// not r_g2DualQuatCompare 2, which goes back to the linear blend live
+bool R_G2DualQuatActive(void);
 /*
 Ghoul2 Insert End
 */

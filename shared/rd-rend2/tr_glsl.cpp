@@ -827,12 +827,17 @@ static size_t GLSL_GetShaderHeader(
 	// quaternions (R_G2BoneToDualQuat); the skinned vertex shaders blend them
 	// into the same mat4x3 the linear path builds, so everything after the
 	// blend is shared. Vertex stage only: the only stage that skins.
+	// r_g2SkinLinear (GLSL_BindProgram): r_g2DualQuatCompare 2, the slots
+	// hold matrices again and are blended linearly.
 	if (shaderType == GL_VERTEX_SHADER && r_g2DualQuat && r_g2DualQuat->integer)
 	{
 		GLSL_HeaderCat(dest, size,
 			"#define USE_G2_DUAL_QUAT\n"
+			"uniform int r_g2SkinLinear;\n"
 			"mat4x3 G2_DualQuatMatrix(mat3x4 b0, mat3x4 b1, mat3x4 b2, mat3x4 b3, vec4 w)\n"
 			"{\n"
+			"\tif (r_g2SkinLinear != 0)\n"
+			"\t\treturn transpose(b0 * w.x + b1 * w.y + b2 * w.z + b3 * w.w);\n"
 			"\tvec4 sw = vec4(w.x,\n"
 			"\t\tdot(b0[0], b1[0]) < 0.0 ? -w.y : w.y,\n"
 			"\t\tdot(b0[0], b2[0]) < 0.0 ? -w.z : w.z,\n"
@@ -2177,6 +2182,8 @@ bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 	shaderProgram->program = program;
 	if (glRefConfig.annotateResources) qglObjectLabel(GL_PROGRAM, program, -1, name);
 	GLSL_SetFBufScale(program);
+	shaderProgram->g2SkinLinearLocation = qglGetUniformLocation(program, "r_g2SkinLinear") + 1;
+	shaderProgram->g2SkinLinear = -1;
 	if ( cacheEntry )
 		GLSL_ResolveUniformLocations(shaderProgram, cacheEntry);
 
@@ -7534,6 +7541,17 @@ void GLSL_BindProgram(shaderProgram_t * program)
 		glState.currentProgram = program;
 		program->used = true;
 		backEnd.pc.c_glslShaderBinds++;
+	}
+
+	// r_g2DualQuatCompare 2: the bone slots of this frame hold matrices
+	if (program->g2SkinLinearLocation)
+	{
+		const int linear = R_G2DualQuatActive() ? 0 : 1;
+		if (program->g2SkinLinear != linear)
+		{
+			qglUniform1i(program->g2SkinLinearLocation - 1, linear);
+			program->g2SkinLinear = linear;
+		}
 	}
 }
 

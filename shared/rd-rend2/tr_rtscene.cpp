@@ -704,7 +704,7 @@ static void R_RtGhoulSkinJobs( void *user, int begin, int end )
 		const int numBones = job.part.numBones;
 		float *out = job.skinned.data();
 		// r_g2DualQuat: the shadow geometry skins like the GPU
-		const bool dualQuat = r_g2DualQuat->integer != 0;
+		const bool dualQuat = R_G2DualQuatActive();
 		mat3x4_t dqSlots[MAX_G2_BONES];
 		if ( dualQuat )
 		{

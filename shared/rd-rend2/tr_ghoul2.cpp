@@ -4568,6 +4568,26 @@ static inline float G2_GetVertBoneWeightNotSlow( const mdxmVertex_t *pVert, cons
 	return fBoneWeight;
 }
 
+bool R_G2DualQuatActive(void)
+{
+	return r_g2DualQuat && r_g2DualQuat->integer && !R_CompareOff(RC_G2DUALQUAT);
+}
+
+// bone slot format of this frame, and whether the previous frame's slots (the
+// velocity pass reads them) had the other one
+static bool G2_DualQuatFormat(int frameNum, bool &changed)
+{
+	static int frame = -1, current = -1, previous = -1;
+	if (frameNum != frame)
+	{
+		previous = current;
+		current = R_G2DualQuatActive() ? 1 : 0;
+		frame = frameNum;
+	}
+	changed = previous != -1 && previous != current;
+	return current != 0;
+}
+
 void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int currentFrameNum, gpuFrame_t *frame)
 {
 	if (!ent->e.ghoul2 || !G2API_HaveWeGhoul2Models(*((CGhoul2Info_v *)ent->e.ghoul2)))
@@ -4667,7 +4687,8 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 		bc->uboOffset = -1;
 
 		SkeletonBoneMatricesBlock bonesBlock = {};
-		if (r_g2DualQuat->integer)
+		bool formatChanged = false;
+		if (G2_DualQuatFormat(currentFrameNum, formatChanged))
 		{
 			// r_g2DualQuat: same slot size, dual quaternion contents; the
 			// CPU users (bolts, ray traced shadows) keep bc->boneMatrices
@@ -4693,6 +4714,7 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 			bc->uboPreviousOffset = -1;
 			continue;
 		}
+		const bool skinFormatChanged = formatChanged;
 
 		if (frame->numCachedGhoulUboOffsets == MAX_GENTITIES)
 		{
@@ -4726,8 +4748,9 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 			break;
 		}
 
-		// -1: no previous bones, the current ones are used (tr_shade.cpp)
-		if (foundCache == -1)
+		// -1: no previous bones, the current ones are used (tr_shade.cpp);
+		// also the first frame after r_g2DualQuatCompare changed the format
+		if (foundCache == -1 || skinFormatChanged)
 			bc->uboPreviousOffset = -1;
 		else
 			bc->uboPreviousOffset = backEndData->previousFrame->cachedGhoulUboOffsets[foundCache].boneUboOffset;
