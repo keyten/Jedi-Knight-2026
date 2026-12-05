@@ -58,6 +58,11 @@ moving BSP submodels are excluded. Coplanar seams and concave edges are ignored.
 Collinear overlapping segments support split edges/T-junctions, subject to
 position and line-bucket tolerances. Numerically awkward matches can be missed;
 this is a shading enhancement rather than a watertight geometry operation.
+Internal triangulation diagonals are removed before matching neighboring faces.
+Atlas padding uses true UV distance, including for thin triangles. When unrelated
+faces share RGB-lightmap UVs but need different normal corrections, conflicting
+texels remain neutral instead of applying one face's bevel to another. Cache
+version 3 invalidates atlases generated before these safeguards.
 Extremely crowded supporting-line buckets are skipped to bound pathological
 search work. Very low-resolution lightmaps can under-resolve small bevels.
 Atlas filtering is linear without mipmaps to avoid cross-chart mip bleeding.
@@ -87,5 +92,9 @@ outputs and identical depth. These checks do not measure whole-game performance.
 
 Validated on 2026-12-05: MSVC Release builds of both SP and MP renderers, the
 CPU/cache suite, and all five production GLSL cases on Intel UHD Graphics passed.
-The GPU screen case also retained the material's normal-map detail. A full engine
-map-load/capture run was not performed; an already running game was left intact.
+The GPU screen case also retained the material's normal-map detail. Subsequent
+private, hidden SP captures loaded `mp/ffa3`, `t1_fatal` and `t3_stamp` using stock
+assets and same-checkout engine/game/renderer binaries. The current-map disk-delete
+command removed its saved atlas successfully. Before/after views use a fixed
+camera and controlled white spotlight; repeated stills are checked for exact
+pixel equality. Installed assets and other running games remain untouched.

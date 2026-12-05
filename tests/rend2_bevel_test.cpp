@@ -19,6 +19,9 @@ int main(int argc,char** argv) {
     Check(half.y<0&&half.y>edge.y&&half.z>edge.z,"localized smooth profile");
     Triangle coplanar=Tri({16,0,0},{16,16,0},{0,16,0},top.normal,2);
     Check(FindEdges({top,coplanar}).empty(),"coplanar triangulation seam");
+    Triangle otherHalf=coplanar;otherHalf.face=top.face;
+    Triangle diagonalWall=Tri({16,0,0},{0,16,0},{8,8,-16},Unit({1,1,0}),9);
+    Check(FindEdges({top,otherHalf,diagonalWall}).empty(),"intersecting brush cannot bevel an internal diagonal");
     Triangle concave=Tri({0,0,0},{16,0,0},{0,0,16},{0,-1,0},1);
     Check(FindEdges({top,concave}).empty(),"concave edge rejected");
     Triangle split1=Tri({0,0,0},{0,0,-16},{8,0,0},wall.normal,1);
@@ -35,6 +38,13 @@ int main(int argc,char** argv) {
     Check(Decode(page.rgba[nearEdge+1])< -0.5f,"baked edge texels change normal");
     Check(page.rgba[interior]==128&&page.rgba[interior+1]==128&&page.rgba[interior+2]==128,"interior exact neutral");
     Check(page.rgba[0]==128&&page.coverage[0]==0,"unrelated atlas area untouched");
+    Page aliased=page;
+    Triangle sharedChart=top;sharedChart.face=7;
+    for(auto& p:sharedChart.p)p=p+V3(1000,1000,0);
+    Raster(sharedChart,{},4,aliased);
+    Check(aliased.rgba[nearEdge+1]==128&&aliased.coverage[nearEdge/4]==3,"shared lightmap UVs with incompatible bevels stay neutral");
+    Raster(top,strips[0],4,aliased);
+    Check(aliased.rgba[nearEdge+1]==128,"later triangles cannot overwrite an ambiguous texel");
     Check(Decode(128)==0,"exact neutral decode");
     std::vector<Page> saved(1);saved[0]=page;
     std::vector<uint8_t> encoded;

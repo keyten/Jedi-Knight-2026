@@ -167,7 +167,10 @@ void Load(world_t* world) {
             Raster(t,it==strips.end()?none:it->second,radius,pages[t.page]);
         }
         WriteCache(key,pages);
-        ri.Printf(PRINT_ALL,"bevel: baked %d faces near convex edges\n",int(strips.size()));
+        size_t ambiguous=0;
+        for(const auto& p:pages) ambiguous+=size_t(std::count(p.coverage.begin(),p.coverage.end(),uint8_t(3)));
+        ri.Printf(PRINT_ALL,"bevel: baked %d faces near convex edges; %llu ambiguous UV texels left neutral\n",
+            int(strips.size()),static_cast<unsigned long long>(ambiguous));
     }
     for(int p=0;p<tr.numLightmaps;++p) {
         image_t* image=R_CreateImage(va("*bevel_%016llx_%d",static_cast<unsigned long long>(key),p),pages[p].rgba.data(),
