@@ -632,8 +632,24 @@ Break glass with fancy method
 void CG_GlassShatter(int entnum, vec3_t dmgPt, vec3_t dmgDir, float dmgRadius, int maxShards)
 {
 	vec3_t		verts[4], normal;
+	const qhandle_t model = cgs.inlineDrawModel[cg_entities[entnum].currentState.modelindex];
 
-	if (cgs.inlineDrawModel[cg_entities[entnum].currentState.modelindex])
+	// rend2 r_fracture: the pane shatters into its own shards from the hit
+	if ( model && CG_FractureAvailable() )
+	{
+		const entityState_t *s = &cg_entities[entnum].currentState;
+		vec3_t mins, maxs;
+		trap->R_ModelBounds( model, mins, maxs );
+		VectorAdd( mins, s->pos.trBase, mins );
+		VectorAdd( maxs, s->pos.trBase, maxs );
+		if ( CG_FractureBreakable( entnum, model, s->pos.trBase, s->apos.trBase, mins, maxs, dmgPt, dmgDir, MAT_GLASS, 0.0f, qfalse ) )
+		{
+			trap->S_StartSound( dmgPt, -1, CHAN_AUTO, trap->S_RegisterSound( "sound/effects/glassbreak1.wav" ) );
+			return;
+		}
+	}
+
+	if (model)
 	{
 		trap->R_GetBModelVerts(cgs.inlineDrawModel[cg_entities[entnum].currentState.modelindex], verts, normal);
 		CG_DoGlass(verts, normal, dmgPt, dmgDir, dmgRadius, maxShards);
@@ -792,6 +808,160 @@ void CG_MiscModelExplosion( vec3_t mins, vec3_t maxs, int size, material_t chunk
 
 /*
 -------------------------
+CG_FractureBreakable
+
+rend2 r_fracture: the breakable breaks into pieces of its own surfaces (cut
+by its material, simulated by the renderer). qfalse: not taken (an older
+engine or renderer, r_fracture 0, no usable surface), throw the stock chunks.
+impact NULL: where a blow travelling along dir enters the box.
+-------------------------
+*/
+static int CG_FractureMaterial( int material )
+{
+	switch ( material )
+	{
+	case MAT_METAL:
+	case MAT_METAL2:
+	case MAT_METAL3:
+	case MAT_ELEC_METAL:
+	case MAT_WHITE_METAL:
+	case MAT_GRATE1:
+		return FRACTURE_MAT_METAL;
+	case MAT_GLASS:
+	case MAT_GLASS_METAL:
+		return FRACTURE_MAT_GLASS;
+	case MAT_DRK_STONE:
+	case MAT_LT_STONE:
+	case MAT_GREY_STONE:
+	case MAT_SNOWY_ROCK:
+		return FRACTURE_MAT_STONE;
+	case MAT_CRATE1:
+	case MAT_CRATE2:
+		return FRACTURE_MAT_WOOD;
+	default:	// sparks, rope, none: effects only
+		return -1;
+	}
+}
+
+static qboolean CG_FractureAvailable( void )
+{
+	// an older engine's import table ends before the fracture extension
+	return (qboolean)( cl_rendererFracture.integer && trap->ext.R_AddFractureEvent && trap->ext.R_GetFractureImpacts );
+}
+
+qboolean CG_FractureBreakable( int owner, qhandle_t model, const vec3_t origin, const vec3_t angles,
+	const vec3_t mins, const vec3_t maxs, const vec3_t impact, const vec3_t dir, int material, float pieceScale, qboolean explosive )
+{
+	refFractureEvent_t ev;
+	vec3_t d, center;
+	int fractureMaterial, i;
+
+	if ( !model || !CG_FractureAvailable() )
+	{
+		return qfalse;
+	}
+	fractureMaterial = CG_FractureMaterial( material );
+	if ( fractureMaterial < 0 )
+	{
+		return qfalse;
+	}
+
+	memset( &ev, 0, sizeof( ev ) );
+	ev.model = model;
+	ev.entityNum = owner;
+	VectorCopy( origin, ev.origin );
+	AnglesToAxis( angles, ev.axis );
+	ev.material = fractureMaterial;
+	ev.flags = explosive ? FRACTURE_F_EXPLOSIVE : 0;
+	ev.pieceScale = pieceScale;
+	ev.seed = cg.time ^ ( owner * 7919 );
+
+	VectorCopy( dir, d );
+	if ( VectorNormalize( d ) < 0.5f )
+	{
+		VectorSet( d, 0, 0, -1 );
+	}
+	VectorCopy( d, ev.impactDir );
+	VectorAdd( mins, maxs, center );
+	VectorScale( center, 0.5f, center );
+	if ( impact )
+	{
+		VectorCopy( impact, ev.impactPoint );
+	}
+	else
+	{
+		// back from the centre against the blow to the side of the box it hit
+		float t = 1e9f;
+		for ( i = 0; i < 3; i++ )
+		{
+			if ( fabsf( d[i] ) > 1e-4f )
+			{
+				const float side = d[i] > 0.0f ? mins[i] : maxs[i];
+				const float ti = ( center[i] - side ) / d[i];
+				if ( ti < t )
+				{
+					t = ti;
+				}
+			}
+		}
+		if ( t > 1e8f || t < 0.0f )
+		{
+			t = 0.0f;
+		}
+		VectorMA( center, -t, d, ev.impactPoint );
+	}
+	if ( explosive )
+	{
+		VectorCopy( center, ev.impactPoint );
+		ev.blastRadius = Distance( mins, maxs ) * 1.5f;
+	}
+	return trap->ext.R_AddFractureEvent( &ev );
+}
+
+/*
+-------------------------
+CG_FractureImpactSounds
+
+rend2 r_fracture: fragments that hit the world since the last frame knock;
+a few per frame, the faster the likelier
+-------------------------
+*/
+void CG_FractureImpactSounds( void )
+{
+	refFractureImpact_t impacts[32];
+	int count, i, played = 0;
+
+	if ( !CG_FractureAvailable() )
+	{
+		return;
+	}
+	count = trap->ext.R_GetFractureImpacts( impacts, 32 );
+	for ( i = 0; i < count && played < 4; i++ )
+	{
+		refFractureImpact_t *im = &impacts[i];
+		sfxHandle_t s;
+		if ( Q_flrand( 0.0f, 1.0f ) > im->speed / 260.0f )
+		{
+			continue;
+		}
+		if ( im->material == FRACTURE_MAT_METAL || im->material == FRACTURE_MAT_PLASTIC )
+		{
+			s = cgs.media.metalBounceSound[Q_irand( 0, 1 )];
+		}
+		else
+		{
+			s = cgs.media.rockBounceSound[Q_irand( 0, 1 )];
+		}
+		if ( s )
+		{
+			trap->S_StartSound( im->origin, ENTITYNUM_WORLD, CHAN_AUTO, s );
+			played++;
+		}
+	}
+}
+
+/*
+-------------------------
 CG_Chunks
 
 Fun chunk spewer
@@ -799,7 +969,7 @@ Fun chunk spewer
 */
 
 void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins, const vec3_t maxs,
-						float speed, int numChunks, material_t chunkType, int customChunk, float baseScale )
+						float speed, int numChunks, material_t chunkType, int customChunk, float baseScale, qboolean breakOwner )
 {
 	localEntity_t	*le;
 	refEntity_t		*re;
@@ -809,11 +979,21 @@ void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins
 	leBounceSoundType_t	bounce = LEBS_NONE;
 	float			r, speedMod = 1.0f;
 	qboolean		chunk = qfalse;
+	qboolean		fractured = qfalse;
 
 	if ( chunkType == MAT_NONE )
 	{
 		// Well, we should do nothing
 		return;
+	}
+
+	// rend2 r_fracture: the owner (a func_breakable, game sets the event's
+	// generic1) itself breaks into pieces; it vanishes now
+	if ( breakOwner && owner >= 0 && owner < ENTITYNUM_WORLD )
+	{
+		const entityState_t *s = &cg_entities[owner].currentState;
+		fractured = CG_FractureBreakable( owner, cgs.inlineDrawModel[s->modelindex], s->pos.trBase, s->apos.trBase,
+			mins, maxs, NULL, normal, chunkType, 0.0f, qfalse );
 	}
 
 	// Set up our chunk sound info...breaking sounds are done here so they are done once on breaking..some return instantly because the chunks are done with effects instead of models
@@ -862,6 +1042,12 @@ void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins
 //		trap->S_StartSound( NULL, owner, CHAN_BODY, cgi_S_RegisterSound( "" ));  FIXME:  needs a sound
 		return;
 		break;
+	}
+
+	if ( fractured )
+	{
+		// the pieces are the breakable's own
+		return;
 	}
 
 	if ( baseScale <= 0.0f )

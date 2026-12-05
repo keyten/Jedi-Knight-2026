@@ -259,6 +259,7 @@ vmCvar_t	cg_rendererFxLayering;
 vmCvar_t	cl_rendererWaterInteraction;	// engine: modern-water interaction syscalls are available
 vmCvar_t	cl_rendererFoliageWaves;	// engine: the renderer takes Force push / pull waves (CG_R_ADDFOLIAGEFORCEWAVE)
 vmCvar_t	cl_rendererFoliageCut;	// engine: the renderer takes saber cuts of the foliage (CG_R_ADDFOLIAGESABERCUT)
+vmCvar_t	cl_rendererFracture;	// engine: the renderer breaks the breakables (CG_R_ADDFRACTUREEVENT)
 vmCvar_t	r_waterSplashes;
 vmCvar_t	r_waterSplashQuality;
 vmCvar_t	r_waterSplashStrength;
@@ -406,6 +407,7 @@ static cvarTable_t cvarTable[] = {
 	{ &cl_rendererWaterInteraction, "cl_rendererWaterInteraction", "0", 0 },
 	{ &cl_rendererFoliageWaves, "cl_rendererFoliageWaves", "0", 0 },
 	{ &cl_rendererFoliageCut, "cl_rendererFoliageCut", "0", 0 },
+	{ &cl_rendererFracture, "cl_rendererFracture", "0", 0 },
 	{ &r_waterSplashes, "r_waterSplashes", "0", CVAR_ARCHIVE },
 	{ &r_waterSplashQuality, "r_waterSplashQuality", "1", CVAR_ARCHIVE },
 	{ &r_waterSplashStrength, "r_waterSplashStrength", "1", CVAR_ARCHIVE },

@@ -2396,8 +2396,10 @@ void G_MiscModelExplosion( vec3_t mins, vec3_t maxs, int size, material_t chunkT
 	te->s.eventParm = chunkType;
 }
 
+// breakOwner: the owner vanishes now (cgame may break it into its own pieces,
+// rend2 r_fracture); older cgames ignore generic1
 void G_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins, const vec3_t maxs,
-						float speed, int numChunks, material_t chunkType, int customChunk, float baseScale )
+						float speed, int numChunks, material_t chunkType, int customChunk, float baseScale, qboolean breakOwner )
 {
 	gentity_t *te = G_TempEntity( origin, EV_DEBRIS );
 
@@ -2412,6 +2414,7 @@ void G_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins,
 	te->s.trickedentindex = chunkType;
 	te->s.modelindex = customChunk;
 	te->s.apos.trBase[0] = baseScale;
+	te->s.generic1 = breakOwner ? 1 : 0;
 }
 
 //--------------------------------------
@@ -2509,7 +2512,7 @@ void funcBBrushDieGo (gentity_t *self)
 	}
 
 	//FIXME: base numChunks off size?
-	G_Chunks( self->s.number, org, dir, self->r.absmin, self->r.absmax, 300, numChunks, chunkType, 0, (scale*self->mass) );
+	G_Chunks( self->s.number, org, dir, self->r.absmin, self->r.absmax, 300, numChunks, chunkType, 0, (scale*self->mass), qtrue );
 
 	trap->AdjustAreaPortalState( (sharedEntity_t *)self, qtrue );
 	self->think = G_FreeEntity;
@@ -2604,7 +2607,7 @@ void funcBBrushPain(gentity_t *self, gentity_t *attacker, int damage)
 			//	I do this after the scale calculation because it seems that the chunk size generally seems to be very close, it's just the number of chunks is a bit weak
 			numChunks = ceil(numChunks*self->radius);
 		}
-		G_Chunks( self->s.number, org, dir, self->r.absmin, self->r.absmax, 300, numChunks, self->material, 0, (scale*self->mass) );
+		G_Chunks( self->s.number, org, dir, self->r.absmin, self->r.absmax, 300, numChunks, self->material, 0, (scale*self->mass), qfalse );
 	}
 
 	if ( self->wait == -1 )

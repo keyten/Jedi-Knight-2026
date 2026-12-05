@@ -130,6 +130,7 @@ const refAreaLightExport_t	*reAreaLights = NULL;	// optional, see tr_public.h
 const refFoliageExport_t	*reFoliage = NULL;		// optional, see tr_public.h
 const refFoliageWaveExport_t	*reFoliageWaves = NULL;	// optional, see tr_public.h
 const refFoliageCutExport_t	*reFoliageCut = NULL;	// optional, see tr_public.h
+const refFractureExport_t	*reFracture = NULL;		// optional, see tr_public.h
 const refVolParticleExport_t	*reVolParticles = NULL;	// optional, see tr_public.h
 const refSpotLightExport_t	*reSpotLights = NULL;	// optional, see tr_public.h
 const refLensWaterExport_t	*reLensWater = NULL;	// optional, see tr_public.h
@@ -2332,6 +2333,8 @@ static void CL_ShutdownRef( qboolean restarting ) {
 	reFoliage = NULL;
 	reFoliageWaves = NULL;
 	reFoliageCut = NULL;
+	reFracture = NULL;
+	Cvar_Set2( "cl_rendererFracture", "0", 0, qtrue );
 	reVolParticles = NULL;
 	reSpotLights = NULL;
 	reLensWater = NULL;
@@ -2565,6 +2568,12 @@ void CL_InitRef( void ) {
 	reFoliageWaves = GetRefFoliageWaveAPI ? GetRefFoliageWaveAPI() : NULL;
 	GetRefFoliageCutAPI_t GetRefFoliageCutAPI = (GetRefFoliageCutAPI_t)Sys_LoadFunction( rendererLib, "GetRefFoliageCutAPI" );
 	reFoliageCut = GetRefFoliageCutAPI ? GetRefFoliageCutAPI() : NULL;
+	GetRefFractureAPI_t GetRefFractureAPI = (GetRefFractureAPI_t)Sys_LoadFunction( rendererLib, "GetRefFractureAPI" );
+	reFracture = GetRefFractureAPI ? GetRefFractureAPI() : NULL;
+	// cgame reads trap->ext.R_AddFractureEvent only when set (an older engine's
+	// import table ends before it)
+	Cvar_Get( "cl_rendererFracture", "0", CVAR_ROM, "The renderer breaks the breakables into fragments (rend2 r_fracture)" );
+	Cvar_Set2( "cl_rendererFracture", reFracture ? "1" : "0", 0, qtrue );
 	GetRefVolParticleAPI_t GetRefVolParticleAPI = (GetRefVolParticleAPI_t)Sys_LoadFunction( rendererLib, "GetRefVolParticleAPI" );
 	reVolParticles = GetRefVolParticleAPI ? GetRefVolParticleAPI() : NULL;
 	GetRefSpotLightAPI_t GetRefSpotLightAPI = (GetRefSpotLightAPI_t)Sys_LoadFunction( rendererLib, "GetRefSpotLightAPI" );

@@ -3007,6 +3007,8 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView, qboolean demo
 
 	if ( !cg.hyperspace ) {
 		CG_AddLocalEntities();
+		// rend2 r_fracture: bounce sounds of the fragments
+		CG_FractureImpactSounds();
 	}
 
 	cg.refdef.time = cg.time;

@@ -1076,6 +1076,9 @@ void RE_BeginScene(const refdef_t *fd)
 	// saber cut (tr_plantcut.cpp): blade steps into the plants, the pieces
 	// cut off fall and are added as entities of the scene
 	R_PlantCutBeginScene(fd);
+	// fracture (tr_fracture.cpp): the fragments of the breakables move and
+	// are added as entities of the scene
+	R_FractureBeginScene(fd);
 
 	tr.refdef.num_entities = r_numentities - r_firstSceneEntity;
 	tr.refdef.entities = &backEndData->entities[r_firstSceneEntity];

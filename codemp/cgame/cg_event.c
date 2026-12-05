@@ -3493,8 +3493,9 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 
 	case EV_DEBRIS:
 		DEBUGNAME("EV_DEBRIS");
+		// generic1: the owner breaks and vanishes (rend2 r_fracture)
 		CG_Chunks(es->owner, es->origin, es->angles, es->origin2, es->angles2, es->speed,
-			es->eventParm, es->trickedentindex, es->modelindex, es->apos.trBase[0]);
+			es->eventParm, es->trickedentindex, es->modelindex, es->apos.trBase[0], (qboolean)(es->generic1 != 0));
 		break;
 
 	case EV_MISC_MODEL_EXP:

@@ -51,6 +51,8 @@ set(MPRend2Files
 	"${SharedDir}/rd-rend2/tr_plantskel.cpp"
 	"${SharedDir}/rd-rend2/tr_plantsim.cpp"
 	"${SharedDir}/rd-rend2/tr_plantcut.cpp"
+	"${SharedDir}/rd-rend2/tr_fracture.cpp"
+	"${SharedDir}/rd-rend2/tr_fracture_geom.h"
 	"${SharedDir}/rd-rend2/tr_plantcut_mesh.h"
 	"${SharedDir}/rd-rend2/tr_fogvolume.cpp"
 	"${SharedDir}/rd-rend2/tr_liquid.cpp"

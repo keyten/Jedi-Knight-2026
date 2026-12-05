@@ -27,7 +27,8 @@ they ride the Forward+ importance sort and cluster lists unchanged: the
 bounding sphere (origin = centre, radius = influence range) is the cull
 volume. lightall shades them with LTC (USE_LTC, compiled in only when the
 latched cvar is set). They never enter the legacy 32 light path, the legacy
-Lights UBO (froxel fog) nor the shadow cube selection.
+Lights UBO nor the point shadow cube selection. Froxel fog consumes their
+shape separately when r_volumetricAreaLights is enabled.
 
 Sources, merged into the scene light list:
   map file    maps/<map>.arealights.json, loaded with the map, reloaded with
@@ -1237,10 +1238,12 @@ static void R_FindAreaLightCandidates( const world_t *world, std::vector<areaCan
 		{
 			extractTri_t t;
 			t.shader = surf->shader;
+			vec3_t surfaceNormal = { 0.0f, 0.0f, 0.0f };
 			for ( int k = 0; k < 3; k++ )
 			{
 				const srfVert_t *v = &bsp->verts[bsp->indexes[i + k]];
 				VectorCopy(v->xyz, t.v[k]);
+				VectorAdd(surfaceNormal, v->normal, surfaceNormal);
 				t.st[k][0] = v->st[0];
 				t.st[k][1] = v->st[1];
 			}
@@ -1249,6 +1252,10 @@ static void R_FindAreaLightCandidates( const world_t *world, std::vector<areaCan
 			VectorSubtract(t.v[2], t.v[0], e2);
 			CrossProduct(e1, e2, t.normal);
 			t.area = 0.5f * VectorNormalize(t.normal);
+			// BSP index winding can oppose the visible surface normal. Emit
+			// into the surface's front hemisphere, not into the lamp housing.
+			if ( DotProduct(t.normal, surfaceNormal) < 0.0f )
+				VectorNegate(t.normal, t.normal);
 			if ( t.area > 0.01f )
 				tris.push_back(t);
 		}

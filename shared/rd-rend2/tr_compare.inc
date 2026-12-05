@@ -73,6 +73,8 @@ COMPARE_FEATURE(RC_EMISSION, "r_volumetricEmissionCompare", "r_volumetricEmissio
 COMPARE_FEATURE(RC_VOLPARTICLES, "r_volumetricParticlesCompare", "r_volumetricParticles", 1, qtrue, "volumetric smoke (r_volumetricParticles)", "flat smoke sprites only", NULL)
 COMPARE_FEATURE(RC_PARTICLELIGHTING, "r_particleLightingCompare", "r_particleLighting", 1, qtrue, "lit smoke sprites (r_particleLighting)", "smoke sprites in their painted color", NULL)
 
+COMPARE_FEATURE(RC_VOLUMETRICAREALIGHTS, "r_volumetricAreaLightsCompare", "r_volumetricAreaLights", 1, qtrue, "area lights in fog (r_volumetricAreaLights)", "fog without surface area lights", NULL)
+
 // sky
 COMPARE_FEATURE(RC_ATMOSPHERE, "r_atmosphereCompare", "r_atmosphere", 1, qtrue, "the atmosphere (r_atmosphere)", "the original sky and distance", NULL)
 COMPARE_FEATURE(RC_CLOUDS, "r_cloudsCompare", "r_clouds", 1, qtrue, "volumetric clouds (r_clouds)", "the original sky", NULL)
@@ -119,5 +121,6 @@ COMPARE_FEATURE(RC_PLANTWIND, "r_plantWindCompare", "r_plantWind", 1, qfalse, "f
 COMPARE_FEATURE(RC_FOLIAGEINTERACTION, "r_foliageInteractionCompare", "r_foliageInteraction", 1, qfalse, "walking through plants (r_foliageInteraction)", "plants that don't react", "the plants are simulated for the whole world")
 COMPARE_FEATURE(RC_FORCEWAVES, "r_foliageForceWavesCompare", "r_foliageForceWaves", 1, qfalse, "Force push and pull on plants (r_foliageForceWaves)", "plants that ignore the Force", "the plants are simulated for the whole world")
 COMPARE_FEATURE(RC_SABERCUT, "r_foliageSaberCutCompare", "r_foliageSaberCut", 1, qfalse, "cutting plants with a saber (r_foliageSaberCut)", "uncut plants", "cut plants stay cut for the whole world")
+COMPARE_FEATURE(RC_FRACTURE, "r_fractureCompare", "r_fracture", 1, qfalse, "physical fracture of breakables (r_fracture)", "the stock chunk models", "a breakable breaks one way or the other")
 COMPARE_FEATURE(RC_PHONGTESSELLATION, "r_phongTessellationCompare", "r_phongTessellation", 1, qtrue, "Phong character tessellation (r_phongTessellation)", "the original character mesh", NULL)
 COMPARE_FEATURE(RC_VORONOIFRACTURING, "r_voronoiFracturingCompare", "r_voronoiFracturing", 1, qtrue, "Voronoi stone relief (r_voronoiFracturing)", "the original stone surface", NULL)

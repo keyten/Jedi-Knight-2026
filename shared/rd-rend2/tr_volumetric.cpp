@@ -130,7 +130,7 @@ qboolean R_VolumetricComputeAvailable( void )
 	qglGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &combinedSamplers);
 	qglGetIntegerv(GL_MAX_COMPUTE_UNIFORM_BLOCKS, &blocks);
 	// Stage limits count active samplers, not the largest global TMU index.
-	return (qboolean)(samplers >= (s_vf.rgb ? 15 : 14) &&
+	return (qboolean)(samplers >= (s_vf.rgb ? 16 : 15) &&
 		combinedSamplers > (s_vf.rgb ? TB_FROXELEXTINCTION : TB_LIGHTCOOKIES) && blocks >= 3);
 }
 
@@ -1415,11 +1415,13 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int lightIndexes[MAX_RENDER_DLIGHTS];
 	int shadowLayers[MAX_RENDER_DLIGHTS];
 	int numSceneLights = R_GetDlightList(refdef, lightIndexes, shadowLayers, MAX_RENDER_DLIGHTS);
-	// Surface lighting uses the LTC line directly. Append saber lights only
-	// to the froxel list, where mode 2 uses a shadowed point proxy.
+	// The legacy light list excludes area emitters. Append rectangles when
+	// requested, and sabers (mode 2 retains its shadowed point proxy).
 	for ( int i = 0; i < refdef->num_dlights && numSceneLights < MAX_RENDER_DLIGHTS; i++ )
 	{
-		if ( refdef->dlights[i].areaType == DLIGHT_LINE )
+		if ( refdef->dlights[i].areaType == DLIGHT_LINE ||
+			(refdef->dlights[i].areaType == DLIGHT_RECT && r_volumetricAreaLights->integer &&
+			 !R_CompareOff(RC_VOLUMETRICAREALIGHTS)) )
 		{
 			lightIndexes[numSceneLights] = i;
 			shadowLayers[numSceneLights++] = R_ForwardPlusLightShadowSlot(i);
@@ -1488,7 +1490,21 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		const int shadowLayer = R_DlightCastsShadow(dl) ? candidates[i].shadowLayer : -1;
 		const float projected = (shadowLayer >= 0 && dl->spotShadowSlot == shadowLayer) ? 1.0f : 0.0f;
 		float *t = lightData[numLights * FROXEL_LIGHT_TEXELS];
-		if ( lineFog )
+		if ( dl->areaType == DLIGHT_RECT )
+		{
+			// Keep the five-texel ABI: right/width, up/type, height/flags/shadows.
+			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
+				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
+			VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], (float)dl->areaShadowSlot);
+			VectorSet4(t + 8, dl->areaRight[0], dl->areaRight[1], dl->areaRight[2], dl->halfWidth);
+			VectorSet4(t + 12, dl->areaUp[0], dl->areaUp[1], dl->areaUp[2], -2000.0f);
+			VectorSet4(t + 16, dl->halfHeight, (dl->areaFlags & AREALIGHT_TWO_SIDED) ? 1.0f : 0.0f,
+				dl->areaDynamicShadowSlot < 0 ? -1.0f :
+				(float)(R_LtcShadowCacheSlots() * LTC_STATIC_SHADOW_SAMPLES +
+				 dl->areaDynamicShadowSlot * LTC_STATIC_SHADOW_SAMPLES),
+				dl->radius + dl->areaHalfDiagonal);
+		}
+		else if ( lineFog )
 		{
 			// The API's range is the old single-blade point-light radius in SP.
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
@@ -3213,6 +3229,8 @@ void RB_VolumetricBuild( void )
 			GL_BindToTMU(tr.sunShadowArrayImage, TB_SHADOWMAP);
 		if ( tr.pointShadowArrayImage )
 			GL_BindToTMU(tr.pointShadowArrayImage, TB_SHADOWMAPARRAY);
+		if ( tr.ltcShadowArrayImage )
+			GL_BindToTMU(tr.ltcShadowArrayImage, TB_FROXELAREASHADOW);
 		if ( s_vfl.hasLights )
 		{
 			GL_BindToTMU(&s_vfl.lightImages[s_vfl.lightSlot], TB_FPLUS_LIGHTS);

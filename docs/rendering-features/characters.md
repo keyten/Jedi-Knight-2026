@@ -199,3 +199,59 @@ Animated limbs ease in and rebound slightly when they reach the end of their usu
 **Debug**
 
 - `developer 1` — print the range-scan results.
+
+## Feet on the ground (foot IK)
+
+The original animations are made for flat floors. On stairs, slopes and ledges the lower foot hangs in the air and the upper one sinks into the ground, and feet always stay level, even on a steep hillside. With foot IK each foot finds the ground under it: the hips drop to the lower foot, the other knee bends, and a foot standing on the ground tilts along the slope. Works for the player and every human NPC, in SP and MP.
+
+**Cost:** light (CPU): three short traces per visible character per frame.
+
+- `r_footIK 0` — 1 on.
+- `r_footIKLock 0` — 1: a foot standing on the ground sticks to its spot while the character moves, so feet don't slide when the walk animation is slower or faster than the movement. The foot lets go when the animation lifts it.
+- `r_footIKLockSlide 12` — with locking: a held foot lets go when the animated foot is this many units away.
+- `r_footIKMaxStep 18` — the largest height difference a foot follows, up or down, in game units (18 = one stair step).
+- `r_footIKAlign 35` — the largest tilt of a foot onto a slope, in degrees; 0 keeps feet level.
+
+**Compare:** `r_footIKCompare 2` — the feet as animated. No split screen: a pose is computed one way.
+
+**How it works.** Once per frame the renderer finds what each character stands on, then traces the ground under each animated foot. The hips drop by the lowest foot's offset, each leg is bent with two-bone IK so its ankle reaches the ground, and a planted foot is turned to the ground's slope. Everything is smoothed over a few frames and fades out while jumping or falling. Only the displayed pose changes, and things attached to the body, such as a saber in the hand, follow it; collision, movement and animation choice don't. Needs the standard humanoid skeleton; ragdolls are left alone.
+
+**Debug**
+
+- `r_footIKDebug 1` — ground heights, hip drop and foot locks per character, twice a second.
+
+Design notes: [rend2-foot-ik.md](../rend2-foot-ik.md).
+
+<!-- gallery:characters/feet-on-the-ground-foot-ik -->
+**Before / after:** yavin1b, A frozen Kyle standing across a 27° grass slope, seen from downhill. Foot IK on, foot locking off; first person with the weapon hidden so the player stays out of frame. Exposure compensation +1, FOV 65. Watch the feet: as animated they hang above the slope at different heights; with foot IK the hips drop, the downhill foot reaches the ground and the uphill knee bends.
+
+![Feet as animated, hanging above the slope](../rendering-gallery/characters/feet-on-the-ground-foot-ik-before.jpg)
+
+![Both feet on the slope, uphill knee bent](../rendering-gallery/characters/feet-on-the-ground-foot-ik-after.jpg)
+<!-- /gallery:characters/feet-on-the-ground-foot-ik -->
+
+<!-- video:characters/feet-on-the-ground-foot-ik -->
+<!-- Reserved: a walking comparison of r_footIKLock 0 / 1 (feet sliding vs held). -->
+<!-- /video:characters/feet-on-the-ground-foot-ik -->
+
+## Joint volume (dual quaternion skinning)
+
+Bent and twisted joints keep their volume. The original skinning blends the bone matrices at each vertex, so a knee or hip bent far, or a forearm twisted, pinches thin, and a twist near 180° collapses the limb to a sliver (the "candy wrapper" look). With dual quaternion skinning the bend stays round. It applies to every Ghoul2 model: players, NPCs, creatures. A bent joint can bulge slightly on the outside of the bend, since the stock models' weights were painted for the original skinning. Works in SP and MP.
+
+**Cost:** light. The vertex shader does more math per vertex for skinned models; bone data stays the same size.
+
+- `r_g2DualQuat 0` *(restart)* — 1 on.
+
+**Compare:** `r_g2DualQuatCompare 2` — the original linear skinning, without `vid_restart`. No split screen: a vertex is skinned one way.
+
+**How it works.** Each bone's matrix is turned into a dual quaternion (rotation plus translation) and a scale along each axis. The vertex shader blends the four bones of a vertex as dual quaternions, which keeps the result a rigid rotation instead of an average of matrices that shrinks. The blend is turned back into a matrix, so normals, tangents, motion vectors and shadow passes use it unchanged. Ray traced shadows skin their copy of the model the same way. Bolted items, collision and animation are not affected.
+
+Design notes: [rend2-g2-dual-quat.md](../rend2-g2-dual-quat.md).
+
+<!-- gallery:characters/joint-volume-dual-quaternion-skinning -->
+**Before / after:** t3_stamp, Kyle (the player, third person) kneeling, seen from the side with the bent knees and hips in front. One frozen pose; the pair switches `r_g2DualQuatCompare` live. Exposure compensation +2, FOV 50. Watch the front thigh at the knee and the seat: as originally skinned they pinch thin; with dual quaternions they stay full.
+
+![Original linear skinning: the bent thigh and hip pinch](../rendering-gallery/characters/joint-volume-dual-quaternion-skinning-before.jpg)
+
+![Dual quaternion skinning: the bent knee and hip keep their volume](../rendering-gallery/characters/joint-volume-dual-quaternion-skinning-after.jpg)
+<!-- /gallery:characters/joint-volume-dual-quaternion-skinning -->

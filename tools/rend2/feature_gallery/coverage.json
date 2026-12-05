@@ -344,6 +344,34 @@
     "media": []
   },
   {
+    "id": "materials/rounded-map-edges",
+    "title": "Rounded map edges",
+    "status": "published-prepared",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/rounded-map-edges-before.jpg",
+        "caption": "Before: Sharp original shading (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/rounded-map-edges-after.jpg",
+        "caption": "After: Cached rounded-edge normals, radius 4 and atlas scale 4 (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting."
+      }
+    ],
+    "location": {
+      "map": "t1_fatal",
+      "pose": "2870 1470 4670 112.62 0",
+      "description": "Close view of the straight outer corner of a metal support. Stationary noclip camera; player, weapon, HUD and player shadows are hidden. FOV 20, stock textures with Auto PBR 2. A fixed camera-attached white test spotlight uses range 512, outer/inner cone 45/30 degrees and color 4/4/4, with Forward+ enabled. Radius 4 and atlas scale 4; only r_bevelNormals changes between sessions. Inspect the vertical edge near the centre: the lighting transition softens while the outline stays sharp."
+    },
+    "runtime": "build/feature-gallery/bevel-reviewed-on",
+    "batch": "bevel-normals",
+    "grounded": false,
+    "camera_mode": "stationary noclip, first person",
+    "retake_required": false
+  },
+  {
     "id": "materials/fine-material-detail",
     "title": "Fine material detail",
     "status": "published-needs-grounded-review",
@@ -3511,5 +3539,43 @@
       "rogue-heat-start",
       "rogue-spark-motion"
     ]
+  },
+  {
+    "id": "fog/lamps-lighting-the-fog",
+    "title": "Lamps lighting the fog",
+    "status": "published-prepared",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/lamps-lighting-the-fog-before.jpg",
+        "caption": "Before: Extracted ceiling lamps do not light the fog (hoth3). Showcase: uniform haze opaque distance 3000, lamp intensity scale 16, baked fog light scale 0.25; exposure +1. Identical settings in both images."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/lamps-lighting-the-fog-after.jpg",
+        "caption": "After: The same stock glow lamps illuminate the air below them (hoth3). Only r_volumetricAreaLightsCompare changes from 2 to 0; supported player camera, stock textures, cached lamp shadows."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/lamps-lighting-the-fog-stock-before.jpg",
+        "caption": "Stock settings, before: Area-light scattering disabled (hoth3). Original map fog; no added haze, lamp scale 1 and baked fog light scale 1; exposure +1."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/fog/lamps-lighting-the-fog-stock-after.jpg",
+        "caption": "Stock settings, after: Area-light scattering enabled (hoth3). The same lamps add a subtler glow to the original map fog; identical camera, surfaces and exposure."
+      }
+    ],
+    "location": {
+      "map": "hoth3",
+      "pose": "3808 -400 60 270 -10",
+      "description": "Supported player camera on the storage-room floor, looking toward the two hanging lamps."
+    },
+    "runtime": "build/feature-gallery/volumetric-area-showcase",
+    "batch": "volumetric-area-lights",
+    "retake_required": false,
+    "grounded": false,
+    "landed": true
   }
 ]

@@ -1053,6 +1053,14 @@ intptr_t CL_CgameSystemCalls( intptr_t *args ) {
 		if ( reFoliageCut && reFoliageCut->AddFoliageSaberCut )
 			reFoliageCut->AddFoliageSaberCut( (const foliageSaberCut_t *) VMA(1) );
 		return 0;
+	case CG_R_ADDFRACTUREEVENT:
+		if ( reFracture && reFracture->AddFractureEvent )
+			return reFracture->AddFractureEvent( (const refFractureEvent_t *) VMA(1) );
+		return 0;
+	case CG_R_GETFRACTUREIMPACTS:
+		if ( reFracture && reFracture->GetFractureImpacts )
+			return reFracture->GetFractureImpacts( (refFractureImpact_t *) VMA(1), args[2] );
+		return 0;
 	case CG_R_RENDERSCENE:
 		re.RenderScene( (const refdef_t *) VMA(1) );
 		return 0;

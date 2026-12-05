@@ -28,7 +28,10 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 //client side shortcut hacks from cg_local.h
 extern void CG_MiscModelExplosion( vec3_t mins, vec3_t maxs, int size, material_t chunkType );
 extern void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins, const vec3_t maxs,
-							float speed, int numChunks, material_t chunkType, int customChunk, float baseScale, int customSound = 0 );
+							float speed, int numChunks, material_t chunkType, int customChunk, float baseScale, int customSound = 0, qboolean breakOwner = qfalse );
+extern qboolean CG_FractureGlass( int owner, qhandle_t model, const vec3_t origin, const vec3_t angles,
+							const vec3_t mins, const vec3_t maxs, vec3_t dmgPt, const vec3_t dmgDir );
+extern	cgs_t			cgs;
 extern void G_SetEnemy( gentity_t *self, gentity_t *enemy );
 
 extern gentity_t *G_CreateObject ( gentity_t *owner, vec3_t origin, vec3_t angles, int modelIndex, int frame, trType_t trType, int effectID );
@@ -175,7 +178,8 @@ void funcBBrushDieGo (gentity_t *self)
 	}
 
 	//FIXME: base numChunks off size?
-	CG_Chunks( self->s.number, org, dir, self->absmin, self->absmax, 300, numChunks, chunkType, 0, scale, self->noise_index );
+	// the breakable vanishes: rend2 r_fracture may break it into its own pieces
+	CG_Chunks( self->s.number, org, dir, self->absmin, self->absmax, 300, numChunks, chunkType, 0, scale, self->noise_index, qtrue );
 
 	self->e_ThinkFunc = thinkF_G_FreeEntity;
 	self->nextthink = level.time + 50;
@@ -531,7 +535,10 @@ void misc_model_breakable_die( gentity_t *self, gentity_t *inflictor, gentity_t 
 	VectorAdd( self->absmax, self->absmin, dis );
 	VectorScale( dis, 0.5f, dis );
 
-	CG_Chunks( self->s.number, dis, dir, self->absmin, self->absmax, 300, numChunks, self->material, self->s.modelindex3, scale );
+	// rend2 r_fracture: only when the model vanishes (no damage model)
+	const qboolean vanishes = (qboolean)( self->s.modelindex2 == -1 || ( self->spawnflags & 8 ) ||
+		self->s.modelindex2 <= 0 || self->s.modelindex2 >= MAX_MODELS || !cgs.model_draw[self->s.modelindex2] );
+	CG_Chunks( self->s.number, dis, dir, self->absmin, self->absmax, 300, numChunks, self->material, self->s.modelindex3, scale, 0, vanishes );
 
 	self->e_PainFunc = painF_NULL;
 	self->e_DieFunc  = dieF_NULL;
@@ -1417,9 +1424,14 @@ void funcGlassDie( gentity_t *self, gentity_t *inflictor, gentity_t *attacker, i
 		}
 	}
 
-	// Really naughty cheating.  Put in an EVENT at some point...
-	cgi_R_GetBModelVerts( cgs.inlineDrawModel[self->s.modelindex], verts, normal );
-	CG_DoGlass( verts, normal, self->pos1, self->pos2, self->splashRadius );
+	// rend2 r_fracture: the pane shatters into its own shards from the hit
+	if ( !CG_FractureGlass( self->s.number, cgs.inlineDrawModel[self->s.modelindex], self->currentOrigin, self->currentAngles,
+		self->absmin, self->absmax, self->pos1, self->pos2 ) )
+	{
+		// Really naughty cheating.  Put in an EVENT at some point...
+		cgi_R_GetBModelVerts( cgs.inlineDrawModel[self->s.modelindex], verts, normal );
+		CG_DoGlass( verts, normal, self->pos1, self->pos2, self->splashRadius );
+	}
 
 	self->takedamage = qfalse;//stop chain reaction runaway loops
 
