@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_glsl.c
 #include "tr_local.h"
+#include "tr_bevel.h"
 #include "tr_allocator.h"
 #include "glsl_shaders.h"
 #include "tr_glslhelper.h"
@@ -176,6 +177,8 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_SpecularMap", GLSL_INT, 1 },
 	{ "u_SSAOMap",     GLSL_INT, 1 },
 	{ "u_EmissiveMap", GLSL_INT, 1 },
+	{ "u_BevelNormalMap", GLSL_INT, 1 },
+	{ "u_BevelStrength", GLSL_FLOAT, 1 },
 
 	{ "u_TextureMap", GLSL_INT, 1 },
 	{ "u_LevelsMap",  GLSL_INT, 1 },
@@ -4322,6 +4325,7 @@ static int GLSL_LoadGPUProgramLightAll(
 		(r_entityLightGrid->integer == 2 || r_entityLightGridDebug->integer != 0) &&
 		maxFragmentSamplers > TB_ENTITYGRID_DIRECTION;
 	const bool useEntityGrid = r_entityLightGrid->integer == 1 || useEntityGpuGrid;
+	const bool useBevelNormals = R_BevelEnabled();
 	for ( int i = 0; i < LIGHTDEF_COUNT; i++ )
 	{
 		int lightType = i & LIGHTDEF_LIGHTTYPE_MASK;
@@ -4404,6 +4408,8 @@ static int GLSL_LoadGPUProgramLightAll(
 				{
 					Q_strcat(name, sizeof(name), "_LMAP");
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHTMAP\n");
+					if (useBevelNormals)
+						Q_strcat(extradefines, sizeof(extradefines), "#define USE_BEVEL_NORMALS\n");
 
 					if (r_deluxeMapping->integer && !useFastLight)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_DELUXEMAP\n");
@@ -4614,6 +4620,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			qglUseProgram(program->program);
 			GLSL_SetUniformInt(program, UNIFORM_DIFFUSEMAP,  TB_DIFFUSEMAP);
 			GLSL_SetUniformInt(program, UNIFORM_DETAILTEXTUREMAP, TB_DETAILTEXTURE);
+			GLSL_SetUniformInt(program, UNIFORM_BEVELNORMALMAP, TB_BEVELNORMAL);
 			GLSL_SetUniformInt(program, UNIFORM_LIGHTMAP,    TB_LIGHTMAP);
 			GLSL_SetUniformInt(program, UNIFORM_NORMALMAP,   TB_NORMALMAP);
 			GLSL_SetUniformInt(program, UNIFORM_DELUXEMAP,   TB_DELUXEMAP);

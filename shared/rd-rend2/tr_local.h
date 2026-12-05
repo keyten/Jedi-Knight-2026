@@ -1912,6 +1912,7 @@ enum
 	TB_ENTITYGRID_AMBIENT = 16,
 	TB_VORONOIHEIGHT = 16, // static lightmap / vertex lit world, no entity grid
 	TB_ENTITYGRID_DIRECTED = 17,
+	TB_BEVELNORMAL = 17, // lightmap permutations only; entity grid uses LIGHT_VECTOR
 	TB_ENTITYGRID_DIRECTION = 18,
 
 	// screen-space GI inputs of the ssgi_*.glsl programs (tr_ssgi.cpp)
@@ -2843,6 +2844,8 @@ typedef enum
 	UNIFORM_SPECULARMAP,
 	UNIFORM_SSAOMAP,
 	UNIFORM_EMISSIVEMAP,
+	UNIFORM_BEVELNORMALMAP,
+	UNIFORM_BEVELSTRENGTH,
 
 	UNIFORM_TEXTUREMAP,
 	UNIFORM_LEVELSMAP,
