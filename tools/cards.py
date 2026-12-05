@@ -84,6 +84,7 @@ PAGES = [
     ]),
     ("fog", [
         ("Volumetric fog", "Fog lit by the sun, lamps and sabers, with light beams and shadows in it.", "r_volumetricFog"),
+        ("Lamps lighting the fog", "Glowing ceiling panels and light strips illuminate the haze beneath them.", "r_volumetricAreaLights"),
         ("Ground haze", "Low mist near the ground that thins with height, on any map.", "r_volumetricFogHeight"),
         ("Uneven fog", "Breaks uniform fog into drifting patches and wisps.", "r_volumetricFogNoise"),
         ("Shadows inside thick fog", "Dense fog and smoke shade themselves: bright toward the light, dark behind.", "r_volumetricSelfShadow"),
@@ -236,6 +237,7 @@ MEDIA = {
     'materials/fine-material-detail': [{'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-before.jpg', 'caption': 'Before: Synthesized detail off (t1_sour)'}, {'type': 'image', 'src': 'assets/media/gallery/materials/fine-material-detail-after.jpg', 'caption': 'After: Synthesized detail on (t1_sour)'}],
     'effects/smoke-and-glass-ordering': [{'type': 'image', 'src': 'assets/media/particles/glass-before.png', 'caption': 'Before: late glass reflection over smoke (controlled fixture)'}, {'type': 'image', 'src': 'assets/media/particles/glass-after.png', 'caption': 'After: glass passes kept in their depth-ordered packet'}],
     'materials/rounded-map-edges': [{'type': 'image', 'src': 'assets/media/gallery/materials/rounded-map-edges-before.jpg', 'caption': 'Before: Sharp original shading (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting.'}, {'type': 'image', 'src': 'assets/media/gallery/materials/rounded-map-edges-after.jpg', 'caption': 'After: Cached rounded-edge normals, radius 4 and atlas scale 4 (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting.'}],
+    'fog/lamps-lighting-the-fog': [{'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-before.jpg', 'caption': 'Before: Extracted ceiling lamps do not light the fog (hoth3). Showcase: uniform haze opaque distance 3000, lamp intensity scale 16, baked fog light scale 0.25; exposure +1. Identical settings in both images.'}, {'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-after.jpg', 'caption': 'After: The same stock glow lamps illuminate the air below them (hoth3). Only r_volumetricAreaLightsCompare changes from 2 to 0; supported player camera, stock textures, cached lamp shadows.'}, {'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-stock-before.jpg', 'caption': 'Stock settings, before: Area-light scattering disabled (hoth3). Original map fog; no added haze, lamp scale 1 and baked fog light scale 1; exposure +1.'}, {'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-stock-after.jpg', 'caption': 'Stock settings, after: Area-light scattering enabled (hoth3). The same lamps add a subtler glow to the original map fog; identical camera, surfaces and exposure.'}],
 }
 
 FORCE = [
