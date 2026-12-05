@@ -76,6 +76,7 @@ set(MPRend2Files
 	"${SharedDir}/rd-rend2/tr_skinsss.cpp"
 	"${SharedDir}/rd-rend2/tr_pom_silhouette.cpp"
 	"${SharedDir}/rd-rend2/tr_pom.cpp"
+	"${SharedDir}/rd-rend2/tr_ssdm.cpp"
 	"${SharedDir}/rd-rend2/tr_ssr.cpp"
 	"${SharedDir}/rd-rend2/tr_bakedlighting.cpp"
 	"${SharedDir}/rd-rend2/tr_bakedlighting.h"
@@ -150,6 +151,9 @@ file(GLOB MPRend2GLSLFiles "${SharedDir}/rd-rend2/glsl/*.glsl")
 # Keep newly added shader libraries visible to already-configured build trees;
 # the glob alone does not make CMake watch for new files.
 list(APPEND MPRend2GLSLFiles
+	"${SharedDir}/rd-rend2/glsl/ssdm.glsl"
+	"${SharedDir}/rd-rend2/glsl/ssdm_geometry.glsl"
+	"${SharedDir}/rd-rend2/glsl/ssdm_capture.glsl"
 	"${SharedDir}/rd-rend2/glsl/weather_lighting.glsl"
 	"${SharedDir}/rd-rend2/glsl/water_interaction_field.glsl"
 	"${SharedDir}/rd-rend2/glsl/water_intersection.glsl"

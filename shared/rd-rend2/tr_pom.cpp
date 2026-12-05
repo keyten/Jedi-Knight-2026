@@ -40,19 +40,19 @@ static struct
 void R_PomBeginFrame( void )
 {
 	if ( r_pomSelfShadow->integer != s_pomState.lastSelfShadow ||
-		r_parallaxMapping->integer != s_pomState.lastParallaxMapping )
+		R_UseParallaxMapping() != s_pomState.lastParallaxMapping )
 	{
 		s_pomState.lastSelfShadow = r_pomSelfShadow->integer;
-		s_pomState.lastParallaxMapping = r_parallaxMapping->integer;
+		s_pomState.lastParallaxMapping = R_UseParallaxMapping();
 		s_pomState.warnedParallax = qfalse;
 	}
 
 	// the feature stays inactive until its dependency is enabled; it is
 	// never switched on for the user
-	if ( r_pomSelfShadow->integer && !r_parallaxMapping->integer && !s_pomState.warnedParallax )
+	if ( r_pomSelfShadow->integer && !R_UseParallaxMapping() && !s_pomState.warnedParallax )
 	{
 		s_pomState.warnedParallax = qtrue;
-		ri.Printf( PRINT_WARNING, "POM self-shadowing requires r_parallaxMapping 1\n" );
+		ri.Printf( PRINT_WARNING, "POM self-shadowing requires POM mode (r_reliefMapping 1, or legacy r_parallaxMapping 1)\n" );
 	}
 
 	if ( !r_pomDebugFreezeLight->integer )
@@ -80,7 +80,7 @@ void R_PomSetUniforms( const shaderStage_t *stage, UniformDataWriter& uniforms )
 {
 	const viewParms_t& viewParms = backEnd.viewParms;
 	const bool lit = !backEnd.depthFill && !(viewParms.flags & VPF_DEPTHSHADOW);
-	const bool parallax = r_parallaxMapping->integer &&
+	const bool parallax = R_UseParallaxMapping() &&
 		(stage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP);
 
 	// global strength x material strength, never above 1 (no negative light)
@@ -104,8 +104,8 @@ void R_PomSetUniforms( const shaderStage_t *stage, UniformDataWriter& uniforms )
 		Q_max( minSteps, (float)r_pomMaxSteps->integer ),
 		(float)r_pomBinarySteps->integer };
 
-	const float fadeStart = r_pomFadeStart->value;
-	const float fadeEnd = r_pomFadeEnd->value;
+	const float fadeStart = r_reliefFadeStart->value>=0.0f ? r_reliefFadeStart->value : r_pomFadeStart->value;
+	const float fadeEnd = r_reliefFadeEnd->value>=0.0f ? r_reliefFadeEnd->value : r_pomFadeEnd->value;
 	const vec4_t lod = {
 		fadeStart,
 		fadeEnd > fadeStart ? 1.0f / (fadeEnd - fadeStart) : 0.0f,

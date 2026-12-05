@@ -3690,6 +3690,7 @@ image_t *R_BuildNormalHeightImage(const char *normalName, const char *heightName
 	Z_Free(heightPic);
 
 	image = R_CreateImage(packedName, pic, width, height, IMGTYPE_NORMALHEIGHT, flags, 0);
+ if (image) image->ssdmHeightOnly = (qboolean)(normalName == NULL);
 	Z_Free(pic);
 	return image;
 }
@@ -5287,6 +5288,7 @@ void R_CreateBuiltinImages( void ) {
 
 	// screen-space reflection / GI targets (tr_screenspace.cpp)
 	R_CreateScreenSpaceImages(width, height, hdrFormat);
+	R_CreateSSDMImages(width, height);
 
 	// modern water surface: scene / depth copies, wave slopes (tr_watersurface.cpp)
 	R_CreateWaterSurfaceImages(width, height, hdrFormat);

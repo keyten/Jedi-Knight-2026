@@ -640,6 +640,8 @@ cvar_t  *r_specularMapping;
 cvar_t  *r_deluxeMapping;
 cvar_t  *r_deluxeSpecular;
 cvar_t  *r_parallaxMapping;
+cvar_t *r_ssdmSilhouette, *r_reliefFadeStart, *r_reliefFadeEnd;
+cvar_t *r_reliefMapping, *r_ssdmLevels, *r_ssdmIterations, *r_ssdmStrength, *r_ssdmMaxDisplacement, *r_ssdmDebug;
 cvar_t  *r_pomSelfShadow;
 cvar_t  *r_pomSelfShadowLightMode;
 cvar_t  *r_pomSelfShadowMaxLocalLights;
@@ -3637,6 +3639,23 @@ void R_Register( void )
 	r_facePlaneCull = R_Cvar( "r_facePlaneCull", "1", CVAR_ARCHIVE, "Cull flat surfaces facing away from the camera: 0 off, 1 on" );
 
 	r_parallaxMapping = R_Cvar("r_parallaxMapping", "0", CVAR_ARCHIVE, "Disable/enable parallax mapping");
+ r_reliefMapping = R_Cvar("r_reliefMapping", "-1", CVAR_ARCHIVE | CVAR_LATCH, "Surface relief: -1 legacy r_parallaxMapping, 0 normal mapping, 1 POM, 2 screen-space displacement; vid_restart");
+ r_reliefFadeStart = R_Cvar("r_reliefFadeStart", "-1", CVAR_ARCHIVE, "Relief distance fade start (POM and SSDM); -1 inherits r_pomFadeStart");
+ r_reliefFadeEnd = R_Cvar("r_reliefFadeEnd", "-1", CVAR_ARCHIVE, "Relief distance fade end (POM and SSDM); -1 inherits r_pomFadeEnd; end <= start disables fade");
+ r_ssdmSilhouette = R_Cvar("r_ssdmSilhouette", "1", CVAR_ARCHIVE, "SSDM: extend external silhouettes using reconstructed source triangles, 0 limits to original coverage");
+ r_ssdmLevels = R_Cvar("r_ssdmLevels", "4", CVAR_ARCHIVE | CVAR_LATCH, "SSDM pyramid levels, 1-6; fewer preserve finer detail");
+ r_ssdmIterations = R_Cvar("r_ssdmIterations", "4", CVAR_ARCHIVE, "SSDM inverse displacement iterations per pyramid level, 1-8");
+ r_ssdmStrength = R_Cvar("r_ssdmStrength", "1", CVAR_ARCHIVE, "SSDM displacement strength, 0-2");
+ r_ssdmMaxDisplacement = R_Cvar("r_ssdmMaxDisplacement", "32", CVAR_ARCHIVE, "SSDM maximum screen displacement in pixels, 1-128");
+ r_ssdmDebug = R_Cvar("r_ssdmDebug", "0", CVAR_CHEAT, "SSDM debug: 0 shaded, 1 source offset, 2 hit depth, 3 accepted reconstruction");
+ R_CvarRange(r_reliefMapping, -1, 2, qtrue);
+ R_CvarRange(r_ssdmSilhouette, 0, 1, qtrue);
+ R_CvarRange(r_ssdmLevels, 1, 6, qtrue);
+ R_CvarRange(r_ssdmIterations, 1, 8, qtrue);
+ R_CvarRange(r_ssdmStrength, 0, 2, qfalse);
+ R_CvarRange(r_ssdmMaxDisplacement, 1, 128, qfalse);
+ R_CvarRange(r_ssdmDebug, 0, 3, qtrue);
+
 	r_pomSelfShadow = R_Cvar( "r_pomSelfShadow", "0", CVAR_ARCHIVE | CVAR_LATCH, "POM self shadowing of direct light (sun, dynamic lights), needs r_parallaxMapping 1; vid_restart to compile it in" );
 	R_CvarRange( r_pomSelfShadow, 0, 1, qtrue );
 	r_pomSelfShadowLightMode = R_Cvar( "r_pomSelfShadowLightMode", "1", CVAR_ARCHIVE, "POM self shadowed dynamic lights: 0 sun only, 1 sun + strongest local light, 2 sun + strongest r_pomSelfShadowMaxLocalLights, 3 all lights" );

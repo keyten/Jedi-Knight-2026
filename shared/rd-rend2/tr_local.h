@@ -768,6 +768,8 @@ extern cvar_t  *r_specularMapping;
 extern cvar_t  *r_deluxeMapping;
 extern cvar_t  *r_deluxeSpecular;
 extern cvar_t  *r_parallaxMapping;
+extern cvar_t *r_ssdmSilhouette, *r_reliefFadeStart, *r_reliefFadeEnd;
+extern cvar_t *r_reliefMapping, *r_ssdmLevels, *r_ssdmIterations, *r_ssdmStrength, *r_ssdmMaxDisplacement, *r_ssdmDebug;
 extern cvar_t  *r_pomSelfShadow;
 extern cvar_t  *r_pomSelfShadowLightMode;
 extern cvar_t  *r_pomSelfShadowMaxLocalLights;
@@ -1074,6 +1076,7 @@ enum
 static const int NO_XFB_VARS = 0;
 
 typedef struct image_s {
+ qboolean ssdmHeightOnly; // explicit heightMap with synthesized flat normal
 	char		imgName[MAX_QPATH];		// game path, including extension
 	int			width, height, layers;				// source image
 	int			uploadWidth, uploadHeight;	// after power of two and picmip but not including clamp to MAX_TEXTURE_SIZE
@@ -1916,6 +1919,8 @@ enum
 	TB_DIFFUSEIRRADIANCEMAP = 14,
 	TB_PROBEAVERAGEMAP = 15,
 	TB_ENTITYGRID_AMBIENT = 16,
+	TB_SSDM_HIT = 16,
+	TB_SSDM_COORD = 18,
 	TB_VORONOIHEIGHT = 16, // static lightmap / vertex lit world, no entity grid
 	TB_ENTITYGRID_DIRECTED = 17,
 	TB_BEVELNORMAL = 17, // lightmap permutations only; entity grid uses LIGHT_VECTOR
@@ -2951,6 +2956,13 @@ typedef enum
 	UNIFORM_DIFFUSEBRDF,	// r_diffuseBRDF: 0 = Lambert, 1 = Burley/Disney
 	UNIFORM_SPECULARAAPARAMS,	// strength, max added roughness, debug view, unused
 	UNIFORM_PARALLAXBIAS,
+	UNIFORM_SSDMPARAMS,
+	UNIFORM_SSDMCONTROL,
+	UNIFORM_SSDMVIEWPORT,
+	UNIFORM_SSDMHITMAP,
+	UNIFORM_SSDMCOORDMAP,
+	UNIFORM_SSDMFIELDMAP,
+	UNIFORM_SSDMDEPTHMAP,
 
 	UNIFORM_VIEWINFO, // znear, zfar, width/2, height/2
 
@@ -4938,6 +4950,8 @@ typedef struct trGlobals_s {
 	shaderProgram_t gtaoDenoiseShader[2];	// 1 = + bent normal (BENT_NORMAL)
 	shaderProgram_t aoCompositeShader;
 	shaderProgram_t aoDebugShader;
+	shaderProgram_t ssdmCaptureShader;
+	shaderProgram_t ssdmShader[4]; // downsample, inverse, depth, velocity
 	shaderProgram_t motionBlurShader[MOTIONBLURDEF_COUNT];
 	shaderProgram_t rainLensShader[RAINLENSDEF_COUNT];
 	shaderProgram_t rainLensCompositeShader[RAINLENSCOMPOSITE_COUNT];
@@ -7401,6 +7415,23 @@ struct screenHistory_t
 };
 
 qboolean R_ScreenSpaceResourcesEnabled(void);
+
+// Screen-space displacement, tr_ssdm.cpp. Surface coordinates, never lit colour.
+int R_ReliefMapping(void);
+qboolean R_UseParallaxMapping(void);
+qboolean R_SSDMResourcesEnabled(void);
+void R_CreateSSDMImages(int width, int height);
+void R_CreateSSDMFBOs(void);
+qboolean RB_SSDMWantsView(void);
+qboolean RB_SSDMCapturing(void);
+qboolean RB_SSDMEligible(const shader_t *shader, const shaderStage_t *stage);
+void RB_SSDMBeginView(void);
+void RB_SSDMBeginCapture(void);
+void RB_SSDMEndCapture(void);
+void RB_SSDMResolve(void);
+void RB_SSDMSetupDraw(const shader_t *shader, const shaderStage_t *stage, int fogNum,
+ UniformDataWriter& uniforms, SamplerBindingsWriter& samplers);
+
 void R_CreateScreenSpaceImages(int width, int height, int hdrFormat);
 void R_AttachScreenSpaceRenderTargets(FBO_t *fbo, int multisample);
 void R_CreateScreenSpaceFBOs(void);

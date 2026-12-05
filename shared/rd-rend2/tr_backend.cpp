@@ -1703,6 +1703,9 @@ static void RB_SubmitDrawSurfsForDepthFill(
 			 weatherMaterial == MATERIAL_GREENLEAVES ||
 			 shader->foliageHint != FOLIAGE_NONE);
 
+		if (RB_SSDMCapturing() && !RB_SSDMEligible(shader, shader->stages[0]))
+			continue;
+
 		// a water surface drawn by the water program must stay out of the depth
 		// it reads (an opaque sorted water shader would have no depth behind it)
 		if ((shader->sort != SS_OPAQUE && !alphaShadowDepth && !weatherImpactSurface) ||
@@ -1715,7 +1718,7 @@ static void RB_SubmitDrawSurfsForDepthFill(
 		}
 
 		// Displaced world surfaces need the same height field in both passes.
-		if (shader->depthPrepass == DEPTHPREPASS_SIMPLE && !alphaShadowDepth &&
+		if (shader->depthPrepass == DEPTHPREPASS_SIMPLE && !RB_SSDMCapturing() && !alphaShadowDepth &&
 			!RB_WeatherImpactPass() &&
 			!(shader->voronoiRelief && entityNum == REFENTITYNUM_WORLD &&
 			  r_voronoiFracturingGeometry->integer && RB_UsesVoronoiFracturing(shader)) &&
@@ -3118,7 +3121,7 @@ static void RB_RenderAllDepthRelatedPasses( drawSurf_t *drawSurfs, int numDrawSu
 		return;
 	}
 
-	if ( !r_depthPrepass->integer &&
+	if ( !r_depthPrepass->integer && !RB_SSDMWantsView() &&
 		!(r_ltcSaberShadows->integer == 2 &&
 			backEnd.viewParms.viewParmType == VPT_MAIN) &&
 		!(backEnd.viewParms.flags & VPF_DEPTHSHADOW) )
@@ -3136,6 +3139,20 @@ static void RB_RenderAllDepthRelatedPasses( drawSurf_t *drawSurfs, int numDrawSu
 	const int prepassTimer = (backEnd.viewParms.flags & VPF_DEPTHSHADOW) ? -1 : RB_ScreenBeginTimer("Depth prepass");
 	RB_RenderDepthOnly(drawSurfs, numDrawSurfs);
 	RB_ScreenEndTimer(prepassTimer);
+
+	if (RB_SSDMWantsView())
+	{
+		const int timer = RB_ScreenBeginTimer("SSDM");
+		RB_SSDMBeginCapture();
+		backEnd.depthFill = qtrue;
+		RB_RenderDrawSurfList(drawSurfs, numDrawSurfs);
+		backEnd.depthFill = qfalse;
+		RB_SSDMEndCapture();
+		RB_SSDMResolve();
+		RB_ScreenEndTimer(timer);
+		FBO_Bind(oldFbo);
+		SetViewportAndScissor();
+	}
 	RB_ScreenPrepareSaberDepth();
 
 	// r_sunShadowMode 2 / r_dlightMode 3: traced visibility of this view
@@ -5160,6 +5177,7 @@ static const void *RB_DrawSurfs(const void *data) {
 	phaseEnd(SHADOWPROF_PRE);
 
 	// clear the z buffer, set the modelview, etc
+	RB_SSDMBeginView();
 	RB_BeginDrawingView();
 	phaseEnd(SHADOWPROF_BEGINVIEW);
 

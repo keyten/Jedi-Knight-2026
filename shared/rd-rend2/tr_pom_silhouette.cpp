@@ -1229,16 +1229,16 @@ qboolean R_PomSilhouetteActive( void )
 {
 	// r_pomSilhouetteCompare 2: ordinary POM without vid_restart
 	return (qboolean)(r_pomSilhouette->integer && !R_CompareOff(RC_POMSILHOUETTE) &&
-		r_parallaxMapping->integer &&
+		R_UseParallaxMapping() &&
 		tr.lightallSilhouetteShader[0].program != 0);
 }
 
 void R_PomSilhouetteBeginFrame( void )
 {
 	R_PomCheckObjects("begin frame");
-	if ( r_parallaxMapping->integer != s_pom.lastParallaxMapping )
+	if ( R_UseParallaxMapping() != s_pom.lastParallaxMapping )
 	{
-		s_pom.lastParallaxMapping = r_parallaxMapping->integer;
+		s_pom.lastParallaxMapping = R_UseParallaxMapping();
 		s_pom.warnedParallax = qfalse;
 	}
 	if ( r_autoPOMSilhouetteMode->integer != s_pom.lastAutoMode )
@@ -1256,10 +1256,10 @@ void R_PomSilhouetteBeginFrame( void )
 	if ( !r_pomSilhouette->integer )
 		return;
 
-	if ( !r_parallaxMapping->integer && !s_pom.warnedParallax )
+	if ( !R_UseParallaxMapping() && !s_pom.warnedParallax )
 	{
 		s_pom.warnedParallax = qtrue;
-		ri.Printf(PRINT_WARNING, "Silhouette POM requires r_parallaxMapping 1\n");
+		ri.Printf(PRINT_WARNING, "Silhouette POM requires POM mode (r_reliefMapping 1, or legacy r_parallaxMapping 1)\n");
 	}
 
 	if ( !tr.lightallSilhouetteShader[0].program && !s_pom.warnedPrograms )
@@ -1541,7 +1541,7 @@ void R_PomSilhouetteInfo_f( void )
 	ri.Printf(PRINT_ALL, "Silhouette POM: r_pomSilhouette %d, %s\n", r_pomSilhouette->integer,
 		R_PomSilhouetteActive() ? "active" :
 		(!tr.lightallSilhouetteShader[0].program ? "programs not loaded (vid_restart)" :
-		(!r_parallaxMapping->integer ? "needs r_parallaxMapping 1" : "off")));
+		(!R_UseParallaxMapping() ? "needs POM mode (r_reliefMapping 1 or legacy r_parallaxMapping 1)" : "off")));
 	ri.Printf(PRINT_ALL, "  shells: %d surfaces, %d groups, %d boundary walls\n",
 		s_pom.surfaces, s_pom.groups, s_pom.walls);
 	int keyword = 0, automatic = 0, used = 0;

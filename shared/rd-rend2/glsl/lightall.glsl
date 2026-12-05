@@ -1050,6 +1050,51 @@ uniform vec4 u_CubeMapInfo;
 uniform int u_AlphaTestType;
 #endif
 
+#if defined(USE_SSDM) && defined(PER_PIXEL_LIGHTING)
+uniform vec4 u_SSDMViewport;
+flat in vec4 ssdm_Clip[3];
+flat in vec4 ssdm_TexCoords[3];
+flat in vec4 ssdm_Color[3];
+flat in vec4 ssdm_Normal[3];
+flat in vec4 ssdm_Tangent[3];
+flat in vec4 ssdm_ViewDir[3];
+flat in vec4 ssdm_LightDir[3];
+flat in float ssdm_LeafFlutter[3];
+vec4 var_TexCoords;
+vec4 var_Color;
+vec4 var_Normal;
+vec4 var_Tangent;
+vec4 var_ViewDir;
+vec4 var_LightDir;
+float var_LeafFlutter;
+
+vec3 SSDMBarycentrics(vec2 pixel)
+{
+ vec2 p=(pixel-u_SSDMViewport.xy)/u_SSDMViewport.zw*2.0-1.0;
+ vec2 a=ssdm_Clip[0].xy/ssdm_Clip[0].w;
+ vec2 b=ssdm_Clip[1].xy/ssdm_Clip[1].w-a;
+ vec2 c=ssdm_Clip[2].xy/ssdm_Clip[2].w-a;
+ vec2 d=p-a; float det=b.x*c.y-b.y*c.x;
+ float inv=abs(det)>1e-12 ? 1.0/det : 0.0;
+ float v=(d.x*c.y-d.y*c.x)*inv,w=(b.x*d.y-b.y*d.x)*inv;
+ return vec3(1.0-v-w,v,w);
+}
+vec3 SSDMPerspective(vec3 bary)
+{
+ vec3 q=bary/vec3(ssdm_Clip[0].w,ssdm_Clip[1].w,ssdm_Clip[2].w);
+ return q/max(dot(q,vec3(1.0)),1e-12);
+}
+void SSDMAttributes(vec3 q)
+{
+ var_TexCoords=ssdm_TexCoords[0]*q.x+ssdm_TexCoords[1]*q.y+ssdm_TexCoords[2]*q.z;
+ var_Color=ssdm_Color[0]*q.x+ssdm_Color[1]*q.y+ssdm_Color[2]*q.z;
+ var_Normal=ssdm_Normal[0]*q.x+ssdm_Normal[1]*q.y+ssdm_Normal[2]*q.z;
+ var_Tangent=ssdm_Tangent[0]*q.x+ssdm_Tangent[1]*q.y+ssdm_Tangent[2]*q.z;
+ var_ViewDir=ssdm_ViewDir[0]*q.x+ssdm_ViewDir[1]*q.y+ssdm_ViewDir[2]*q.z;
+ var_LightDir=ssdm_LightDir[0]*q.x+ssdm_LightDir[1]*q.y+ssdm_LightDir[2]*q.z;
+ var_LeafFlutter=ssdm_LeafFlutter[0]*q.x+ssdm_LeafFlutter[1]*q.y+ssdm_LeafFlutter[2]*q.z;
+}
+#else
 in vec4 var_TexCoords;
 in vec4 var_Color;
 in float var_LeafFlutter;
@@ -1064,6 +1109,8 @@ in vec3 var_Position;
 in vec3 var_Normal;
 #endif
 
+#endif
+
 #if defined(USE_SILHOUETTE_POM)
 in vec2 var_PomShell;
 flat in float var_PomHeader;
@@ -1071,6 +1118,26 @@ flat in float var_PomHeader;
 // shell fragment (the hit coordinate jumps at the displaced silhouette)
 vec2 g_pomGradX;
 vec2 g_pomGradY;
+#endif
+
+
+#if defined(USE_SSDM) && defined(PER_PIXEL_LIGHTING)
+uniform vec4 u_SSDMParams;
+uniform sampler2D u_SSDMHitMap;
+uniform sampler2D u_SSDMDepthMap;
+uniform vec4 u_SSDMControl;
+vec2 g_ssdmGradX, g_ssdmGradY;
+vec4 SSDMMaterialSample(sampler2D image,vec2 uv)
+{
+ return textureGrad(image,uv,g_ssdmGradX,g_ssdmGradY);
+}
+#endif
+
+
+#if defined(USE_SSDM) && defined(PER_PIXEL_LIGHTING)
+#define SSDM_SAMPLE(image, uv) SSDMMaterialSample(image, uv)
+#else
+#define SSDM_SAMPLE(image, uv) texture(image, uv)
 #endif
 
 out vec4 out_Color;
@@ -4556,7 +4623,7 @@ vec3 CalcNormal( in vec3 vertexNormal, in vec4 vertexTangent, in vec2 texCoords
 #if defined(USE_SILHOUETTE_POM)
 	vec3 sampledNormal = textureGrad(u_NormalMap, texCoords, g_pomGradX, g_pomGradY).agb * 2.0 - 1.0;
 #else
-	vec3 sampledNormal = texture(u_NormalMap, texCoords).agb * 2.0 - 1.0;
+	vec3 sampledNormal = SSDM_SAMPLE(u_NormalMap, texCoords).agb * 2.0 - 1.0;
 #endif
 	#if defined(USE_GGX_SPECULAR_AA)
 	// Mips contain the unnormalised mean normal.  For unit source normals,
@@ -4681,12 +4748,68 @@ void PomSilhouetteFragment(inout vec2 texCoords, inout vec2 lmCoords, out vec3 v
 
 void main()
 {
+#if defined(USE_SSDM) && defined(PER_PIXEL_LIGHTING)
+ SSDMAttributes(SSDMPerspective(SSDMBarycentrics(gl_FragCoord.xy)));
+ gl_FragDepth=gl_FragCoord.z;
+#endif
 	R_CompareSetup();
 	vec3 viewDir, lightColor, ambientColor;
 	vec3 L, N, E;
 
 	vec2 texCoords = var_TexCoords.xy;
 	vec2 lmCoords = var_TexCoords.zw;
+#if defined(USE_SSDM) && defined(PER_PIXEL_LIGHTING)
+
+ vec2 baseGradX=dFdx(texCoords),baseGradY=dFdy(texCoords);
+ vec4 ssdmHit=texelFetch(u_SSDMHitMap,ivec2(gl_FragCoord.xy),0);
+ bool ssdmAccepted=u_SSDMParams.x>0.0 && ssdmHit.w==u_SSDMParams.x;
+ bool ssdmDraw=true;
+ vec3 destBary=SSDMBarycentrics(gl_FragCoord.xy);
+ if(u_SSDMParams.x>0.0)
+ {
+  if(ssdmHit.w>0.0 && !ssdmAccepted) ssdmDraw=false;
+  if(!ssdmAccepted && min(min(destBary.x,destBary.y),destBary.z)<-1e-5) ssdmDraw=false;
+ }
+ // Depth of the original plane at the destination is required even outside its old footprint.
+ if(u_SSDMParams.x>0.0) gl_FragDepth=dot(destBary,vec3(ssdm_Clip[0].z/ssdm_Clip[0].w,
+  ssdm_Clip[1].z/ssdm_Clip[1].w,ssdm_Clip[2].z/ssdm_Clip[2].w))*0.5+0.5;
+ if(ssdmAccepted)
+ {
+  vec2 sourcePixel=ssdmHit.xy*vec2(textureSize(u_SSDMHitMap,0));
+  vec3 bary=SSDMBarycentrics(sourcePixel);
+  // A gathered source belongs to exactly one original triangle, including UV seams.
+  if(min(min(bary.x,bary.y),bary.z)<-1e-5) ssdmDraw=false;
+  float plane=dot(bary,vec3(ssdm_Clip[0].z/ssdm_Clip[0].w,
+   ssdm_Clip[1].z/ssdm_Clip[1].w,ssdm_Clip[2].z/ssdm_Clip[2].w))*0.5+0.5;
+  float original=texture(u_SSDMDepthMap,ssdmHit.xy).r;
+  if(abs(plane-original)>max(2e-6,abs(original)*2e-6)) ssdmDraw=false;
+  vec3 destView=var_ViewDir.xyz;
+  SSDMAttributes(SSDMPerspective(bary));
+  texCoords=var_TexCoords.xy; lmCoords=var_TexCoords.zw;
+  // Exact material barycentrics; world hit lies on the destination camera ray.
+  vec4 c=u_viewProjectionMatrix*vec4(u_ViewOrigin,1.0);
+  vec4 b=u_viewProjectionMatrix*vec4(u_ViewOrigin-destView,1.0);
+  float z=ssdmHit.z*2.0-1.0;
+  float denom=z*(b.w-c.w)-(b.z-c.z);
+  float t=(c.z-z*c.w)/(abs(denom)>1e-12 ? denom : -1e-12);
+  var_ViewDir.xyz=destView*max(t,0.0);
+  gl_FragDepth=ssdmHit.z;
+ }
+ g_ssdmGradX=dFdx(texCoords); g_ssdmGradY=dFdy(texCoords);
+ // Rejecting a root at a seam must not select an arbitrarily blurry mip.
+ g_ssdmGradX*=min(1.0,8.0*max(length(baseGradX),1e-8)/max(length(g_ssdmGradX),1e-8));
+ g_ssdmGradY*=min(1.0,8.0*max(length(baseGradY),1e-8)/max(length(g_ssdmGradY),1e-8));
+ // Explicit height-only materials need a shading normal from the reconstructed geometry.
+ vec3 reliefNormal=cross(dFdx(var_ViewDir.xyz),dFdy(var_ViewDir.xyz));
+ float reliefLength=dot(reliefNormal,reliefNormal);
+ if(u_SSDMControl.z>0.5 && ssdmAccepted && reliefLength>1e-12)
+ {
+  reliefNormal*=inversesqrt(reliefLength);
+  var_Normal.xyz=dot(reliefNormal,var_Normal.xyz)<0.0 ? -reliefNormal : reliefNormal;
+ }
+ if(!ssdmDraw) discard;
+#endif
+
 #if defined(USE_SILHOUETTE_POM)
 	vec3 pomViewDir;
 	PomHit pomHit;
@@ -4712,7 +4835,7 @@ void main()
 #if defined(USE_SILHOUETTE_POM)
 	vec4 diffuse = textureGrad(u_DiffuseMap, texCoords, g_pomGradX, g_pomGradY);
 #else
-	vec4 diffuse = texture(u_DiffuseMap, texCoords);
+	vec4 diffuse = SSDM_SAMPLE(u_DiffuseMap, texCoords);
 #endif
 #if defined(USE_VORONOI_FRACTURING) && defined(PER_PIXEL_LIGHTING)
 	float stoneFade = 1.0 - smoothstep(200.0 * 200.0, 390.0 * 390.0, dot(var_ViewDir.xyz, var_ViewDir.xyz));
@@ -5337,7 +5460,7 @@ void main()
     #if defined(USE_SILHOUETTE_POM)
 	vec4 ORMS = textureGrad(u_SpecularMap, texCoords, g_pomGradX, g_pomGradY);
     #else
-	vec4 ORMS = texture(u_SpecularMap, texCoords);
+	vec4 ORMS = SSDM_SAMPLE(u_SpecularMap, texCoords);
     #endif
 	// the original side of r_autoPBR(Roughness)Compare: no generated roughness map
 	if (g_OriginalMaterial && u_CompareParams.x > 0.5)
@@ -5356,7 +5479,7 @@ void main()
     #if defined(USE_SILHOUETTE_POM)
 	specular = textureGrad(u_SpecularMap, texCoords, g_pomGradX, g_pomGradY);
     #else
-	specular = texture(u_SpecularMap, texCoords);
+	specular = SSDM_SAMPLE(u_SpecularMap, texCoords);
     #endif
 	specular.rgb *= g_SpecularScale.xyz;
 	roughness = mix(1.0, 0.01, specular.a * (1.0 - g_SpecularScale.w));
@@ -6423,7 +6546,7 @@ void main()
 #if defined(USE_SILHOUETTE_POM)
 		vec3 emissiveLinear = textureGrad(u_EmissiveMap, texCoords, g_pomGradX, g_pomGradY).rgb * u_EmissiveParams.rgb;
 #else
-		vec3 emissiveLinear = texture(u_EmissiveMap, texCoords).rgb * u_EmissiveParams.rgb;
+		vec3 emissiveLinear = SSDM_SAMPLE(u_EmissiveMap, texCoords).rgb * u_EmissiveParams.rgb;
 #endif
 #if defined(USE_SSGI)
 		ssgiEmissive = emissiveLinear;
@@ -6467,5 +6590,15 @@ void main()
 		out_SSRNormal = vec4(SSREncodeNormal(N), roughness, 0.0);
   #endif
 	}
+#endif
+
+#if defined(USE_SSDM) && defined(PER_PIXEL_LIGHTING)
+ if(u_SSDMParams.w>0.0 && u_SSDMParams.x>0.0)
+ {
+  if(u_SSDMParams.w<1.5) out_Color=vec4(0.5+(ssdmHit.xy*vec2(textureSize(u_SSDMHitMap,0))-gl_FragCoord.xy)/max(u_SSDMParams.z,1.0),0.5,1.0);
+  else if(u_SSDMParams.w<2.5) out_Color=vec4(vec3(gl_FragDepth),1.0);
+  else out_Color=vec4(ssdmAccepted ? vec3(0.1,1.0,0.1) : vec3(1.0,0.1,0.1),1.0);
+  out_Glow=vec4(0.0);
+ }
 #endif
 }

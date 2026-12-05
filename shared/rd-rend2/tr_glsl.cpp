@@ -278,6 +278,13 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_DiffuseBRDF",    GLSL_INT,  1 },
 	{ "u_SpecularAAParams", GLSL_VEC4, 1 },
 	{ "u_ParallaxBias",  GLSL_FLOAT, 1 },
+	{ "u_SSDMParams", GLSL_VEC4, 1 },
+	{ "u_SSDMControl", GLSL_VEC4, 1 },
+	{ "u_SSDMViewport", GLSL_VEC4, 1 },
+	{ "u_SSDMHitMap", GLSL_INT, 1 },
+	{ "u_SSDMCoordMap", GLSL_INT, 1 },
+	{ "u_SSDMFieldMap", GLSL_INT, 1 },
+	{ "u_SSDMDepthMap", GLSL_INT, 1 },
 
 	{ "u_ViewInfo",				GLSL_VEC4, 1 },
 
@@ -4222,7 +4229,7 @@ static const GPUShaderDesc *GLSL_CombineLibraries(
 
 static bool GLSL_PomSilhouetteEnabled( void )
 {
-	if ( !r_pomSilhouette->integer || !r_normalMapping->integer )
+	if ( R_ReliefMapping()==2 || !r_pomSilhouette->integer || !r_normalMapping->integer )
 		return false;
 
 	GLint maxFragmentSamplers = 0;
@@ -4313,6 +4320,8 @@ static int GLSL_LoadGPUProgramLightAll(
 	const GPUProgramDesc *programDesc =
 		LoadProgramSource("lightall", allocator, fallback_lightallProgram);
 	const GPUShaderDesc *pomLibrary = nullptr;
+ const GPUProgramDesc *ssdmGeometry=R_SSDMResourcesEnabled() ?
+  LoadProgramSource("ssdm_geometry",allocator,fallback_ssdm_geometryProgram) : nullptr;
 	const GPUShaderDesc *leafFlutterLibrary = LoadLeafFlutterLibrary(allocator);
 	// Underwater direct light (r_volumetricWaterSurfaces, latched). Sun, local
 	// point/spot and directional baked-light permutations share one liquid
@@ -4347,6 +4356,9 @@ static int GLSL_LoadGPUProgramLightAll(
 		extradefines[0] = '\0';
 		if (R_HasModernFeatures(MODERN_VS_LAYER))
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_VS_LAYER\n");
+
+		if (R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) && lightType == LIGHTDEF_USE_LIGHTMAP)
+			Q_strcat(extradefines, sizeof(extradefines), "#define USE_SSDM\n");
 
 		if (r_hdr->integer && !glRefConfig.floatLightmap)
 			Q_strcat(extradefines, sizeof(extradefines), "#define RGBM_LIGHTMAP\n");
@@ -4578,8 +4590,19 @@ static int GLSL_LoadGPUProgramLightAll(
 			pbrLiquidLibrary = GLSL_CombineLibraries(allocator, pbrLibrary, liquidLibrary);
 		const GPUShaderDesc *lightLibrary = liquidSun ? pbrLiquidLibrary : pbrLibrary;
 		shaderProgram_t *destination = filter.Destination(&tr.lightallShader[i]);
-		const permutationResult_t result = GLSL_LoadPermutation(filter, builder, destination,
-			name, attribs, NO_XFB_VARS, extradefines, *programDesc, lightLibrary, leafFlutterLibrary);
+
+  GPUProgramDesc ssdmDesc=*programDesc;
+  GPUShaderDesc ssdmStages[3];
+  if(R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) && lightType==LIGHTDEF_USE_LIGHTMAP)
+  {
+   const GPUProgramDesc *geometry=ssdmGeometry;
+   for(size_t j=0;j<programDesc->numShaders;++j) ssdmStages[j]=programDesc->shaders[j];
+   for(size_t j=0;j<geometry->numShaders;++j)
+    if(geometry->shaders[j].type==GPUSHADER_GEOMETRY) ssdmStages[programDesc->numShaders]=geometry->shaders[j];
+   ssdmDesc.shaders=ssdmStages; ssdmDesc.numShaders=programDesc->numShaders+1;
+  }
+  const permutationResult_t result = GLSL_LoadPermutation(filter, builder, destination,
+   name, attribs, NO_XFB_VARS, extradefines, ssdmDesc, lightLibrary, leafFlutterLibrary);
 		if (result == PERMUTATION_KEY)
 			continue;
 		if (result == PERMUTATION_FAILED)
@@ -4625,6 +4648,8 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_InitUniforms(program);
 
 			qglUseProgram(program->program);
+			GLSL_SetUniformInt(program, UNIFORM_SSDMHITMAP, TB_SSDM_HIT);
+			GLSL_SetUniformInt(program, UNIFORM_SSDMDEPTHMAP, TB_SSDM_COORD);
 			GLSL_SetUniformInt(program, UNIFORM_DIFFUSEMAP,  TB_DIFFUSEMAP);
 			GLSL_SetUniformInt(program, UNIFORM_DETAILTEXTUREMAP, TB_DETAILTEXTURE);
 			GLSL_SetUniformInt(program, UNIFORM_BEVELNORMALMAP, TB_BEVELNORMAL);
@@ -5314,6 +5339,46 @@ static int GLSL_LoadGPUProgramMotionBlur(
 	}
 
 	return numPrograms;
+}
+
+
+static int GLSL_LoadGPUProgramSSDM(ShaderProgramBuilder& builder, Allocator& scratchAlloc)
+{
+ if (!R_SSDMResourcesEnabled()) return 0;
+ Allocator allocator(scratchAlloc.Base(),scratchAlloc.GetSize());
+ const GPUProgramDesc *capture=LoadProgramSource("ssdm_capture",allocator,fallback_ssdm_captureProgram);
+ const GPUProgramDesc *lightall=LoadProgramSource("lightall",allocator,fallback_lightallProgram);
+ GPUShaderDesc stages[2];
+ for(size_t i=0;i<lightall->numShaders;++i)
+  if(lightall->shaders[i].type==GPUSHADER_VERTEX) stages[0]=lightall->shaders[i];
+ for(size_t i=0;i<capture->numShaders;++i)
+  if(capture->shaders[i].type==GPUSHADER_FRAGMENT) stages[1]=capture->shaders[i];
+ GPUProgramDesc desc=*capture; desc.shaders=stages; desc.numShaders=2;
+ const GPUShaderDesc *captureVertexLibrary=LoadLeafFlutterLibrary(allocator);
+ const uint32_t attribs=ATTR_POSITION|ATTR_NORMAL|ATTR_TANGENT|ATTR_TEXCOORD0|ATTR_TEXCOORD1|ATTR_COLOR|ATTR_LIGHTDIRECTION;
+ if(!GLSL_LoadGPUShader(builder,&tr.ssdmCaptureShader,"ssdm_capture",attribs,NO_XFB_VARS,
+  "#define USE_LIGHT\n#define USE_LIGHTMAP\n#define USE_NORMALMAP\n",desc,nullptr,captureVertexLibrary))
+  ri.Error(ERR_FATAL,"Could not load SSDM capture shader!");
+ GLSL_InitUniforms(&tr.ssdmCaptureShader);
+ qglUseProgram(tr.ssdmCaptureShader.program);
+ GLSL_SetUniformInt(&tr.ssdmCaptureShader,UNIFORM_NORMALMAP,TB_NORMALMAP);
+ qglUseProgram(0);
+ GLSL_FinishGPUShader(&tr.ssdmCaptureShader);
+ const char *defines[]={"#define SSDM_DOWNSAMPLE\n","","#define SSDM_DEPTH\n","#define SSDM_VELOCITY\n"};
+ for(int i=0;i<4;++i)
+ {
+  shaderProgram_t *sp=&tr.ssdmShader[i];
+  GLSL_LoadGPUProgramBasicWithDefinitions(builder,scratchAlloc,sp,"ssdm",fallback_ssdmProgram,defines[i]);
+  GLSL_InitUniforms(sp);
+  qglUseProgram(sp->program);
+  GLSL_SetUniformInt(sp,UNIFORM_SSDMFIELDMAP,0);
+  GLSL_SetUniformInt(sp,UNIFORM_SSDMHITMAP,1);
+  GLSL_SetUniformInt(sp,UNIFORM_SSDMCOORDMAP,2);
+  GLSL_SetUniformInt(sp,UNIFORM_SSDMDEPTHMAP,3);
+  qglUseProgram(0);
+  GLSL_FinishGPUShader(sp);
+ }
+ return 5;
 }
 
 // Screen-space passes: the shared depth pyramid (tr_screenspace.cpp),
@@ -6970,7 +7035,7 @@ void GLSL_EndRegistration( void )
 			// world surfaces are lightmap or vertex lit, models use the grid
 			const bool model = lightType == LIGHTDEF_USE_LIGHT_VECTOR || lightType == 0;
 			GLSL_WantLightall(wanted,
-				r_parallaxMapping->integer ? index : index & ~LIGHTDEF_USE_PARALLAXMAP, model);
+				R_UseParallaxMapping() ? index : index & ~LIGHTDEF_USE_PARALLAXMAP, model);
 
 			// depth prepass and shadow maps: unlit, tcGen / tcMod, parallax
 			// through the LIGHT_VERTEX bit
@@ -6978,7 +7043,7 @@ void GLSL_EndRegistration( void )
 			if ( stage->bundle[0].tcGen != TCGEN_TEXTURE || stage->bundle[0].numTexMods )
 				depth |= LIGHTDEF_USE_TCGEN_AND_TCMOD;
 			GLSL_WantLightall(wanted, depth, model);
-			if ( r_parallaxMapping->integer && (index & LIGHTDEF_USE_PARALLAXMAP) && lightType )
+			if ( R_UseParallaxMapping() && (index & LIGHTDEF_USE_PARALLAXMAP) && lightType )
 				GLSL_WantLightall(wanted, depth | LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_LIGHT_VERTEX, model);
 		}
 	}
@@ -7186,6 +7251,7 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 	numEtc += GLSL_LoadGPUProgramMotionBlur(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramRainLens(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramFxUpgrades(builder, allocator);
+	numEtc += GLSL_LoadGPUProgramSSDM(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramScreenSpace(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramRtShadows(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramVolumetric(builder, allocator);
@@ -7359,6 +7425,8 @@ void GLSL_ShutdownGPUShaders(void)
 
 	GLSL_BindNullProgram();
 
+	GLSL_DeleteGPUShader(&tr.ssdmCaptureShader);
+	for (int j=0;j<4;++j) GLSL_DeleteGPUShader(&tr.ssdmShader[j]);
 	GLSL_DeleteGPUShader(&tr.splashScreenShader);
 
 	for ( i = 0; i < GENERICDEF_COUNT; i++)

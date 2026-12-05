@@ -1673,6 +1673,9 @@ static shaderProgram_t *SelectShaderProgram( int stageIndex, shaderStage_t *stag
 	uint32_t index;
 	shaderProgram_t *result = nullptr;
 
+	if (RB_SSDMCapturing())
+		return &tr.ssdmCaptureShader;
+
 	// silhouette POM shells and their crossfade base surfaces (world
 	// lightall stages only, see R_PomSilhouetteShaderReason)
 	if (tess.pomMode != POM_MODE_NONE && glslShaderGroup == tr.lightallShader)
@@ -1738,7 +1741,7 @@ static shaderProgram_t *SelectShaderProgram( int stageIndex, shaderStage_t *stag
 				index |= VELOCITYDEF_USE_RGBAGEN;
 			if (backEnd.currentEntity->e.renderfx & RF_DISINTEGRATE2)
 				index |= VELOCITYDEF_USE_DEFORM_VERTEXES;
-			if (r_parallaxMapping->integer &&
+			if (R_UseParallaxMapping() &&
 				glslShaderGroup == tr.lightallShader &&
 				stage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP &&
 				stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK && // TODO: remove light requirement
@@ -1780,7 +1783,7 @@ static shaderProgram_t *SelectShaderProgram( int stageIndex, shaderStage_t *stag
 				index |= LIGHTDEF_USE_TCGEN_AND_TCMOD;
 			
 			// TODO: remove light vertex def and fix parallax usage on unlit stages like glow stages
-			if (r_parallaxMapping->integer &&
+			if (R_UseParallaxMapping() &&
 				stage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP &&
 				stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK && // TODO: remove light requirement
 				!(backEnd.viewParms.flags & VPF_DEPTHSHADOW)) // Don't use expensive parallax shaders in shadows
@@ -1833,7 +1836,7 @@ static shaderProgram_t *SelectShaderProgram( int stageIndex, shaderStage_t *stag
 	{
 		index = stage->glslShaderIndex;
 
-		if (!r_parallaxMapping->integer &&
+		if (!R_UseParallaxMapping() &&
 			stage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP)
 		{
 			index &= ~LIGHTDEF_USE_PARALLAXMAP;
@@ -2047,6 +2050,8 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			continue;
 		}
 
+		if (RB_SSDMCapturing() && (input->fogNum || !RB_SSDMEligible(input->shader, pStage)))
+			continue;
 		stateBits = pStage->stateBits;
 		if (RB_WeatherImpactPass())
 		{
@@ -2163,12 +2168,17 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			forceRefraction = false;
 			stateBits &= ~(GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
 		}
-		sp = RB_SurfaceProgram(
-			SelectShaderProgram(stage, pStage, pStage->glslShaderGroup, useAlphaTestGE192, forceRefraction),
-			input, !forceRefraction && pStage->glslShaderGroup == tr.lightallShader);
+
+		sp = SelectShaderProgram(stage, pStage, pStage->glslShaderGroup, useAlphaTestGE192, forceRefraction);
+		if (!RB_SSDMEligible(input->shader, pStage))
+			sp = RB_SurfaceProgram(sp, input, !forceRefraction && pStage->glslShaderGroup == tr.lightallShader);
 		assert(sp);
 		if (input->pomMode != POM_MODE_NONE)
 			stateBits = RB_PomSilhouetteStateBits(stateBits, qfalse);
+		if (RB_SSDMCapturing())
+			stateBits = GLS_DEPTHFUNC_EQUAL; // capture visible flat geometry, leave depth intact
+		else if (R_SSDMResourcesEnabled() && RB_SSDMEligible(input->shader, pStage))
+			stateBits &= ~GLS_DEPTHFUNC_BITS; // same reconstructed depth as prepass, LEQUAL
 
 		uniformDataWriter.Start(sp);
 		RB_TessellationUniforms(uniformDataWriter, sp);
@@ -2439,6 +2449,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		const float parallaxBias = r_forceParallaxBias->value > 0.0f ? r_forceParallaxBias->value : pStage->parallaxBias;
 		uniformDataWriter.SetUniformFloat(UNIFORM_PARALLAXBIAS, parallaxBias);
 		R_PomSetUniforms(pStage, uniformDataWriter);
+		RB_SSDMSetupDraw(input->shader, pStage, input->fogNum, uniformDataWriter, samplerBindingsWriter);
 
 		AlphaTestType alphaTestType =
 			useAlphaTestGE192 ? ALPHA_TEST_GE192 : pStage->alphaTestType;
@@ -2478,7 +2489,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 				samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[TB_COLORMAP], TB_COLORMAP);
 
 			// TODO: remove light requirement
-			if (r_parallaxMapping->integer &&
+			if ((R_UseParallaxMapping() || RB_SSDMCapturing()) &&
 				pStage->glslShaderGroup == tr.lightallShader &&
 				pStage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP &&
 				pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
