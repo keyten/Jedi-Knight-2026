@@ -85,6 +85,7 @@ struct rtGhoulTemplate_t
 	std::vector<float>		xyz;
 	std::vector<byte>		bones;
 	std::vector<float>		weights;
+	std::vector<float>		centers;		// r_g2DualQuat 2: centers of rotation
 	std::vector<int>		slotIndexes;	// 3 vertex indexes per triangle slot
 	std::vector<rtNode_t>	nodes;
 	unsigned				lastUsed;
@@ -670,7 +671,7 @@ static rtGhoulTemplate_t *R_RtGhoulTemplate( const rtGhoulPart_t *part, unsigned
 	t->lastUsed = frame;
 
 	std::vector<int> indexes;
-	R_RtGhoulExtract( part, t->xyz, t->bones, t->weights, indexes );
+	R_RtGhoulExtract( part, t->xyz, t->bones, t->weights, indexes, &t->centers );
 	const int numTris = (int)( indexes.size() / 3 );
 	std::vector<float> positions( (size_t)numTris * 9 );
 	for ( size_t i = 0; i < indexes.size(); i++ )
@@ -704,12 +705,19 @@ static void R_RtGhoulSkinJobs( void *user, int begin, int end )
 		const int numBones = job.part.numBones;
 		float *out = job.skinned.data();
 		// r_g2DualQuat: the shadow geometry skins like the GPU
-		const bool dualQuat = R_G2DualQuatActive();
+		const int skinFormat = R_G2SkinFormat();
+		const bool rotationCenters = skinFormat == 2 && t->centers.size() == t->xyz.size();
+		const bool dualQuat = skinFormat == 1 || rotationCenters;
 		mat3x4_t dqSlots[MAX_G2_BONES];
 		if ( dualQuat )
 		{
 			for ( int i = 0; i < numBones && i < MAX_G2_BONES; i++ )
-				R_G2BoneToDualQuat( job.part.bones[i], dqSlots[i] );
+			{
+				if ( rotationCenters )
+					R_G2BoneToRotationSlot( job.part.bones[i], dqSlots[i] );
+				else
+					R_G2BoneToDualQuat( job.part.bones[i], dqSlots[i] );
+			}
 		}
 		for ( int v = 0; v < numVerts; v++ )
 		{
@@ -727,7 +735,10 @@ static void R_RtGhoulSkinJobs( void *user, int begin, int end )
 					ws[k] = valid ? w[k] : 0.0f;
 				}
 				float m[12];
-				R_G2BlendDualQuat( slots, ws, m );
+				if ( rotationCenters )
+					R_G2BlendRotationCenter( slots, ws, &t->centers[(size_t)v * 3], m );
+				else
+					R_G2BlendDualQuat( slots, ws, m );
 				out[(size_t)v * 3] = m[0] * p[0] + m[1] * p[1] + m[2] * p[2] + m[3];
 				out[(size_t)v * 3 + 1] = m[4] * p[0] + m[5] * p[1] + m[6] * p[2] + m[7];
 				out[(size_t)v * 3 + 2] = m[8] * p[0] + m[9] * p[1] + m[10] * p[2] + m[11];

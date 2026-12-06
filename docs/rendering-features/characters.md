@@ -236,22 +236,22 @@ Design notes: [rend2-foot-ik.md](../rend2-foot-ik.md).
 
 ## Joint volume (dual quaternion skinning)
 
-Bent and twisted joints keep their volume. The original skinning blends the bone matrices at each vertex, so a knee or hip bent far, or a forearm twisted, pinches thin, and a twist near 180° collapses the limb to a sliver (the "candy wrapper" look). With dual quaternion skinning the bend stays round. It applies to every Ghoul2 model: players, NPCs, creatures. A bent joint can bulge slightly on the outside of the bend, since the stock models' weights were painted for the original skinning. Works in SP and MP.
+Bent and twisted joints keep their volume. The original skinning blends the bone matrices at each vertex, so a knee or hip bent far, or a forearm twisted, pinches thin, and a twist near 180° collapses the limb to a sliver (the "candy wrapper" look). Dual quaternion skinning keeps the joint's volume, but with the stock weights (painted for the original skinning) the outside of a bend bulges. Optimized centers of rotation (mode 2) keep the volume with less of that bulge where a joint's weights spread wide, such as hips, seat and shoulders. On a hinge with a short blend, like Kyle's knee, both modes give nearly the same shape: the boxy knee there comes from the model's few edge loops, which no skinning method can add. It applies to every Ghoul2 model: players, NPCs, creatures. Works in SP and MP.
 
-**Cost:** light. The vertex shader does more math per vertex for skinned models; bone data stays the same size.
+**Cost:** light while playing. The vertex shader does more math per vertex for skinned models; bone data stays the same size. Mode 2 adds one vertex stream and computes the centers when a model loads: about 20 ms per player model (t3_stamp: 18 models, 0.36 s).
 
-- `r_g2DualQuat 0` *(restart)* — 1 on.
+- `r_g2DualQuat 0` *(restart)* — 1 dual quaternions, 2 optimized centers of rotation.
 
 **Compare:** `r_g2DualQuatCompare 2` — the original linear skinning, without `vid_restart`. No split screen: a vertex is skinned one way.
 
-**How it works.** Each bone's matrix is turned into a dual quaternion (rotation plus translation) and a scale along each axis. The vertex shader blends the four bones of a vertex as dual quaternions, which keeps the result a rigid rotation instead of an average of matrices that shrinks. The blend is turned back into a matrix, so normals, tangents, motion vectors and shadow passes use it unchanged. Ray traced shadows skin their copy of the model the same way. Bolted items, collision and animation are not affected.
+**How it works.** Each bone's matrix is turned into a rotation (quaternion), a translation and a scale along each axis. Mode 1 blends the four bones of a vertex as dual quaternions, which keeps the result a rigid rotation instead of an average of matrices that shrinks. Mode 2 (Le & Hodgins 2016) gives every vertex a center of rotation, computed at load from the triangles whose skinning weights resemble its own: the vertex turns by the blended rotation about that center, and the center moves the way the original skinning moves it. Either way the blend is turned back into a matrix, so normals, tangents, motion vectors and shadow passes use it unchanged. Ray traced shadows skin their copy of the model the same way. Bolted items, collision and animation are not affected.
 
 Design notes: [rend2-g2-dual-quat.md](../rend2-g2-dual-quat.md).
 
 <!-- gallery:characters/joint-volume-dual-quaternion-skinning -->
-**Before / after:** t3_stamp, Kyle (the player, third person) kneeling, seen from the side with the bent knees and hips in front. One frozen pose; the pair switches `r_g2DualQuatCompare` live. Exposure compensation +2, FOV 50. Watch the front thigh at the knee and the seat: as originally skinned they pinch thin; with dual quaternions they stay full.
+**Before / after:** t3_stamp, Kyle (the player, third person) kneeling, seen from the side with the bent knees and hips in front. `r_g2DualQuat 2`; one frozen pose, the pair switches `r_g2DualQuatCompare` live. Exposure compensation +2, FOV 50. Watch the raised thigh, the seat and the kneeling leg: as originally skinned they pinch thin; with centers of rotation they stay full. The knee on the floor keeps its box shape in every mode; that is the mesh.
 
 ![Original linear skinning: the bent thigh and hip pinch](../rendering-gallery/characters/joint-volume-dual-quaternion-skinning-before.jpg)
 
-![Dual quaternion skinning: the bent knee and hip keep their volume](../rendering-gallery/characters/joint-volume-dual-quaternion-skinning-after.jpg)
+![Optimized centers of rotation: the bent thigh, seat and kneeling leg keep their volume](../rendering-gallery/characters/joint-volume-dual-quaternion-skinning-after.jpg)
 <!-- /gallery:characters/joint-volume-dual-quaternion-skinning -->

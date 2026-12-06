@@ -4583,24 +4583,31 @@ static inline float G2_GetVertBoneWeightNotSlow( const mdxmVertex_t *pVert, cons
 	return fBoneWeight;
 }
 
+int R_G2SkinFormat(void)
+{
+	if (!r_g2DualQuat || !r_g2DualQuat->integer || R_CompareOff(RC_G2DUALQUAT))
+		return 0;
+	return r_g2DualQuat->integer >= 2 ? 2 : 1;
+}
+
 bool R_G2DualQuatActive(void)
 {
-	return r_g2DualQuat && r_g2DualQuat->integer && !R_CompareOff(RC_G2DUALQUAT);
+	return R_G2SkinFormat() != 0;
 }
 
 // bone slot format of this frame, and whether the previous frame's slots (the
-// velocity pass reads them) had the other one
-static bool G2_DualQuatFormat(int frameNum, bool &changed)
+// velocity pass reads them) had another one
+static int G2_SkinSlotFormat(int frameNum, bool &changed)
 {
 	static int frame = -1, current = -1, previous = -1;
 	if (frameNum != frame)
 	{
 		previous = current;
-		current = R_G2DualQuatActive() ? 1 : 0;
+		current = R_G2SkinFormat();
 		frame = frameNum;
 	}
 	changed = previous != -1 && previous != current;
-	return current != 0;
+	return current;
 }
 
 void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int currentFrameNum, gpuFrame_t *frame)
@@ -4703,7 +4710,14 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 
 		SkeletonBoneMatricesBlock bonesBlock = {};
 		bool formatChanged = false;
-		if (G2_DualQuatFormat(currentFrameNum, formatChanged))
+		const int slotFormat = G2_SkinSlotFormat(currentFrameNum, formatChanged);
+		if (slotFormat == 2)
+		{
+			// r_g2DualQuat 2: quaternion, translation, scale
+			for (int bone = 0; bone < (int)bc->mBones.size(); bone++)
+				R_G2BoneToRotationSlot(bc->boneMatrices[bone], bonesBlock.matrices[bone]);
+		}
+		else if (slotFormat == 1)
 		{
 			// r_g2DualQuat: same slot size, dual quaternion contents; the
 			// CPU users (bolts, ray traced shadows) keep bc->boneMatrices
@@ -4921,6 +4935,374 @@ void R_G2BlendDualQuat(const float *const slots[4], const float weights[4], floa
 	out[10] = (1.0f - 2.0f * (x * x + y * y)) * s[2];
 	out[11] = t[2];
 }
+
+/*
+r_g2DualQuat 2: optimized centers of rotation (Le & Hodgins, "Real-time
+Skeletal Skinning with Optimized Centers of Rotation", SIGGRAPH 2016).
+Dual quaternions keep a bent joint round but bulge it outward with weights
+painted for the linear blend. Here a vertex turns by the blended rotation
+about its own center of rotation c, and c follows the linear blend:
+  x' = R s (x - c) + LBS(c),  R from the normalized blend of the quaternions
+c is the average of the triangle centroids of the whole mesh weighted by
+area and by how similar the triangle's skinning weights are to the vertex's
+(the paper's similarity, sigma 0.1). It depends on the weights only, so
+vertices with the same weights share one. One bone vertices are rigid
+whatever c is: c = x, as is every vertex without similar triangles, for
+which the result is the linear blend.
+GPU slot, 12 floats like the matrix it replaces:
+  [0..3] quaternion (x y z w) of R, [4..6] translation, [7] x scale,
+  [8..9] y z scale, [10..11] unused
+*/
+void R_G2BoneToRotationSlot(const float *m, float *slot)
+{
+	float dq[12];
+	R_G2BoneToDualQuat(m, dq);
+	slot[0] = dq[0];
+	slot[1] = dq[1];
+	slot[2] = dq[2];
+	slot[3] = dq[3];
+	slot[4] = m[3];
+	slot[5] = m[7];
+	slot[6] = m[11];
+	slot[7] = dq[8];
+	slot[8] = dq[9];
+	slot[9] = dq[10];
+	slot[10] = 0.0f;
+	slot[11] = 0.0f;
+}
+
+// R (s * p) + t of one slot
+static void G2_RotationSlotTransform(const float *b, const float *p, float *out)
+{
+	const float v[3] = { p[0] * b[7], p[1] * b[8], p[2] * b[9] };
+	const float x = b[0], y = b[1], z = b[2], w = b[3];
+	// u = q.xyz x v + w v; v + 2 q.xyz x u
+	const float u[3] = {
+		y * v[2] - z * v[1] + w * v[0],
+		z * v[0] - x * v[2] + w * v[1],
+		x * v[1] - y * v[0] + w * v[2] };
+	out[0] = v[0] + 2.0f * (y * u[2] - z * u[1]) + b[4];
+	out[1] = v[1] + 2.0f * (z * u[0] - x * u[2]) + b[5];
+	out[2] = v[2] + 2.0f * (x * u[1] - y * u[0]) + b[6];
+}
+
+void R_G2BlendRotationCenter(const float *const slots[4], const float weights[4],
+	const float *center, float *out)
+{
+	float r[4] = {}, s[3] = {}, lc[3] = {};
+	for (int k = 0; k < 4; k++)
+	{
+		const float *b = slots[k];
+		const float w = weights[k];
+		if (w == 0.0f)
+			continue;
+		const float *b0 = slots[0];
+		const float sw = (b0[0] * b[0] + b0[1] * b[1] + b0[2] * b[2] + b0[3] * b[3]) < 0.0f ? -w : w;
+		for (int i = 0; i < 4; i++)
+			r[i] += b[i] * sw;
+		s[0] += b[7] * w;
+		s[1] += b[8] * w;
+		s[2] += b[9] * w;
+		float p[3];
+		G2_RotationSlotTransform(b, center, p);
+		for (int i = 0; i < 3; i++)
+			lc[i] += p[i] * w;
+	}
+	const float len2 = r[0] * r[0] + r[1] * r[1] + r[2] * r[2] + r[3] * r[3];
+	const float inv = 1.0f / sqrtf(len2 > 1e-12f ? len2 : 1e-12f);
+	const float x = r[0] * inv, y = r[1] * inv, z = r[2] * inv, w = r[3] * inv;
+	// rows of R * diag(s) | LBS(c) - R (s * c)
+	out[0] = (1.0f - 2.0f * (y * y + z * z)) * s[0];
+	out[1] = 2.0f * (x * y - w * z) * s[1];
+	out[2] = 2.0f * (x * z + w * y) * s[2];
+	out[4] = 2.0f * (x * y + w * z) * s[0];
+	out[5] = (1.0f - 2.0f * (x * x + z * z)) * s[1];
+	out[6] = 2.0f * (y * z - w * x) * s[2];
+	out[8] = 2.0f * (x * z - w * y) * s[0];
+	out[9] = 2.0f * (y * z + w * x) * s[1];
+	out[10] = (1.0f - 2.0f * (x * x + y * y)) * s[2];
+	for (int row = 0; row < 3; row++)
+	{
+		const float *m = out + row * 4;
+		out[row * 4 + 3] = lc[row] - (m[0] * center[0] + m[1] * center[1] + m[2] * center[2]);
+	}
+}
+
+namespace {
+struct g2SparseWeights_t
+{
+	int n;
+	unsigned char bone[12];
+	float w[12];
+
+	void Add(unsigned char b, float v)
+	{
+		int i = 0;
+		while (i < n && bone[i] != b)
+			i++;
+		if (i == n)
+		{
+			bone[n] = b;
+			w[n++] = 0.0f;
+		}
+		w[i] += v;
+	}
+	float Get(unsigned char b) const
+	{
+		for (int i = 0; i < n; i++)
+			if (bone[i] == b)
+				return w[i];
+		return 0.0f;
+	}
+};
+
+// triangles with the same mean weights, merged: the similarity depends on
+// the weights only, so a cluster is its total area at its area weighted
+// centroid
+struct g2CenterCluster_t
+{
+	g2SparseWeights_t weights;
+	double area;
+	double centroid[3];	// area weighted sum
+};
+
+struct g2CenterJob_t
+{
+	const unsigned char *bones, *weights;
+	const std::vector<g2CenterCluster_t> *clusters;
+	const std::vector<std::pair<int, int>> *pairs;	// (bone pair, cluster)
+	const std::vector<std::pair<unsigned long long, int>> *keys;	// (vertex weights, vertex)
+	const std::vector<int> *sets;	// first key of each weight set, and the end
+	float *setCenters;	// 4 floats per set: center, 1 = found (0: no similar triangles)
+};
+
+void G2_VertexWeights(const unsigned char *bones, const unsigned char *weights, int v, g2SparseWeights_t &o)
+{
+	o.n = 0;
+	for (int k = 0; k < 4; k++)
+	{
+		if (weights[v * 4 + k])
+			o.Add(bones[v * 4 + k], weights[v * 4 + k] * (1.0f / 255.0f));
+	}
+}
+
+void G2_CenterSets(void *user, int begin, int end)
+{
+	const g2CenterJob_t &job = *(const g2CenterJob_t *)user;
+	const std::vector<g2CenterCluster_t> &clusters = *job.clusters;
+	const std::vector<std::pair<int, int>> &pairs = *job.pairs;
+	const float sigma2 = 0.1f * 0.1f;
+	std::vector<int> stamp(clusters.size(), -1);
+	for (int set = begin; set < end; set++)
+	{
+		g2SparseWeights_t vw;
+		G2_VertexWeights(job.bones, job.weights, (*job.keys)[(*job.sets)[set]].second, vw);
+		double sum = 0.0, acc[3] = { 0.0, 0.0, 0.0 };
+		for (int i = 0; i < vw.n; i++)
+			for (int j = i + 1; j < vw.n; j++)
+			{
+				const int lo = vw.bone[i] < vw.bone[j] ? vw.bone[i] : vw.bone[j];
+				const int hi = vw.bone[i] ^ vw.bone[j] ^ lo;
+				auto range = std::equal_range(pairs.begin(), pairs.end(),
+					std::make_pair(lo * 256 + hi, -1),
+					[](const std::pair<int, int> &x, const std::pair<int, int> &y) { return x.first < y.first; });
+				for (auto it = range.first; it != range.second; ++it)
+				{
+					const int c = it->second;
+					if (stamp[c] == set)
+						continue;
+					stamp[c] = set;
+					const g2CenterCluster_t &cl = clusters[c];
+					float sim = 0.0f;
+					for (int a = 0; a < vw.n; a++)
+					{
+						const float ta = cl.weights.Get(vw.bone[a]);
+						if (ta <= 0.0f)
+							continue;
+						for (int b = a + 1; b < vw.n; b++)
+						{
+							const float tb = cl.weights.Get(vw.bone[b]);
+							if (tb <= 0.0f)
+								continue;
+							const float d = vw.w[a] * tb - vw.w[b] * ta;
+							sim += vw.w[a] * vw.w[b] * ta * tb * expf(-d * d / sigma2);
+						}
+					}
+					sum += (double)sim * cl.area;
+					acc[0] += (double)sim * cl.centroid[0];
+					acc[1] += (double)sim * cl.centroid[1];
+					acc[2] += (double)sim * cl.centroid[2];
+				}
+			}
+		float *out = job.setCenters + set * 4;
+		out[3] = sum > 1e-20 ? 1.0f : 0.0f;
+		if (sum > 1e-20)
+		{
+			out[0] = (float)(acc[0] / sum);
+			out[1] = (float)(acc[1] / sum);
+			out[2] = (float)(acc[2] / sum);
+		}
+	}
+}
+} // namespace
+
+// xyz: 3 floats, bones / weights: 4 bytes per vertex (the vertex buffer's
+// quantized weights, 255 = 1), tris: 3 vertex indexes per triangle that
+// counts as surface (not the caps and tags that are off by default).
+// centers: 3 floats per vertex. parallelFor: runs fn(user, begin, end) over
+// [0, count), NULL = here. Returns the number of distinct weight sets with
+// two bones or more (the work done).
+int R_G2ComputeRotationCenters(int numVerts, const float *xyz, const unsigned char *bones,
+	const unsigned char *weights, int numTris, const int *tris, float *centers,
+	void (*parallelFor)(int count, int grain, void (*fn)(void *user, int begin, int end), void *user))
+{
+	for (int v = 0; v < numVerts * 3; v++)
+		centers[v] = xyz[v];
+
+	// triangles: mean weights as a key (bone, sum of the 3 byte weights),
+	// area, area weighted centroid
+	struct triKey_t
+	{
+		unsigned int e[12];
+		int tri;
+		bool operator<(const triKey_t &o) const
+		{
+			for (int i = 0; i < 12; i++)
+				if (e[i] != o.e[i])
+					return e[i] < o.e[i];
+			return false;
+		}
+		bool Same(const triKey_t &o) const { return !(*this < o) && !(o < *this); }
+	};
+	std::vector<triKey_t> triKeys;
+	std::vector<double> triArea((size_t)numTris, 0.0);
+	triKeys.reserve((size_t)numTris);
+	for (int t = 0; t < numTris; t++)
+	{
+		const int *ix = tris + t * 3;
+		bool valid = true;
+		for (int c = 0; c < 3; c++)
+			valid = valid && ix[c] >= 0 && ix[c] < numVerts;
+		if (!valid)
+			continue;
+		const float *a = xyz + ix[0] * 3, *b = xyz + ix[1] * 3, *c = xyz + ix[2] * 3;
+		const float e1[3] = { b[0] - a[0], b[1] - a[1], b[2] - a[2] };
+		const float e2[3] = { c[0] - a[0], c[1] - a[1], c[2] - a[2] };
+		const float n[3] = {
+			e1[1] * e2[2] - e1[2] * e2[1],
+			e1[2] * e2[0] - e1[0] * e2[2],
+			e1[0] * e2[1] - e1[1] * e2[0] };
+		triArea[t] = 0.5 * sqrt((double)n[0] * n[0] + (double)n[1] * n[1] + (double)n[2] * n[2]);
+		if (triArea[t] <= 0.0)
+			continue;
+		unsigned int sum[12] = {};
+		unsigned char bone[12];
+		int count = 0;
+		for (int k = 0; k < 3; k++)
+			for (int w = 0; w < 4; w++)
+			{
+				const unsigned char wb = weights[ix[k] * 4 + w];
+				if (!wb)
+					continue;
+				const unsigned char bn = bones[ix[k] * 4 + w];
+				int i = 0;
+				while (i < count && bone[i] != bn)
+					i++;
+				if (i == count)
+				{
+					bone[count] = bn;
+					sum[count++] = 0;
+				}
+				sum[i] += wb;
+			}
+		// a triangle needs two bones to be similar to anything
+		if (count < 2)
+			continue;
+		triKey_t key = {};
+		for (int i = 0; i < count; i++)
+			key.e[i] = ((unsigned int)bone[i] << 16) | sum[i];
+		std::sort(key.e, key.e + count);
+		key.tri = t;
+		triKeys.push_back(key);
+	}
+	std::sort(triKeys.begin(), triKeys.end());
+
+	std::vector<g2CenterCluster_t> clusters;
+	std::vector<std::pair<int, int>> pairs;
+	for (size_t first = 0; first < triKeys.size(); )
+	{
+		size_t last = first;
+		g2CenterCluster_t cl = {};
+		while (last < triKeys.size() && triKeys[last].Same(triKeys[first]))
+		{
+			const int t = triKeys[last].tri;
+			const int *ix = tris + t * 3;
+			for (int i = 0; i < 3; i++)
+				cl.centroid[i] += triArea[t] * (xyz[ix[0] * 3 + i] + xyz[ix[1] * 3 + i] + xyz[ix[2] * 3 + i]) * (1.0 / 3.0);
+			cl.area += triArea[t];
+			last++;
+		}
+		const triKey_t &key = triKeys[first];
+		for (int i = 0; i < 12 && key.e[i]; i++)
+			cl.weights.Add((unsigned char)(key.e[i] >> 16), (key.e[i] & 0xffff) * (1.0f / (3.0f * 255.0f)));
+		const int index = (int)clusters.size();
+		for (int i = 0; i < cl.weights.n; i++)
+			for (int j = i + 1; j < cl.weights.n; j++)
+			{
+				const int lo = cl.weights.bone[i] < cl.weights.bone[j] ? cl.weights.bone[i] : cl.weights.bone[j];
+				const int hi = cl.weights.bone[i] ^ cl.weights.bone[j] ^ lo;
+				pairs.push_back(std::make_pair(lo * 256 + hi, index));
+			}
+		clusters.push_back(cl);
+		first = last;
+	}
+	std::sort(pairs.begin(), pairs.end());
+
+	// one center per distinct weight set of two bones or more
+	std::vector<std::pair<unsigned long long, int>> keys;
+	keys.reserve((size_t)numVerts);
+	for (int v = 0; v < numVerts; v++)
+	{
+		g2SparseWeights_t vw;
+		G2_VertexWeights(bones, weights, v, vw);
+		if (vw.n < 2)
+			continue;
+		unsigned long long key = 0;
+		for (int k = 0; k < 4; k++)
+			key = (key << 16) | ((unsigned long long)bones[v * 4 + k] << 8) | weights[v * 4 + k];
+		keys.push_back(std::make_pair(key, v));
+	}
+	std::sort(keys.begin(), keys.end());
+	std::vector<int> sets;
+	for (size_t k = 0; k < keys.size(); k++)
+		if (k == 0 || keys[k].first != keys[k - 1].first)
+			sets.push_back((int)k);
+	const int numSets = (int)sets.size();
+	sets.push_back((int)keys.size());
+
+	std::vector<float> setCenters((size_t)numSets * 4);
+	g2CenterJob_t job = { bones, weights, &clusters, &pairs, &keys, &sets, setCenters.data() };
+	if (parallelFor)
+		parallelFor(numSets, 32, G2_CenterSets, &job);
+	else
+		G2_CenterSets(&job, 0, numSets);
+
+	for (int set = 0; set < numSets; set++)
+	{
+		const float *c = &setCenters[(size_t)set * 4];
+		if (c[3] == 0.0f)
+			continue;	// no similar triangles: the vertex's own position
+		for (int k = sets[set]; k < sets[set + 1]; k++)
+		{
+			float *out = centers + keys[k].second * 3;
+			out[0] = c[0];
+			out[1] = c[1];
+			out[2] = c[2];
+		}
+	}
+	return numSets;
+}
+
 
 int RB_GetBoneUboOffset(CRenderableSurface *surf)
 {
@@ -5729,6 +6111,9 @@ qboolean R_LoadMDXM(model_t *mod, void *buffer, const char *mod_name, qboolean &
 		int dataSize = 0;
 		const bool phongData = R_HasModernFeatures(MODERN_TESSELLATION);
 		int ofsPhongWeights = 0;
+		// r_g2DualQuat 2 (latched): per vertex centers of rotation
+		const bool centerData = r_g2DualQuat && r_g2DualQuat->integer >= 2;
+		int ofsCenters = 0;
 		int ofsPosition, ofsNormals, ofsTexcoords, ofsBoneRefs, ofsWeights, ofsTangents, ofsColor, ofsLMCoords, ofsLightDir;;
 		int stride = 0;
 		int numVerts = 0;
@@ -5768,6 +6153,11 @@ qboolean R_LoadMDXM(model_t *mod, void *buffer, const char *mod_name, qboolean &
 		{
 			ofsPhongWeights = dataSize;
 			dataSize += numVerts * sizeof(float);
+		}
+		if (centerData)
+		{
+			ofsCenters = dataSize;
+			dataSize += numVerts * sizeof(vec3_t);
 		}
 		dataSize += sizeof(vec4_t) + sizeof(vec2_t) + sizeof(uint32_t);
 
@@ -5939,6 +6329,52 @@ qboolean R_LoadMDXM(model_t *mod, void *buffer, const char *mod_name, qboolean &
 				ri.Printf(PRINT_ALL, "Phong mesh %s LOD %d: %d/%d crease vertices\n", mod_name, l, creases, numVerts);
 		}
 
+		vboModel->rotationCenters = NULL;
+		if (centerData)
+		{
+			// Separate stream, and a copy for the ray traced shadow skinning
+			const auto centerStart = std::chrono::steady_clock::now();
+			float *xyz = (float *)Hunk_AllocateTempMemory(sizeof(vec3_t) * numVerts);
+			byte *bw = (byte *)Hunk_AllocateTempMemory(8 * numVerts);
+			for (int v = 0; v < numVerts; v++)
+			{
+				const byte *vert = data + (size_t)v * stride;
+				Com_Memcpy(xyz + v * 3, vert + ofsPosition, sizeof(vec3_t));
+				Com_Memcpy(bw + v * 4, vert + ofsBoneRefs, 4);
+				Com_Memcpy(bw + numVerts * 4 + v * 4, vert + ofsWeights, 4);
+			}
+			// the surfaces drawn by default: no caps, no bolt tags
+			int *centerTris = (int *)Hunk_AllocateTempMemory(sizeof(int) * 3 * Q_max(1, numTriangles));
+			int numCenterTris = 0;
+			const mdxmHierarchyOffsets_t *surfIndexes =
+				(const mdxmHierarchyOffsets_t *)((byte *)mdxm + sizeof(mdxmHeader_t));
+			mdxmSurface_t *csurf = (mdxmSurface_t *)((byte *)lod + sizeof(mdxmLOD_t) + (mdxm->numSurfaces * sizeof(mdxmLODSurfOffset_t)));
+			for (int n = 0; n < mdxm->numSurfaces; n++)
+			{
+				const mdxmSurfHierarchy_t *surfInfo = (const mdxmSurfHierarchy_t *)
+					((const byte *)surfIndexes + surfIndexes->offsets[csurf->thisSurfaceIndex]);
+				if (!(surfInfo->flags & (G2SURFACEFLAG_OFF | G2SURFACEFLAG_ISBOLT)))
+				{
+					const mdxmTriangle_t *t = (const mdxmTriangle_t *)((byte *)csurf + csurf->ofsTriangles);
+					for (int k = 0; k < csurf->numTriangles; k++, numCenterTris++)
+						for (int c = 0; c < 3; c++)
+							centerTris[numCenterTris * 3 + c] = t[k].indexes[c] + baseVertexes[n];
+				}
+				csurf = (mdxmSurface_t *)((byte *)csurf + csurf->ofsEnd);
+			}
+			vboModel->rotationCenters = (float *)Hunk_Alloc(sizeof(vec3_t) * numVerts, h_low);
+			const int sets = R_G2ComputeRotationCenters(numVerts, xyz, bw, bw + numVerts * 4,
+				numCenterTris, centerTris, vboModel->rotationCenters, R_ParallelFor);
+			Com_Memcpy(data + ofsCenters, vboModel->rotationCenters, sizeof(vec3_t) * numVerts);
+			Hunk_FreeTempMemory(centerTris);
+			Hunk_FreeTempMemory(bw);
+			Hunk_FreeTempMemory(xyz);
+			const long long usec = std::chrono::duration_cast<std::chrono::microseconds>(
+				std::chrono::steady_clock::now() - centerStart).count();
+			ri.Printf(PRINT_DEVELOPER, "rotation centers %s LOD %d: %d verts, %d tris, %d weight sets, %.2f ms\n",
+				mod_name, l, numVerts, numCenterTris, sets, usec * 0.001);
+		}
+
 		const char *modelName = strrchr (mdxm->name, '/');
 		if (modelName == NULL)
 		{
@@ -5962,6 +6398,12 @@ qboolean R_LoadMDXM(model_t *mod, void *buffer, const char *mod_name, qboolean &
 			vbo->offsets[ATTR_INDEX_POSITION2] = ofsPhongWeights;
 			vbo->strides[ATTR_INDEX_POSITION2] = sizeof(float);
 			vbo->sizes[ATTR_INDEX_POSITION2] = sizeof(float);
+		}
+		if (centerData)
+		{
+			vbo->offsets[ATTR_INDEX_G2_CENTER] = ofsCenters;
+			vbo->strides[ATTR_INDEX_G2_CENTER] = sizeof(vec3_t);
+			vbo->sizes[ATTR_INDEX_G2_CENTER] = sizeof(vec3_t);
 		}
 
 		vbo->offsets[ATTR_INDEX_COLOR] = ofsColor;
@@ -6618,14 +7060,21 @@ int R_RtGhoulCollectParts( trRefEntity_t *ent, int entityNum, rtGhoulPart_t *par
 // The masked surfaces of one LOD as the vertex buffer has them: bind pose
 // positions, 4 global bone indexes and weights (bytes / 255), triangle indexes.
 void R_RtGhoulExtract( const rtGhoulPart_t *part, std::vector<float> &xyz,
-	std::vector<byte> &bones, std::vector<float> &weights, std::vector<int> &indexes )
+	std::vector<byte> &bones, std::vector<float> &weights, std::vector<int> &indexes,
+	std::vector<float> *centers )
 {
 	xyz.clear();
 	bones.clear();
 	weights.clear();
 	indexes.clear();
+	if ( centers )
+		centers->clear();
 
 	const mdxmHeader_t *header = part->model->data.glm->header;
+	// r_g2DualQuat 2: the centers of rotation of the vertex buffer
+	const mdxmVBOModel_t *vboModel = part->model->data.glm->vboModels ?
+		&part->model->data.glm->vboModels[part->lod] : NULL;
+	const float *rotationCenters = vboModel ? vboModel->rotationCenters : NULL;
 	const int numSurfaces = Q_min(header->numSurfaces, RT_G2_MAX_SURFACES);
 	for ( int s = 0; s < numSurfaces; s++ )
 	{
@@ -6637,6 +7086,13 @@ void R_RtGhoulExtract( const rtGhoulPart_t *part, std::vector<float> &xyz,
 
 		const int base = (int)(xyz.size() / 3);
 		const mdxmVertex_t *v = (const mdxmVertex_t *)((const byte *)surf + surf->ofsVerts);
+		if ( centers )
+		{
+			const float *c = ( rotationCenters && s < vboModel->numVBOMeshes ) ?
+				rotationCenters + (size_t)vboModel->vboMeshes[s].minIndex * 3 : NULL;
+			for ( int k = 0; k < surf->numVerts; k++ )
+				centers->insert( centers->end(), c ? c + k * 3 : v[k].vertCoords, c ? c + k * 3 + 3 : v[k].vertCoords + 3 );
+		}
 		const int *boneRef = (const int *)((const byte *)surf + surf->ofsBoneReferences);
 		for ( int k = 0; k < surf->numVerts; k++ )
 		{

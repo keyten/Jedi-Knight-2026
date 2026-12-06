@@ -836,7 +836,51 @@ static size_t GLSL_GetShaderHeader(
 	// blend is shared. Vertex stage only: the only stage that skins.
 	// r_g2SkinLinear (GLSL_BindProgram): r_g2DualQuatCompare 2, the slots
 	// hold matrices again and are blended linearly.
-	if (shaderType == GL_VERTEX_SHADER && r_g2DualQuat && r_g2DualQuat->integer)
+	// r_g2DualQuat 2, optimized centers of rotation (Le & Hodgins 2016): the
+	// slots hold quaternion, translation and scale (R_G2BoneToRotationSlot),
+	// attr_G2Center is the vertex's center of rotation computed at load
+	// (R_G2ComputeRotationCenters). Rotation = the blended quaternion, the
+	// center moves with the linear blend: x' = R s (x - c) + LBS(c).
+	if (shaderType == GL_VERTEX_SHADER && r_g2DualQuat && r_g2DualQuat->integer >= 2)
+	{
+		GLSL_HeaderCat(dest, size,
+			"#define USE_G2_DUAL_QUAT\n"
+			"#define USE_G2_ROTATION_CENTERS\n"
+			"uniform int r_g2SkinLinear;\n"
+			"in vec3 attr_G2Center;\n"
+			"vec3 G2_SlotTransform(mat3x4 b, vec3 p)\n"
+			"{\n"
+			"\tp *= vec3(b[1].w, b[2].xy);\n"
+			"\tvec3 u = cross(b[0].xyz, p) + b[0].w * p;\n"
+			"\treturn p + 2.0 * cross(b[0].xyz, u) + b[1].xyz;\n"
+			"}\n"
+			"mat4x3 G2_DualQuatMatrix(mat3x4 b0, mat3x4 b1, mat3x4 b2, mat3x4 b3, vec4 w)\n"
+			"{\n"
+			"\tif (r_g2SkinLinear != 0)\n"
+			"\t\treturn transpose(b0 * w.x + b1 * w.y + b2 * w.z + b3 * w.w);\n"
+			"\tvec4 sw = vec4(w.x,\n"
+			"\t\tdot(b0[0], b1[0]) < 0.0 ? -w.y : w.y,\n"
+			"\t\tdot(b0[0], b2[0]) < 0.0 ? -w.z : w.z,\n"
+			"\t\tdot(b0[0], b3[0]) < 0.0 ? -w.w : w.w);\n"
+			"\tvec4 r = b0[0] * sw.x + b1[0] * sw.y + b2[0] * sw.z + b3[0] * sw.w;\n"
+			"\tr *= inversesqrt(max(dot(r, r), 1e-12));\n"
+			"\tvec3 s = vec3(b0[1].w, b0[2].xy) * w.x + vec3(b1[1].w, b1[2].xy) * w.y +\n"
+			"\t\tvec3(b2[1].w, b2[2].xy) * w.z + vec3(b3[1].w, b3[2].xy) * w.w;\n"
+			"\tvec3 c = attr_G2Center;\n"
+			"\tvec3 lc = G2_SlotTransform(b0, c) * w.x + G2_SlotTransform(b1, c) * w.y +\n"
+			"\t\tG2_SlotTransform(b2, c) * w.z + G2_SlotTransform(b3, c) * w.w;\n"
+			"\tvec3 r2 = r.xyz + r.xyz;\n"
+			"\tvec3 sq = r.xyz * r2;\n"
+			"\tfloat xy = r.x * r2.y, xz = r.x * r2.z, yz = r.y * r2.z;\n"
+			"\tvec3 wr = r.w * r2;\n"
+			"\tmat3 m = mat3(\n"
+			"\t\tvec3(1.0 - sq.y - sq.z, xy + wr.z, xz - wr.y) * s.x,\n"
+			"\t\tvec3(xy - wr.z, 1.0 - sq.x - sq.z, yz + wr.x) * s.y,\n"
+			"\t\tvec3(xz + wr.y, yz - wr.x, 1.0 - sq.x - sq.y) * s.z);\n"
+			"\treturn mat4x3(m[0], m[1], m[2], lc - m * c);\n"
+			"}\n");
+	}
+	else if (shaderType == GL_VERTEX_SHADER && r_g2DualQuat && r_g2DualQuat->integer)
 	{
 		GLSL_HeaderCat(dest, size,
 			"#define USE_G2_DUAL_QUAT\n"
@@ -1178,8 +1222,11 @@ static const char *shaderInputNames[] = {
 	"attr_BoneIndexes",  // ATTR_INDEX_BONE_INDEXES
 	"attr_BoneWeights",  // ATTR_INDEX_BONE_WEIGHTS
 	"attr_Position2",  // ATTR_INDEX_POSITION2
+#ifdef REND2_SP_MD3
 	"attr_Tangent2",  // ATTR_INDEX_TANGENT2
 	"attr_Normal2",  // ATTR_INDEX_NORMAL2
+#endif
+	"attr_G2Center",  // ATTR_INDEX_G2_CENTER
 };
 
 static const char *xfbVarNames[XFB_VAR_COUNT] = {
@@ -1201,9 +1248,15 @@ static const char *shaderOutputNames[] = {
 	"out_SkinDiffuse",  // skin SSS, tr_skinsss.cpp
 };
 
+// skinned programs also read attr_G2Center under r_g2DualQuat 2 (glsl header)
+static uint32_t GLSL_BoundAttribs( uint32_t attribs )
+{
+	return (attribs & ATTR_BONE_INDEXES) ? (attribs | ATTR_G2_CENTER) : attribs;
+}
+
 static void GLSL_BindShaderInterface( shaderProgram_t *program )
 {
-	const uint32_t attribs = program->attribs;
+	const uint32_t attribs = GLSL_BoundAttribs(program->attribs);
 	if (attribs != 0)
 	{
 		for ( int attribIndex = 0; attribIndex < ATTR_INDEX_MAX; ++attribIndex )
@@ -2206,9 +2259,10 @@ void ShaderProgramBuilder::MakeJob( glslHelperJob_t& job ) const
 {
 	job = glslHelperJob_t();
 	job.key = cacheKey;
+	const uint32_t boundAttribs = GLSL_BoundAttribs(attribs);
 	for ( int i = 0; i < ATTR_INDEX_MAX; ++i )
 	{
-		if ( attribs & (1u << i) )
+		if ( boundAttribs & (1u << i) )
 			job.attribs.emplace_back((uint32_t)i, shaderInputNames[i]);
 	}
 	for ( size_t i = 0; i < ARRAY_LEN(shaderOutputNames); ++i )
@@ -7616,7 +7670,7 @@ void GLSL_BindProgram(shaderProgram_t * program)
 	// r_g2DualQuatCompare 2: the bone slots of this frame hold matrices
 	if (program->g2SkinLinearLocation)
 	{
-		const int linear = R_G2DualQuatActive() ? 0 : 1;
+		const int linear = R_G2SkinFormat() ? 0 : 1;
 		if (program->g2SkinLinear != linear)
 		{
 			qglUniform1i(program->g2SkinLinearLocation - 1, linear);
@@ -7747,6 +7801,7 @@ void GL_VertexArraysToAttribs(
 		{ 4, GL_FALSE, GL_UNSIGNED_INT_2_10_10_10_REV, GL_TRUE }, // tangent2
 		{ 4, GL_FALSE, GL_UNSIGNED_INT_2_10_10_10_REV, GL_TRUE }, // normal2
 #endif // REND2_SP
+		{ 3, GL_FALSE, GL_FLOAT, GL_FALSE }, // Ghoul2 center of rotation
 	};
 
 	for ( int i = 0; i < vertexArrays->numVertexArrays; i++ )
