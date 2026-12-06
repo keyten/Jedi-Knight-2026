@@ -3755,7 +3755,7 @@ Ghoul2 Insert Start
 	r_Ghoul2AnimSmooth					= R_Cvar( "r_ghoul2animsmooth", "0.3", CVAR_NONE, "Ghoul2 animation blending time between animations" );
 	r_Ghoul2UnSqashAfterSmooth			= R_Cvar( "r_ghoul2unsqashaftersmooth", "1", CVAR_NONE, "Ghoul2: renormalize bones after blending: 0 off, 1 on" );
 	broadsword							= R_Cvar( "broadsword", "0", CVAR_ARCHIVE, "Ragdolls (broadsword physics): 0 off, 1 on, 2 on with debug" );
-	r_g2DualQuat						= R_Cvar( "r_g2DualQuat",					"0",						CVAR_ARCHIVE | CVAR_LATCH, "Ghoul2 GPU skinning: 0 linear blend of bone matrices, 1 dual quaternion blend (keeps volume at twisted and bent joints: no candy-wrapper wrists, no collapsing elbows). Needs vid_restart" );
+	r_g2DualQuat						= R_Cvar( "r_g2DualQuat",					"0",						CVAR_ARCHIVE | CVAR_LATCH, "Ghoul2 GPU skinning: 0 linear blend of bone matrices, 1 dual quaternion blend (keeps volume at twisted and bent joints: no candy-wrapper wrists, no collapsing elbows), 2 optimized centers of rotation (keeps the volume without the outward bulge of 1 at bent knees and hips; a center per vertex computed at model load). Needs vid_restart" );
 	r_footIK							= R_Cvar( "r_footIK",						"0",						CVAR_ARCHIVE, "Foot IK for Ghoul2 characters: feet stand on stairs and slopes (pelvis drops to the lower foot, the other knee bends) and the planted foot lies along the ground: 0 off, 1 on" );
 	R_CvarRange( r_footIK, 0, 1, qtrue );
 	r_footIKLock						= R_Cvar( "r_footIKLock",					"0",						CVAR_ARCHIVE, "With r_footIK: a planted foot sticks to the ground while the character moves (no foot sliding) until the animation lifts it or it is r_footIKLockSlide units away: 0 off, 1 on" );

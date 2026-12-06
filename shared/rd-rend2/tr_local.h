@@ -1068,6 +1068,9 @@ enum
 	ATTR_INDEX_NORMAL2,
 #endif // REND2_SP
 
+	// r_g2DualQuat 2: Ghoul2 per vertex center of rotation (bind pose)
+	ATTR_INDEX_G2_CENTER,
+
 	ATTR_INDEX_MAX
 };
 
@@ -2541,6 +2544,8 @@ enum
 	ATTR_TANGENT2		= 0x2000,
 	ATTR_NORMAL2		= 0x4000,
 #endif // REND2_SP_MD3
+	// its index differs between SP and MP (no tangent2 / normal2 in MP)
+	ATTR_G2_CENTER		= 1 << ATTR_INDEX_G2_CENTER,
 
 	ATTR_DEFAULT		= ATTR_POSITION,
 	ATTR_BITS			= ATTR_POSITION |
@@ -4278,6 +4283,11 @@ typedef struct mdxmVBOModel_s
 
 	VBO_t *vbo;
 	IBO_t *ibo;
+
+	// r_g2DualQuat 2: the centers of rotation of the vertex buffer (3 floats
+	// per vertex, vboMeshes[].minIndex based), kept for the CPU skinning of
+	// ray traced shadows; NULL otherwise
+	float *rotationCenters;
 } mdxmVBOModel_t;
 
 typedef struct mdxmData_s
@@ -6152,6 +6162,18 @@ void R_G2BlendDualQuat(const float *const slots[4], const float weights[4], floa
 // this frame's bone slots hold dual quaternions: r_g2DualQuat (latched) and
 // not r_g2DualQuatCompare 2, which goes back to the linear blend live
 bool R_G2DualQuatActive(void);
+// r_g2DualQuat 2, optimized centers of rotation (Le & Hodgins 2016): bone
+// matrix -> GPU slot (quaternion, translation, scale), the blend of 4 slots
+// about a vertex's center of rotation, and the centers of a mesh at load
+void R_G2BoneToRotationSlot(const float *bone, float *slot);
+void R_G2BlendRotationCenter(const float *const slots[4], const float weights[4],
+	const float *center, float *outMatrix);
+int R_G2ComputeRotationCenters(int numVerts, const float *xyz, const unsigned char *bones,
+	const unsigned char *weights, int numTris, const int *tris, float *centers,
+	void (*parallelFor)(int count, int grain, void (*fn)(void *user, int begin, int end), void *user));
+// the bone slot format of this frame: 0 matrices, 1 dual quaternions,
+// 2 rotation centers
+int R_G2SkinFormat(void);
 /*
 Ghoul2 Insert End
 */

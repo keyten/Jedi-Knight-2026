@@ -32,7 +32,8 @@ struct rtGhoulPart_t
 // tr_ghoul2.cpp
 int		R_RtGhoulCollectParts( trRefEntity_t *ent, int entityNum, rtGhoulPart_t *parts, int maxParts );
 void	R_RtGhoulExtract( const rtGhoulPart_t *part, std::vector<float> &xyz,
-			std::vector<byte> &bones, std::vector<float> &weights, std::vector<int> &indexes );
+			std::vector<byte> &bones, std::vector<float> &weights, std::vector<int> &indexes,
+			std::vector<float> *centers = NULL );
 
 // tr_rtscene.cpp
 qboolean R_RtSceneWanted( void );		// a latched mode asks for the scene

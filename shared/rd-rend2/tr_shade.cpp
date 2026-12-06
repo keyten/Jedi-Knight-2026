@@ -1638,6 +1638,8 @@ static unsigned int RB_CalcShaderVertexAttribs( const shader_t *shader )
 	{
 		vertexAttribs |= ATTR_BONE_WEIGHTS;
 		vertexAttribs |= ATTR_BONE_INDEXES;
+		// r_g2DualQuat 2 (only Ghoul2 buffers built with it have the stream)
+		vertexAttribs |= ATTR_G2_CENTER;
 	}
 	// MD3 plants keep their skin in the bone weight slot (tr_plantskel.cpp)
 	else if (tess.foliageMotion == FOLIAGE_PLANT)
