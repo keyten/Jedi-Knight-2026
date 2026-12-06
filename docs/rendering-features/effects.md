@@ -283,9 +283,52 @@ Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#5-particle-motion-b
 ![Animated before / after](../rendering-gallery/effects/motion-blurred-sparks-comparison.gif)
 <!-- /gallery:effects/motion-blurred-sparks -->
 
+## Breaking objects (fracture)
+
+Breakable crates, rocks, barrels and glass used to vanish and throw out a handful of ready-made chunk models that had nothing to do with their shape. With this, the object itself breaks: it is cut into pieces of its own surface, so the pieces keep its textures, and each piece falls, tumbles, bounces and comes to rest on the ground. How it breaks depends on the material: stone cracks into chunks that are smaller near the hit, wood splits into long splinters, metal tears into a few dented pieces, and glass cracks out from the hit into shards. Works for `func_breakable`, `misc_model_breakable` and `func_glass`, in SP and MP.
+
+**Cost:** light. Breaking takes a few milliseconds of CPU once; after that the pieces cost about as much as the same number of small models.
+
+- `r_fracture 0` — 1 on.
+- `r_fractureDetail 1` — how many pieces, 0.25–4.
+- `r_fractureMaxPieces 160` — the most pieces at a time; the oldest go first.
+- `r_fractureLifetime 25` — seconds before pieces sink into the ground and vanish.
+- `r_fractureMaterial 1` — also tell the material from the surface's texture, not only from the map; 0 uses the map's setting only.
+- `r_fractureSelfCollision 1` — pieces bump into each other; 0 lets them pass through.
+
+**Compare:** `r_fractureCompare 2` — the stock chunks. No split screen: an object breaks one way.
+
+**How it works.** When a breakable dies, the game tells the renderer which model broke, where it was hit and from which side. The renderer cuts the model into cells (a Voronoi split, with a pattern chosen by the material), wraps each cell in the original surface and caps the cut faces with the object's main texture. The pieces are rigid bodies with mass and spin, thrown by the hit, and they roll and slide on the level with friction and come to rest. They hit the level and solid objects such as doors, not players or NPCs, and they never hurt or push anything: they are only drawn. Anything that can't be broken this way breaks the stock way.
+
+**Debug**
+
+- `r_fractureInfo` — pieces on screen and the cost of the last break.
+- `r_fractureDebug 1` — why a break was refused, and every piece in `r_fractureInfo`.
+- `r_fractureProp <model> [material]`, `r_fractureProp pane`, then `r_fractureProp break` — place a model or a glass pane in front of you and break it (cheat).
+- `r_fractureTest [material]` — break a copy of the breakable in front of you (cheat).
+- `r_fractureClear` — remove all pieces.
+
+Design notes: [rend2-fracture.md](../rend2-fracture.md).
+
+<!-- gallery:effects/breaking-objects-fracture -->
+**Before / after:** ffa3, first person on the sandy floor. Each object is placed with `r_fractureProp` and broken with a blow from the camera; fixedtime 16, frames 48 ms apart, so the animations play in real time. Before: the object whole; after: its pieces at rest two seconds later.
+
+![Stone rock, whole](../rendering-gallery/effects/breaking-objects-fracture-stone-before.jpg)
+
+![Stone rock, broken into chunks](../rendering-gallery/effects/breaking-objects-fracture-stone-after.jpg)
+
+![Stone: A desert rock: 29 pieces, finer near the hit](../rendering-gallery/effects/breaking-objects-fracture-stone.gif)
+
+![Wood: An Imperial crate: 12 long splinters](../rendering-gallery/effects/breaking-objects-fracture-wood.gif)
+
+![Metal: Imperial barrels: 3 dented pieces](../rendering-gallery/effects/breaking-objects-fracture-metal.gif)
+
+![Glass: A 64x80 frosted-glass pane: 46 shards, cracks spread out from the hit](../rendering-gallery/effects/breaking-objects-fracture-glass.gif)
+<!-- /gallery:effects/breaking-objects-fracture -->
+
 ## Effects before and after
 
-Grounded examples on t2_rogue and t3_stamp. Controlled fixtures and capture settings are noted in the sections above. The motion-blur animation compares both modes within each frame.
+Grounded examples on t2_rogue and t3_stamp; breaking objects on ffa3. Controlled fixtures and capture settings are noted in the sections above. The motion-blur animation compares both modes within each frame.
 
 | | Before | After |
 | --- | --- | --- |
@@ -297,3 +340,11 @@ Grounded examples on t2_rogue and t3_stamp. Controlled fixtures and capture sett
 | Motion-blurred sparks |
 | --- |
 | ![](../rendering-gallery/effects/motion-blurred-sparks-comparison.gif) |
+
+| Breaking stone | Breaking wood |
+| --- | --- |
+| ![](../rendering-gallery/effects/breaking-objects-fracture-stone.gif) | ![](../rendering-gallery/effects/breaking-objects-fracture-wood.gif) |
+
+| Breaking metal | Breaking glass |
+| --- | --- |
+| ![](../rendering-gallery/effects/breaking-objects-fracture-metal.gif) | ![](../rendering-gallery/effects/breaking-objects-fracture-glass.gif) |
