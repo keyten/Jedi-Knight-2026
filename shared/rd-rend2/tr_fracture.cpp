@@ -827,6 +827,36 @@ static bool BuildHull(const Source &src, Piece &pc)
 			pc.skinned.push_back(false);
 		}
 	}
+	// the diagonal sides of a 26-DOP around the vertices: without them a
+	// rounded or uneven model (a rock, a barrel) keeps the empty corners of its
+	// box, and the cells there become big slabs of interior caps
+	{
+		const float r2 = 0.70710678f, r3 = 0.57735027f;
+		const V3 dirs[10] = {
+			MakeV3(r2, r2, 0), MakeV3(r2, -r2, 0), MakeV3(r2, 0, r2), MakeV3(r2, 0, -r2), MakeV3(0, r2, r2), MakeV3(0, r2, -r2),
+			MakeV3(r3, r3, r3), MakeV3(r3, r3, -r3), MakeV3(r3, -r3, r3), MakeV3(-r3, r3, r3) };
+		for (int dIdx = 0; dIdx < 10; ++dIdx)
+		{
+			for (int sgn = -1; sgn <= 1; sgn += 2)
+			{
+				const V3 n = dirs[dIdx] * (float)sgn;
+				float support = -1e30f;
+				for (int t : pc.tris)
+					for (int c = 0; c < 3; ++c)
+						support = MAX(support, Dot(n, src.tris[t].v[c].p));
+				bool dup = false;
+				for (size_t k = 0; k < pc.planes.size() && !dup; ++k)
+					dup = Dot(pc.planes[k].n, n) > 0.9995f && fabsf(pc.planes[k].d - support) < tol;
+				if (dup)
+					continue;
+				fracgeom::Plane pl;
+				pl.n = n;
+				pl.d = support + 0.5f * tol;
+				pc.planes.push_back(pl);
+				pc.skinned.push_back(false);
+			}
+		}
+	}
 	pc.hull = fracgeom::Box(pc.mins, pc.maxs, tags);
 	const float eps = 1e-3f * MAX(extent, 1.0f);
 	for (size_t k = 0; k < pc.planes.size(); ++k)
@@ -1295,6 +1325,9 @@ GetRefFractureAPI: break a breakable now. qfalse: not taken, cgame throws the
 stock chunks instead.
 =============
 */
+// r_fractureProp pane: a source built here instead of gathered from ev->model
+static const Source *s_sourceOverride;
+
 qboolean RE_AddFractureEvent(const refFractureEvent_t *ev)
 {
 	if (!ev || !R_FractureEnabled())
@@ -1308,8 +1341,8 @@ qboolean RE_AddFractureEvent(const refFractureEvent_t *ev)
 			return qfalse;
 		}
 	}
-	const model_t *mod = R_GetModelByHandle(ev->model);
-	if (!mod || (mod->type != MOD_BRUSH && mod->type != MOD_MESH))
+	const model_t *mod = s_sourceOverride ? NULL : R_GetModelByHandle(ev->model);
+	if (!s_sourceOverride && (!mod || (mod->type != MOD_BRUSH && mod->type != MOD_MESH)))
 	{
 		ReportBreak("not a brush model or MD3");
 		return qfalse;
@@ -1333,7 +1366,9 @@ qboolean RE_AddFractureEvent(const refFractureEvent_t *ev)
 	}
 
 	Source src;
-	if (mod->type == MOD_BRUSH)
+	if (s_sourceOverride)
+		src = *s_sourceOverride;
+	else if (mod->type == MOD_BRUSH)
 		GatherBrush(mod, xf, src);
 	else
 		GatherMesh(mod, xf, ev->skinNum, src);
@@ -1935,10 +1970,235 @@ RE_RenderScene of a world scene: once per frame the fragments move; every
 world scene draws them
 =============
 */
+/*
+=============
+Test prop (captures and tests): a model placed on the floor in front of the
+camera, drawn whole until it is broken.
+
+r_fractureProp <model or *N> [material] [distance]  place it
+r_fractureProp break                               break it (blow from the camera)
+r_fractureProp clear                               remove it
+r_fractureProp pane [shader] [width] [height]      a glass pane (box, 2 units thick)
+=============
+*/
+static struct
+{
+	bool active;
+	qhandle_t model;
+	vec3_t origin;
+	V3 center;		// world centre of the placed model
+	float radius;
+	int material;
+	bool pane;		// a box built here; model unused
+	qhandle_t shader;
+	V3 half;		// pane half extents, world axes
+} s_prop;
+
+// the six faces of the pane box: outward normal axis, sign
+static void PaneFace(int face, V3 corner[4], V3 &n, V3 &u)
+{
+	const int axis = face >> 1;
+	const float sgn = (face & 1) ? -1.0f : 1.0f;
+	const int a1 = (axis + 1) % 3, a2 = (axis + 2) % 3;
+	V3 e[3] = { MakeV3(1, 0, 0), MakeV3(0, 1, 0), MakeV3(0, 0, 1) };
+	const V3 h = s_prop.half;
+	const float hv[3] = { h.x, h.y, h.z };
+	n = e[axis] * sgn;
+	const V3 c = s_prop.center + n * hv[axis];
+	V3 du = e[a1] * hv[a1], dv = e[a2] * hv[a2];
+	if (sgn < 0.0f)
+		du = du * -1.0f;	// keep (u, v, n) right handed: counter-clockwise from outside
+	corner[0] = c - du - dv;
+	corner[1] = c + du - dv;
+	corner[2] = c + du + dv;
+	corner[3] = c - du + dv;
+	u = Normalize(du);
+}
+
+static void BuildPaneSource(Source &src)
+{
+	shader_t *sh = R_GetShaderByHandle(s_prop.shader);
+	const int shader = SourceShader(src, EntityShader(sh));
+	const float uvScale = 1.0f / 64.0f;
+	for (int face = 0; face < 6; ++face)
+	{
+		V3 c[4], n, u;
+		PaneFace(face, c, n, u);
+		const V3 v = Cross(n, u);
+		fracgeom::Vertex q[4];
+		for (int i = 0; i < 4; ++i)
+		{
+			q[i].p = c[i];
+			q[i].n = n;
+			q[i].st[0] = Dot(c[i], u) * uvScale;
+			q[i].st[1] = -Dot(c[i], v) * uvScale;
+			q[i].t[0] = u.x;
+			q[i].t[1] = u.y;
+			q[i].t[2] = u.z;
+			q[i].t[3] = 1.0f;
+		}
+		const fracgeom::Vertex t0[3] = { q[0], q[1], q[2] };
+		const fracgeom::Vertex t1[3] = { q[0], q[2], q[3] };
+		AddSourceTri(src, t0, shader);
+		AddSourceTri(src, t1, shader);
+	}
+}
+
+static void DrawProp(void)
+{
+	if (!s_prop.active)
+		return;
+	if (s_prop.pane)
+	{
+		for (int face = 0; face < 6; ++face)
+		{
+			V3 c[4], n, u;
+			PaneFace(face, c, n, u);
+			polyVert_t pv[4];
+			Com_Memset(pv, 0, sizeof(pv));
+			for (int i = 0; i < 4; ++i)
+			{
+				VectorSet(pv[i].xyz, c[i].x, c[i].y, c[i].z);
+				pv[i].st[0] = Dot(c[i], u) / 64.0f;
+				pv[i].st[1] = -Dot(c[i], Cross(n, u)) / 64.0f;
+				pv[i].modulate[0] = pv[i].modulate[1] = pv[i].modulate[2] = pv[i].modulate[3] = 255;
+			}
+			RE_AddPolyToScene(s_prop.shader, 4, pv);
+		}
+		return;
+	}
+	refEntity_t e;
+	Com_Memset(&e, 0, sizeof(e));
+	e.reType = RT_MODEL;
+	e.hModel = s_prop.model;
+	VectorCopy(s_prop.origin, e.origin);
+	VectorCopy(s_prop.origin, e.oldorigin);
+	VectorCopy(s_prop.origin, e.lightingOrigin);
+	AxisClear(e.axis);
+	e.shaderRGBA[0] = e.shaderRGBA[1] = e.shaderRGBA[2] = e.shaderRGBA[3] = 255;
+	RE_AddRefEntityToScene(&e);
+}
+
+void R_FractureProp_f(void)
+{
+	if (!tr.world || ri.Cmd_Argc() < 2)
+	{
+		ri.Printf(PRINT_ALL, "usage: r_fractureProp <model or *N> [material] [distance] | pane [shader] [width] [height] | break | clear\n");
+		return;
+	}
+	const char *arg = ri.Cmd_Argv(1);
+	if (!Q_stricmp(arg, "clear"))
+	{
+		s_prop.active = false;
+		return;
+	}
+	const V3 eye = FromVec(tr.viewParms.ori.origin);
+	const V3 fwd = FromVec(tr.viewParms.ori.axis[0]);
+	if (!Q_stricmp(arg, "break"))
+	{
+		if (!s_prop.active)
+		{
+			ri.Printf(PRINT_ALL, "r_fractureProp: nothing placed\n");
+			return;
+		}
+		refFractureEvent_t ev;
+		Com_Memset(&ev, 0, sizeof(ev));
+		ev.model = s_prop.model;
+		ev.entityNum = -1;
+		VectorCopy(s_prop.origin, ev.origin);
+		AxisClear(ev.axis);
+		ev.material = s_prop.material;
+		const V3 toward = Normalize(s_prop.center - eye);
+		const V3 hitAt = s_prop.center - toward * (0.5f * s_prop.radius);
+		VectorSet(ev.impactPoint, hitAt.x, hitAt.y, hitAt.z);
+		VectorSet(ev.impactDir, toward.x, toward.y, toward.z);
+		ev.seed = 1234;
+		Source pane;
+		if (s_prop.pane)
+		{
+			BuildPaneSource(pane);
+			s_sourceOverride = &pane;
+			VectorClear(ev.origin);
+		}
+		const qboolean ok = RE_AddFractureEvent(&ev);
+		s_sourceOverride = NULL;
+		if (ok)
+			s_prop.active = false;
+		ri.Printf(PRINT_ALL, "r_fractureProp: %s\n", ok ? "broken" : "refused (r_fractureDebug 1 says why)");
+		return;
+	}
+	if (!Q_stricmp(arg, "pane"))
+	{
+		const char *shaderName = ri.Cmd_Argc() > 2 ? ri.Cmd_Argv(2) : "textures/common/glass";
+		const float width = ri.Cmd_Argc() > 3 ? Com_Clamp(4.0f, 512.0f, (float)atof(ri.Cmd_Argv(3))) : 64.0f;
+		const float height = ri.Cmd_Argc() > 4 ? Com_Clamp(4.0f, 512.0f, (float)atof(ri.Cmd_Argv(4))) : 80.0f;
+		const qhandle_t shader = RE_RegisterShader(shaderName);
+		if (!shader)
+		{
+			ri.Printf(PRINT_ALL, "r_fractureProp: no shader %s\n", shaderName);
+			return;
+		}
+		// thin along the world axis nearest the view direction: faces the camera
+		const bool alongX = fabsf(fwd.x) >= fabsf(fwd.y);
+		// centred on the view line (the pane itself stays on world axes)
+		V3 at = eye + Normalize(MakeV3(fwd.x, fwd.y, 0.0f)) * (0.5f * width + 96.0f);
+		trace_t down;
+		Trace(&down, at, at - MakeV3(0, 0, 4096.0f), 0.0f);
+		if (!down.allsolid && down.fraction < 1.0f)
+			at.z = down.endpos[2] + 0.5f * height;
+		s_prop.half = alongX ? MakeV3(1.0f, 0.5f * width, 0.5f * height) : MakeV3(0.5f * width, 1.0f, 0.5f * height);
+		s_prop.center = at;
+		s_prop.radius = 0.5f * Length(s_prop.half * 2.0f);
+		s_prop.shader = shader;
+		s_prop.model = 0;
+		s_prop.material = FRACTURE_MAT_GLASS;
+		s_prop.pane = true;
+		s_prop.active = true;
+		ri.Printf(PRINT_ALL, "r_fractureProp: pane %s %.0fx%.0f at (%.0f %.0f %.0f)\n", shaderName, width, height, at.x, at.y, at.z);
+		return;
+	}
+	const qhandle_t model = RE_RegisterModel(arg);
+	const model_t *mod = R_GetModelByHandle(model);
+	if (!model || !mod || (mod->type != MOD_BRUSH && mod->type != MOD_MESH))
+	{
+		ri.Printf(PRINT_ALL, "r_fractureProp: %s is not a brush model or MD3\n", arg);
+		return;
+	}
+	int material = FRACTURE_MAT_AUTO;
+	if (ri.Cmd_Argc() > 2)
+		for (int m = 0; m < FRACTURE_MAT_COUNT; ++m)
+			if (!Q_stricmp(ri.Cmd_Argv(2), s_materials[m].name))
+				material = m;
+	vec3_t mins, maxs;
+	R_ModelBounds(model, mins, maxs);
+	const V3 lmins = FromVec(mins), lmaxs = FromVec(maxs);
+	const V3 lc = (lmins + lmaxs) * 0.5f;
+	const float radius = 0.5f * Length(lmaxs - lmins);
+	const float dist = ri.Cmd_Argc() > 3 ? (float)atof(ri.Cmd_Argv(3)) : radius + 64.0f;
+	const V3 flat = Normalize(MakeV3(fwd.x, fwd.y, 0.0f));
+	V3 at = eye + flat * dist;
+	// stand it on the floor below
+	trace_t down;
+	Trace(&down, at, at - MakeV3(0, 0, 4096.0f), 0.0f);
+	if (!down.allsolid && down.fraction < 1.0f)
+		at.z = down.endpos[2] + (lc.z - lmins.z);
+	// a brush model's surfaces are in world space: the origin moves them
+	const V3 origin = at - lc;
+	VectorSet(s_prop.origin, origin.x, origin.y, origin.z);
+	s_prop.center = at;
+	s_prop.radius = radius;
+	s_prop.model = model;
+	s_prop.material = material;
+	s_prop.pane = false;
+	s_prop.active = true;
+	ri.Printf(PRINT_ALL, "r_fractureProp: %s (%s) at (%.0f %.0f %.0f)\n", arg, s_materials[material].name, at.x, at.y, at.z);
+}
+
 void R_FractureBeginScene(const refdef_t *fd)
 {
 	if ((fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || !tr.world)
 		return;
+	DrawProp();
 	if (s_fr.fragments.empty())
 		return;
 	if (s_fr.frame != tr.frameCount)
@@ -1993,6 +2253,7 @@ is still the one the buffers were made in.
 */
 void R_FractureReset(qboolean deleteGL)
 {
+	s_prop.active = false;
 	// the pooled models belong to the previous registration: never touched again
 	Com_Memset(s_fr.models, 0, sizeof(s_fr.models));
 	for (int i = 0; i < FRACTURE_MAX_BREAKS; ++i)

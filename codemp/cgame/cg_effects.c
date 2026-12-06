@@ -989,7 +989,9 @@ void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins
 
 	// rend2 r_fracture: the owner (a func_breakable, game sets the event's
 	// generic1) itself breaks into pieces; it vanishes now
-	if ( breakOwner && owner >= 0 && owner < ENTITYNUM_WORLD )
+	// only what the client was drawing (its last state: the entity is freed by now)
+	if ( breakOwner && owner >= 0 && owner < ENTITYNUM_WORLD &&
+		!( cg_entities[owner].currentState.eFlags & EF_NODRAW ) )
 	{
 		const entityState_t *s = &cg_entities[owner].currentState;
 		fractured = CG_FractureBreakable( owner, cgs.inlineDrawModel[s->modelindex], s->pos.trBase, s->apos.trBase,

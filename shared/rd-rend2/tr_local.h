@@ -6785,6 +6785,7 @@ void R_FractureReset(qboolean deleteGL);
 void R_FractureClear_f(void);
 void R_FractureInfo_f(void);
 void R_FractureTest_f(void);
+void R_FractureProp_f(void);
 
 // tr_plantsim.cpp: frond chains of the MD3 plants (wind, character contact)
 bool R_PlantSimActive(void);

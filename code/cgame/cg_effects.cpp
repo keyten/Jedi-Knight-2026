@@ -576,7 +576,9 @@ void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, const vec3_t mins
 
 	// rend2 r_fracture: the owner itself breaks into pieces (it vanishes now)
 	qboolean fractured = qfalse;
-	if ( breakOwner && owner >= 0 && owner < ENTITYNUM_WORLD && cg_entities[owner].gent )
+	// only what is drawn: a hidden (scripted, not yet shown) breakable keeps the stock path
+	if ( breakOwner && owner >= 0 && owner < ENTITYNUM_WORLD && cg_entities[owner].gent &&
+		!( cg_entities[owner].gent->s.eFlags & EF_NODRAW ) && !( cg_entities[owner].gent->svFlags & SVF_NOCLIENT ) )
 	{
 		const gentity_t *gent = cg_entities[owner].gent;
 		qhandle_t model = 0;
