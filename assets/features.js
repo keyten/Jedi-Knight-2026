@@ -1390,6 +1390,39 @@ window.FEATURES = {
    }
   ]
  },
+ "effects/breaking-objects-fracture": {
+  "group": "Smoke and effects",
+  "title": "Breaking objects (fracture)",
+  "cvar": "r_fracture",
+  "sections": [
+   {
+    "title": "Breaking objects (fracture)",
+    "html": "<p>Breakable crates, rocks, barrels and glass used to vanish and throw out a handful of ready-made chunk models that had nothing to do with their shape. With this, the object itself breaks: it is cut into pieces of its own surface, so the pieces keep its textures, and each piece falls, tumbles, bounces and comes to rest on the ground. How it breaks depends on the material: stone cracks into chunks that are smaller near the hit, wood splits into long splinters, metal tears into a few dented pieces, and glass cracks out from the hit into shards. Works for <code>func_breakable</code>, <code>misc_model_breakable</code> and <code>func_glass</code>, in SP and MP.</p>\n<p class=\"cost\"><strong>Cost:</strong> light. Breaking takes a few milliseconds of CPU once; after that the pieces cost about as much as the same number of small models.</p>\n<ul><li><code>r_fracture 0</code> — 1 on.</li><li><code>r_fractureDetail 1</code> — how many pieces, 0.25–4.</li><li><code>r_fractureMaxPieces 160</code> — the most pieces at a time; the oldest go first.</li><li><code>r_fractureLifetime 25</code> — seconds before pieces sink into the ground and vanish.</li><li><code>r_fractureMaterial 1</code> — also tell the material from the surface's texture, not only from the map; 0 uses the map's setting only.</li><li><code>r_fractureSelfCollision 1</code> — pieces bump into each other; 0 lets them pass through.</li></ul>\n<p><strong>Compare:</strong> <code>r_fractureCompare 2</code> — the stock chunks. No split screen: an object breaks one way.</p>\n<div class=\"how\"><h3>How it works</h3><p>When a breakable dies, the game tells the renderer which model broke, where it was hit and from which side. The renderer cuts the model into cells (a Voronoi split, with a pattern chosen by the material), wraps each cell in the original surface and caps the cut faces with the object's main texture. The pieces are rigid bodies with mass and spin, thrown by the hit, and they roll and slide on the level with friction and come to rest. They hit the level and solid objects such as doors, not players or NPCs, and they never hurt or push anything: they are only drawn. Anything that can't be broken this way breaks the stock way.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_fractureInfo</code> — pieces on screen and the cost of the last break.</li><li><code>r_fractureDebug 1</code> — why a break was refused, and every piece in <code>r_fractureInfo</code>.</li><li><code>r_fractureProp &lt;model&gt; [material]</code>, <code>r_fractureProp pane</code>, then <code>r_fractureProp break</code> — place a model or a glass pane in front of you and break it (cheat).</li><li><code>r_fractureTest [material]</code> — break a copy of the breakable in front of you (cheat).</li><li><code>r_fractureClear</code> — remove all pieces.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-fracture.md\" target=\"_blank\" rel=\"noopener\">rend2-fracture.md</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/breaking-objects-fracture-stone.gif",
+    "caption": "Stone: a desert rock breaks into 29 chunks, finer near the hit (ffa3)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/breaking-objects-fracture-wood.gif",
+    "caption": "Wood: an Imperial crate splits into long splinters (ffa3)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/breaking-objects-fracture-metal.gif",
+    "caption": "Metal: Imperial barrels tear into a few dented pieces (ffa3)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/breaking-objects-fracture-glass.gif",
+    "caption": "Glass: a frosted pane cracks out from the hit into 46 shards (ffa3)"
+   }
+  ]
+ },
  "sky/atmosphere": {
   "group": "Sky, atmosphere and clouds",
   "title": "Atmosphere",
