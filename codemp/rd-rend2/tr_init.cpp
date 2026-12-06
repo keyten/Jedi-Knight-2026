@@ -2072,6 +2072,7 @@ static consoleCommand_t	commands[] = {
 	{ "r_fractureInfo", R_FractureInfo_f },
 	{ "r_fractureClear", R_FractureClear_f },
 	{ "r_fractureTest", R_FractureTest_f },
+	{ "r_fractureProp", R_FractureProp_f },
 	{ "r_forwardPlusStats",	R_ForwardPlusStats_f },
 	{ "r_forwardPlusVerify",	R_ForwardPlusVerify_f },
 	{ "r_vfogLightVerify",	R_VolumetricLightVerify_f },

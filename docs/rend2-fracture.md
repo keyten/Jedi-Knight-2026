@@ -14,7 +14,9 @@ material, impact point/direction/speed, blast radius). The renderer:
    patches) or MD3 frame 0 of a misc_model, up to 2048 triangles.
 2. **Splits it into connected pieces** (union-find with a vertex weld) and builds
    a convex hull per piece from triangle planes that have the whole piece behind
-   them, plus the AABB.
+   them, plus the AABB and the 26-DOP diagonal planes (support planes over the
+  piece's vertices), so a non-convex model does not keep empty box corners that
+  would become solid slabs of interior cap.
 3. **Voronoi-fractures** each hull by clipping it with bisector planes of seed
    points. Seeds come from the material:
    - stone / concrete / plaster: volume seeds biased toward the impact
@@ -76,6 +78,12 @@ Commands:
   entity origin/axis. `here` moves the copy in front of the camera so its pieces
   fall on the floor in view. `r_fractureTest list` prints the scene's breakable
   brush models (center, size, distance). The game still draws the brush itself.
+- `r_fractureProp <model or *N> [material] [distance]` – place a model on the
+  floor in front of the camera (drawn by the renderer, no game entity);
+  `r_fractureProp pane [shader] [width] [height]` places a 2-unit glass pane
+  (default `textures/common/glass` 64x80) facing the camera;
+  `r_fractureProp break` breaks it with a blow from the camera,
+  `r_fractureProp clear` removes it. Used for the documentation captures.
 
 ## Engine / game API and compatibility
 
@@ -90,6 +98,17 @@ Commands:
   `CG_Chunks`; MP sends it in `EV_DEBRIS` `generic1` (older cgames ignore it).
   `misc_model_breakable` fractures only when it vanishes (no damage model).
 - Every failure path returns false and the stock chunks run.
+- Only an entity the client was drawing fractures: a hidden (`EF_NODRAW`,
+  `SVF_NOCLIENT`) scripted breakable keeps the stock path, otherwise its
+  invisible model would shower visible pieces.
+
+## Collisions
+
+The simulation is the renderer's own; the engine only answers traces. SP
+traces the server world (`CONTENTS_SOLID`: world and solid entities such as
+doors and movers), MP traces the world only (`CM_BoxTrace`). Players and NPCs
+(`CONTENTS_BODY`) are not hit: pieces fall through them, and pieces never hurt
+or push anything (they are client-only).
 
 ## Files
 
