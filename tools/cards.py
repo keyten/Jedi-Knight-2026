@@ -86,6 +86,7 @@ PAGES = [
     ("fog", [
         ("Volumetric fog", "Fog lit by the sun, lamps and sabers, with light beams and shadows in it.", "r_volumetricFog"),
         ("Lamps lighting the fog", "Glowing ceiling panels and light strips illuminate the haze beneath them.", "r_volumetricAreaLights"),
+        ("Material and moving lights in fog", "Animated signs, curved strips and glowing models illuminate the fog.", "r_volumetricModelLights"),
         ("Ground haze", "Low mist near the ground that thins with height, on any map.", "r_volumetricFogHeight"),
         ("Uneven fog", "Breaks uniform fog into drifting patches and wisps.", "r_volumetricFogNoise"),
         ("Shadows inside thick fog", "Dense fog and smoke shade themselves: bright toward the light, dark behind.", "r_volumetricSelfShadow"),
