@@ -81,6 +81,24 @@ void R_VolumetricEmitterTest_f(void) {
     context.lights.clear(); context.triangles=0; FogBsp(&surface,nullptr,false);
     check(context.lights.empty(),"patch opt-out"); FogBsp(&surface,nullptr,true);
     check(context.lights.size()==1,"tessellated patch source");
+    if(tr.numModels<MAX_MOD_KNOWN) {
+        // Exercise the actual inline-model path: map-space vertices far from
+        // origin zero must survive the entity distance test.
+        world_t testWorld={}; testWorld.surfaces=&surface;
+        world_t *savedWorld=tr.world; tr.world=&testWorld;
+        bmodel_t brushData={}; brushData.worldIndex=-1; brushData.numSurfaces=1;
+        model_t brush={}; brush.type=MOD_BRUSH; brush.data.bmodel=&brushData;
+        const int handle=tr.numModels++; model_t *savedModel=tr.models[handle]; tr.models[handle]=&brush;
+        for(auto &v:verts) v.xyz[0]+=4096;
+        VectorSet(context.view,4096,0,64); bsp.surfaceType=SF_FACE;
+        trRefEntity_t brushEntity={}; brushEntity.e.reType=RT_MODEL; brushEntity.e.hModel=handle;
+        AxisClear(brushEntity.e.axis); set(r_volumetricBrushLights,1);
+        context.lights.clear(); context.materials.clear(); context.triangles=0; FogModel(&brushEntity,0);
+        check(!context.lights.empty(),"inline brush uses surface bounds instead of zero entity origin");
+        tr.models[handle]=savedModel; --tr.numModels; tr.world=savedWorld;
+        for(auto &v:verts) v.xyz[0]-=4096;
+        VectorClear(context.view); set(r_volumetricBrushLights,0);
+    }
     shader.isSky=qtrue; check(extract()==0,"sky excluded"); shader.isSky=qfalse;
     for(auto it=saved.rbegin();it!=saved.rend();++it) { it->cv->integer=it->integer; it->cv->value=it->value; }
     s_fogEmit=nullptr;

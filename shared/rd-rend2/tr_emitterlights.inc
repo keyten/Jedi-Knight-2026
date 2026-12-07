@@ -294,9 +294,13 @@ static const shader_t *FogModelShader(const refEntity_t &e,const mdvSurface_t &s
 static void FogModel(trRefEntity_t *ent,int entityNum) {
     const refEntity_t &e=ent->e;
     if(e.reType != RT_MODEL || (e.renderfx & (RF_FIRST_PERSON|RF_DEPTHHACK))) return;
-    if(Distance(e.origin,s_fogEmit->view)>r_volumetricEmitterDistance->value+Q_max(e.radius,128.0f)) return;
+    model_t *model=R_GetModelByHandle(e.hModel);
+    // Inline brush vertices can be in map coordinates with entity origin zero.
+    // Their transformed surface bounds are tested by FogBsp, below.
+    if((!model || model->type!=MOD_BRUSH) &&
+        Distance(e.origin,s_fogEmit->view)>r_volumetricEmitterDistance->value+Q_max(e.radius,128.0f)) return;
     if(e.ghoul2) { if(FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS)) R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights); return; }
-    model_t *model=R_GetModelByHandle(e.hModel); if(!model) return;
+    if(!model) return;
     if(model->type==MOD_BRUSH) {
         if(!FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS)) return;
         const bmodel_t *b=model->data.bmodel; world_t *w=R_GetWorld(b->worldIndex); if(!w) return;
