@@ -2,7 +2,7 @@
 
 Static page for the project, served by GitHub Pages from the root of this `gh-pages` branch.
 
-Last synchronized with the rendering reference through `87986ef71` (2026-12-07). The existing layout, modal behavior and FX media are retained. Particle comparisons are controlled stock-texture fixtures from the smoke validation report.
+Last synchronized with the rendering reference through `a97f83a7f` (2026-12-08). The existing layout, modal behavior and FX media are retained. Particle comparisons are controlled stock-texture fixtures from the smoke validation report. The material-fog card includes seven controlled stock-source before/after pairs, with capture settings and provenance in the rendering reference.
 
 ## Feature cards
 

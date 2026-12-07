@@ -989,10 +989,81 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Material and moving lights in fog",
-    "html": "<p>Animated signs, additional glow layers, curved light strips and glowing models can light <a href=\"#f/fog/volumetric-fog\">volumetric fog</a>. These sources are selected separately from the static <a href=\"#f/fog/lamps-lighting-the-fog\">lamp lights</a>. Needs <code>r_volumetricFog 2</code> and a scattering medium. All switches below default to <strong>0</strong>, change live and need no restart.</p>\n<p class=\"cost\"><strong>Cost:</strong> potentially heavy; animated texture sampling and skinned models add CPU work every frame. Enable the source families needed by the map.</p>\n<ul><li><code>r_volumetricShaderAnimation 0</code> — wave brightness, animated textures, moving texture coordinates, entity/vertex color and wave/move/bulge deforms of emitting surfaces.</li><li><code>r_volumetricShaderStages 0</code> — sum all glow/emissive layers of a material.</li><li><code>r_volumetricCompilerLights 0</code> — use <code>surfacelight</code> brightness and <code>lightColor</code> / <code>q3map_lightRGB</code> color hints, including materials without a glow stage.</li><li><code>r_volumetricModelLights 0</code> — glowing MD3 and Ghoul2 models, following their current pose, skins and shader overrides.</li><li><code>r_volumetricBrushLights 0</code> — glowing brush models, following doors and other movers.</li><li><code>r_volumetricPatchLights 0</code> — glowing curved BSP patches.</li><li><code>r_volumetricAdditiveLights 0</code> — additive material stages without a glow marker; environment reflection stages are excluded.</li><li><code>r_volumetricEmitterMaxLights 64</code> — additional light budget, 1–256 per view.</li><li><code>r_volumetricEmitterDistance 2048</code> — selection and maximum influence distance in map units.</li><li><code>r_volumetricCompilerScale 0.001</code> — conversion of old compiler brightness to relative light intensity. Compiler units are not nits.</li></ul>\n<p><strong>Compare:</strong> each source switch has a matching <code>Compare</code> cvar, for example <code>r_volumetricModelLightsCompare 2</code>: 0 normal, 2 disables that family. No split screen: source selection and budgets belong to the whole view. Animation, extra stages and compiler hints also apply to models, movers and patches when those geometry families are enabled.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each frame, emitting texture regions are sampled and fitted to small rectangles, grouped by surface orientation. These rectangles enter only the fog lighting lists; surface lighting keeps its existing sources. A successfully selected replacement suppresses the matching automatic static lamp in fog to avoid counting it twice. The new switches work independently of <code>r_volumetricAreaLights</code> and the LTC surface-light switches.</p></div>\n<p>These new sources have no geometry-shadow cache, so they can leak through walls; media self-shadow and liquid absorption still apply. Texture sampling and planar fits approximate fine details. Video textures and camera-facing/text deforms are not reconstructed. Compiler sources may overlap light already baked into the map. SSGI, IBL and light emitted by glowing smoke are outside this feature; <code>r_volumetricEmission</code> keeps its existing self-glow behaviour.</p>\n<p>Design notes, map examples and validation: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-volumetric-material-lights.md\" target=\"_blank\" rel=\"noopener\">rend2-volumetric-material-lights.md</a>.</p>"
+    "html": "<p>Animated signs, additional glow layers, curved light strips and glowing models can light <a href=\"#f/fog/volumetric-fog\">volumetric fog</a>. These sources are selected separately from the static <a href=\"#f/fog/lamps-lighting-the-fog\">lamp lights</a>. Needs <code>r_volumetricFog 2</code> and a scattering medium. All switches below default to <strong>0</strong>, change live and need no restart.</p>\n<p class=\"cost\"><strong>Cost:</strong> potentially heavy; animated texture sampling and skinned models add CPU work every frame. Enable the source families needed by the map.</p>\n<ul><li><code>r_volumetricShaderAnimation 0</code> — wave brightness, animated textures, moving texture coordinates, entity/vertex color and wave/move/bulge deforms of emitting surfaces.</li><li><code>r_volumetricShaderStages 0</code> — sum all glow/emissive layers of a material.</li><li><code>r_volumetricCompilerLights 0</code> — use <code>surfacelight</code> brightness and <code>lightColor</code> / <code>q3map_lightRGB</code> color hints, including materials without a glow stage.</li><li><code>r_volumetricModelLights 0</code> — glowing MD3 and Ghoul2 models, following their current pose, skins and shader overrides.</li><li><code>r_volumetricBrushLights 0</code> — glowing brush models, following doors and other movers.</li><li><code>r_volumetricPatchLights 0</code> — glowing curved BSP patches.</li><li><code>r_volumetricAdditiveLights 0</code> — additive material stages without a glow marker; environment reflection stages are excluded.</li><li><code>r_volumetricEmitterMaxLights 64</code> — additional light budget, 1–256 per view.</li><li><code>r_volumetricEmitterDistance 2048</code> — selection and maximum influence distance in map units.</li><li><code>r_volumetricCompilerScale 0.001</code> — conversion of old compiler brightness to relative light intensity. Compiler units are not nits.</li></ul>\n<p><strong>Compare:</strong> each source switch has a matching <code>Compare</code> cvar, for example <code>r_volumetricModelLightsCompare 2</code>: 0 normal, 2 disables that family. No split screen: source selection and budgets belong to the whole view. Animation, extra stages and compiler hints also apply to models, movers and patches when those geometry families are enabled.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each frame, emitting texture regions are sampled and fitted to small rectangles, grouped by connected geometry and surface orientation. These rectangles enter only the fog lighting lists; surface lighting keeps its existing sources. A successfully selected replacement suppresses the matching automatic static lamp in fog to avoid counting it twice. The new switches work independently of <code>r_volumetricAreaLights</code> and the LTC surface-light switches.</p></div>\n<p>These switches light the fog; they do not add direct light to characters or walls and do not update light probes. The new sources have no geometry-shadow cache, so they can leak through walls; media self-shadow and liquid absorption still apply. Texture sampling and planar fits approximate fine details. Video textures and camera-facing/text deforms are not reconstructed. Compiler sources may overlap light already baked into the map. SSGI, IBL and light emitted by glowing smoke are outside this feature; <code>r_volumetricEmission</code> keeps its existing self-glow behaviour.</p>\n<p>Design notes, map examples and validation: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-volumetric-material-lights.md\" target=\"_blank\" rel=\"noopener\">rend2-volumetric-material-lights.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-animation-before.jpg",
+    "caption": "Before: Animated shader: wave and scrolling UV, t1_danger; r_volumetricShaderAnimationCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-animation-after.jpg",
+    "caption": "After: Animated shader: wave and scrolling UV, t1_danger; r_volumetricShaderAnimationCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-stages-before.jpg",
+    "caption": "Before: Multiple glow stages, t2_rancor; r_volumetricShaderStagesCompare 2 → 0; fog-light scale 4, opaque distance 1600, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-stages-after.jpg",
+    "caption": "After: Multiple glow stages, t2_rancor; r_volumetricShaderStagesCompare 2 → 0; fog-light scale 4, opaque distance 1600, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-compiler-before.jpg",
+    "caption": "Before: Compiler surfacelight, t2_dpred; r_volumetricCompilerLightsCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-compiler-after.jpg",
+    "caption": "After: Compiler surfacelight, t2_dpred; r_volumetricCompilerLightsCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-models-before.jpg",
+    "caption": "Before: Emissive MD3 model, t2_dpred; r_volumetricModelLightsCompare 2 → 0; fog-light scale 4, opaque distance 800, g 0.85."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-models-after.jpg",
+    "caption": "After: Emissive MD3 model, t2_dpred; r_volumetricModelLightsCompare 2 → 0; fog-light scale 4, opaque distance 800, g 0.85."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-brushes-before.jpg",
+    "caption": "Before: Emissive brush door, t2_dpred; r_volumetricBrushLightsCompare 2 → 0; fog-light scale 4, opaque distance 200, g 0.85."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-brushes-after.jpg",
+    "caption": "After: Emissive brush door, t2_dpred; r_volumetricBrushLightsCompare 2 → 0; fog-light scale 4, opaque distance 200, g 0.85."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-patches-before.jpg",
+    "caption": "Before: Tessellated BSP patch, t2_rogue; r_volumetricPatchLightsCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-patches-after.jpg",
+    "caption": "After: Tessellated BSP patch, t2_rogue; r_volumetricPatchLightsCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-additive-before.jpg",
+    "caption": "Before: Unmarked additive stage, t1_danger; r_volumetricAdditiveLightsCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/fog/material-fog-additive-after.jpg",
+    "caption": "After: Unmarked additive stage, t1_danger; r_volumetricAdditiveLightsCompare 2 → 0; fog-light scale 1, opaque distance 800, g 0.7."
+   }
+  ]
  },
  "fog/ground-haze": {
   "group": "Fog and light beams",
