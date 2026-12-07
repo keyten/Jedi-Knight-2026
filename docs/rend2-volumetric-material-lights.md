@@ -80,6 +80,30 @@ existing froxel light-list limits still apply. The CPU cost is not measured.
 SSGI/IBL, sky illumination and relighting from emissive fog/particles are not
 implemented here. The existing `r_volumetricEmission` self-glow term is unchanged.
 
+## Surface lighting, probes and shadows
+
+These additional sources are fog-only. They neither update `r_entityLightProbes`
+(the directional reconstruction of the baked light grid) nor add direct diffuse
+or specular light to characters or walls. The fog composite can change a
+character's displayed color without lighting its material. Static compiler
+emission may already be present in the baked light grid; captured glowing
+surfaces may also be present in cubemaps. Neither is a live update from these
+new cvars.
+
+Existing LTC scene lights remain a separate surface-lighting path. Automatic
+static lamps default to specular-only to avoid adding their baked diffuse light
+a second time; authored `static_full` / `dynamic` lights can add diffuse light.
+Their optional `r_ltcStaticShadows` cache supports world shadows (1), and nearby
+Ghoul2 casters (2). The new fog-only sources have no such geometry-shadow cache.
+
+Existing SSGI can illuminate visible surfaces and characters from dynamic
+surface radiance and explicit emission. Stock glow stages need
+`r_ssgiGlowScale` (default 0). Screen-space visibility cannot recover every
+hidden or off-screen source. Diffuse IBL uses cubemaps built at map load to
+modulate the direction of model ambient lighting. Neither is a new shadowed
+lamp or an update of the baked light grid. Feeding SSGI/IBL into volumetric fog,
+and illuminating other media from emissive smoke, remain excluded.
+
 ## Analytical stock-map examples
 
 These are source matches from stock assets0–3 shader/BSP/model data, without
@@ -99,8 +123,8 @@ claims that the contribution is visible from a particular camera.
 
 ## Validation
 
-2026-12-07: SP and MP Release builds passed; the initialized-renderer fixture
-passed 26 checks with zero failures. Intel UHD OpenGL 4.3 passed the rectangle
+2026-12-08: SP and MP Release builds passed; the initialized-renderer fixture
+passed 29 checks with zero failures. Intel UHD OpenGL 4.3 passed the rectangle
 regression and all 28 scalar/RGB raster/compute/media shader permutations.
 
 
@@ -118,5 +142,48 @@ regression and all 28 scalar/RGB raster/compute/media shader permutations.
 
 The earlier [static lamp before/after captures](rend2-volumetric-area-lights.md#capture-analysis-hoth-storage-room-2026-12-05)
 remain evidence for the original area-light feature. They do not demonstrate
-these additional source families. Animated/model/mover scene captures and their
-performance measurements have not been made for this extension.
+these additional source families. The [controlled seven-family gallery](rendering-features/fog.md#material-and-moving-lights-in-fog) and [capture receipts](../tools/rend2/feature_gallery/volumetric-material-lights.json) demonstrate the new sources. Performance measurements have not been made for this extension.
+
+## Capture review and halo visibility — 2026-12-08
+
+The first capture attempts were rejected: several had a numerical difference
+without a readable halo, and the large blue panel became a nearly uniform blue
+wash at fog dynamic-light scale 16. Those frames are not published as examples.
+The selected gallery uses light scale 1, except the extra-stage screen, model
+and brush indicator at 4. It retains the stock source textures and adds haze;
+it does not claim to show original map fog or default settings.
+
+A volumetric halo needs a scattering medium and visible air between the
+source and camera. Its width and strength depend on emitter extent, relative
+radiance, fog density, viewing direction and phase anisotropy. It is not a
+screen-space bloom radius. A small indicator can produce only a small, dim
+halo, while a long strip illuminates a band of air. Stock glow texture values
+are relative display amplitudes, not calibrated lamp luminance; enabling
+collection does not make every fixture equally powerful. Raising the shared
+fog light gain can overwhelm large screens before small lamps become obvious.
+
+Review exposed and fixed three extraction problems: inline brush entities with
+map-space vertices were culled against origin zero; an empty Ghoul2 container
+hid ordinary models/brushes; and disconnected coplanar fixtures were fitted
+into one rectangle across the empty gap. Fits now preserve connected geometry
+islands. Influence distance uses the existing area-light range contract,
+including its source-size floor and physical-unit cutoff. Fine disconnected
+bright regions inside one connected textured polygon can still share a fit.
+
+`r_volumetricEmitterTest scene` reports the next collected view once: candidate
+and selected counts, material, position, normal, fitted area, relative radiance
+and influence range (first 16 selected sources). For example, the original dim
+imperial wall-lamp test produced a 27-unit influence range and almost black
+light-only debug view; it was not a convincing gallery example.
+
+The final seven pairs use a fixed first-person camera with weapon 3 selected,
+freeze gameplay and effects, and alternate the matching Compare cvar 2/0/2.
+All hidden-window monitors report clean exit and no visible windows. Five
+pairs have pixel-exact before/repeat controls; the other two have maximum
+RGB differences of only 1 or 2 display levels. The receipts preserve exact
+statistics, binary hashes, source hashes, camera checks and settings. Native
+1920 × 1080 images are converted to JPEG quality 94, 4:4:4, with no resizing,
+cropping, color adjustment or retouching. The initialized CPU fixture passes
+29 checks, including disconnected-source power conservation and dim-source
+range coverage. See the [session notes](../tools/rend2/feature_gallery/sessions/volumetric-material-lights/README.md)
+for reproduction and source selection.

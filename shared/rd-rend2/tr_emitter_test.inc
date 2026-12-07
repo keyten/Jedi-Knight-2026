@@ -1,6 +1,7 @@
 // Runs the production CPU extractor on synthetic geometry; no map is needed.
 void R_VolumetricEmitterTest_f(void) {
     R_IssuePendingRenderCommands();
+    if(!Q_stricmp(ri.Cmd_Argv(1),"scene")) { s_fogEmitterReport=true; return; }
     if (!tr.whiteImage || s_fogEmit) { ri.Printf(PRINT_ALL,"Emitter test unavailable\n"); return; }
     struct saved_t { cvar_t *cv; int integer; float value; };
     std::vector<saved_t> saved;
@@ -36,6 +37,19 @@ void R_VolumetricEmitterTest_f(void) {
     const dlight_t base=context.lights[0]; vec3_t normal; CrossProduct(base.areaRight,base.areaUp,normal);
     check(normal[2]>.99f,"source winding follows vertex normals");
     check(base.areaType==DLIGHT_RECT && base.areaId==-1 && base.noShadow,"fog-only rectangle metadata");
+    stage.rgbGen=CGEN_CONST; VectorSet4(stage.constantColor,.001f,.001f,.001f,1);
+    check(extract()==1 && context.lights[0].radius-context.lights[0].areaHalfDiagonal >=
+        2*Q_max(context.lights[0].halfWidth,context.lights[0].halfHeight)+AREALIGHT_MIN_RANGE-.001f,
+        "dim emitter influence extends beyond its source extent");
+    stage.rgbGen=CGEN_IDENTITY;
+    {
+        srfVert_t islands[8]; const int islandIndices[12]={0,1,2,0,2,3,4,5,6,4,6,7};
+        for(int i=0;i<8;++i) { islands[i]=verts[i%4]; islands[i].xyz[0]+=(i<4 ? -64 : 64); }
+        context.lights.clear(); context.triangles=0;
+        R_VolumetricEmitterMesh(&shader,islands,8,islandIndices,12,nullptr,context.lights);
+        check(context.lights.size()==2 && fabsf(power()-512)<.02f,
+            "disconnected coplanar fixtures stay separate and conserve power");
+    }
     shaderStage_t second=stage; shader.stages[1]=&second;
     check(extract()==1,"one stage before multistage opt-in");
     set(r_volumetricShaderStages,1);
@@ -81,6 +95,24 @@ void R_VolumetricEmitterTest_f(void) {
     context.lights.clear(); context.triangles=0; FogBsp(&surface,nullptr,false);
     check(context.lights.empty(),"patch opt-out"); FogBsp(&surface,nullptr,true);
     check(context.lights.size()==1,"tessellated patch source");
+    if(tr.numModels<MAX_MOD_KNOWN) {
+        // Exercise the actual inline-model path: map-space vertices far from
+        // origin zero must survive the entity distance test.
+        world_t testWorld={}; testWorld.surfaces=&surface;
+        world_t *savedWorld=tr.world; tr.world=&testWorld;
+        bmodel_t brushData={}; brushData.worldIndex=-1; brushData.numSurfaces=1;
+        model_t brush={}; brush.type=MOD_BRUSH; brush.data.bmodel=&brushData;
+        const int handle=tr.numModels++; model_t *savedModel=tr.models[handle]; tr.models[handle]=&brush;
+        for(auto &v:verts) v.xyz[0]+=4096;
+        VectorSet(context.view,4096,0,64); bsp.surfaceType=SF_FACE;
+        trRefEntity_t brushEntity={}; brushEntity.e.reType=RT_MODEL; brushEntity.e.hModel=handle;
+        AxisClear(brushEntity.e.axis); set(r_volumetricBrushLights,1);
+        context.lights.clear(); context.materials.clear(); context.triangles=0; FogModel(&brushEntity,0);
+        check(!context.lights.empty(),"inline brush uses surface bounds instead of zero entity origin");
+        tr.models[handle]=savedModel; --tr.numModels; tr.world=savedWorld;
+        for(auto &v:verts) v.xyz[0]-=4096;
+        VectorClear(context.view); set(r_volumetricBrushLights,0);
+    }
     shader.isSky=qtrue; check(extract()==0,"sky excluded"); shader.isSky=qfalse;
     for(auto it=saved.rbegin();it!=saved.rend();++it) { it->cv->integer=it->integer; it->cv->value=it->value; }
     s_fogEmit=nullptr;

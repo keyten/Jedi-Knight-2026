@@ -9,6 +9,7 @@ struct fogEmitterContext_t {
     std::vector<const shader_t *> materials;
 };
 static fogEmitterContext_t *s_fogEmit = nullptr;
+static bool s_fogEmitterReport = false;
 static std::unordered_map<std::string,bool> s_fogReplaced;
 
 static bool FogEmitterFlag(cvar_t *cv, rendererCompare_t compare) {
@@ -167,6 +168,19 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
     float time = s_fogEmit->scene->floatTime - sh->timeOffset - (entity ? entity->shaderTime : 0);
     if (sh->clampTime && time >= sh->clampTime) time = sh->clampTime;
     if (!FogAnimate()) time = 0;
+    // Coplanarity alone does not make one lamp. Keep disconnected pieces of
+    // a model/surface separate, so a rectangle cannot bridge empty space
+    // between fixtures. Connectivity is evaluated before entity transforms.
+    std::vector<int> component(mesh.size());
+    for(int i=0;i<(int)mesh.size();++i) component[i]=i;
+    auto root=[&](int i) { while(component[i]!=i) { component[i]=component[component[i]]; i=component[i]; } return i; };
+    std::map<std::array<int,3>,int> vertexOwner;
+    for(int i=0;i<(int)mesh.size();++i) for(const auto &v:mesh[i].v) {
+        const std::array<int,3> key={{(int)roundf(v.xyz[0]*2),(int)roundf(v.xyz[1]*2),(int)roundf(v.xyz[2]*2)}};
+        auto added=vertexOwner.emplace(key,i);
+        if(!added.second) component[root(i)]=root(added.first->second);
+    }
+    for(int i=0;i<(int)mesh.size();++i) component[i]=root(i);
     std::vector<const shaderStage_t *> stages;
     for (int i=0;i<MAX_SHADER_STAGES;++i) if (FogStageEmits(sh->stages[i])) {
         const shaderStage_t *st = sh->stages[i];
@@ -183,7 +197,7 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
         // World-space oriented subgroups prevent an entire bent tube becoming
         // one flat, incorrectly oriented rectangle. Input sampling is bounded.
         struct group_t { vec3_t power = {}, normal = {}; float area = 0; std::vector<std::array<float,3>> points; };
-        std::map<std::array<int,4>,group_t> groups;
+        std::map<std::array<int,5>,group_t> groups;
         for (const fogEmitterTri_t &input : mesh) {
             if (++s_fogEmit->triangles > 32768) break;
             srfVert_t v[3] = {input.v[0],input.v[1],input.v[2]};
@@ -194,7 +208,7 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
             VectorAdd(v[0].normal,v[1].normal,expected); VectorAdd(expected,v[2].normal,expected);
             if (DotProduct(n,expected)<0) VectorNegate(n,n);
             const float plane = DotProduct(n,v[0].xyz);
-            std::array<int,4> key = {{(int)roundf(n[0]*16),(int)roundf(n[1]*16),(int)roundf(n[2]*16),(int)roundf(plane*.125f)}};
+            std::array<int,5> key = {{component[&input-mesh.data()],(int)roundf(n[0]*16),(int)roundf(n[1]*16),(int)roundf(n[2]*16),(int)roundf(plane*.125f)}};
             group_t &g = groups[key];
             // 8x8 deterministic area samples on each triangle. Sampling the
             // transformed UV at the sample handles nonlinear tcMod turbulence.
@@ -235,8 +249,14 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
             light.halfWidth=Q_max(.5f,rect.halfWidth); light.halfHeight=Q_max(.5f,rect.halfHeight);
             light.areaHalfDiagonal=sqrtf(light.halfWidth*light.halfWidth+light.halfHeight*light.halfHeight);
             VectorScale(g.power,1.0f/rectArea,light.color);
-            const float peak=Q_max(light.color[0],Q_max(light.color[1],light.color[2]));
-            const float range=Com_Clamp(16,r_volumetricEmitterDistance->value,sqrtf(rectArea*peak/.01f));
+            // Use the scene area-light range contract, including the extent
+            // floor and physical-unit cutoff. A tiny dim mask must not fade
+            // out inside its own fixture just because its average is low.
+            mapAreaLight_t source={}; source.type=DLIGHT_RECT;
+            source.halfWidth=light.halfWidth; source.halfHeight=light.halfHeight;
+            source.intensity=1; source.physical=st->emissivePhysical;
+            VectorCopy(light.color,source.color);
+            const float range=Q_min(r_volumetricEmitterDistance->value,R_AreaLightDefaultRange(&source));
             light.radius=range+light.areaHalfDiagonal; light.areaType=DLIGHT_RECT;
             light.areaFlags=sh->cullType==CT_TWO_SIDED ? AREALIGHT_TWO_SIDED : 0;
             light.areaId=light.areaShadowSlot=light.areaDynamicShadowSlot=light.spotShadowSlot=-1;
@@ -294,9 +314,15 @@ static const shader_t *FogModelShader(const refEntity_t &e,const mdvSurface_t &s
 static void FogModel(trRefEntity_t *ent,int entityNum) {
     const refEntity_t &e=ent->e;
     if(e.reType != RT_MODEL || (e.renderfx & (RF_FIRST_PERSON|RF_DEPTHHACK))) return;
-    if(Distance(e.origin,s_fogEmit->view)>r_volumetricEmitterDistance->value+Q_max(e.radius,128.0f)) return;
-    if(e.ghoul2) { if(FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS)) R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights); return; }
-    model_t *model=R_GetModelByHandle(e.hModel); if(!model) return;
+    model_t *model=R_GetModelByHandle(e.hModel);
+    // Inline brush vertices can be in map coordinates with entity origin zero.
+    // Their transformed surface bounds are tested by FogBsp, below.
+    if((!model || model->type!=MOD_BRUSH) &&
+        Distance(e.origin,s_fogEmit->view)>r_volumetricEmitterDistance->value+Q_max(e.radius,128.0f)) return;
+    // Ordinary game entities may carry a non-null but empty Ghoul2 container.
+    if(e.ghoul2 && FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS) &&
+        R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights)) return;
+    if(!model) return;
     if(model->type==MOD_BRUSH) {
         if(!FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS)) return;
         const bmodel_t *b=model->data.bmodel; world_t *w=R_GetWorld(b->worldIndex); if(!w) return;
@@ -378,5 +404,15 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     std::stable_sort(selected.begin(),selected.end(),[&](int a,int b){return score(context.lights[a])>score(context.lights[b]);});
     const int n=Q_min(capacity,Q_min((int)context.lights.size(),r_volumetricEmitterMaxLights->integer));
     for(int i=0;i<n;++i) { lights[i]=context.lights[selected[i]]; s_fogReplaced[context.materials[selected[i]]->name]=true; }
+    if(s_fogEmitterReport) {
+        ri.Printf(PRINT_ALL,"Fog emitters: %d candidates, %d selected, %d triangle-stages\n",(int)context.lights.size(),n,context.triangles);
+        for(int i=0;i<Q_min(n,16);++i) {
+            const dlight_t &l=lights[i]; vec3_t normal; CrossProduct(l.areaRight,l.areaUp,normal);
+            ri.Printf(PRINT_ALL,"  %s: xyz %.1f %.1f %.1f, normal %.2f %.2f %.2f, area %.1f, radiance %.4f %.4f %.4f, range %.1f\n",
+                context.materials[selected[i]]->name,l.origin[0],l.origin[1],l.origin[2],normal[0],normal[1],normal[2],
+                4*l.halfWidth*l.halfHeight,l.color[0],l.color[1],l.color[2],l.radius-l.areaHalfDiagonal);
+        }
+        s_fogEmitterReport=false;
+    }
     s_fogEmit=nullptr; return n;
 }
