@@ -83,6 +83,31 @@ Design notes and capture analysis: [rend2-volumetric-area-lights.md](../rend2-vo
 ![Original map fog with area-light scattering](../rendering-gallery/fog/lamps-lighting-the-fog-stock-after.jpg)
 <!-- /gallery:fog/lamps-lighting-the-fog -->
 
+## Material and moving lights in fog
+
+Animated signs, additional glow layers, curved light strips and glowing models can light [volumetric fog](#volumetric-fog). These sources are selected separately from the static [lamp lights](#lamps-lighting-the-fog). Needs `r_volumetricFog 2` and a scattering medium. All switches below default to **0**, change live and need no restart.
+
+**Cost:** potentially heavy; animated texture sampling and skinned models add CPU work every frame. Enable the source families needed by the map.
+
+- `r_volumetricShaderAnimation 0` — wave brightness, animated textures, moving texture coordinates, entity/vertex color and wave/move/bulge deforms of emitting surfaces.
+- `r_volumetricShaderStages 0` — sum all glow/emissive layers of a material.
+- `r_volumetricCompilerLights 0` — use `surfacelight` brightness and `lightColor` / `q3map_lightRGB` color hints, including materials without a glow stage.
+- `r_volumetricModelLights 0` — glowing MD3 and Ghoul2 models, following their current pose, skins and shader overrides.
+- `r_volumetricBrushLights 0` — glowing brush models, following doors and other movers.
+- `r_volumetricPatchLights 0` — glowing curved BSP patches.
+- `r_volumetricAdditiveLights 0` — additive material stages without a glow marker; environment reflection stages are excluded.
+- `r_volumetricEmitterMaxLights 64` — additional light budget, 1–256 per view.
+- `r_volumetricEmitterDistance 2048` — selection and maximum influence distance in map units.
+- `r_volumetricCompilerScale 0.001` — conversion of old compiler brightness to relative light intensity. Compiler units are not nits.
+
+**Compare:** each source switch has a matching `Compare` cvar, for example `r_volumetricModelLightsCompare 2`: 0 normal, 2 disables that family. No split screen: source selection and budgets belong to the whole view. Animation, extra stages and compiler hints also apply to models, movers and patches when those geometry families are enabled.
+
+**How it works.** Each frame, emitting texture regions are sampled and fitted to small rectangles, grouped by surface orientation. These rectangles enter only the fog lighting lists; surface lighting keeps its existing sources. A successfully selected replacement suppresses the matching automatic static lamp in fog to avoid counting it twice. The new switches work independently of `r_volumetricAreaLights` and the LTC surface-light switches.
+
+These new sources have no geometry-shadow cache, so they can leak through walls; media self-shadow and liquid absorption still apply. Texture sampling and planar fits approximate fine details. Video textures and camera-facing/text deforms are not reconstructed. Compiler sources may overlap light already baked into the map. SSGI, IBL and light emitted by glowing smoke are outside this feature; `r_volumetricEmission` keeps its existing self-glow behaviour.
+
+Design notes, map examples and validation: [rend2-volumetric-material-lights.md](../rend2-volumetric-material-lights.md).
+
 ## Ground haze
 
 Low mist that is thick near the ground and thins with height, on any map, without fog brushes. A simple way to get visible beams on maps without fog. Needs `r_volumetricFog 2`.

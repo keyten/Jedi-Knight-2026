@@ -313,6 +313,9 @@ extern cvar_t	*r_volumetricFogDlightShadows;
 extern cvar_t	*r_volumetricFogBloom;
 extern cvar_t	*r_volumetricEmission;
 extern cvar_t	*r_volumetricAreaLights;
+#define EMITTER_CVAR(name, ...) extern cvar_t *name;
+#include "tr_emitter_cvars.inc"
+#undef EMITTER_CVAR
 extern cvar_t	*r_volumetricFogReset;
 extern cvar_t	*r_volumetricFogDebug;
 extern cvar_t	*r_volumetricParticles;
@@ -7419,6 +7422,13 @@ qboolean RE_AddLineLightToScene(const vec3_t start, const vec3_t end, float radi
 	float range, float r, float g, float b);
 void R_ReloadAreaLights_f(void);
 void R_AreaLightsList_f(void);
+void R_VolumetricEmitterTest_f(void);
+int R_VolumetricEmitterLights(const trRefdef_t *scene, const vec3_t viewOrigin, dlight_t *lights, int capacity);
+qboolean R_VolumetricLegacyEmitter(const dlight_t *light);
+bool R_VolumetricEmitterShader(const shader_t *shader);
+void R_VolumetricEmitterMesh(const shader_t *shader, const srfVert_t *vertices, int numVerts,
+    const int *indexes, int numIndexes, const refEntity_t *entity, std::vector<dlight_t> &out);
+void R_GhoulEmitterLights(trRefEntity_t *ent, int entityNum, std::vector<dlight_t> &out);
 void R_AreaLightsNearest_f(void);
 void R_ExtractAreaLights_f(void);
 

@@ -1173,7 +1173,9 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 
 		bool rectangle = spot2.w < -1999.0;
 		bool lineLight = spot2.w < -999.0 && !rectangle;
-		if (rectangle && (FroxelOriginal(RC_VOLUMETRICAREALIGHTS) || FroxelOriginal(RC_LTC)))
+		// Fog-only material emitters have their own CPU compare switches.
+		if (rectangle && spot2.w > -2999.0 &&
+			(FroxelOriginal(RC_VOLUMETRICAREALIGHTS) || FroxelOriginal(RC_LTC)))
 			continue;
 
 		// r_spotLightDebug 3: no dynamic light in the fog, 4: spot lights only

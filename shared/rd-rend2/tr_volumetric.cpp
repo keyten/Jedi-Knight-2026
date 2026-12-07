@@ -1415,13 +1415,23 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int lightIndexes[MAX_RENDER_DLIGHTS];
 	int shadowLayers[MAX_RENDER_DLIGHTS];
 	int numSceneLights = R_GetDlightList(refdef, lightIndexes, shadowLayers, MAX_RENDER_DLIGHTS);
+	static dlight_t allLights[MAX_RENDER_DLIGHTS];
+	const int originalCount = Q_min(refdef->num_dlights, MAX_RENDER_DLIGHTS);
+	for (int i = 0; i < originalCount; ++i) allLights[i] = refdef->dlights[i];
+	const int extra = R_VolumetricEmitterLights(refdef, view->ori.origin, allLights + originalCount,
+		MAX_RENDER_DLIGHTS - originalCount);
+	const dlight_t *sceneLights = allLights;
+	for (int i = 0; i < extra && numSceneLights < MAX_RENDER_DLIGHTS; ++i) {
+		lightIndexes[numSceneLights] = originalCount + i;
+		shadowLayers[numSceneLights++] = -1;
+	}
 	// The legacy light list excludes area emitters. Append rectangles when
 	// requested, and sabers (mode 2 retains its shadowed point proxy).
 	for ( int i = 0; i < refdef->num_dlights && numSceneLights < MAX_RENDER_DLIGHTS; i++ )
 	{
 		if ( refdef->dlights[i].areaType == DLIGHT_LINE ||
 			(refdef->dlights[i].areaType == DLIGHT_RECT && r_volumetricAreaLights->integer &&
-			 !R_CompareOff(RC_VOLUMETRICAREALIGHTS)) )
+			 !R_CompareOff(RC_VOLUMETRICAREALIGHTS) && R_VolumetricLegacyEmitter(refdef->dlights+i)) )
 		{
 			lightIndexes[numSceneLights] = i;
 			shadowLayers[numSceneLights++] = R_ForwardPlusLightShadowSlot(i);
@@ -1433,7 +1443,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	fogCandidate_t candidates[MAX_RENDER_DLIGHTS];
 	for ( int i = 0; i < numSceneLights; i++ )
 	{
-		const dlight_t *dl = refdef->dlights + lightIndexes[i];
+		const dlight_t *dl = sceneLights + lightIndexes[i];
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
 			r_ltcSaberAreaLights->integer != 2);
 		vec3_t nearest;
@@ -1478,7 +1488,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int numLights = 0;
 	for ( int i = 0; i < numSceneLights; i++ )
 	{
-		const dlight_t *dl = refdef->dlights + candidates[i].light;
+		const dlight_t *dl = sceneLights + candidates[i].light;
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
 			r_ltcSaberAreaLights->integer != 2);
 		froxelLightRange_t *range = &ranges[numLights];
@@ -1497,7 +1507,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
 			VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], (float)dl->areaShadowSlot);
 			VectorSet4(t + 8, dl->areaRight[0], dl->areaRight[1], dl->areaRight[2], dl->halfWidth);
-			VectorSet4(t + 12, dl->areaUp[0], dl->areaUp[1], dl->areaUp[2], -2000.0f);
+			VectorSet4(t + 12, dl->areaUp[0], dl->areaUp[1], dl->areaUp[2],
+				candidates[i].light >= originalCount ? -3000.0f : -2000.0f);
 			VectorSet4(t + 16, dl->halfHeight, (dl->areaFlags & AREALIGHT_TWO_SIDED) ? 1.0f : 0.0f,
 				dl->areaDynamicShadowSlot < 0 ? -1.0f :
 				(float)(R_LtcShadowCacheSlots() * LTC_STATIC_SHADOW_SAMPLES +

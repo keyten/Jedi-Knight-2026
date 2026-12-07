@@ -27,10 +27,11 @@ struct rtGhoulPart_t
 	uint32_t		surfaceMask[RT_G2_MAX_SURFACES / 32];	// surfaces that are on and opaque
 	int				numSurfaces;
 	int				numTriangles;
+	const shader_t *emitterShaders[RT_G2_MAX_SURFACES];
 };
 
 // tr_ghoul2.cpp
-int		R_RtGhoulCollectParts( trRefEntity_t *ent, int entityNum, rtGhoulPart_t *parts, int maxParts );
+int		R_RtGhoulCollectParts( trRefEntity_t *ent, int entityNum, rtGhoulPart_t *parts, int maxParts, bool emitters = false );
 void	R_RtGhoulExtract( const rtGhoulPart_t *part, std::vector<float> &xyz,
 			std::vector<byte> &bones, std::vector<float> &weights, std::vector<int> &indexes,
 			std::vector<float> *centers = NULL );

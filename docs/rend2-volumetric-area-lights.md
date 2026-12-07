@@ -23,6 +23,8 @@ scene API calls, or the existing automatic extraction of `glow`, `emissive`, and
 Use `r_ltcReloadLights` after changing extraction settings. Existing selection,
 intensity, range, and `r_ltcMaxLights` budgets apply. This switch does not create
 lights from arbitrary bright pixels or animate extracted texture emission.
+For animation, extra shader stages, models, movers and patches, see the separate
+[fog-only material emitters](rend2-volumetric-material-lights.md).
 
 There must be a scattering medium: BSP fog, height fog, local volumes, particles,
 or liquid media. `r_volumetricFogDlightScale` scales these lights together with

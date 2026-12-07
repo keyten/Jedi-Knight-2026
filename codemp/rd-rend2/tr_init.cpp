@@ -179,6 +179,9 @@ cvar_t	*r_volumetricFogDlightShadows;
 cvar_t	*r_volumetricFogBloom;
 cvar_t	*r_volumetricEmission;
 cvar_t	*r_volumetricAreaLights;
+#define EMITTER_CVAR(name, ...) cvar_t *name;
+#include "tr_emitter_cvars.inc"
+#undef EMITTER_CVAR
 cvar_t	*r_volumetricFogReset;
 cvar_t	*r_volumetricFogDebug;
 cvar_t	*r_volumetricParticles;
@@ -2082,6 +2085,7 @@ static consoleCommand_t	commands[] = {
 	{ "r_forwardPlusBenchmark",	R_ForwardPlusBenchmark_f },
 	{ "r_ltcReloadLights",	R_ReloadAreaLights_f },
 	{ "r_ltcShadowStats",	R_LtcShadowStats_f },
+	{ "r_volumetricEmitterTest", R_VolumetricEmitterTest_f },
 	{ "r_ltcList",			R_AreaLightsList_f },
 	{ "r_ltcNearest",		R_AreaLightsNearest_f },
 	{ "r_ltcExtractLights",	R_ExtractAreaLights_f },
@@ -3123,6 +3127,10 @@ void R_Register( void )
 	R_CvarRange(r_volumetricFogDlightShadows, 0, 1, qtrue);
 	r_volumetricFogBloom = R_Cvar("r_volumetricFogBloom", "0", CVAR_ARCHIVE, "Froxel fog: bright in-scattering added to the glow buffer (bloom), 0 = none");
 	R_CvarRange(r_volumetricFogBloom, 0.0f, 4.0f, qfalse);
+#define EMITTER_CVAR(name, value, flags, low, high, integral, help) \
+	name = R_Cvar(#name, value, flags, help); R_CvarRange(name, low, high, integral);
+#include "tr_emitter_cvars.inc"
+#undef EMITTER_CVAR
 	r_volumetricAreaLights = R_Cvar("r_volumetricAreaLights", "0", CVAR_ARCHIVE, "Froxel fog: scatter light from emissive/glow surface area lights and scene rectangles; requires r_ltcAreaLights and r_forwardPlus (live)");
 	R_CvarRange(r_volumetricAreaLights, 0, 1, qtrue);
 	r_volumetricEmission = R_Cvar("r_volumetricEmission", "0", CVAR_ARCHIVE, "Froxel fog: scale of the emission of local fog volumes and FX particle media (glowing gas), 0 = off");

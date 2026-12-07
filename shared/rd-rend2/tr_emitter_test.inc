@@ -1,0 +1,88 @@
+// Runs the production CPU extractor on synthetic geometry; no map is needed.
+void R_VolumetricEmitterTest_f(void) {
+    R_IssuePendingRenderCommands();
+    if (!tr.whiteImage || s_fogEmit) { ri.Printf(PRINT_ALL,"Emitter test unavailable\n"); return; }
+    struct saved_t { cvar_t *cv; int integer; float value; };
+    std::vector<saved_t> saved;
+    auto set=[&](cvar_t *cv,float value) {
+        if(!cv) return;
+        bool found=false; for(const auto &s:saved) found|=s.cv==cv;
+        if(!found) saved.push_back({cv,cv->integer,cv->value});
+        cv->integer=(int)value; cv->value=value;
+    };
+#define EMITTER_CVAR(name, value, flags, low, high, integral, help) set(name,(float)atof(value));
+#include "tr_emitter_cvars.inc"
+#undef EMITTER_CVAR
+    const char *compares[]={"ShaderAnimation","ShaderStages","CompilerLights","ModelLights","BrushLights","PatchLights","AdditiveLights"};
+    for(const char *name:compares) set(R_CvarFind(va("r_volumetric%sCompare",name)),0);
+    set(r_pbrPhysical,0);
+    int failures=0,checks=0;
+    auto check=[&](bool ok,const char *name) { ++checks; if(!ok) { ++failures; ri.Printf(PRINT_ALL,"Emitter FAIL: %s\n",name); } };
+    trRefdef_t scene={}; fogEmitterContext_t context={}; context.scene=&scene; s_fogEmit=&context;
+    shader_t shader={}; shaderStage_t stage={}; stage.active=qtrue; stage.glow=qtrue;
+    stage.bundle[0].image[0]=tr.whiteImage; stage.rgbGen=CGEN_IDENTITY; shader.stages[0]=&stage;
+    srfVert_t verts[4]={}; const int indices[6]={0,1,2,0,2,3};
+    const float xy[4][2]={{-8,-8},{8,-8},{8,8},{-8,8}};
+    for(int i=0;i<4;++i) { VectorSet(verts[i].xyz,xy[i][0],xy[i][1],0); VectorSet(verts[i].normal,0,0,1); VectorSet4(verts[i].vertexColors[0],1,1,1,1); }
+    auto extract=[&](const refEntity_t *entity=nullptr) {
+        context.lights.clear(); context.triangles=0;
+        R_VolumetricEmitterMesh(&shader,verts,4,indices,6,entity,context.lights);
+        return (int)context.lights.size();
+    };
+    auto power=[&]() { float p=0; for(const auto &l:context.lights) p+=l.color[0]*4*l.halfWidth*l.halfHeight; return p; };
+    check(!FogShaderHandled(&shader),"defaults leave static lamps to existing area pipeline");
+    check(extract()==1,"planar source merges triangle samples");
+    check(fabsf(power()-256)<.01f,"integrated white emission conserves source area");
+    const dlight_t base=context.lights[0]; vec3_t normal; CrossProduct(base.areaRight,base.areaUp,normal);
+    check(normal[2]>.99f,"source winding follows vertex normals");
+    check(base.areaType==DLIGHT_RECT && base.areaId==-1 && base.noShadow,"fog-only rectangle metadata");
+    shaderStage_t second=stage; shader.stages[1]=&second;
+    check(extract()==1,"one stage before multistage opt-in");
+    set(r_volumetricShaderStages,1);
+    check(FogShaderHandled(&shader) && extract()==2 && fabsf(power()-512)<.01f,"all emissive stages add energy");
+    set(R_CvarFind("r_volumetricShaderStagesCompare"),2);
+    check(!FogStages() && extract()==1,"compare disables multistage collection");
+    set(R_CvarFind("r_volumetricShaderStagesCompare"),0); set(r_volumetricShaderStages,0); shader.stages[1]=nullptr;
+    stage.rgbGen=CGEN_WAVEFORM; stage.rgbWave.func=GF_SIN; stage.rgbWave.base=.5f; stage.rgbWave.amplitude=.5f; stage.rgbWave.frequency=1;
+    check(extract()==0,"animated source needs opt-in"); set(r_volumetricShaderAnimation,1);
+    scene.floatTime=.25f; check(FogShaderHandled(&shader) && extract()==1 && fabsf(power()-256)<.01f,"wave bright phase");
+    scene.floatTime=.75f; check(extract()==0,"wave dark phase removes source"); stage.rgbGen=CGEN_IDENTITY;
+    textureBundle_t bundle={}; texModInfo_t mod={}; bundle.numTexMods=1; bundle.texMods=&mod;
+    mod.type=TMOD_SCROLL; mod.scroll[0]=.5f; vec2_t uv={.25f,.5f}; vec3_t local={}; FogUV(bundle,nullptr,local,2,uv);
+    check(fabsf(uv[0]-1.25f)<1e-6f,"tcMod follows shader time");
+    image_t other={}; bundle.image[0]=tr.whiteImage; bundle.image[1]=&other; bundle.numImageAnimations=2; bundle.imageAnimationSpeed=2;
+    check(FogStageImage(bundle,.6f)==&other && FogStageImage(bundle,1.1f)==tr.whiteImage,"animMap frame and wrap");
+    bundle.oneShotAnimMap=qtrue; check(FogStageImage(bundle,3)==&other,"one-shot animation clamps");
+    stage.glow=qfalse; stage.stateBits=GLS_SRCBLEND_ONE|GLS_DSTBLEND_ONE;
+    check(!FogStageEmits(&stage),"unmarked additive opt-out"); set(r_volumetricAdditiveLights,1);
+    check(FogStageEmits(&stage) && extract()==1,"intrinsic additive opt-in");
+    imageMask_t mask; mask.width=2; mask.height=1; mask.rgb={1,1,1,1,1,1}; mask.alpha={0,1};
+    s_imageMasks[&other]=mask; stage.bundle[0].image[0]=&other; stage.stateBits=GLS_SRCBLEND_SRC_ALPHA|GLS_DSTBLEND_ONE;
+    for(auto &v:verts) v.st[0]=.25f;
+    check(extract()==0,"source-alpha additive stage respects texture coverage");
+    for(auto &v:verts) v.st[0]=.75f;
+    check(extract()==1 && fabsf(power()-256)<.01f,"opaque additive texels emit");
+    s_imageMasks.erase(&other); stage.bundle[0].image[0]=tr.whiteImage; stage.stateBits=GLS_SRCBLEND_ONE|GLS_DSTBLEND_ONE;
+    stage.bundle[0].tcGen=TCGEN_ENVIRONMENT_MAPPED;
+    check(!FogStageEmits(&stage),"environment reflections do not become emitters"); stage.bundle[0].tcGen=TCGEN_TEXTURE;
+    stage.stateBits=0; set(r_volumetricAdditiveLights,0); set(r_volumetricCompilerLights,1);
+    VectorSet(shader.surfaceLightColor,.25f,.5f,1);
+    check(extract()==1 && fabsf(power()-64)<.01f,"color-only compiler hint emits");
+    shader.surfaceLight=2000;
+    check(extract()==1 && fabsf(power()-128)<.01f,"compiler magnitude uses explicit Q scale");
+    shader.surfaceLight=0; VectorClear(shader.surfaceLightColor); set(r_volumetricCompilerLights,0); stage.glow=qtrue;
+    refEntity_t entity={}; entity.reType=RT_MODEL; VectorSet(entity.origin,100,50,25);
+    VectorSet(entity.axis[0],2,0,0); VectorSet(entity.axis[1],0,2,0); VectorSet(entity.axis[2],0,0,2); VectorSet(entity.modelScale,2,2,2);
+    check(extract(&entity)==1 && fabsf(power()-1024)<.05f,"entity draw axes scale emission area once");
+    check(fabsf(context.lights[0].origin[0]-(base.origin[0]*2+100))<.01f && fabsf(context.lights[0].origin[2]-25.25f)<.01f,"moving source follows entity origin");
+    srfBspSurface_t bsp={}; bsp.surfaceType=SF_GRID; bsp.numVerts=4; bsp.verts=verts; bsp.numIndexes=6;
+    glIndex_t gridIndices[6]={0,1,2,0,2,3}; bsp.indexes=gridIndices;
+    msurface_t surface={}; surface.data=(surfaceType_t *)&bsp; surface.shader=&shader;
+    context.lights.clear(); context.triangles=0; FogBsp(&surface,nullptr,false);
+    check(context.lights.empty(),"patch opt-out"); FogBsp(&surface,nullptr,true);
+    check(context.lights.size()==1,"tessellated patch source");
+    shader.isSky=qtrue; check(extract()==0,"sky excluded"); shader.isSky=qfalse;
+    for(auto it=saved.rbegin();it!=saved.rend();++it) { it->cv->integer=it->integer; it->cv->value=it->value; }
+    s_fogEmit=nullptr;
+    ri.Printf(PRINT_ALL,"Volumetric emitter tests: %d checks, %d failures\n",checks,failures);
+}
