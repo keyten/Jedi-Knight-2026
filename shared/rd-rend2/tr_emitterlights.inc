@@ -299,7 +299,9 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
     // Their transformed surface bounds are tested by FogBsp, below.
     if((!model || model->type!=MOD_BRUSH) &&
         Distance(e.origin,s_fogEmit->view)>r_volumetricEmitterDistance->value+Q_max(e.radius,128.0f)) return;
-    if(e.ghoul2) { if(FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS)) R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights); return; }
+    // Ordinary game entities may carry a non-null but empty Ghoul2 container.
+    if(e.ghoul2 && FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS) &&
+        R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights)) return;
     if(!model) return;
     if(model->type==MOD_BRUSH) {
         if(!FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS)) return;

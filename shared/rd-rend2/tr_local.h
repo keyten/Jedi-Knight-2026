@@ -7428,7 +7428,7 @@ qboolean R_VolumetricLegacyEmitter(const dlight_t *light);
 bool R_VolumetricEmitterShader(const shader_t *shader);
 void R_VolumetricEmitterMesh(const shader_t *shader, const srfVert_t *vertices, int numVerts,
     const int *indexes, int numIndexes, const refEntity_t *entity, std::vector<dlight_t> &out);
-void R_GhoulEmitterLights(trRefEntity_t *ent, int entityNum, std::vector<dlight_t> &out);
+bool R_GhoulEmitterLights(trRefEntity_t *ent, int entityNum, std::vector<dlight_t> &out);
 void R_AreaLightsNearest_f(void);
 void R_ExtractAreaLights_f(void);
 

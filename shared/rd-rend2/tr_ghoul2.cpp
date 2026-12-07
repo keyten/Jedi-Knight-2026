@@ -7136,7 +7136,8 @@ void R_RtGhoulExtract( const rtGhoulPart_t *part, std::vector<float> &xyz,
 
 // Fog emitters reuse surface overrides, skins, quantised weights and this
 // frame's rendered bone cache, without enabling the ray-traced shadow path.
-void R_GhoulEmitterLights(trRefEntity_t *ent,int entityNum,std::vector<dlight_t> &out) {
+bool R_GhoulEmitterLights(trRefEntity_t *ent,int entityNum,std::vector<dlight_t> &out) {
+    if(!ent->e.ghoul2 || !G2API_HaveWeGhoul2Models(*((CGhoul2Info_v *)ent->e.ghoul2))) return false;
     rtGhoulPart_t parts[RT_G2_MAX_PARTS];
     const int count=R_RtGhoulCollectParts(ent,entityNum,parts,RT_G2_MAX_PARTS,true);
     for(int p=0;p<count;++p) {
@@ -7178,4 +7179,5 @@ void R_GhoulEmitterLights(trRefEntity_t *ent,int entityNum,std::vector<dlight_t>
             R_VolumetricEmitterMesh(part.emitterShaders[s],vertices.data(),(int)vertices.size(),indexes.data(),(int)indexes.size(),&ent->e,out);
         }
     }
+    return true;
 }
