@@ -6927,7 +6927,7 @@ matrices RB_TransformBones left in the bone cache.
 */
 
 static void R_RtGhoulWalkSurfaces( const model_t *model, int lod, int surfaceNum,
-	surfaceInfo_v &rootSList, const shader_t *custShader, const skin_t *skin, rtGhoulPart_t *part )
+	surfaceInfo_v &rootSList, const shader_t *custShader, const skin_t *skin, rtGhoulPart_t *part, bool emitters )
 {
 	const mdxmHeader_t *header = model->data.glm->header;
 	if ( surfaceNum < 0 || surfaceNum >= header->numSurfaces )
@@ -6970,8 +6970,9 @@ static void R_RtGhoulWalkSurfaces( const model_t *model, int lod, int surfaceNum
 		if ( shader && shader->remappedShader )
 			shader = shader->remappedShader;
 		// what the shadow views keep of a model (R_AddDrawSurf)
-		if ( shader && shader->sort == SS_OPAQUE && surface->numTriangles > 0 )
+		if ( shader && (emitters ? R_VolumetricEmitterShader(shader) : shader->sort == SS_OPAQUE) && surface->numTriangles > 0 )
 		{
+			if (emitters) part->emitterShaders[surfaceNum] = shader;
 			part->surfaceMask[surfaceNum >> 5] |= 1u << (surfaceNum & 31);
 			part->numSurfaces++;
 			part->numTriangles += surface->numTriangles;
@@ -6982,10 +6983,10 @@ static void R_RtGhoulWalkSurfaces( const model_t *model, int lod, int surfaceNum
 		return;
 
 	for ( int i = 0; i < surfInfo->numChildren; i++ )
-		R_RtGhoulWalkSurfaces(model, lod, surfInfo->childIndexes[i], rootSList, custShader, skin, part);
+		R_RtGhoulWalkSurfaces(model, lod, surfInfo->childIndexes[i], rootSList, custShader, skin, part, emitters);
 }
 
-int R_RtGhoulCollectParts( trRefEntity_t *ent, int entityNum, rtGhoulPart_t *parts, int maxParts )
+int R_RtGhoulCollectParts( trRefEntity_t *ent, int entityNum, rtGhoulPart_t *parts, int maxParts, bool emitters )
 {
 	if ( !ent->e.ghoul2 || !G2API_HaveWeGhoul2Models(*((CGhoul2Info_v *)ent->e.ghoul2)) )
 		return 0;
@@ -7050,7 +7051,7 @@ int R_RtGhoulCollectParts( trRefEntity_t *ent, int entityNum, rtGhoulPart_t *par
 		part->numBones = (int)bc->mBones.size();
 
 		G2_FindOverrideSurface(-1, g2Info.mSlist);	// reset the quick surface override lookup
-		R_RtGhoulWalkSurfaces(model, lod, g2Info.mSurfaceRoot, g2Info.mSlist, custShader, skin, part);
+		R_RtGhoulWalkSurfaces(model, lod, g2Info.mSurfaceRoot, g2Info.mSlist, custShader, skin, part, emitters);
 		if ( part->numSurfaces > 0 )
 			numParts++;
 	}
@@ -7131,4 +7132,50 @@ void R_RtGhoulExtract( const rtGhoulPart_t *part, std::vector<float> &xyz,
 			}
 		}
 	}
+}
+
+// Fog emitters reuse surface overrides, skins, quantised weights and this
+// frame's rendered bone cache, without enabling the ray-traced shadow path.
+void R_GhoulEmitterLights(trRefEntity_t *ent,int entityNum,std::vector<dlight_t> &out) {
+    rtGhoulPart_t parts[RT_G2_MAX_PARTS];
+    const int count=R_RtGhoulCollectParts(ent,entityNum,parts,RT_G2_MAX_PARTS,true);
+    for(int p=0;p<count;++p) {
+        const rtGhoulPart_t &part=parts[p];
+        if(!part.bones || part.numBones<=0) continue;
+        mat3x4_t slots[MAX_G2_BONES];
+        const int format=R_G2SkinFormat();
+        for(int b=0;b<part.numBones && b<MAX_G2_BONES;++b) {
+            if(format==2) R_G2BoneToRotationSlot(part.bones[b],slots[b]);
+            else if(format) R_G2BoneToDualQuat(part.bones[b],slots[b]);
+        }
+        for(int s=0;s<RT_G2_MAX_SURFACES;++s) {
+            if(!part.emitterShaders[s]) continue;
+            rtGhoulPart_t one=part; Com_Memset(one.surfaceMask,0,sizeof(one.surfaceMask)); one.surfaceMask[s>>5]=1u<<(s&31);
+            std::vector<float> xyz,weights,centers; std::vector<byte> bones; std::vector<int> indexes;
+            R_RtGhoulExtract(&one,xyz,bones,weights,indexes,&centers);
+            mdxmSurface_t *surface=(mdxmSurface_t *)G2_FindSurface((model_t *)part.model,s,part.lod);
+            if(!surface) continue;
+            const mdxmVertex_t *bind=(const mdxmVertex_t *)((const byte *)surface+surface->ofsVerts);
+            const mdxmVertexTexCoord_t *uv=(const mdxmVertexTexCoord_t *)(bind+surface->numVerts);
+            std::vector<srfVert_t> vertices(surface->numVerts);
+            for(int v=0;v<surface->numVerts;++v) {
+                float matrix[12]={}; const float *position=&xyz[v*3];
+                if(format) {
+                    const float *refs[4]; float w[4];
+                    for(int k=0;k<4;++k) {int b=bones[v*4+k]; bool valid=b<part.numBones && b<MAX_G2_BONES; refs[k]=slots[valid?b:0]; w[k]=valid?weights[v*4+k]:0;}
+                    if(format==2) R_G2BlendRotationCenter(refs,w,&centers[v*3],matrix);
+                    else R_G2BlendDualQuat(refs,w,matrix);
+                } else {
+                    for(int k=0;k<4;++k) {int b=bones[v*4+k]; if(b>=part.numBones) continue; for(int c=0;c<12;++c) matrix[c]+=part.bones[b][c]*weights[v*4+k];}
+                }
+                for(int c=0;c<3;++c) {
+                    vertices[v].xyz[c]=DotProduct(matrix+c*4,position)+matrix[c*4+3];
+                    vertices[v].normal[c]=DotProduct(matrix+c*4,bind[v].normal);
+                }
+                VectorNormalize(vertices[v].normal); VectorCopy2(uv[v].texCoords,vertices[v].st);
+                VectorSet4(vertices[v].vertexColors[0],1,1,1,1);
+            }
+            R_VolumetricEmitterMesh(part.emitterShaders[s],vertices.data(),(int)vertices.size(),indexes.data(),(int)indexes.size(),&ent->e,out);
+        }
+    }
 }

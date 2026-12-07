@@ -971,6 +971,7 @@ struct areaCandidate_t
 
 struct imageMask_t : Rend2LightRecon::Core::Emission::Mask
 {
+    std::vector<float> alpha; // source blend coverage for fog-only additive stages
 };
 
 static std::unordered_map<const image_t *, imageMask_t> s_imageMasks;
@@ -1046,6 +1047,8 @@ static const imageMask_t *R_ImageMask( image_t *image )
 	mask.height = height;
 	mask.clamp = (image->flags & IMGFLAG_CLAMPTOEDGE) != 0;
 	mask.rgb.resize((size_t)width * height * 3);
+    mask.alpha.resize((size_t)width * height);
+    for (int i=0;i<width*height;++i) mask.alpha[i]=Com_Clamp(0,1,texels[i*4+3]);
 	double sum[3] = { 0.0, 0.0, 0.0 };
 	for ( int i = 0; i < width * height; i++ )
 		for ( int c = 0; c < 3; c++ )
@@ -1416,3 +1419,7 @@ void R_ExtractAreaLights_f( void )
 	ri.Printf(PRINT_ALL, "%s: %d candidates (%d marked for review) from %d emissive triangles\n",
 		fileName, numOut, numReview, numTriangles);
 }
+
+#include "tr_emitterlights.inc"
+
+#include "tr_emitter_test.inc"

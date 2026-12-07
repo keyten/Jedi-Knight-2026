@@ -57,8 +57,11 @@ def main():
         loc = gl('glGetUniformLocation', I, U, C.c_char_p)(shader, b'u_TestPoint')
         cases = [(3, 0, 0), (.01, 0, 0), (30, 0, 0), (101, 0, 0),
                  (-3, 0, 0), (0, 0, 0), (3, 1, 0), (-3, 0, 1)]
-        for z, compare, two_sided in cases:
+        cases = [(*case, False) for case in cases] + [(3, 1, 0, True)]
+        for z, compare, two_sided, fog_only in cases:
             gl('glBindBuffer', None, U, U)(0x8C2A, buffers[3])
+            marker = (F * 1)(-3000 if fog_only else -2000)
+            gl('glBufferSubData', None, U, C.c_ssize_t, C.c_ssize_t, P)(0x8C2A, 15 * 4, 4, marker)
             sided = (F * 1)(two_sided)
             gl('glBufferSubData', None, U, C.c_ssize_t, C.c_ssize_t, P)(0x8C2A, 17 * 4, 4, sided)
             gl('glBindBuffer', None, U, U)(0x90D2, out)
@@ -68,7 +71,7 @@ def main():
             gl('glGetBufferSubData', None, U, C.c_ssize_t, C.c_ssize_t, P)(0x90D2, 0, C.sizeof(result), result)
             expected = 0.0
             z_abs = abs(z)
-            if z_abs > 0 and z_abs < 100 and (z > 0 or two_sided) and not compare:
+            if z_abs > 0 and z_abs < 100 and (z > 0 or two_sided) and (not compare or fog_only):
                 omega = 4 * math.atan(2 / (z_abs * math.sqrt(z*z + 5)))
                 expected = omega / (4 * math.pi) * (1 - (z / 100)**4)**2
             for got, colour in zip(result[:3], (2, 1, .5)):

@@ -3218,10 +3218,12 @@ static qboolean ParseShader( const char **text )
 		}
 		else if ( !Q_stricmp( token, "lightColor" ) || !Q_stricmp( token, "q3map_lightRGB" ) )
 		{
+			token = COM_ParseExt(text, qfalse);
+			const bool parenthesized = !Q_stricmp(token, "(");
 			for ( int c = 0; c < 3; c++ )
 			{
-				token = COM_ParseExt( text, qfalse );
-				shader.surfaceLightColor[c] = atof( token );
+				if (c || parenthesized) token = COM_ParseExt(text, qfalse);
+				shader.surfaceLightColor[c] = Q_max(0.0f, (float)atof(token));
 			}
 			SkipRestOfLine( text );
 			continue;

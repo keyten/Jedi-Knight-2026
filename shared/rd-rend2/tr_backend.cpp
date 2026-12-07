@@ -4114,9 +4114,10 @@ void RB_UpdateConstants(const trRefdef_t *refdef)
 		backEndData->previousFrame->time : refdef->floatTime);
 	RB_UpdateLightsConstants(frame, refdef);
 	RB_UpdateFogsConstants(frame);
-	RB_UpdateVolumetricConstants(frame, refdef);
 	RB_UpdateGhoul2Constants(frame, refdef);
 	RB_UpdateEntityConstants(frame, refdef);
+	// Emissive skinned models use the same current bone matrices as the draw.
+	RB_UpdateVolumetricConstants(frame, refdef);
 
 	RB_EndConstantsUpdate(frame);
 }
