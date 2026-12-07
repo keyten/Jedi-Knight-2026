@@ -102,11 +102,57 @@ Animated signs, additional glow layers, curved light strips and glowing models c
 
 **Compare:** each source switch has a matching `Compare` cvar, for example `r_volumetricModelLightsCompare 2`: 0 normal, 2 disables that family. No split screen: source selection and budgets belong to the whole view. Animation, extra stages and compiler hints also apply to models, movers and patches when those geometry families are enabled.
 
-**How it works.** Each frame, emitting texture regions are sampled and fitted to small rectangles, grouped by surface orientation. These rectangles enter only the fog lighting lists; surface lighting keeps its existing sources. A successfully selected replacement suppresses the matching automatic static lamp in fog to avoid counting it twice. The new switches work independently of `r_volumetricAreaLights` and the LTC surface-light switches.
+**How it works.** Each frame, emitting texture regions are sampled and fitted to small rectangles, grouped by connected geometry and surface orientation. These rectangles enter only the fog lighting lists; surface lighting keeps its existing sources. A successfully selected replacement suppresses the matching automatic static lamp in fog to avoid counting it twice. The new switches work independently of `r_volumetricAreaLights` and the LTC surface-light switches.
 
-These new sources have no geometry-shadow cache, so they can leak through walls; media self-shadow and liquid absorption still apply. Texture sampling and planar fits approximate fine details. Video textures and camera-facing/text deforms are not reconstructed. Compiler sources may overlap light already baked into the map. SSGI, IBL and light emitted by glowing smoke are outside this feature; `r_volumetricEmission` keeps its existing self-glow behaviour.
+These switches light the fog; they do not add direct light to characters or walls and do not update light probes. The new sources have no geometry-shadow cache, so they can leak through walls; media self-shadow and liquid absorption still apply. Texture sampling and planar fits approximate fine details. Video textures and camera-facing/text deforms are not reconstructed. Compiler sources may overlap light already baked into the map. SSGI, IBL and light emitted by glowing smoke are outside this feature; `r_volumetricEmission` keeps its existing self-glow behaviour.
 
 Design notes, map examples and validation: [rend2-volumetric-material-lights.md](../rend2-volumetric-material-lights.md).
+
+<!-- gallery:fog/material-and-moving-lights-in-fog -->
+**Controlled before / after:** stock textures, fixed first-person noclip cameras, weapon 3 selected, gameplay/FX frozen and shader time fixed at 1300 ms. Added uniform haze makes the light field visible; these are not stock-map fog settings. Bloom, flares, SSGI, IBL, sun and LTC lamps are disabled. Each pair changes only its named Compare cvar. The two monitor pairs keep the other prerequisite enabled.
+
+**Animated shader: wave and scrolling UV вЂ” t1_danger.** r_volumetricShaderAnimationCompare 2 в†’ 0; fog-light scale 1, opaque distance 800, g 0.7.
+
+![Before: Animated shader: wave and scrolling UV](../rendering-gallery/fog/material-fog-animation-before.jpg)
+
+![After: Animated shader: wave and scrolling UV](../rendering-gallery/fog/material-fog-animation-after.jpg)
+
+**Multiple glow stages вЂ” t2_rancor.** r_volumetricShaderStagesCompare 2 в†’ 0; fog-light scale 4, opaque distance 1600, g 0.7.
+
+![Before: Multiple glow stages](../rendering-gallery/fog/material-fog-stages-before.jpg)
+
+![After: Multiple glow stages](../rendering-gallery/fog/material-fog-stages-after.jpg)
+
+**Compiler surfacelight вЂ” t2_dpred.** r_volumetricCompilerLightsCompare 2 в†’ 0; fog-light scale 1, opaque distance 800, g 0.7.
+
+![Before: Compiler surfacelight](../rendering-gallery/fog/material-fog-compiler-before.jpg)
+
+![After: Compiler surfacelight](../rendering-gallery/fog/material-fog-compiler-after.jpg)
+
+**Emissive MD3 model вЂ” t2_dpred.** r_volumetricModelLightsCompare 2 в†’ 0; fog-light scale 4, opaque distance 800, g 0.85.
+
+![Before: Emissive MD3 model](../rendering-gallery/fog/material-fog-models-before.jpg)
+
+![After: Emissive MD3 model](../rendering-gallery/fog/material-fog-models-after.jpg)
+
+**Emissive brush door вЂ” t2_dpred.** r_volumetricBrushLightsCompare 2 в†’ 0; fog-light scale 4, opaque distance 200, g 0.85.
+
+![Before: Emissive brush door](../rendering-gallery/fog/material-fog-brushes-before.jpg)
+
+![After: Emissive brush door](../rendering-gallery/fog/material-fog-brushes-after.jpg)
+
+**Tessellated BSP patch вЂ” t2_rogue.** r_volumetricPatchLightsCompare 2 в†’ 0; fog-light scale 1, opaque distance 800, g 0.7.
+
+![Before: Tessellated BSP patch](../rendering-gallery/fog/material-fog-patches-before.jpg)
+
+![After: Tessellated BSP patch](../rendering-gallery/fog/material-fog-patches-after.jpg)
+
+**Unmarked additive stage вЂ” t1_danger.** r_volumetricAdditiveLightsCompare 2 в†’ 0; fog-light scale 1, opaque distance 800, g 0.7.
+
+![Before: Unmarked additive stage](../rendering-gallery/fog/material-fog-additive-before.jpg)
+
+![After: Unmarked additive stage](../rendering-gallery/fog/material-fog-additive-after.jpg)
+<!-- /gallery:fog/material-and-moving-lights-in-fog -->
 
 ## Ground haze
 

@@ -1,6 +1,7 @@
 // Runs the production CPU extractor on synthetic geometry; no map is needed.
 void R_VolumetricEmitterTest_f(void) {
     R_IssuePendingRenderCommands();
+    if(!Q_stricmp(ri.Cmd_Argv(1),"scene")) { s_fogEmitterReport=true; return; }
     if (!tr.whiteImage || s_fogEmit) { ri.Printf(PRINT_ALL,"Emitter test unavailable\n"); return; }
     struct saved_t { cvar_t *cv; int integer; float value; };
     std::vector<saved_t> saved;
@@ -36,6 +37,19 @@ void R_VolumetricEmitterTest_f(void) {
     const dlight_t base=context.lights[0]; vec3_t normal; CrossProduct(base.areaRight,base.areaUp,normal);
     check(normal[2]>.99f,"source winding follows vertex normals");
     check(base.areaType==DLIGHT_RECT && base.areaId==-1 && base.noShadow,"fog-only rectangle metadata");
+    stage.rgbGen=CGEN_CONST; VectorSet4(stage.constantColor,.001f,.001f,.001f,1);
+    check(extract()==1 && context.lights[0].radius-context.lights[0].areaHalfDiagonal >=
+        2*Q_max(context.lights[0].halfWidth,context.lights[0].halfHeight)+AREALIGHT_MIN_RANGE-.001f,
+        "dim emitter influence extends beyond its source extent");
+    stage.rgbGen=CGEN_IDENTITY;
+    {
+        srfVert_t islands[8]; const int islandIndices[12]={0,1,2,0,2,3,4,5,6,4,6,7};
+        for(int i=0;i<8;++i) { islands[i]=verts[i%4]; islands[i].xyz[0]+=(i<4 ? -64 : 64); }
+        context.lights.clear(); context.triangles=0;
+        R_VolumetricEmitterMesh(&shader,islands,8,islandIndices,12,nullptr,context.lights);
+        check(context.lights.size()==2 && fabsf(power()-512)<.02f,
+            "disconnected coplanar fixtures stay separate and conserve power");
+    }
     shaderStage_t second=stage; shader.stages[1]=&second;
     check(extract()==1,"one stage before multistage opt-in");
     set(r_volumetricShaderStages,1);
