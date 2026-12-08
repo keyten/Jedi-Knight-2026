@@ -3,7 +3,7 @@
 `r_emitterLightProbes 1` adds direct diffuse light from shader emission and
 scene area lights to models and characters. `r_emitterShadows 1` adds selected
 geometry visibility. Both default to **0**, are archived and latched: set them
-before loading the map, or use `vid_restart`. Neither requires a BSP/lightgrid
+before starting the renderer, or use `vid_restart` after changing them. Neither requires a BSP/lightgrid
 recompile, SSGI, IBL, glowing-smoke relighting or a prepared C04 cache.
 
 ```text

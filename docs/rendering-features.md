@@ -4,7 +4,7 @@ How to set up the graphics of this build's Rend2 renderer: what each feature cha
 
 Most visual features are **off by default**: enable the ones you want. Soft smoke intersections, near-camera fading and transparency ordering are already on, as are distant offscreen character culling and the reviewed rendering optimizations. Shader caching and faster map-loading options still need enabling. Existing saved settings take priority over new defaults. See [Smoke and effects](rendering-features/effects.md), [Characters](rendering-features/characters.md) and [Loading](rendering-features/loading.md) for the switches and fallbacks. Type the commands in the console (`~`), or put them in a `.cfg` file and `exec` it.
 
-Reviewed against committed source through `2c4004f3f` (2026-11-26). Settings inside an optional feature keep their recommended values, so turning it on gives its intended look.
+Reviewed against committed source through `2c4004f3f` (2026-11-26). The [live material-light probes and selective shadows](rendering-features/lighting.md#material-lights-on-characters-and-moving-objects) documentation was updated through `40455109d` (2026-12-08). Settings inside an optional feature keep their recommended values, so turning it on gives its intended look.
 
 ## Reading the pages
 
