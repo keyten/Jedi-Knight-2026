@@ -125,6 +125,7 @@ enum { LIQUID_WATER, LIQUID_SLIME, LIQUID_LAVA, LIQUID_CLASSES };
 #define MAX_RENDER_DLIGHTS    256
 #define MAX_DLIGHT_SHADOWS    MAX_DLIGHTS
 
+#define EMITTER_SHADOW_MAX_LIGHTS 4
 #define LTC_STATIC_SHADOW_SIZE 128
 #define LTC_STATIC_SHADOW_SAMPLES 4
 #define LTC_STATIC_CACHE_SLOTS 64
@@ -132,7 +133,7 @@ enum { LIQUID_WATER, LIQUID_SLIME, LIQUID_LAVA, LIQUID_CLASSES };
 #define LTC_SCREEN_SABERS 2
 #define LTC_SHADOW_LAYERS_PER_LIGHT (LTC_STATIC_SHADOW_SAMPLES * 6)
 #define LTC_EXTRA_SHADOW_LAYERS (LTC_DYNAMIC_SHADOW_LIGHTS * LTC_SHADOW_LAYERS_PER_LIGHT + LTC_SCREEN_SABERS * 12)
-#define LTC_MAX_SHADOW_VIEWS (LTC_SHADOW_LAYERS_PER_LIGHT * (1 + LTC_DYNAMIC_SHADOW_LIGHTS) + LTC_SCREEN_SABERS * 12)
+#define LTC_MAX_SHADOW_VIEWS (LTC_SHADOW_LAYERS_PER_LIGHT * (1 + LTC_DYNAMIC_SHADOW_LIGHTS + EMITTER_SHADOW_MAX_LIGHTS) + LTC_SCREEN_SABERS * 12)
 #define CUBE_MAP_MIPS      8
 #define CUBE_MAP_ROUGHNESS_MIPS CUBE_MAP_MIPS - 2
 #define CUBE_MAP_SIZE      (1 << CUBE_MAP_MIPS)
@@ -1202,6 +1203,7 @@ enum
 #define AREALIGHT_TWO_SIDED		1
 #define AREALIGHT_SPECULAR_ONLY	2	// static stock lamps: the lightmap has the diffuse
 #define AREALIGHT_DYNAMIC		4	// scene light (saber, API), else map file light
+#define AREALIGHT_PROBE_DIFFUSE 16 // selected direct diffuse is represented by receiver SH
 #define AREALIGHT_SELECTED		8	// r_ltcDebug highlight
 
 // a trRefEntity_t has all the information passed in by
@@ -1662,6 +1664,8 @@ struct EntityBlock
 	// With gridMinimum.w < 0 these same nine slots carry reflected SH.
 	// No extra Entity UBO bytes or texture bindings are needed.
 	vec4_t entitySun;        // r_entitySunLight: sun rgb, 1 = split (0 = legacy light)
+	vec4_t emitterSH[9];     // low/mid/high probes: per-channel C1.xyz, C0
+	vec4_t emitterProbeParams; // anchor Z, inverse half-height, enabled, reserved
 	bool operator == (const EntityBlock &other) const
 	{
 		return (
@@ -1679,7 +1683,9 @@ struct EntityBlock
 			VectorCompare4(this->gridParams, other.gridParams) == qtrue &&
 			VectorCompare4(this->gridMinimum, other.gridMinimum) == qtrue &&
 			VectorCompare4(this->gridScale, other.gridScale) == qtrue &&
-			VectorCompare4(this->entitySun, other.entitySun) == qtrue
+			VectorCompare4(this->entitySun, other.entitySun) == qtrue &&
+			memcmp(this->emitterSH, other.emitterSH, sizeof(emitterSH)) == 0 &&
+			VectorCompare4(this->emitterProbeParams, other.emitterProbeParams) == qtrue
 			);
 	}
 };
@@ -3380,6 +3386,8 @@ typedef struct {
 
 	int			num_dlights;
 	struct dlight_s	*dlights;
+	struct emitterScene_s *emitterScene; // immutable per-scene sources; frame allocator lifetime
+	qboolean emitterBonesPrepared; // current posed emitters/casters before shadow view gather
 
 	int			num_fogVolumes;		// local fog volumes (tr_fogvolume.cpp)
 	const refFogVolume_t	*fogVolumes;
@@ -3477,6 +3485,7 @@ enum viewParmFlag_t {
 	VPF_SUN_VERIFY_SHADOW = 0x400000, // Full reference render, including an empty depth clear
 	VPF_POINT_STATIC_SHADOW = 0x800000, // Point/spot slot: static world casters only (r_shadowStaticCache)
 	VPF_POINT_DYNAMIC_SHADOW = 0x1000000, // Point/spot slot: every other caster over the restored static depth
+	VPF_EMITTER_SHADOW = 0x4000000, // live material source: world and model casters
 	VPF_SUN_HARD_SHADOW = 0x2000000, // r_sunShadowModelLayer: models (characters, md3) into layer 3 + cascade
 };
 
@@ -7854,5 +7863,27 @@ void R_ShutdownSpriteCull();
 const spriteCullResult_t *RB_CullSurfaceSprites(const srfSprites_t *surf,
     const vec3_t viewOrigin, const vec4_t autoGrass, uint32_t shaderFlags,
     int stripSegments, int cards);
+
+
+// Live material-source receiver probes and selected geometry shadows.
+struct emitterScene_s {
+    int numLights;
+    int shadowCount;
+    int shadowLights[EMITTER_SHADOW_MAX_LIGHTS];
+    byte receivers[MAX_REFENTITIES];
+    dlight_t lights[256];
+    int sceneLightIndices[256];
+};
+void R_EmitterPrepareScene(trRefdef_t *scene);
+void RB_PrepareEmitterBones(trRefdef_t *scene);
+void R_EmitterProbeEntity(EntityBlock &block, const trRefdef_t *scene, const trRefEntity_t *entity, int entityIndex);
+void R_EmitterProbeClear(void);
+void R_EmitterShadowGatherViews(trRefdef_t *scene);
+int R_EmitterShadowLayers(void);
+int R_EmitterShadowCube(const trRefdef_t *scene, const dlight_t *light, float *farPlane = nullptr);
+bool R_EmitterShadowEligible(const dlight_t &light);
+void R_EmitterProbeInfo_f(void);
+void R_EmitterProbeTest_f(void);
+void R_GhoulProbeCaster(trRefEntity_t *entity, int entityIndex, int maxTriangles, std::vector<float> &positions);
 
 #endif //TR_LOCAL_H

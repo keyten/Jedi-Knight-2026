@@ -1503,17 +1503,19 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		if ( dl->areaType == DLIGHT_RECT )
 		{
 			// Keep the five-texel ABI: right/width, up/type, height/flags/shadows.
+			float emitterFar = dl->radius + dl->areaHalfDiagonal;
+			const int emitterCube = R_EmitterShadowCube(refdef, dl, &emitterFar);
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
-			VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], (float)dl->areaShadowSlot);
+			VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], emitterCube >= 0 ? (float)(emitterCube / LTC_STATIC_SHADOW_SAMPLES) : (float)dl->areaShadowSlot);
 			VectorSet4(t + 8, dl->areaRight[0], dl->areaRight[1], dl->areaRight[2], dl->halfWidth);
 			VectorSet4(t + 12, dl->areaUp[0], dl->areaUp[1], dl->areaUp[2],
 				candidates[i].light >= originalCount ? -3000.0f : -2000.0f);
 			VectorSet4(t + 16, dl->halfHeight, (dl->areaFlags & AREALIGHT_TWO_SIDED) ? 1.0f : 0.0f,
-				dl->areaDynamicShadowSlot < 0 ? -1.0f :
+				emitterCube >= 0 ? -1.0f : dl->areaDynamicShadowSlot < 0 ? -1.0f :
 				(float)(R_LtcShadowCacheSlots() * LTC_STATIC_SHADOW_SAMPLES +
 				 dl->areaDynamicShadowSlot * LTC_STATIC_SHADOW_SAMPLES),
-				dl->radius + dl->areaHalfDiagonal);
+				emitterCube >= 0 ? emitterFar : dl->radius + dl->areaHalfDiagonal);
 		}
 		else if ( lineFog )
 		{
@@ -2586,7 +2588,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	VectorSet4(block.shadowParams,
 		r_shadowCascadeZFar->value,
 		(float)r_shadowMapSize->integer,
-		dlightShadows ? 1.0f : 0.0f,
+		(dlightShadows || (refdef->emitterScene && refdef->emitterScene->shadowCount && tr.ltcShadowArrayImage && !R_CompareOff(RC_EMITTER_SHADOWS))) ? 1.0f : 0.0f,
 		0.0002f);	// cascade depth bias (normalized depth)
 
 	VectorSet4(block.debugParams, (float)debug, r_volumetricFogBloom->value, 0.0f,

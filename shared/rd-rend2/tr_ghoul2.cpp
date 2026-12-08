@@ -20,6 +20,7 @@
 #include "tr_cache.h"
 #include "tr_phong_crease.h"
 #include <chrono>
+#include <array>
 
 #define	LL(x) x=LittleLong(x)
 
@@ -7180,4 +7181,80 @@ bool R_GhoulEmitterLights(trRefEntity_t *ent,int entityNum,std::vector<dlight_t>
         }
     }
     return true;
+}
+
+// Current opaque posed geometry for receiver-probe visibility. Same quantised
+// weights and skinning formats as the draw and material-emitter collector.
+void R_GhoulProbeCaster(trRefEntity_t *ent, int entityIndex, int maxTriangles,
+						std::vector<float> &positions)
+{
+	rtGhoulPart_t parts[RT_G2_MAX_PARTS];
+	const int count = R_RtGhoulCollectParts(ent, entityIndex, parts, RT_G2_MAX_PARTS, false);
+	for (int p = 0; p < count && (int)positions.size() / 9 < maxTriangles; ++p)
+	{
+		const rtGhoulPart_t &part = parts[p];
+		if (!part.bones || part.numBones <= 0)
+			continue;
+		std::vector<float> xyz, weights, centers;
+		std::vector<byte> bones;
+		std::vector<int> indexes;
+		R_RtGhoulExtract(&part, xyz, bones, weights, indexes, &centers);
+		const int format = R_G2SkinFormat();
+		mat3x4_t slots[MAX_G2_BONES];
+		for (int b = 0; b < part.numBones && b < MAX_G2_BONES; ++b)
+		{
+			if (format == 2)
+				R_G2BoneToRotationSlot(part.bones[b], slots[b]);
+			else if (format)
+				R_G2BoneToDualQuat(part.bones[b], slots[b]);
+		}
+		std::vector<std::array<float, 3>> world(xyz.size() / 3);
+		for (int v = 0; v < (int)world.size(); ++v)
+		{
+			float matrix[12] = {};
+			if (format)
+			{
+				const float *refs[4];
+				float w[4];
+				for (int k = 0; k < 4; ++k)
+				{
+					const int b = bones[v * 4 + k];
+					const bool valid = b < part.numBones && b < MAX_G2_BONES;
+					refs[k] = slots[valid ? b : 0];
+					w[k] = valid ? weights[v * 4 + k] : 0;
+				}
+				if (format == 2)
+					R_G2BlendRotationCenter(refs, w, &centers[v * 3], matrix);
+				else
+					R_G2BlendDualQuat(refs, w, matrix);
+			}
+			else
+				for (int k = 0; k < 4; ++k)
+				{
+					const int b = bones[v * 4 + k];
+					if (b >= part.numBones)
+						continue;
+					for (int c = 0; c < 12; ++c)
+						matrix[c] += part.bones[b][c] * weights[v * 4 + k];
+				}
+			vec3_t local;
+			for (int c = 0; c < 3; ++c)
+				local[c] = DotProduct(matrix + c * 4, &xyz[v * 3]) + matrix[c * 4 + 3];
+			VectorCopy(ent->e.origin, world[v].data());
+			for (int k = 0; k < 3; ++k)
+				VectorMA(world[v].data(), local[k], ent->e.axis[k], world[v].data());
+		}
+		for (int i = 0; i + 2 < (int)indexes.size() && (int)positions.size() / 9 < maxTriangles;
+			 i += 3)
+		{
+			bool valid = true;
+			for (int k = 0; k < 3; ++k)
+				valid &= indexes[i + k] >= 0 && indexes[i + k] < (int)world.size();
+			if (!valid)
+				continue;
+			for (int k = 0; k < 3; ++k)
+				positions.insert(positions.end(), world[indexes[i + k]].begin(),
+								 world[indexes[i + k]].end());
+		}
+	}
 }

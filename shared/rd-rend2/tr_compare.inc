@@ -133,3 +133,6 @@ COMPARE_FEATURE(RC_VOLEMIT_MODELLIGHTS, "r_volumetricModelLightsCompare", "r_vol
 COMPARE_FEATURE(RC_VOLEMIT_BRUSHLIGHTS, "r_volumetricBrushLightsCompare", "r_volumetricBrushLights", 1, qfalse, "emissive moving brush models", "no additional source of this kind", "source selection and budgets are shared by the view")
 COMPARE_FEATURE(RC_VOLEMIT_PATCHLIGHTS, "r_volumetricPatchLightsCompare", "r_volumetricPatchLights", 1, qfalse, "emissive tessellated BSP patches", "no additional source of this kind", "source selection and budgets are shared by the view")
 COMPARE_FEATURE(RC_VOLEMIT_ADDITIVELIGHTS, "r_volumetricAdditiveLightsCompare", "r_volumetricAdditiveLights", 1, qfalse, "intrinsic additive stages without glow; excludes environment reflection stages", "no additional source of this kind", "source selection and budgets are shared by the view")
+
+COMPARE_FEATURE(RC_EMITTER_PROBES, "r_emitterLightProbesCompare", "r_emitterLightProbes", 1, qfalse, "live material/area SH lighting on models", "no additional model SH light", "source selection and receiver budgets are shared by the scene")
+COMPARE_FEATURE(RC_EMITTER_SHADOWS, "r_emitterShadowsCompare", "r_emitterShadows", 1, qfalse, "selected material/area source shadows", "additional emitter visibility disabled", "shadow selection is shared by the scene")

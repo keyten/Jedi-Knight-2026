@@ -5184,19 +5184,19 @@ void R_CreateBuiltinImages( void ) {
 			GL_DEPTH_COMPONENT16);
 	}
 
-	if (r_ltcAreaLights->integer)
+	if (r_ltcAreaLights->integer || r_emitterShadows->integer)
 	{
 		R_LtcShadowInvalidate();
 		GLint maxLayers = 0, maxSamplers = 0;
 		qglGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &maxLayers);
 		qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxSamplers);
 		const int slots = Q_min(LTC_STATIC_CACHE_SLOTS,
-			(maxLayers - LTC_EXTRA_SHADOW_LAYERS) / LTC_SHADOW_LAYERS_PER_LIGHT);
+			(maxLayers - LTC_EXTRA_SHADOW_LAYERS - R_EmitterShadowLayers()) / LTC_SHADOW_LAYERS_PER_LIGHT);
 		if (slots > 0 && maxSamplers > TB_LTC_SHADOW)
 		{
 			tr.ltcShadowArrayImage = R_Create2DImageArray("*ltcShadowArray", NULL,
 				LTC_STATIC_SHADOW_SIZE, LTC_STATIC_SHADOW_SIZE,
-				slots * LTC_SHADOW_LAYERS_PER_LIGHT + LTC_EXTRA_SHADOW_LAYERS,
+				slots * LTC_SHADOW_LAYERS_PER_LIGHT + LTC_EXTRA_SHADOW_LAYERS + R_EmitterShadowLayers(),
 				IMGTYPE_COLORALPHA,
 				IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE |
 				IMGLFAG_SHADOWCOMP | IMGFLAG_MUTABLE, GL_DEPTH_COMPONENT16);

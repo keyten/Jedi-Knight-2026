@@ -4481,6 +4481,8 @@ static int GLSL_LoadGPUProgramLightAll(
 				{
 					Q_strcat(name, sizeof(name), "_LMAP");
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHTMAP\n");
+					if (r_emitterLightProbes->integer)
+						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
 					if (useBevelNormals)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_BEVEL_NORMALS\n");
 
@@ -4495,6 +4497,8 @@ static int GLSL_LoadGPUProgramLightAll(
 				{
 					Q_strcat(name, sizeof(name), "_GRID");
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHT_VECTOR\n");
+					if (r_emitterLightProbes->integer)
+						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
 					if (r_lightReconEntities->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_RECON_ENTITY_IRRADIANCE\n");
 					Q_strcat(extradefines, sizeof(extradefines), va("#define ENTITY_GRID_LDR_RANGE %d.0\n", MAXLIGHTMAPS));

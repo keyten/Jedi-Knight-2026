@@ -9,3 +9,22 @@ EMITTER_CVAR(r_volumetricAdditiveLights, "0", CVAR_ARCHIVE, 0, 1, qtrue, "Froxel
 EMITTER_CVAR(r_volumetricEmitterMaxLights, "64", CVAR_ARCHIVE, 1, 256, qtrue, "Additional fog-only emitter budget per view")
 EMITTER_CVAR(r_volumetricEmitterDistance, "2048", CVAR_ARCHIVE, 64, 8192, qfalse, "Additional emitter selection and influence distance in world units")
 EMITTER_CVAR(r_volumetricCompilerScale, "0.001", CVAR_ARCHIVE, 0, 1, qfalse, "Artistic compiler Q to relative scene radiance multiplier; compiler units are not nits")
+
+// Direct material/area light at model probes; independent of the fog switches.
+EMITTER_CVAR(r_emitterLightProbes, "0", CVAR_ARCHIVE | CVAR_LATCH, 0, 1, qtrue, "Additional live L1 SH direct material/area lighting on models; restart renderer")
+EMITTER_CVAR(r_emitterShadows, "0", CVAR_ARCHIVE | CVAR_LATCH, 0, 1, qtrue, "Selected material/area emitter visibility at model probes and in fog; restart renderer")
+EMITTER_CVAR(r_emitterProbeMaxLights, "64", CVAR_ARCHIVE, 1, 256, qtrue, "Maximum additional material/area sources selected per scene")
+EMITTER_CVAR(r_emitterProbeMaxEntities, "128", CVAR_ARCHIVE, 1, 1024, qtrue, "Maximum model receivers sampled per scene")
+EMITTER_CVAR(r_emitterProbeDistance, "2048", CVAR_ARCHIVE, 64, 8192, qfalse, "Material/area source and model receiver selection distance")
+EMITTER_CVAR(r_emitterProbeScale, "1", CVAR_ARCHIVE, 0, 16, qfalse, "Additional model SH light gain; does not change baked lighting or fog")
+EMITTER_CVAR(r_emitterProbeSamples, "16", CVAR_ARCHIVE, 4, 64, qtrue, "Area integration samples per source and model probe (rounded to a square grid)")
+EMITTER_CVAR(r_emitterShadowMaxLights, "4", CVAR_ARCHIVE, 0, 4, qtrue, "Maximum selected shadow-casting material/area sources per scene")
+EMITTER_CVAR(r_emitterShadowMinArea, "256", CVAR_ARCHIVE, 0, 1048576, qfalse, "Minimum emitting area in squared map units for emitter shadows")
+EMITTER_CVAR(r_emitterShadowMinIntensity, "0.05", CVAR_ARCHIVE, 0, 65536, qfalse, "Minimum source luminance in scene units for emitter shadows")
+EMITTER_CVAR(r_emitterShadowMinPower, "64", CVAR_ARCHIVE, 0, 1048576, qfalse, "Minimum area times source luminance for emitter shadows; both independent floors also apply")
+EMITTER_CVAR(r_emitterShadowMaxRays, "32768", CVAR_ARCHIVE, 0, 262144, qtrue, "Model-probe visibility ray budget per scene; exhausted receivers use unshadowed samples")
+
+EMITTER_CVAR(r_emitterProbeMaxTriangles, "32768", CVAR_ARCHIVE, 256, 262144, qtrue, "Source triangle-stage extraction budget per material-probe scene")
+EMITTER_CVAR(r_emitterProbeCompilerScale, "0.001", CVAR_ARCHIVE, 0, 1, qfalse, "Compiler surfacelight to relative model-probe radiance conversion")
+EMITTER_CVAR(r_emitterShadowMaxCasters, "128", CVAR_ARCHIVE, 0, 1024, qtrue, "Maximum moving model casters in CPU receiver-probe visibility")
+EMITTER_CVAR(r_emitterShadowMaxTriangles, "65536", CVAR_ARCHIVE, 0, 1048576, qtrue, "Moving caster triangle budget for CPU receiver-probe visibility")

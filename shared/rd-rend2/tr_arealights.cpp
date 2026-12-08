@@ -453,6 +453,7 @@ void R_LoadAreaLights( const char *mapName )
 
 void R_ClearAreaLights( void )
 {
+	R_EmitterProbeClear();
 	R_LtcShadowInvalidate();
 	s_al.lights.clear();
 	R_ClearAreaCandidates();
@@ -1423,3 +1424,7 @@ void R_ExtractAreaLights_f( void )
 #include "tr_emitterlights.inc"
 
 #include "tr_emitter_test.inc"
+
+#include "tr_emitter_probes.inc"
+
+#include "tr_emitter_probe_test.inc"

@@ -73,8 +73,12 @@ layout(std140) uniform Entity
 	vec4 u_GridParams;
 	vec4 u_GridMinimum;
 	vec4 u_GridScale;
-	#if defined(USE_ENTITY_SUN_SPLIT)
-	vec4 u_EntitySun;		// r_entitySunLight: sun rgb, w 1 = split (0 = legacy light)
+	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES)
+	vec4 u_EntitySun;
+	#endif
+	#if defined(USE_EMITTER_PROBES)
+	vec4 u_EmitterSH[9];
+	vec4 u_EmitterProbeParams;
 	#endif
 };
 #endif
@@ -113,6 +117,9 @@ uniform sampler2D u_NormalMap;
 
 out vec4 var_TexCoords;
 out vec4 var_Color;
+#if defined(USE_EMITTER_PROBES) && !defined(PER_PIXEL_LIGHTING)
+out vec3 var_EmitterColor;
+#endif
 out float var_LeafFlutter;	// r_leafFlutterDebug 8: displacement magnitude
 
 #if defined(PER_PIXEL_LIGHTING)
@@ -364,6 +371,11 @@ void main()
 	}
 
 	position  = wsPosition.xyz;
+	#if defined(USE_EMITTER_PROBES)
+	if (u_EmitterProbeParams.z > 0.5)
+		normal = normalize(transpose(inverse(mat3(u_ModelMatrix))) * normal);
+	else
+	#endif
 	#if defined(USE_RECON_ENTITY_IRRADIANCE)
 	if (u_GridMinimum.w < 0.0 && u_GridScale.x > 0.5)
 		normal = normalize(transpose(inverse(mat3(u_ModelMatrix))) * normal);
@@ -394,6 +406,9 @@ void main()
 	var_TexCoords.zw = GenTexCoords(u_TCGen1, vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
 #endif
 
+	#if defined(USE_EMITTER_PROBES) && !defined(PER_PIXEL_LIGHTING)
+	var_EmitterColor = vec3(0.0);
+	#endif
 	if ( u_FXVolumetricBase > 0.0 )
 	{
 		vec3 viewForward = u_ViewForward.xyz;
@@ -408,6 +423,9 @@ void main()
 	{
 		var_Color = u_VertColor * attr_Color + u_BaseColor;
 
+		#if defined(USE_EMITTER_PROBES) && !defined(PER_PIXEL_LIGHTING)
+		var_EmitterColor = var_Color.rgb * disintegration.rgb;
+		#endif
 		#if defined(USE_LIGHT_VECTOR) && defined(USE_FAST_LIGHT)
 			#if defined(USE_RECON_ENTITY_IRRADIANCE)
 			if (u_GridMinimum.w >= 0.0)
@@ -542,8 +560,12 @@ layout(std140) uniform Entity
 	vec4 u_GridParams;
 	vec4 u_GridMinimum;
 	vec4 u_GridScale;
-	#if defined(USE_ENTITY_SUN_SPLIT)
-	vec4 u_EntitySun;		// r_entitySunLight: sun rgb, w 1 = split (0 = legacy light)
+	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES)
+	vec4 u_EntitySun;
+	#endif
+	#if defined(USE_EMITTER_PROBES)
+	vec4 u_EmitterSH[9];
+	vec4 u_EmitterProbeParams;
 	#endif
 };
 #endif
@@ -597,6 +619,19 @@ uniform vec4 u_LtcScreenParams;
 uniform sampler2D u_DiffuseMap;
 #if defined(USE_VORONOI_FRACTURING) && defined(PER_PIXEL_LIGHTING)
 uniform sampler2D u_VoronoiHeight;
+#endif
+
+#if defined(USE_EMITTER_PROBES)
+vec3 MaterialEmitterLight(vec3 N, float worldZ)
+{
+ if(u_EmitterProbeParams.z < 0.5) return vec3(0.0);
+ float t=clamp((worldZ-u_EmitterProbeParams.x)*u_EmitterProbeParams.y,-1.0,1.0);
+ int lo=t<0.0 ? 0 : 1; float w=t<0.0 ? t+1.0 : t;
+ vec4 r=mix(u_EmitterSH[lo*3],u_EmitterSH[(lo+1)*3],w);
+ vec4 g=mix(u_EmitterSH[lo*3+1],u_EmitterSH[(lo+1)*3+1],w);
+ vec4 b=mix(u_EmitterSH[lo*3+2],u_EmitterSH[(lo+1)*3+2],w);
+ return max(vec3(r.w+dot(r.xyz,N),g.w+dot(g.xyz,N),b.w+dot(b.xyz,N)),vec3(0.0));
+}
 #endif
 
 #if defined(USE_RECON_ENTITY_IRRADIANCE)
@@ -1097,6 +1132,9 @@ void SSDMAttributes(vec3 q)
 #else
 in vec4 var_TexCoords;
 in vec4 var_Color;
+#if defined(USE_EMITTER_PROBES) && !defined(PER_PIXEL_LIGHTING)
+in vec3 var_EmitterColor;
+#endif
 in float var_LeafFlutter;
 
 #if defined(PER_PIXEL_LIGHTING)
@@ -2660,6 +2698,7 @@ list, tr_forwardplus.cpp) only differ in which lights they iterate.
 #define AREALIGHT_SPECULAR_ONLY 2
 #define AREALIGHT_DYNAMIC       4
 #define AREALIGHT_SELECTED      8
+#define AREALIGHT_PROBE_DIFFUSE 16
 
 struct FPlusLight
 {
@@ -3332,6 +3371,10 @@ vec2 LtcSaberReferenceShadow(in DLightSurface s, in FPlusLight light,
 vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightIndex,
 	inout LtcSurfaceCache cache)
 {
+#if defined(USE_EMITTER_PROBES)
+	if (u_EmitterProbeParams.z > 0.5 && (light.flags & AREALIGHT_PROBE_DIFFUSE) != 0)
+		light.flags |= AREALIGHT_SPECULAR_ONLY;
+#endif
 #if !defined(USE_SPECULARMAP)
 	if ((light.flags & AREALIGHT_SPECULAR_ONLY) != 0)
 		return vec3(0.0);
@@ -5747,6 +5790,9 @@ void main()
 		lightColor = vec3(0.0);
 	}
 #endif
+	#if defined(USE_EMITTER_PROBES)
+	diffuseAmbientColor += MaterialEmitterLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb * AO;
+	#endif
 	vec3  H  = normalize(L + E);
 	float NL = clamp(dot(N, L), 0.0, 1.0);
 	float LH = clamp(dot(L, H), 0.0, 1.0);
@@ -6524,6 +6570,9 @@ void main()
   #endif
   #if defined(USE_LIGHTMAP)
 	lightColor *= lightmapColor.rgb;
+  #endif
+  #if defined(USE_EMITTER_PROBES)
+	lightColor += MaterialEmitterLight(normalize(var_Normal), var_Position.z) * var_EmitterColor;
   #endif
   #if defined(USE_SSGI)
 	vec3 vertexDynamicLight = CalcDynamicLightContribution(var_Position, var_Normal);

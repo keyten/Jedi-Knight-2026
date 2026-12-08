@@ -3972,6 +3972,7 @@ static void RB_UpdateEntityConstants(
 		RB_UpdateEntityLightConstants(entityBlock, ent);
 		RB_UpdateEntityMatrixConstants(entityBlock, ent);
 		RB_UpdateEntityModelConstants(entityBlock, ent);
+		R_EmitterProbeEntity(entityBlock, refdef, ent, i);
 		RB_Md3InstanceCacheEntity(i, *ent, entityBlock);
 
 		if (entityBlock == worldEntityBlock)
@@ -4066,12 +4067,12 @@ static void RB_UpdateEntityConstants(
 	RB_UpdateSkyEntityConstants(frame, refdef);
 }
 
-static void RB_UpdateGhoul2Constants(gpuFrame_t *frame, const trRefdef_t *refdef)
+static void RB_UpdateGhoul2Constants(gpuFrame_t *frame, const trRefdef_t *refdef, bool includeCulled = false)
 {
 	for (int i = 0; i < refdef->num_entities; i++)
 	{
 		const trRefEntity_t *ent = &refdef->entities[i];
-		if (ent->characterRenderCulled)
+		if (ent->characterRenderCulled && (!includeCulled || DistanceSquared(ent->e.origin, refdef->vieworg) > r_emitterProbeDistance->value * r_emitterProbeDistance->value))
 			continue;
 		if (ent->e.reType != RT_MODEL)
 			continue;
@@ -4096,6 +4097,24 @@ static void RB_UpdateGhoul2Constants(gpuFrame_t *frame, const trRefdef_t *refdef
 	}
 }
 
+// Source extraction and shadow view gathering must see this scene's pose, not
+// the previous draw's bone cache. Upload once, before gathering emitter views;
+// the ordinary constants pass reuses these same bone slots.
+void RB_PrepareEmitterBones(trRefdef_t *refdef)
+{
+	refdef->emitterBonesPrepared = qfalse;
+	if ((!r_emitterLightProbes->integer || R_CompareOff(RC_EMITTER_PROBES)) &&
+		(!r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS)))
+		return;
+	if (!tr.world || (refdef->rdflags & RDF_NOWORLDMODEL))
+		return;
+	gpuFrame_t *frame = backEndData->currentFrame;
+	RB_BeginConstantsUpdate(frame);
+	RB_UpdateGhoul2Constants(frame, refdef, true);
+	RB_EndConstantsUpdate(frame);
+	refdef->emitterBonesPrepared = qtrue;
+}
+
 void RB_UpdateConstants(const trRefdef_t *refdef)
 {
 	gpuFrame_t *frame = backEndData->currentFrame;
@@ -4114,7 +4133,8 @@ void RB_UpdateConstants(const trRefdef_t *refdef)
 		backEndData->previousFrame->time : refdef->floatTime);
 	RB_UpdateLightsConstants(frame, refdef);
 	RB_UpdateFogsConstants(frame);
-	RB_UpdateGhoul2Constants(frame, refdef);
+	if (!refdef->emitterBonesPrepared)
+		RB_UpdateGhoul2Constants(frame, refdef);
 	RB_UpdateEntityConstants(frame, refdef);
 	// Emissive skinned models use the same current bone matrices as the draw.
 	RB_UpdateVolumetricConstants(frame, refdef);
