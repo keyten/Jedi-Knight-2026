@@ -8,6 +8,26 @@ renderers). The GLSL compiles and links on the Intel and NVIDIA drivers (240 lig
 LTC off, on, and on with debug). The LUT is checked against Monte Carlo. **The game has not been
 launched yet**: the in-game checks, GPU timings and screenshots below are still to do.
 
+## Live model probes and selective shadows
+
+An independent opt-in path adds shader and submitted rectangle/tube light to
+moving receiver L1 SH probes: `r_emitterLightProbes 1`. Selected submitted area
+lights retire their direct diffuse only on receivers with that SH term;
+specular remains LTC, and receivers omitted by the budget retain the direct
+path. Existing source switches still determine which scene area lights exist.
+
+`r_emitterShadows 1` selects emitters with independent minimum area, intensity
+and area-times-intensity thresholds plus a source-count budget. While active,
+it owns rectangle-shadow admission instead of the legacy static LTC cache.
+Selected rectangles refresh four world/model cubemaps every scene and share
+visibility with enabled fog and submitted LTC shading. Tube receiver probes
+use CPU visibility rays; existing tube/saber fog shadows remain separate.
+Both new switches default to zero and require a renderer restart.
+
+See [Live material and area lights on model probes](rend2-emitter-light-probes.md)
+for all limits, moving-door/posed-model updates, baked-light overlap and the
+coarse SH shadow approximation.
+
 ## Cvars and commands
 
 | cvar | default | |

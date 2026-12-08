@@ -33,6 +33,8 @@ Characters aren't lit by the map's lightmaps. Instead the map stores a 3D grid o
 
 - `r_entityLightGridDebug 1..11` *(restart)* — ambient, main light, direction, validity, grid cell, the three modes, the difference between them, probe brightness and direction.
 
+To add current shader and area-light emission, see [Material lights on characters and moving objects](lighting.md#material-lights-on-characters-and-moving-objects). Its separate live SH probes work with any grid mode or the prepared reflected-light path. They do not replace the baked grid or require recompiling the map.
+
 Design notes: [rend2-grid-reconstruction-removal.md](../rend2-grid-reconstruction-removal.md).
 
 ## Sun on characters

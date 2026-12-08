@@ -67,6 +67,8 @@ The feature needs air to scatter in. A clear room may show very little; add [gro
 
 **How it works.** The same rectangles used for surface lighting enter the fog's local-light lists. The rectangle's size, emitting side and distance set its contribution; four samples account for the scattering direction and available area-light shadows. Cached world and character shadows need `r_ltcStaticShadows`, `r_volumetricFogDlightShadows 1` and `r_dlightMode 2`. Lights without cached visibility remain unshadowed. Results are evaluated each frame, so switching the light leaves no temporal trail.
 
+The optional [material-light shadow policy](lighting.md#material-lights-on-characters-and-moving-objects), `r_emitterShadows 1` *(restart)*, instead selects rectangles using separate area, intensity, power and source-count limits. Its current world/model cubemaps are also used by enabled fog sources; the new pool does not require the legacy `r_ltcStaticShadows`/`r_dlightMode 2` path. It does not enable area-light scattering or material fog families by itself. Tube/saber fog keeps its existing shadow controls.
+
 Design notes and capture analysis: [rend2-volumetric-area-lights.md](../rend2-volumetric-area-lights.md).
 
 <!-- gallery:fog/lamps-lighting-the-fog -->

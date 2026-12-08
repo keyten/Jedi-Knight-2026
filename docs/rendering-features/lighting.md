@@ -254,6 +254,42 @@ Glow surfaces, animated signs, emitting models and scene area lights can add dir
 
 **Compare:** `r_emitterLightProbesCompare` and `r_emitterShadowsCompare`: 0 normal, 2 disabled; scene-wide, without split screen. Gains and budgets are live. Sharp per-pixel self-shadowing and new static-world diffuse lighting are outside the receiver-probe path. Historical baked light is retained, so this opt-in addition is not an energy-equivalent rebake.
 
+Enable both paths with:
+
+~~~text
+set r_emitterLightProbes 1
+set r_emitterShadows 1
+vid_restart
+~~~
+
+**How it works.** Each selected object has three moving light probes at lower, middle and upper body height. The renderer integrates the emitting area into L1 spherical harmonics (SH), then blends these directional light samples across the model. These are additional live receiver probes, separate from the map's baked lightgrid. No map recompilation is needed. `r_entityLightProbes` changes how the original grid is evaluated; `r_lightReconEntities` reads the prepared reflected-light field. Neither must be enabled for this direct shader-light contribution. SSGI, IBL and glowing-smoke relighting are not enabled by it.
+
+Glow/emissive stages, animated frames and UVs, tint, extra stages, compiler surfacelight hints, emitting MD3/Ghoul2 models, moving brush doors, BSP patches and intrinsic additive emission are included. Reflections and lighting-driven highlights are not inferred as emission. Submitted rectangle and line/tube area lights also contribute when their existing source path is enabled. Source transforms, shader time, interpolated MD3 frames and current skeletal poses are updated every scene.
+
+**Limits and brightness**
+
+- `r_emitterProbeDistance 2048` — source/receiver selection distance and material-light influence cap, in map units.
+- `r_emitterProbeScale 1` — extra model diffuse brightness; does not change baked light or fog.
+- `r_emitterProbeMaxTriangles 32768` — source triangle-stage budget.
+- `r_emitterProbeCompilerScale 0.001` — conversion of legacy compiler brightness to relative scene radiance.
+- `r_emitterShadowMaxRays 32768` — visibility-ray budget per scene.
+- `r_emitterShadowMaxCasters 128`, `r_emitterShadowMaxTriangles 65536` — moving-occluder budgets.
+
+Light priority uses area times luminance divided by distance squared. Shadow admission requires all three thresholds, then a free shadow-source slot. Area means the fitted emitting shape, not an exact bright-texel count; intensity is measured before the model gain. Budgets and gains change live and are saved.
+
+**Shadow behavior**
+
+Probe rays test opaque world geometry and moving doors, MD3 models and posed characters before light enters SH. A receiver does not block its own probes. The result is soft diffuse occlusion across three body samples. Exhausted ray budgets fall back to unshadowed samples; excess moving casters are omitted. Alpha/translucent/deforming geometry follows the existing opaque-tracer limitations.
+
+Selected rectangles also render four source cubemaps with world and model occluders, refreshed each scene, for enabled fog contributions and submitted LTC surface lights. This replaces legacy rectangle-shadow selection while active: a rectangle rejected by the new thresholds does not obtain a legacy shadow map. Up to 24 shadow-face views per selected rectangle can be expensive. Tube receivers use probe-ray visibility; tube/saber fog keeps its existing proxy/reference shadow controls. The SH path adds no new static-floor diffuse light and therefore cannot create a new sharp character shadow on that floor by itself.
+
+Submitted area-light diffuse is counted once on selected SH receivers, while LTC specular stays active. Historical light baked into the map cannot be uniquely subtracted; extra shader illumination can overlap it. Video textures and unsupported camera-facing/text deforms retain the existing extraction limitations.
+
+**Debug**
+
+- `r_emitterProbeInfo` — selected lights/receivers, shadow sources, moving geometry, ray counts and fallbacks.
+- `r_emitterProbeTest` — initialized-renderer checks for the collector, receiver probes, movement, visibility, budgets and comparisons.
+
 Configuration, independent limits, shadow behavior and validation: [rend2-emitter-light-probes.md](../rend2-emitter-light-probes.md).
 
 <!-- gallery:lighting/material-lights-on-characters-and-moving-objects -->
