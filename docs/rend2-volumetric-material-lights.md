@@ -82,7 +82,7 @@ implemented here. The existing `r_volumetricEmission` self-glow term is unchange
 
 ## Surface lighting, probes and shadows
 
-These additional sources are fog-only. They neither update `r_entityLightProbes`
+The volumetric switches remain fog-only. The separate opt-in [live model-probe path](rend2-emitter-light-probes.md) can add shader/area direct diffuse to models and movers, with selected geometry shadows. These fog switches neither update `r_entityLightProbes`
 (the directional reconstruction of the baked light grid) nor add direct diffuse
 or specular light to characters or walls. The fog composite can change a
 character's displayed color without lighting its material. Static compiler

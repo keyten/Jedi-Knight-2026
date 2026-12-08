@@ -31,7 +31,7 @@ int R_LtcShadowCacheSlots(void)
 	if (!tr.ltcShadowArrayImage)
 		return 0;
 	return Q_min(LTC_STATIC_CACHE_SLOTS,
-		(tr.ltcShadowArrayImage->layers - LTC_EXTRA_SHADOW_LAYERS) /
+		(tr.ltcShadowArrayImage->layers - LTC_EXTRA_SHADOW_LAYERS - R_EmitterShadowLayers()) /
 		LTC_SHADOW_LAYERS_PER_LIGHT);
 }
 
@@ -223,7 +223,8 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 		(refdef->rdflags & RDF_NOWORLDMODEL))
 		return;
 
-	if (r_ltcStaticShadows->integer > 0)
+	const bool emitterPolicy = r_emitterShadows->integer && !R_CompareOff(RC_EMITTER_SHADOWS);
+	if (r_ltcStaticShadows->integer > 0 && !emitterPolicy)
 	{
 		for (int i = 0; i < refdef->num_dlights; ++i)
 		{
@@ -247,7 +248,7 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 		}
 	}
 
-	if (r_ltcStaticShadows->integer >= 2)
+	if (r_ltcStaticShadows->integer >= 2 && !emitterPolicy)
 	{
 	struct candidate_t { int light; float score; } candidates[MAX_RENDER_DLIGHTS];
 	int count = 0;
@@ -334,5 +335,41 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 			});
 		for (int channel = 0; channel < Q_min(count, LTC_SCREEN_SABERS); ++channel)
 			refdef->dlights[candidates[channel].light].areaDynamicShadowSlot = channel;
+	}
+}
+
+// Dedicated, refreshed source slots. Never borrow the persistent static LTC
+// cache for moving emitters: it has no source-pose key and omits moving brushes.
+void R_EmitterShadowGatherViews(trRefdef_t *scene)
+{
+	if (!scene->emitterScene || !r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS) ||
+		!tr.ltcShadowArrayImage || !tr.ltcShadowScratchFbo)
+		return;
+	emitterScene_s &data = *scene->emitterScene;
+	const int baseCube =
+		R_LtcShadowCacheSlots() * LTC_STATIC_SHADOW_SAMPLES + LTC_EXTRA_SHADOW_LAYERS / 6;
+	for (int slot = 0; slot < data.shadowCount; ++slot)
+	{
+		dlight_t &l = data.lights[data.shadowLights[slot]];
+		if (l.areaType != DLIGHT_RECT)
+			continue; // line sources use probe visibility; their fog proxy keeps its original
+					  // shadow path
+		if (tr.numCachedViewParms + LTC_SHADOW_LAYERS_PER_LIGHT > MAX_CACHED_VIEW_PARMS)
+			break;
+		l.areaDynamicShadowSlot = baseCube + slot * LTC_STATIC_SHADOW_SAMPLES;
+		for (int sample = 0; sample < LTC_STATIC_SHADOW_SAMPLES; ++sample)
+		{
+			vec3_t origin;
+			R_LtcShadowSampleOrigin(&l, sample, origin);
+			R_LtcShadowAppendCube(&l, origin, l.radius, (l.areaDynamicShadowSlot + sample) * 6,
+								  VPF_EMITTER_SHADOW);
+		}
+		const int original = data.sceneLightIndices[data.shadowLights[slot]];
+		if (original >= 0 && original < scene->num_dlights)
+		{
+			scene->dlights[original].areaShadowSlot =
+				l.areaDynamicShadowSlot / LTC_STATIC_SHADOW_SAMPLES;
+			scene->dlights[original].areaDynamicShadowSlot = -1;
+		}
 	}
 }

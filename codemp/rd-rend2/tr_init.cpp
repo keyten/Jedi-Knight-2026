@@ -2086,6 +2086,8 @@ static consoleCommand_t	commands[] = {
 	{ "r_ltcReloadLights",	R_ReloadAreaLights_f },
 	{ "r_ltcShadowStats",	R_LtcShadowStats_f },
 	{ "r_volumetricEmitterTest", R_VolumetricEmitterTest_f },
+	{ "r_emitterProbeInfo", R_EmitterProbeInfo_f },
+	{ "r_emitterProbeTest", R_EmitterProbeTest_f },
 	{ "r_ltcList",			R_AreaLightsList_f },
 	{ "r_ltcNearest",		R_AreaLightsNearest_f },
 	{ "r_ltcExtractLights",	R_ExtractAreaLights_f },

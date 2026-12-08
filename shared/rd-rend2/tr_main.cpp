@@ -2302,7 +2302,7 @@ static void R_AddEntitySurface(const trRefdef_t *refdef, trRefEntity_t *ent, int
 				break;
 			case MOD_BAD:		// null model axis
 				if ( (ent->e.renderfx & RF_THIRD_PERSON) && !tr.viewParms.isPortal &&
-					!(tr.viewParms.flags & (VPF_LTC_DYNAMIC_SHADOW | VPF_LTC_SABER_SHADOW)) ) {
+					!(tr.viewParms.flags & (VPF_LTC_DYNAMIC_SHADOW | VPF_LTC_SABER_SHADOW | VPF_EMITTER_SHADOW)) ) {
 					break;
 				}
 
@@ -2456,7 +2456,7 @@ void R_GenerateDrawSurfs( viewParms_t *viewParms, trRefdef_t *refdef ) {
 				R_AddEntitySurface(refdef, &refdef->entities[i], i);
 		return;
 	}
-	if (viewParms->flags & VPF_LTC_SABER_SHADOW)
+	if (viewParms->flags & (VPF_LTC_SABER_SHADOW | VPF_EMITTER_SHADOW))
 	{
 		R_AddWorldSurfaces(viewParms, refdef);
 		for (int i = 0; i < refdef->num_entities; ++i)
@@ -4739,6 +4739,7 @@ void R_GatherFrameViews(trRefdef_t *refdef)
 		// Forward+: light importance order and shadow slot budget of this scene
 		R_ForwardPlusPrepareScene(refdef);
 		R_LtcShadowGatherViews(refdef);
+		R_EmitterShadowGatherViews(refdef);
 
 		// dlight shadowmaps. Legacy: cube i for light i. Forward+: cube s for
 		// the light owning shadow slot s (r_forwardPlusMaxShadowLights)

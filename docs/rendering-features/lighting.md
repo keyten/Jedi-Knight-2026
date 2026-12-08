@@ -240,3 +240,28 @@ Inside the EFX `spot` block add `cookie textures/imperial/grate02`; `cookieRoll 
 
 ![Four-pane window pattern projected onto the floor](../rendering-gallery/lighting/projected-patterns-mod-authors-after.jpg)
 <!-- /gallery:lighting/projected-patterns-mod-authors -->
+
+## Material lights on characters and moving objects
+
+Glow surfaces, animated signs, emitting models and scene area lights can add directional diffuse light to characters and moving objects through three live L1 SH receiver probes. Moving doors and animated emission update every scene. This is separate from the fog source switches and works with the original lightgrid or the prepared reflected-light path.
+
+**Cost:** potentially heavy CPU source sampling and visibility; selected rectangle shadow maps also add render views. Both switches default to **0** and require `vid_restart`.
+
+- `r_emitterLightProbes 0` — additional model and lightmapped-mover SH lighting.
+- `r_emitterShadows 0` — geometry visibility for selected sources, including their enabled fog contribution.
+- `r_emitterProbeMaxLights 64`, `r_emitterProbeMaxEntities 128`, `r_emitterProbeSamples 16` — source, receiver and integration limits.
+- `r_emitterShadowMaxLights 4` — shadow-source budget. Area, intensity and area × intensity must each pass their own floor: `r_emitterShadowMinArea 256`, `r_emitterShadowMinIntensity 0.05`, `r_emitterShadowMinPower 64`.
+
+**Compare:** `r_emitterLightProbesCompare` and `r_emitterShadowsCompare`: 0 normal, 2 disabled; scene-wide, without split screen. Gains and budgets are live. Sharp per-pixel self-shadowing and new static-world diffuse lighting are outside the receiver-probe path. Historical baked light is retained, so this opt-in addition is not an energy-equivalent rebake.
+
+Configuration, independent limits, shadow behavior and validation: [rend2-emitter-light-probes.md](../rend2-emitter-light-probes.md).
+
+<!-- gallery:lighting/material-lights-on-characters-and-moving-objects -->
+**Controlled before / after:** t1_danger, one stationary spawned stormtrooper near the stock monitor. Fixed first-person noclip camera; gameplay/FX frozen, shader time 1300 ms. One source and one shadow-source slot; model light gain 4. Fog, SSGI, IBL, sun and LTC surface lights disabled. The pair changes only `r_emitterLightProbesCompare` 2 → 0, with selected visibility enabled; the third frame disables only `r_emitterShadowsCompare`. The before/repeat control is pixel exact. These are controlled settings, not default lighting.
+
+![Before: original model lighting](../rendering-gallery/lighting/material-probes-character-before.jpg)
+
+![After: additional shader light through model SH probes](../rendering-gallery/lighting/material-probes-character-after.jpg)
+
+![Diagnostic: additional probe light without geometry visibility](../rendering-gallery/lighting/material-probes-character-no-shadow.jpg)
+<!-- /gallery:lighting/material-lights-on-characters-and-moving-objects -->

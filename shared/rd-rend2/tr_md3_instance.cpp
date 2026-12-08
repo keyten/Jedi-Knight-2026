@@ -6,7 +6,7 @@
 #include <cstring>
 #include <vector>
 
-static_assert(sizeof(EntityBlock) == 336, "Update the GLSL Md3Entity std140 layout with EntityBlock");
+static_assert(sizeof(EntityBlock) == 496, "Update the GLSL Md3Entity std140 layout with EntityBlock");
 static_assert(sizeof(Md3InstancesBlock) <= 16384, "Fit the GL minimum uniform block limit");
 static cvar_t *s_enabled, *s_stats;
 static const EntityBlock *s_entities[MAX_REFENTITIES];

@@ -1162,6 +1162,8 @@ void RE_BeginScene(const refdef_t *fd)
 	// shadow map views decide what they still have to draw
 	R_CharacterCullBeginScene(fd);
 	R_RtScenePrepare(&tr.refdef);
+	RB_PrepareEmitterBones(&tr.refdef);
+	R_EmitterPrepareScene(&tr.refdef);
 	R_GatherFrameViews(&tr.refdef);
 	if ( r_shadowStats->integer )
 		shadowStats.gatherUs += R_ShadowStatsUs(gatherStart);

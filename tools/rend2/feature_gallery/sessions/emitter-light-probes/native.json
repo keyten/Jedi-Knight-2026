@@ -1,0 +1,26 @@
+{
+  "settings": {
+    "r_emitterLightProbes": 1,
+    "r_emitterShadows": 1,
+    "r_ltcAreaLights": 0,
+    "r_forwardPlus": 0,
+    "r_volumetricFog": 0,
+    "r_dynamiclight": 0,
+    "r_pbrPhysical": 0,
+    "r_bloom": 0,
+    "r_ssgi": 0
+  },
+  "latched": [
+    "r_emitterLightProbes",
+    "r_emitterShadows",
+    "r_ltcAreaLights",
+    "r_forwardPlus",
+    "r_volumetricFog"
+  ],
+  "commands": [
+    "wait 20",
+    "r_emitterProbeTest",
+    "r_volumetricEmitterTest",
+    "wait 2"
+  ]
+}

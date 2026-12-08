@@ -10,10 +10,14 @@ struct fogEmitterContext_t {
 };
 static fogEmitterContext_t *s_fogEmit = nullptr;
 static bool s_fogEmitterReport = false;
+static bool s_probeEmitterCollection = false;
+static std::unordered_map<std::string,bool> s_probeReplaced;
+static float FogEmitterDistance() { return s_probeEmitterCollection ? r_emitterProbeDistance->value : r_volumetricEmitterDistance->value; }
+static int FogEmitterTriangleLimit() { return s_probeEmitterCollection ? r_emitterProbeMaxTriangles->integer : 32768; }
 static std::unordered_map<std::string,bool> s_fogReplaced;
 
 static bool FogEmitterFlag(cvar_t *cv, rendererCompare_t compare) {
-    return cv && cv->integer && !R_CompareOff(compare);
+    return s_probeEmitterCollection || (cv && cv->integer && !R_CompareOff(compare));
 }
 static bool FogAnimate() { return FogEmitterFlag(r_volumetricShaderAnimation, RC_VOLEMIT_SHADERANIMATION); }
 static bool FogStages() { return FogEmitterFlag(r_volumetricShaderStages, RC_VOLEMIT_SHADERSTAGES); }
@@ -22,6 +26,11 @@ static bool FogAdditive() { return FogEmitterFlag(r_volumetricAdditiveLights, RC
 static bool FogStageEmits(const shaderStage_t *st) {
     if (!st || !st->active) return false;
     if (st->emissive || st->glow) return true;
+    // Lighting-driven additive highlights are reflected light, not intrinsic
+    // emission. Preserve the older fog classifier when collecting only fog.
+    if(s_probeEmitterCollection && (st->rgbGen==CGEN_LIGHTING_DIFFUSE ||
+        st->rgbGen==CGEN_LIGHTING_DIFFUSE_ENTITY || st->alphaGen==AGEN_LIGHTING_SPECULAR ||
+        st->alphaGen==AGEN_LIGHTING_SPECULAR_STATIC)) return false;
     const textureBundle_t &b = st->bundle[0];
     const unsigned blend = st->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
     return FogAdditive() && (blend == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE) ||
@@ -32,6 +41,10 @@ static bool FogStageEmits(const shaderStage_t *st) {
 static bool FogShaderHandled(const shader_t *sh) {
     if (sh && sh->remappedShader) sh = sh->remappedShader;
     if (!sh || sh->isSky || (sh->surfaceFlags & (SURF_SKY | SURF_NODRAW))) return false;
+    if(s_probeEmitterCollection) {
+        for(int i=0;i<MAX_SHADER_STAGES;++i) if(FogStageEmits(sh->stages[i])) return true;
+        return sh->surfaceLight>0 || VectorLengthSquared(sh->surfaceLightColor)>0;
+    }
     int count = 0;
     bool changing = sh->numDeforms > 0, additive = false;
     for (int i = 0; i < MAX_SHADER_STAGES; ++i) {
@@ -199,7 +212,7 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
         struct group_t { vec3_t power = {}, normal = {}; float area = 0; std::vector<std::array<float,3>> points; };
         std::map<std::array<int,5>,group_t> groups;
         for (const fogEmitterTri_t &input : mesh) {
-            if (++s_fogEmit->triangles > 32768) break;
+            if (++s_fogEmit->triangles > FogEmitterTriangleLimit()) break;
             srfVert_t v[3] = {input.v[0],input.v[1],input.v[2]};
             for (int k=0;k<3;++k) { FogDeform(sh,v[k],time); FogTransform(v[k],entity); }
             vec3_t a,b,n,expected;
@@ -227,7 +240,7 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
                 if((st->stateBits & GLS_SRCBLEND_BITS)==GLS_SRCBLEND_SRC_ALPHA) VectorScale(rgb,textureAlpha,rgb);
                 FogTint(st,entity,tint,time,rgb);
                 if (FogCompiler()) {
-                    const float scale=sh->surfaceLight>0 ? sh->surfaceLight*r_volumetricCompilerScale->value : 1;
+                    const float scale=sh->surfaceLight>0 ? sh->surfaceLight*(s_probeEmitterCollection ? r_emitterProbeCompilerScale->value : r_volumetricCompilerScale->value) : 1;
                     const bool authoredColor=VectorLengthSquared(sh->surfaceLightColor)>0;
                     for(int c=0;c<3;++c) rgb[c]*=scale*(authoredColor ? sh->surfaceLightColor[c] : 1);
                 }
@@ -256,7 +269,7 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
             source.halfWidth=light.halfWidth; source.halfHeight=light.halfHeight;
             source.intensity=1; source.physical=st->emissivePhysical;
             VectorCopy(light.color,source.color);
-            const float range=Q_min(r_volumetricEmitterDistance->value,R_AreaLightDefaultRange(&source));
+            const float range=Q_min(FogEmitterDistance(),R_AreaLightDefaultRange(&source));
             light.radius=range+light.areaHalfDiagonal; light.areaType=DLIGHT_RECT;
             light.areaFlags=sh->cullType==CT_TWO_SIDED ? AREALIGHT_TWO_SIDED : 0;
             light.areaId=light.areaShadowSlot=light.areaDynamicShadowSlot=light.spotShadowSlot=-1;
@@ -270,7 +283,7 @@ static bool FogSurfaceNear(const srfBspSurface_t *bsp, const refEntity_t *entity
     for(int k=0;k<bsp->numVerts;++k) AddPointToBounds(bsp->verts[k].xyz,mn,mx);
     for(int c=0;c<3;++c) center[c]=(mn[c]+mx[c])*.5f;
     if (entity) { vec3_t p; VectorCopy(entity->origin,p); for(int k=0;k<3;++k) VectorMA(p,center[k],entity->axis[k],p); VectorCopy(p,center); }
-    return Distance(center,s_fogEmit->view) <= r_volumetricEmitterDistance->value + Distance(mn,mx)*.5f;
+    return Distance(center,s_fogEmit->view) <= FogEmitterDistance() + Distance(mn,mx)*.5f;
 }
 static void FogTransform(srfVert_t &v,const refEntity_t *entity) {
     if (!entity) return;
@@ -318,7 +331,7 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
     // Inline brush vertices can be in map coordinates with entity origin zero.
     // Their transformed surface bounds are tested by FogBsp, below.
     if((!model || model->type!=MOD_BRUSH) &&
-        Distance(e.origin,s_fogEmit->view)>r_volumetricEmitterDistance->value+Q_max(e.radius,128.0f)) return;
+        Distance(e.origin,s_fogEmit->view)>FogEmitterDistance()+Q_max(e.radius,128.0f)) return;
     // Ordinary game entities may carry a non-null but empty Ghoul2 container.
     if(e.ghoul2 && FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS) &&
         R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights)) return;
@@ -383,7 +396,7 @@ qboolean R_VolumetricLegacyEmitter(const dlight_t *light) {
     return s_fogReplaced.count(l.name) ? qfalse : qtrue;
 }
 int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dlight_t *lights,int capacity) {
-    s_fogReplaced.clear();
+    if(!s_probeEmitterCollection) s_fogReplaced.clear();
     if(!scene || !tr.world || capacity<=0) return 0;
     const bool models=FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS);
     const bool brushes=FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS);
@@ -391,19 +404,22 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     if(!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive() && !models && !brushes && !patches) return 0;
     fogEmitterContext_t context; context.scene=scene; context.triangles=0; VectorCopy(viewOrigin,context.view); s_fogEmit=&context;
     const bmodel_t &world=tr.world->bmodels[0];
-    for(int s=0;s<world.numSurfaces && context.triangles<32768;++s) {
+    for(int s=0;s<world.numSurfaces && context.triangles<FogEmitterTriangleLimit();++s) {
         const msurface_t *surface=tr.world->surfaces+world.firstSurface+s;
         if(!surface->data || !surface->shader) continue;
         const shader_t *sh=surface->shader->remappedShader ? surface->shader->remappedShader : surface->shader;
         if(FogShaderHandled(sh) || (patches && *surface->data==SF_GRID)) FogBsp(surface,nullptr,patches);
     }
-    if(models || brushes) for(int i=0;i<scene->num_entities && context.triangles<32768;++i) FogModel(scene->entities+i,i);
-    auto score=[&](const dlight_t &l) { return VectorLengthSquared(l.color)/Q_max(1.0f,DistanceSquared(l.origin,viewOrigin)); };
+    if(models || brushes) for(int i=0;i<scene->num_entities && context.triangles<FogEmitterTriangleLimit();++i) FogModel(scene->entities+i,i);
+    auto score=[&](const dlight_t &l) {
+        const float energy=s_probeEmitterCollection ? 4*l.halfWidth*l.halfHeight*(.2126f*l.color[0]+.7152f*l.color[1]+.0722f*l.color[2]) : VectorLengthSquared(l.color);
+        return energy/Q_max(1.0f,DistanceSquared(l.origin,viewOrigin));
+    };
     std::vector<int> selected;
     for(int i=0;i<(int)context.lights.size();++i) selected.push_back(i);
     std::stable_sort(selected.begin(),selected.end(),[&](int a,int b){return score(context.lights[a])>score(context.lights[b]);});
-    const int n=Q_min(capacity,Q_min((int)context.lights.size(),r_volumetricEmitterMaxLights->integer));
-    for(int i=0;i<n;++i) { lights[i]=context.lights[selected[i]]; s_fogReplaced[context.materials[selected[i]]->name]=true; }
+    const int n=Q_min(capacity,Q_min((int)context.lights.size(),(s_probeEmitterCollection ? r_emitterProbeMaxLights->integer : r_volumetricEmitterMaxLights->integer)));
+    for(int i=0;i<n;++i) { lights[i]=context.lights[selected[i]]; if(s_probeEmitterCollection) s_probeReplaced[context.materials[selected[i]]->name]=true; else s_fogReplaced[context.materials[selected[i]]->name]=true; }
     if(s_fogEmitterReport) {
         ri.Printf(PRINT_ALL,"Fog emitters: %d candidates, %d selected, %d triangle-stages\n",(int)context.lights.size(),n,context.triangles);
         for(int i=0;i<Q_min(n,16);++i) {

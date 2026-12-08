@@ -15,6 +15,8 @@ struct Md3Entity
  vec4 gridMinimum;
  vec4 gridScale;
  vec4 entitySun;
+ vec4 emitterSH[9];
+ vec4 emitterProbeParams;
 };
 layout(std140) uniform Md3Instances { Md3Entity u_Md3Entities[32]; };
 #define u_ModelMatrix u_Md3Entities[MD3_INSTANCE_INDEX].modelMatrix
@@ -32,6 +34,8 @@ layout(std140) uniform Md3Instances { Md3Entity u_Md3Entities[32]; };
 #define u_GridMinimum u_Md3Entities[MD3_INSTANCE_INDEX].gridMinimum
 #define u_GridScale u_Md3Entities[MD3_INSTANCE_INDEX].gridScale
 #define u_EntitySun u_Md3Entities[MD3_INSTANCE_INDEX].entitySun
+#define u_EmitterSH u_Md3Entities[MD3_INSTANCE_INDEX].emitterSH
+#define u_EmitterProbeParams u_Md3Entities[MD3_INSTANCE_INDEX].emitterProbeParams
 
 /*[Fragment]*/
 flat in int var_Md3Instance;
@@ -50,6 +54,8 @@ struct Md3Entity
  vec4 gridMinimum;
  vec4 gridScale;
  vec4 entitySun;
+ vec4 emitterSH[9];
+ vec4 emitterProbeParams;
 };
 layout(std140) uniform Md3Instances { Md3Entity u_Md3Entities[32]; };
 #define u_ModelMatrix u_Md3Entities[MD3_INSTANCE_INDEX].modelMatrix
@@ -67,3 +73,5 @@ layout(std140) uniform Md3Instances { Md3Entity u_Md3Entities[32]; };
 #define u_GridMinimum u_Md3Entities[MD3_INSTANCE_INDEX].gridMinimum
 #define u_GridScale u_Md3Entities[MD3_INSTANCE_INDEX].gridScale
 #define u_EntitySun u_Md3Entities[MD3_INSTANCE_INDEX].entitySun
+#define u_EmitterSH u_Md3Entities[MD3_INSTANCE_INDEX].emitterSH
+#define u_EmitterProbeParams u_Md3Entities[MD3_INSTANCE_INDEX].emitterProbeParams
