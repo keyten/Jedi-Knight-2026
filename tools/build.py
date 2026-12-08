@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from cards import FORCE, MEDIA, PAGES, SKIP
+from cards import FORCE, MEDIA, MOD, REND2, SECTIONS, SKIP
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DOCS = ROOT.parent / "OpenJK-rend2" / "docs"
@@ -28,8 +28,9 @@ def slug(title):
 
 
 class Renderer:
-    def __init__(self, features):
+    def __init__(self, features, page_topic):
         self.features = features  # ids of sections shown on the site
+        self.page_topic = page_topic  # doc page -> site section that shows it first
         self.page = ""
 
     def link(self, url):
@@ -47,8 +48,8 @@ class Renderer:
         fid = f"{page}/{anchor}" if anchor else None
         if fid in self.features:
             return f"#f/{fid}", False
-        if not anchor and any(f.startswith(page + "/") for f in self.features):
-            return f"#topic-{page}", False
+        if not anchor and page in self.page_topic:
+            return f"#topic-{self.page_topic[page]}", False
         return DOCS_URL + f"rendering-features/{page}.md" + (f"#{anchor}" if anchor else ""), True
 
     def inline(self, text):
@@ -141,32 +142,54 @@ def read_page(path):
     return title, intro, sections
 
 
+MOD_SUFFIX = " (mod authors)"
+NL = chr(10)
+
+
+def badges_html(fid):
+    out = []
+    if fid in REND2:
+        out.append(f'<span class="badge badge-rend2" title="{html.escape(REND2[fid])}">Rend2</span>')
+    if fid in MOD:
+        out.append('<span class="badge badge-mod" title="Only does something with authored maps, effects or shaders">For mod authors</span>')
+    return f'<span class="badges">{"".join(out)}</span>' if out else ""
+
+
 def card_html(fid, title, short, cvar, extra_class="", style=""):
     attrs = f' style="{style}"' if style else ""
     label = f"<code>{html.escape(cvar)}</code>" if cvar else ""
     return (f'<article class="card{extra_class}" data-feature="{fid}" tabindex="0" role="button" '
-            f'aria-haspopup="dialog"{attrs}><h4>{title}</h4><p>{short}</p>{label}</article>')
+            f'aria-haspopup="dialog"{attrs}>{badges_html(fid)}<h4>{title}</h4><p>{short}</p>{label}</article>')
 
 
 def main():
     docs = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_DOCS
-    pages = {name: read_page(docs / "rendering-features" / f"{name}.md") for name, _ in PAGES}
+    names = sorted({page for _, _, _, groups in SECTIONS for _, page, _ in groups for page in [page]})
+    pages = {name: read_page(docs / "rendering-features" / f"{name}.md") for name in names}
 
-    errors, unlisted = [], []
-    ids = set()
-    for name, cards in PAGES:
-        sections = pages[name][2]
-        listed = [c[0] for c in cards]
-        for title in listed:
-            if title in sections:
-                ids.add(f"{name}/{slug(title)}")
-            else:
-                errors.append(f"{name}: '{title}' is not in the doc")
-        unlisted += [f"{name}: '{t}'" for t in sections if t not in listed and t not in SKIP.get(name, [])]
+    errors, ids, listed = [], set(), {name: [] for name in names}
+    page_topic = {}
+    for sid, _, _, groups in SECTIONS:
+        for _, page, cards in groups:
+            page_topic.setdefault(page, sid)
+            for title, _, _ in cards:
+                listed[page].append(title)
+                if title in pages[page][2]:
+                    fid = f"{page}/{slug(title)}"
+                    if fid in ids:
+                        errors.append(f"{page}: '{title}' is listed twice")
+                    ids.add(fid)
+                else:
+                    errors.append(f"{page}: '{title}' is not in the doc")
+    for fid in list(REND2) + list(MOD):
+        if fid not in ids:
+            errors.append(f"badge for unknown card {fid}")
     if errors:
-        sys.exit("\n".join(errors))
+        sys.exit(NL.join(errors))
+    unlisted = [f"{name}: '{t}'" for name in names for t in pages[name][2]
+                if t not in listed[name] and t not in SKIP.get(name, [])]
 
-    r = Renderer(ids)
+    r = Renderer(ids, page_topic)
     features = {}
 
     # Before you start, from the index page
@@ -175,29 +198,36 @@ def main():
     r.page = "index"
     before = r.markdown(m.group(1)) if m else ""
 
-    gfx = ['      <nav class="topics" aria-label="Graphics topics">']
-    gfx += [f'        <a href="#topic-{name}">{html.escape(pages[name][0])}</a>' for name, _ in PAGES]
+    gfx = ['      <nav class="topics" aria-label="Graphics sections">']
+    gfx += [f'        <a href="#topic-{sid}">{html.escape(title)}</a>' for sid, title, _, _ in SECTIONS]
     gfx.append("      </nav>")
     if before:
-        gfx.append(f'      <div class="before">\n        <h3>Before you start</h3>\n        {before}\n      </div>')
+        gfx += ['      <div class="before">', '        <h3>Before you start</h3>',
+                f'        {before}', '      </div>']
 
-    for name, cards in PAGES:
-        title, intro, sections = pages[name]
-        r.page = name
-        gfx.append(f'      <div class="topic" id="topic-{name}">')
-        gfx.append(f"        <h3>{html.escape(title)}</h3>")
-        if intro:
-            gfx.append(f'        <p class="topic-intro">{r.inline(intro[0])}</p>')
-        gfx.append('        <div class="grid">')
-        for sec_title, short, cvar in cards:
-            fid = f"{name}/{slug(sec_title)}"
-            features[fid] = {
-                "group": title, "title": sec_title, "cvar": cvar or "",
-                "sections": [{"title": sec_title, "html": r.markdown(sections[sec_title])}],
-                "media": MEDIA.get(fid, []),
-            }
-            gfx.append("          " + card_html(fid, html.escape(sec_title), short, cvar))
-        gfx.append("        </div>\n      </div>")
+    for sid, stitle, intro, groups in SECTIONS:
+        gfx.append(f'      <div class="topic" id="topic-{sid}">')
+        gfx.append(f"        <h3>{html.escape(stitle)}</h3>")
+        gfx.append(f'        <p class="topic-intro">{intro}</p>')
+        for gtitle, page, cards in groups:
+            r.page = page
+            sections = pages[page][2]
+            if len(groups) > 1:
+                gfx.append(f'        <p class="subgroup">{html.escape(gtitle)}</p>')
+            gfx.append('        <div class="grid">')
+            for sec_title, short, cvar in cards:
+                fid = f"{page}/{slug(sec_title)}"
+                shown = sec_title[:-len(MOD_SUFFIX)] if sec_title.endswith(MOD_SUFFIX) else sec_title
+                group = stitle if len(groups) == 1 else f"{stitle} · {gtitle}"
+                features[fid] = {
+                    "group": group, "title": shown, "cvar": cvar or "",
+                    "rend2": REND2.get(fid, ""), "mod": fid in MOD,
+                    "sections": [{"title": shown, "html": r.markdown(sections[sec_title])}],
+                    "media": MEDIA.get(fid, []),
+                }
+                gfx.append("          " + card_html(fid, html.escape(shown), short, cvar))
+            gfx.append("        </div>")
+        gfx.append("      </div>")
 
     force = []
     for card in FORCE:
@@ -209,12 +239,16 @@ def main():
         force.append("        " + card_html(card["id"], card["title"], card["short"], card["cvar"],
                                             " force", f"--c:var(--{card['color']})"))
 
-    js = "window.FEATURES = " + json.dumps(features, ensure_ascii=False, indent=1) + ";\n"
+    stale = [k for k in MEDIA if k not in features]
+    if stale:
+        sys.exit("MEDIA for unknown cards: " + ", ".join(stale))
+
+    js = "window.FEATURES = " + json.dumps(features, ensure_ascii=False, indent=1) + ";" + NL
     (ROOT / "assets" / "features.js").write_text(js, encoding="utf-8")
 
     index = ROOT / "index.html"
     page = index.read_text(encoding="utf-8")
-    for marker, body in (("graphics", "\n".join(gfx)), ("force", "\n".join(force))):
+    for marker, body in (("graphics", NL.join(gfx)), ("force", NL.join(force))):
         page, n = re.subn(rf"(<!-- cards:{marker} -->\n).*?(\s*<!-- /cards:{marker} -->)",
                           lambda mm: mm.group(1) + body + mm.group(2), page, flags=re.S)
         if n != 1:
@@ -224,7 +258,7 @@ def main():
     print(f"{len(features)} cards")
     if unlisted:
         print("doc sections not on the site (add them to tools/cards.py or SKIP):")
-        print("\n".join("  " + u for u in unlisted))
+        print(NL.join("  " + u for u in unlisted))
 
 
 if __name__ == "__main__":

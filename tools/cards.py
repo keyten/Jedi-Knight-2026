@@ -22,150 +22,231 @@ Cards with no media show empty slots in the modal; a "slot" entry reserves one
 empty slot (kind "image" or "video") next to real media.
 """
 
-PAGES = [
-    ("post-processing", [
-        ("Tone mapping", "How the bright HDR image is fitted to the screen: original filmic, ACES or AgX-like.", "r_toneMapMode"),
-        ("Brightness and exposure", "Automatic adaptation to dark and bright scenes, or a physical camera with ISO, aperture and shutter.", "r_autoExposure"),
-        ("Bloom", "A halo around sabers, lamps and glowing panels that grows with their real brightness.", "r_bloom"),
-        ("Color grading", "A color filter for the whole image from a <code>.cube</code> LUT, per map or chosen by the player.", "r_colorGrading"),
-        ("Motion blur", "Short streaks behind fast camera turns and moving characters; the HUD stays sharp.", "r_motionBlur"),
-        ("Anti-aliasing (SMAA)", "Smooths jagged geometry edges.", "r_smaa"),
-        ("Linear lighting (experimental)", "Textures and light are mixed in real light amounts instead of screen color values.", "r_linearLighting"),
-        ("Distortion color fringes", "Force push and refractive effects split colors slightly at their edges.", "r_refractionChromaticAberration"),
+# Sections for players: (id, title, intro, [(subgroup, page, [(doc section, summary, cvar)])]).
+# A card is the `##` section of docs/rendering-features/<page>.md; its id is
+# "<page>/<anchor>". Sections and subgroups only decide where it is shown.
+SECTIONS = [
+    ("lighting", "Lighting, shadows and reflections",
+     "Soft shading in corners, bounced light, lights with a real shape, realtime shadows and reflections. How characters themselves are lit is under <a href=\"#topic-characters\">Characters</a>.", [
+        ("Shading and bounced light", "lighting", [
+            ("Ambient occlusion (GTAO)", "Soft darkening in corners, joints and under objects, more accurate than the original SSAO.", "r_aoMode"),
+            ("Bounced light (SSGI)", "Sabers, explosions and glowing surfaces light nearby surfaces with a weaker colored bounce.", "r_ssgi"),
+        ]),
+        ("Light sources", "lighting", [
+            ("Many dynamic lights (Forward+)", "Up to 256 dynamic lights instead of 32, each pixel checking only the lights that reach it.", "r_forwardPlus"),
+            ("Lamp-shaped lights (LTC)", "Rectangle and line lights; stock lamps are detected and give long highlights.", "r_ltcAreaLights"),
+            ("Saber light along the blade", "Saber light comes from the whole blade instead of one point.", "r_ltcSaberAreaLights"),
+            ("Glowing surfaces", "Stock lamps, screens and lava become light sources for bloom and bounced light.", "r_autoEmissive"),
+            ("Material lights on characters and moving objects", "Glowing materials and lamps light moving models, with shadows from the nearest ones.", "r_emitterLightProbes"),
+            ("Spot lights (mod authors)", "Cone lights from effects, with shadows and beams in fog.", "r_spotLights"),
+            ("Projected patterns (mod authors)", "A spot light projects an image, such as a grate or colored glass, onto walls and fog.", "r_spotLightCookies"),
+            ("Physical light units", "Light and emission in physical units, so authored lights and materials match.", "r_pbrPhysical"),
+        ]),
+        ("Shadows", "shadows", [
+            ("Sun shadows", "Realtime sun shadows, sharp at contact and softer with distance, without crawling as the camera moves.", "r_forceSun"),
+            ("Character sun shadows", "Characters and models get their own sharp shadow layer, combined with softer scenery shadows.", "r_sunShadowModelLayer"),
+            ("Contact shadows", "Small sun shadows under feet and behind small props, where shadow maps are too coarse.", "r_contactShadows"),
+            ("Dynamic light shadows", "Sabers, explosions and other dynamic lights cast realtime shadows.", "r_dlightMode"),
+            ("Ray traced shadows", "Triangle-traced sun and dynamic-light shadows, with soft edges and shadow-map fallback coverage.", "r_sunShadowMode 2"),
+        ]),
+        ("Reflections", "reflections", [
+            ("Screen-space reflections (SSR)", "Reflections of what is on screen, combined with cubemaps for the rest.", "r_ssr"),
+            ("Rough reflections", "Reflections on rough floors stretch into streaks at shallow angles.", "r_ssrStochastic"),
+            ("Fog in reflections", "Reflected objects are as hazy as when you look at them directly.", "r_ssrReflectedFog"),
+        ]),
     ]),
-    ("materials", [
-        ("Rounded map edges", "Small sharp map corners catch rounded highlights, using cached normals without changing geometry.", "r_bevelNormals"),
-        ("Material classification", "Identifies surface types for procedural details; classification alone leaves the picture unchanged.", "r_materialClassification"),
-        ("Fine material detail", "Close surfaces gain pits, brushing, grain or weave chosen for their material.", "r_detailTextureSynthesis"),
-        ("Stone joints and relief", "Recesses painted stone joints and adds shallow cracks, with optional close-range displacement.", "r_voronoiFracturing"),
-        ("Automatic materials from stock textures (Auto PBR)", "Guesses metal, leather, cloth, skin and other materials from stock texture names.", "r_autoPBR"),
-        ("Shiny stock models (troopers, droids, weapons)", "Moves the old shiny effect of about 130 stock shaders to per-pixel lighting.", "r_autoPBRConvert"),
-        ("Roughness variation", "Glossiness that varies across a texture instead of one value per surface.", "r_autoPBRRoughness"),
-        ("Glowing surfaces", "Stock lamps, screens and lava become light sources for bloom and bounced light.", "r_autoEmissive"),
-        ("Stable highlights", "Less sparkle and crawling of highlights on fine normal-map detail.", "r_specularAA"),
-        ("Matte surfaces", "How rough matte surfaces such as cloth, plaster and stone catch light.", "r_diffuseBRDF"),
-        ("Physical light units", "Light and emission in physical units, mostly for mod authors.", "r_pbrPhysical"),
-        ("Relief detail (POM)", "Cracks, joints and grooves look recessed and shift correctly as you move.", "r_parallaxMapping"),
-        ("Screen-space relief (SSDM)", "Height-mapped stone gains reconstructed depth and an uneven outer silhouette, with original texture detail.", "r_reliefMapping"),
-        ("Shadows inside relief", "Raised parts of a relief texture cast shadows into its grooves.", "r_pomSelfShadow"),
-        ("Relief silhouettes", "Relief that changes the outline of a surface, not only its inside.", "r_pomSilhouette"),
+    ("materials", "Materials and surfaces",
+     "How surfaces reflect light, metal vs cloth vs plastic, and depth in flat textures.", [
+        ("Materials", "materials", [
+            ("Automatic materials from stock textures (Auto PBR)", "Guesses metal, leather, cloth, skin and other materials from stock texture names.", "r_autoPBR"),
+            ("Shiny stock models (troopers, droids, weapons)", "Moves the old shiny effect of about 130 stock shaders to per-pixel lighting.", "r_autoPBRConvert"),
+            ("Roughness variation", "Glossiness that varies across a texture instead of one value per surface.", "r_autoPBRRoughness"),
+            ("Matte surfaces", "How rough matte surfaces such as cloth, plaster and stone catch light.", "r_diffuseBRDF"),
+            ("Stable highlights", "Less sparkle and crawling of highlights on fine normal-map detail.", "r_specularAA"),
+        ]),
+        ("Surface detail and relief", "materials", [
+            ("Rounded map edges", "Small sharp map corners catch rounded highlights, without changing the geometry.", "r_bevelNormals"),
+            ("Fine material detail", "Close surfaces gain pits, brushing, grain or weave chosen for their material.", "r_detailTextureSynthesis"),
+            ("Stone joints and relief", "Recesses painted stone joints and adds shallow cracks, with optional close-range displacement.", "r_voronoiFracturing"),
+            ("Relief detail (POM)", "Cracks, joints and grooves look recessed and shift correctly as you move.", "r_parallaxMapping"),
+            ("Screen-space relief (SSDM)", "Height-mapped stone gains real depth and an uneven outer silhouette, with original texture detail.", "r_reliefMapping"),
+            ("Shadows inside relief", "Raised parts of a relief texture cast shadows into its grooves.", "r_pomSelfShadow"),
+            ("Relief silhouettes", "Relief that changes the outline of a surface, not only its inside.", "r_pomSilhouette"),
+        ]),
     ]),
-    ("lighting", [
-        ("Ambient occlusion (GTAO)", "Soft darkening in corners, joints and under objects, more accurate than the original SSAO.", "r_aoMode"),
-        ("Many dynamic lights (Forward+)", "Up to 256 dynamic lights instead of 32, each pixel checking only the lights that reach it.", "r_forwardPlus"),
-        ("Bounced light (SSGI)", "Sabers, explosions and glowing surfaces light nearby surfaces with a weaker colored bounce.", "r_ssgi"),
-        ("Lamp-shaped lights (LTC)", "Rectangle and line lights; stock lamps are detected and give long highlights.", "r_ltcAreaLights"),
-        ("Material lights on characters and moving objects", "Glowing materials and area lights illuminate moving models through live SH probes, with budgeted geometry shadows.", "r_emitterLightProbes"),
-        ("Saber light along the blade", "Saber light comes from the whole blade instead of one point.", "r_ltcSaberAreaLights"),
-        ("Spot lights (mod authors)", "Cone lights from effects, with shadows and beams in fog.", "r_spotLights"),
-        ("Projected patterns (mod authors)", "A spot light projects an image, such as a grate or colored glass, onto walls and fog.", "r_spotLightCookies"),
+    ("characters", "Characters",
+     "How characters and NPCs are lit, their skin and hair, and how their bodies move.", [
+        ("Look", "characters", [
+            ("Light across the body", "Characters are lit at several points of the body or per pixel instead of one point.", "r_entityLightGrid"),
+            ("Sun on characters", "Characters are lit from the real sun direction, matching their shadow on the ground.", "r_entitySunLight"),
+            ("Ambient light from the surroundings", "Ambient light on characters differs by side, taken from nearby reflections.", "r_diffuseIBL"),
+            ("Skin (subsurface scattering)", "Light scatters under the skin, softening faces and hands.", "r_skinSSS"),
+            ("Hair and eyes", "Strand-shaped highlights on hair and a wet shine on eyes.", "r_materialModels"),
+            ("Smoother cinematic characters", "Smooths nearby character outlines in scripted scenes; gameplay has a separate switch.", "r_phongTessellation"),
+        ]),
+        ("Movement", "characters", [
+            ("Feet on the ground (foot IK)", "Feet stand on stairs and slopes: the hips drop, the knees bend and the feet tilt along the ground.", "r_footIK"),
+            ("Joint volume (dual quaternion skinning)", "Bent knees, hips and twisted forearms keep their volume instead of pinching thin.", "r_g2DualQuat"),
+            ("Softer ragdolls", "Ragdoll joints slow down near their limits instead of stopping dead.", "r_ragSoftLimits"),
+            ("Softer animation (SP)", "Limbs ease in and rebound slightly at the end of their movement.", "r_animSoftLimits"),
+        ]),
     ]),
-    ("shadows", [
-        ("Ray traced shadows", "Triangle-traced sun and dynamic-light shadows, with soft edges and shadow-map fallback coverage.", "r_sunShadowMode 2"),
-        ("Sun shadows", "Realtime sun shadows, sharp at contact and softer with distance, without crawling as the camera moves.", "r_forceSun"),
-        ("Character sun shadows", "Characters and models get their own sharp shadow layer, combined with softer scenery shadows.", "r_sunShadowModelLayer"),
-        ("Contact shadows", "Small sun shadows under feet and behind small props, where shadow maps are too coarse.", "r_contactShadows"),
-        ("Dynamic light shadows", "Sabers, explosions and other dynamic lights cast realtime shadows.", "r_dlightMode"),
+    ("effects", "Effects and destruction",
+     "Smoke, fire, sparks and explosions from game effects, and objects that break apart.", [
+        ("Smoke", "effects", [
+            ("Soft smoke contact", "Smoke fades into walls, floors and the near camera, with rounded billboard thickness.", "r_softParticles"),
+            ("Smoke and glass ordering", "Smoke and glass are drawn in the right depth order instead of popping in front of each other.", "r_transparencySort"),
+            ("Volumetric smoke", "Smoke from effects becomes real volume in the fog, lit and shadowed by it.", "r_volumetricParticles"),
+            ("Lit smoke sprites", "Ordinary smoke sprites take the light of the place they are in.", "r_particleLighting"),
+        ]),
+        ("Fire, sparks and explosions", "effects", [
+            ("Light from sparks and fire", "Sparks, bolts, fire and flashes light the walls and floor around them.", "r_fxLights"),
+            ("Heat haze", "Hot air above fire and explosions bends what is behind it; shock waves ripple the scene.", "r_fxDistortion"),
+            ("Extra sparks and embers", "Impacts and explosions throw bouncing sparks and drifting embers.", "r_fxGpuParticles"),
+            ("Fuller impacts and explosions", "Stock impacts and explosions get the sparks, dust, light and scorch marks they lack.", "r_fxLayering"),
+            ("Motion-blurred sparks", "Fast sparks and debris stretch along their path of motion.", "r_fxMotionBlur"),
+        ]),
+        ("Destruction", "effects", [
+            ("Breaking objects (fracture)", "Crates, rocks, barrels and glass break into pieces of their own shape that fall and settle.", "r_fracture"),
+        ]),
     ]),
-    ("characters", [
-        ("Distant offscreen bodies", "Skips distant offscreen NPC bodies and shadows, keeping nearby and cinematic bodies.", "r_characterCull"),
-        ("Smoother cinematic characters", "Smooths nearby character outlines in scripted scenes; gameplay has a separate switch.", "r_phongTessellation"),
-        ("Light across the body", "Characters are lit at several points of the body or per pixel instead of one point.", "r_entityLightGrid"),
-        ("Sun on characters", "Characters are lit from the real sun direction, matching their shadow on the ground.", "r_entitySunLight"),
-        ("Ambient light from the surroundings", "Ambient light on characters differs by side, taken from nearby reflections.", "r_diffuseIBL"),
-        ("Skin (subsurface scattering)", "Light scatters under the skin, softening faces and hands.", "r_skinSSS"),
-        ("Hair and eyes", "Strand-shaped highlights on hair and a wet shine on eyes.", "r_materialModels"),
-        ("Softer ragdolls", "Ragdoll joints slow down near their limits instead of stopping dead.", "r_ragSoftLimits"),
-        ("Softer animation (SP)", "Limbs ease in and rebound slightly at the end of their movement.", "r_animSoftLimits"),
-        ("Feet on the ground (foot IK)", "Feet stand on stairs and slopes: the hips drop, the knees bend and the feet tilt along the ground.", "r_footIK"),
-        ("Joint volume (dual quaternion skinning)", "Bent knees, hips and twisted forearms keep their volume instead of pinching thin; mode 2 adds optimized centers of rotation.", "r_g2DualQuat"),
+    ("fog", "Fog, sky and atmosphere",
+     "Fog that fills the air with light, haze over long distances, a computed sky and 3D clouds. Most of it needs volumetric fog (<code>r_volumetricFog 2</code>).", [
+        ("Fog and haze", "fog", [
+            ("Volumetric fog", "Fog lit by the sun, lamps and sabers, with light beams and shadows in it.", "r_volumetricFog"),
+            ("Ground haze", "Low mist near the ground that thins with height, on any map.", "r_volumetricFogHeight"),
+            ("Uneven fog", "Breaks uniform fog into drifting patches and wisps.", "r_volumetricFogNoise"),
+        ]),
+        ("Light in fog", "fog", [
+            ("Lamps lighting the fog", "Glowing ceiling panels and light strips illuminate the haze beneath them.", "r_volumetricAreaLights"),
+            ("Material and moving lights in fog", "Animated signs, curved strips and glowing models illuminate the fog.", "r_volumetricModelLights"),
+        ]),
+        ("Dense fog and smoke", "fog", [
+            ("Shadows inside thick fog", "Dense fog and smoke shade themselves: bright toward the light, dark behind.", "r_volumetricSelfShadow"),
+            ("Light bouncing inside fog", "Steam and clouds stay bright inside, as light bounces within them.", "r_volumetricMultiScatter"),
+            ("Colored fog absorption", "Fog absorbs colors unevenly, so it can tint what is behind it.", "r_volumetricFogRGBExtinction"),
+            ("Glowing gas", "Fog and smoke that glow by themselves.", "r_volumetricEmission"),
+        ]),
+        ("Fog volumes", "fog", [
+            ("Local fog volumes (mod authors)", "Pockets of steam, smoke or dusty air placed on a map without recompiling it.", None),
+            ("Different kinds of fog (mod authors)", "Steam, dust and smoke each scatter light in their own way.", None),
+        ]),
+        ("Sky", "sky", [
+            ("Atmosphere", "Distant scenery fades into bluish air, and the sky can be computed from the sun.", "r_atmosphere"),
+            ("Volumetric clouds", "3D clouds above the map, lit by the sun and drifting with the wind.", "r_clouds"),
+        ]),
     ]),
-    ("reflections", [
-        ("Screen-space reflections (SSR)", "Reflections of what is on screen, combined with cubemaps for the rest.", "r_ssr"),
-        ("Rough reflections", "Reflections on rough floors stretch into streaks at shallow angles.", "r_ssrStochastic"),
-        ("Fog in reflections", "Reflected objects are as hazy as when you look at them directly.", "r_ssrReflectedFog"),
+    ("weather", "Weather",
+     "Better-looking rain, surfaces that get wet, puddles, splashes and drops on the camera. Everything here only shows while it rains; try it anywhere with <code>r_we rain</code>.", [
+        ("Rain", "weather", [
+            ("Rain streaks", "Rain lit by its surroundings, with streaks following speed and wind.", "r_rainStreaks"),
+            ("Rain haze", "Heavy rain hides the distance; lamps glow through it.", "r_rainVolume"),
+            ("Distant rain", "Far rain hands over from single drops to haze.", "r_rainLOD"),
+            ("Rain splashes", "Small splashes where drops hit the ground, roofs and puddles.", "r_rainSplashes"),
+            ("Water on the camera lens", "Drops, trails and a wet film on the screen in rain or after leaving water.", "r_rainLens"),
+            ("Acid rain", "One consistent tint for acid rain across streaks, haze, puddles and lens water.", "r_acidRainVisuals"),
+        ]),
+        ("Wet world", "weather", [
+            ("Wet surfaces", "Rain-exposed surfaces darken and turn glossy, each material in its own way.", "r_weatherWetness"),
+            ("Wet after the rain", "Surfaces get wet gradually and dry slowly after the rain stops.", "r_weatherWetnessPersistence"),
+            ("Puddles", "Puddles form on flat exposed ground, without map changes.", "r_weatherPuddles"),
+            ("Rain rings in puddles", "Raindrops make spreading rings in puddles.", "r_weatherPuddleRipples"),
+            ("Water running down walls", "Thin streams run down exposed slopes and walls.", "r_weatherRunoff"),
+            ("Weather on specific materials (mod authors)", "Per-shader control over wetness, puddles and runoff.", None),
+        ]),
     ]),
-    ("fog", [
-        ("Volumetric fog", "Fog lit by the sun, lamps and sabers, with light beams and shadows in it.", "r_volumetricFog"),
-        ("Lamps lighting the fog", "Glowing ceiling panels and light strips illuminate the haze beneath them.", "r_volumetricAreaLights"),
-        ("Material and moving lights in fog", "Animated signs, curved strips and glowing models illuminate the fog.", "r_volumetricModelLights"),
-        ("Ground haze", "Low mist near the ground that thins with height, on any map.", "r_volumetricFogHeight"),
-        ("Uneven fog", "Breaks uniform fog into drifting patches and wisps.", "r_volumetricFogNoise"),
-        ("Shadows inside thick fog", "Dense fog and smoke shade themselves: bright toward the light, dark behind.", "r_volumetricSelfShadow"),
-        ("Light bouncing inside fog", "Steam and clouds stay bright inside, as light bounces within them.", "r_volumetricMultiScatter"),
-        ("Colored fog absorption", "Fog absorbs colors unevenly, so it can tint what is behind it.", "r_volumetricFogRGBExtinction"),
-        ("Local fog volumes (mod authors)", "Pockets of steam, smoke or dusty air placed on a map without recompiling it.", None),
-        ("Different kinds of fog (mod authors)", "Steam, dust and smoke each scatter light in their own way.", None),
-        ("Original Rend2 volumetric fog", "The original Rend2 volumetric fog, lit by baked light only.", "r_volumetricFog 1"),
+    ("water", "Water",
+     "Pools, rivers and waterfalls that reflect, move and react to you, and what you see underwater. Almost everything here needs modern water (<code>r_waterSurface 1</code>).", [
+        ("Surface", "water", [
+            ("Modern water", "Water with reflections, refraction and depth-dependent color instead of a scrolling texture.", "r_waterSurface"),
+            ("Waves", "Coherent waves across the water that respond to wind.", "r_waterWaves"),
+            ("Wave geometry", "Waves move the actual surface, against shores, objects and the camera.", "r_waterGeometry"),
+            ("Flowing water", "Rivers and streams move along their channel, carrying ripples and foam.", "r_waterFlow"),
+            ("Foam", "Foam along shores, around objects, behind wakes and under waterfalls.", "r_waterFoamField"),
+            ("Shorelines", "The water edge moves up and down the shore and wets it.", "r_waterShoreline"),
+        ]),
+        ("Interaction", "water", [
+            ("Ripples from movement and impacts", "Shots, objects and characters send ripples that spread and reflect from edges.", "r_waterInteraction"),
+            ("Splashes, wakes and rain on water", "Spray when entering or leaving water, splashes from shots, wakes and rain dimples.", "r_waterSplashes"),
+        ]),
+        ("Underwater", "water", [
+            ("Underwater fog", "Water, slime and lava as real fog: haze by distance, red light lost first, light patterns on the bottom.", "r_volumetricWater"),
+            ("Looking up from underwater", "Snell's window overhead and a mirror-like surface at flatter angles.", "r_waterSnell"),
+            ("Underwater light patterns (caustics)", "Rippling light lines on the bottom, from the same waves as the surface.", "r_waterCausticsMode"),
+            ("Underwater specks and bubbles", "Drifting specks and small bubbles that make clear and murky water feel different.", "r_waterParticles"),
+        ]),
+        ("Waterfalls", "water", [
+            ("Waterfalls and rapids", "Falling water with streaks, white aeration, mist and a churning pool.", "r_waterfall"),
+        ]),
     ]),
-    ("effects", [
-        ("Soft smoke contact", "Smoke fades into walls, floors and the near camera, with rounded billboard thickness.", "r_softParticles"),
-        ("Smoke and glass ordering", "Depth-orders compatible smoke and glass passes and batches neighboring sprite draws.", "r_transparencySort"),
-        ("Volumetric smoke", "Smoke from effects becomes real volume in the fog, lit and shadowed by it.", "r_volumetricParticles"),
-        ("Lit smoke sprites", "Ordinary smoke sprites take the light of the place they are in.", "r_particleLighting"),
-        ("Glowing gas", "Fog and smoke that glow by themselves.", "r_volumetricEmission"),
-        ("Light from sparks and fire", "Sparks, bolts, fire and flashes light the walls and floor around them.", "r_fxLights"),
-        ("Heat haze", "Hot air above fire and explosions bends what is behind it; shock waves ripple the scene.", "r_fxDistortion"),
-        ("Extra sparks and embers", "Impacts and explosions throw bouncing sparks and drifting embers, simulated on the GPU.", "r_fxGpuParticles"),
-        ("Fuller impacts and explosions", "Stock impacts and explosions get the sparks, dust, light and scorch marks they lack.", "r_fxLayering"),
-        ("Motion-blurred sparks", "Fast sparks and debris stretch along their path of motion.", "r_fxMotionBlur"),
-        ("Breaking objects (fracture)", "Crates, rocks, barrels and glass break into pieces of their own shape that fall and settle.", "r_fracture"),
+    ("vegetation", "Vegetation",
+     "Grass and plants that look fuller, sway in a shared breeze, bend when you walk through them, and react to the Force and to sabers.", [
+        ("Grass", "foliage", [
+            ("Fuller grass", "Grass as fixed crossed cards that don't swivel with the camera.", "r_grassCardMode"),
+            ("Wind through grass", "A shared breeze moves grass in gusts instead of every tuft circling in step.", "r_foliageWind"),
+        ]),
+        ("Plants", "foliage", [
+            ("Leaf flutter", "Leaves and vines tremble while trunks and branches stay still.", "r_leafFlutter"),
+            ("Ferns and fronds", "Ferns bend frond by frond in the wind and swing back after being pushed.", "r_plantWind"),
+        ]),
+        ("Interaction", "foliage", [
+            ("Walking through vegetation", "Grass and ferns bend where characters touch them and spring back.", "r_foliageInteraction"),
+            ("Force push and pull", "Push and pull send a wave through plants, grass and leaves.", "r_foliageForceWaves"),
+            ("Cutting plants with a saber", "Saber attacks cut fern fronds and plant cards.", "r_foliageSaberCut"),
+        ]),
     ]),
-    ("sky", [
-        ("Atmosphere", "Distant scenery fades into bluish air, and the sky can be computed from the sun.", "r_atmosphere"),
-        ("Volumetric clouds", "3D clouds above the map, lit by the sun and drifting with the wind.", "r_clouds"),
-        ("Sky portal speed-up", "Sky portal scenes are shaded only where the sky is actually visible.", "r_skyPortalCull"),
+    ("image", "Image and camera",
+     "How the finished frame is turned into the picture on your screen: brightness, contrast, glow, color, blur and edge smoothing.", [
+        ("Image and camera", "post-processing", [
+            ("Tone mapping", "How the bright HDR image is fitted to the screen: original filmic, ACES or AgX-like.", "r_toneMapMode"),
+            ("Brightness and exposure", "Automatic adaptation to dark and bright scenes, or a physical camera with ISO, aperture and shutter.", "r_autoExposure"),
+            ("Bloom", "A halo around sabers, lamps and glowing panels that grows with their real brightness.", "r_bloom"),
+            ("Color grading", "A color filter for the whole image from a <code>.cube</code> LUT, per map or chosen by the player.", "r_colorGrading"),
+            ("Motion blur", "Short streaks behind fast camera turns and moving characters; the HUD stays sharp.", "r_motionBlur"),
+            ("Anti-aliasing (SMAA)", "Smooths jagged geometry edges.", "r_smaa"),
+            ("Distortion color fringes", "Force push and refractive effects split colors slightly at their edges.", "r_refractionChromaticAberration"),
+            ("Linear lighting (experimental)", "Textures and light are mixed in real light amounts instead of screen color values.", "r_linearLighting"),
+        ]),
     ]),
-    ("weather", [
-        ("Rain streaks", "Rain lit by its surroundings, with streaks following speed and wind.", "r_rainStreaks"),
-        ("Rain haze", "Heavy rain hides the distance; lamps glow through it.", "r_rainVolume"),
-        ("Distant rain", "Far rain hands over from single drops to haze.", "r_rainLOD"),
-        ("Wet surfaces", "Rain-exposed surfaces darken and turn glossy, each material in its own way.", "r_weatherWetness"),
-        ("Wet after the rain", "Surfaces get wet gradually and dry slowly after the rain stops.", "r_weatherWetnessPersistence"),
-        ("Puddles", "Puddles form on flat exposed ground, without map changes.", "r_weatherPuddles"),
-        ("Rain rings in puddles", "Raindrops make spreading rings in puddles.", "r_weatherPuddleRipples"),
-        ("Water running down walls", "Thin streams run down exposed slopes and walls.", "r_weatherRunoff"),
-        ("Rain splashes", "Small splashes where drops hit the ground, roofs and puddles.", "r_rainSplashes"),
-        ("Water on the camera lens", "Drops, trails and a wet film on the screen in rain or after leaving water.", "r_rainLens"),
-        ("Acid rain", "One consistent tint for acid rain across streaks, haze, puddles and lens water.", "r_acidRainVisuals"),
-        ("Weather on specific materials (mod authors)", "Per-shader control over wetness, puddles and runoff.", None),
-        ("Rain culling", "Rain chunks outside the view are skipped.", "r_weatherCull"),
-    ]),
-    ("water", [
-        ("Modern water", "Water with reflections, refraction and depth-dependent color instead of a scrolling texture.", "r_waterSurface"),
-        ("Underwater fog", "Water, slime and lava as real fog: haze by distance, red light lost first, light patterns on the bottom.", "r_volumetricWater"),
-        ("Looking up from underwater", "Snell's window overhead and a mirror-like surface at flatter angles.", "r_waterSnell"),
-        ("Waves", "Coherent waves across the water that respond to wind.", "r_waterWaves"),
-        ("Wave geometry", "Waves move the actual surface, against shores, objects and the camera.", "r_waterGeometry"),
-        ("Ripples from movement and impacts", "Shots, objects and characters send ripples that spread and reflect from edges.", "r_waterInteraction"),
-        ("Splashes, wakes and rain on water", "Spray when entering or leaving water, splashes from shots, wakes and rain dimples.", "r_waterSplashes"),
-        ("Flowing water", "Rivers and streams move along their channel, carrying ripples and foam.", "r_waterFlow"),
-        ("Foam", "Foam along shores, around objects, behind wakes and under waterfalls.", "r_waterFoamField"),
-        ("Shorelines", "The water edge moves up and down the shore and wets it.", "r_waterShoreline"),
-        ("Underwater light patterns (caustics)", "Rippling light lines on the bottom, from the same waves as the surface.", "r_waterCausticsMode"),
-        ("Waterfalls and rapids", "Falling water with streaks, white aeration, mist and a churning pool.", "r_waterfall"),
-        ("Underwater specks and bubbles", "Drifting specks and small bubbles that make clear and murky water feel different.", "r_waterParticles"),
-    ]),
-    ("foliage", [
-        ("Recognizing stock plants", "Finds leaves, fronds and stems in stock plant models for the features below.", "r_autoFoliage"),
-        ("Fuller grass", "Grass as fixed crossed cards that don't swivel with the camera.", "r_grassCardMode"),
-        ("Wind through grass", "A shared breeze moves grass in gusts instead of every tuft circling in step.", "r_foliageWind"),
-        ("Leaf flutter", "Leaves and vines tremble while trunks and branches stay still.", "r_leafFlutter"),
-        ("Ferns and fronds", "Ferns bend frond by frond in the wind and swing back after being pushed.", "r_plantWind"),
-        ("Walking through vegetation", "Grass and ferns bend where characters touch them and spring back.", "r_foliageInteraction"),
-        ("Force push and pull", "Push and pull send a wave through plants, grass and leaves.", "r_foliageForceWaves"),
-        ("Cutting plants with a saber", "Saber attacks cut fern fronds and plant cards.", "r_foliageSaberCut"),
-    ]),
-    ("loading", [
-        ("Rendering fast paths", "Enabled submission and shading paths for BSP surfaces, models, grass and repeated props.", "r_worldSurfaceList"),
-        ("Shader compilation", "Shader programs are cached on disk and built only when a level needs them.", "r_shaderProgramCache"),
-        ("Map loading", "Textures are decoded ahead on worker threads, and slow load steps are cached or deferred.", "r_loadPrefetch"),
-        ("Modern OpenGL", "On OpenGL 4.3, light lists and water tessellation move to compute shaders; older cards fall back.", "r_gl43"),
+    ("hood", "Under the hood",
+     "Changes you don't see in the picture: what the renderer recognizes, what it skips drawing, how fast it loads, and which OpenGL paths it uses.", [
+        ("Recognition systems", "under-the-hood", [
+            ("Material classification", "Identifies surface types that material detail and stone relief build on; alone it changes nothing.", "r_materialClassification"),
+            ("Recognizing stock plants", "Finds leaves, fronds and stems in stock plant models for the vegetation features.", "r_autoFoliage"),
+        ]),
+        ("Culling", "under-the-hood", [
+            ("Distant offscreen bodies", "Skips distant offscreen NPC bodies and shadows, keeping nearby and cinematic bodies.", "r_characterCull"),
+            ("Sky portal speed-up", "Sky portal scenes are shaded only where the sky is actually visible.", "r_skyPortalCull"),
+            ("Rain culling", "Rain chunks outside the view are skipped.", "r_weatherCull"),
+            ("Rendering fast paths", "Faster submission and shading paths for map surfaces, models, grass and repeated props.", "r_worldSurfaceList"),
+        ]),
+        ("Loading and shaders", "under-the-hood", [
+            ("Shader compilation", "Shader programs are cached on disk and built only when a level needs them.", "r_shaderProgramCache"),
+            ("Map loading", "Textures are decoded ahead on worker threads, and slow load steps are cached or deferred.", "r_loadPrefetch"),
+        ]),
+        ("OpenGL", "under-the-hood", [
+            ("Modern OpenGL", "On OpenGL 4.3, light lists and water tessellation move to compute shaders; older cards fall back.", "r_gl43"),
+        ]),
     ]),
 ]
 
+# Original Rend2 features (a "Rend2" badge): card id -> what this build adds.
+REND2 = {
+    "post-processing/brightness-and-exposure": "Rend2's automatic exposure; this build adds the physical camera.",
+    "shadows/sun-shadows": "Rend2's sun shadows; this build adds the stable soft mode and r_forceSun on stock maps.",
+    "shadows/dynamic-light-shadows": "Rend2's point-light shadows; this build adds caches and faster submission.",
+    "materials/relief-detail-pom": "Rend2's parallax mapping; this build adds adaptive steps, fade, self-shadows and silhouettes.",
+}
+
+# Cards that only do something with authored content (a "For mod authors" badge).
+MOD = {
+    "lighting/spot-lights-mod-authors", "lighting/projected-patterns-mod-authors", "lighting/physical-light-units",
+    "fog/local-fog-volumes-mod-authors", "fog/different-kinds-of-fog-mod-authors",
+    "weather/weather-on-specific-materials-mod-authors",
+}
+
 # Doc sections deliberately left off the site.
-SKIP = {"loading": ["Testing and internal flags"], "effects": ["Effects before and after"]}
+SKIP = {"under-the-hood": ["Testing and internal flags"], "effects": ["Effects before and after"]}
 
 MEDIA = {
     "lighting/material-lights-on-characters-and-moving-objects": [
@@ -187,7 +268,7 @@ MEDIA = {
     'fog/shadows-inside-thick-fog': [{'type': 'image', 'src': 'assets/media/gallery/fog/shadows-inside-thick-fog-before.jpg', 'caption': 'Before: Unattenuated light through the fog (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/fog/shadows-inside-thick-fog-after.jpg', 'caption': 'After: Dense fog blocks light inside itself (t3_hevil) Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2, three selected lights, 12 samples; multiple scattering bypassed.'}],
     'fog/light-bouncing-inside-fog': [{'type': 'image', 'src': 'assets/media/gallery/fog/light-bouncing-inside-fog-before.jpg', 'caption': 'Before: Self-shadowed fog with single scattering (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/fog/light-bouncing-inside-fog-after.jpg', 'caption': 'After: Approximate multiple scattering brightens the cloud (t3_hevil) Controlled local-fog fixture with three fixed test point lights. Self-shadow mode 2 remains enabled; multiple-scattering mode 2.'}],
     'fog/colored-fog-absorption': [{'type': 'image', 'src': 'assets/media/gallery/fog/colored-fog-absorption-before.jpg', 'caption': 'Before: Scalar extinction (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/fog/colored-fog-absorption-after.jpg', 'caption': 'After: Per-channel extinction changes the fog and background colors (t3_hevil) Controlled local-fog fixture with three fixed test point lights. RGB extinction enabled; authored relative extinction 3/0.5/0.5. Multiple scattering stays enabled.'}],
-    'effects/glowing-gas': [{'type': 'image', 'src': 'assets/media/gallery/effects/glowing-gas-before.jpg', 'caption': 'Before: Local fog without emission (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/effects/glowing-gas-after.jpg', 'caption': 'After: Warm light emitted inside the fog (t3_hevil) Authored local volume: emission 0.5/0.1/0.02, strength 1; sun and dynamic fog lighting disabled.'}],
+    'fog/glowing-gas': [{'type': 'image', 'src': 'assets/media/gallery/effects/glowing-gas-before.jpg', 'caption': 'Before: Local fog without emission (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/effects/glowing-gas-after.jpg', 'caption': 'After: Warm light emitted inside the fog (t3_hevil) Authored local volume: emission 0.5/0.1/0.02, strength 1; sun and dynamic fog lighting disabled.'}],
     'characters/sun-on-characters': [{'type': 'image', 'src': 'assets/media/gallery/characters/sun-on-characters-before.jpg', 'caption': 'Before: Merged light-grid direction on the character (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/characters/sun-on-characters-after.jpg', 'caption': 'After: Calibrated sun direction and per-pixel sun visibility (t3_hevil) Subtle change on the upper body and face. Entity sun lighting enabled; grid mode 0, exposure +1.'}],
     'sky/atmosphere': [{'type': 'image', 'src': 'assets/media/gallery/sky/atmosphere-before.jpg', 'caption': 'Before: Original overcast skybox (hoth2)'}, {'type': 'image', 'src': 'assets/media/gallery/sky/atmosphere-after.jpg', 'caption': 'After: Computed atmosphere and aerial haze (hoth2) Snow disabled and map fog scale 0.03 in both images. Sky mode 2, aerial scale 16, sun intensity 8, exposure +1; clouds disabled.'}],
     'lighting/lamp-shaped-lights-ltc': [{'type': 'image', 'src': 'assets/media/gallery/lighting/lamp-shaped-lights-ltc-before.jpg', 'caption': 'Before: Authored rectangular area light disabled (t3_stamp)'}, {'type': 'image', 'src': 'assets/media/gallery/lighting/lamp-shaped-lights-ltc-after.jpg', 'caption': 'After: Warm rectangular light illuminates the floor (t3_stamp) Authored two-sided rectangle, half size 80 x 12, intensity 12, static_full; static shadows disabled. Adds diffuse light over the stock lightmap.'}],

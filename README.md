@@ -9,11 +9,14 @@ The live material-light receiver card documents `r_emitterLightProbes`, independ
 ## Feature cards
 
 The graphics and Force power cards and their modal windows are generated. The graphics part follows
-the project's `docs/rendering-features/*.md`: one block per page, one card per `##` section, and the
-modal shows the section as written in the docs.
+the project's `docs/rendering-features/*.md`: one card per `##` section, and the modal shows the
+section as written in the docs. Cards are grouped by player-facing `SECTIONS` (lighting, materials,
+characters, effects, fog and sky, weather, water, vegetation, image, under the hood), each split into
+subgroups; a subgroup takes its cards from one doc page.
 
-- `tools/cards.py` — the order of pages and sections, a one-line summary and the cvar for each card,
-  sections left out, screenshots and videos (`MEDIA`), and the Force power cards.
+- `tools/cards.py` — the sections, subgroups and cards with a one-line summary and the cvar for each,
+  the `REND2` (original Rend2 feature) and `MOD` (for mod authors) badges, sections left out,
+  screenshots and videos (`MEDIA`), and the Force power cards.
 - `tools/build.py` — reads the docs from the project checkout, writes `assets/features.js` and fills
   the cards into `index.html` between the `<!-- cards:... -->` markers. Links between features open
   the matching modal; other doc links go to GitHub.
@@ -27,7 +30,10 @@ python tools/build.py ../OpenJK-rend2/docs
 It stops if a section listed in `cards.py` no longer exists, and lists doc sections that have no card yet.
 
 Screenshots and videos go to `assets/media/` and are listed in `MEDIA` by card id
-(see the top of `tools/cards.py`). Cards without media show empty slots.
+(see the top of `tools/cards.py`). Cards without media show empty slots. A still image named
+`<name>-before.jpg` directly followed by `<name>-after.jpg` is shown as one before/after picture with a
+draggable divider; GIFs and videos are shown as they are. The modal pages through the cards with the
+arrow buttons, the left/right keys and a swipe.
 
 A card can be linked directly: `index.html#f/reflections/screen-space-reflections-ssr`.
 
