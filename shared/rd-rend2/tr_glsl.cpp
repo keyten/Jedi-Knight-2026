@@ -258,6 +258,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_DetailTextureMicroParams", GLSL_VEC4, 1 },
 	{ "u_MaterialModel",  GLSL_VEC4, 1 },
 	{ "u_FoliageDebug",   GLSL_VEC4, 1 },
+	{ "u_FoliageSSS",     GLSL_FLOAT, 1 },
 	{ "u_AutoGrass",      GLSL_VEC4, 1 },
 	{ "u_FoliageWind",    GLSL_VEC4, 1 },
 	{ "u_FoliageWindParams", GLSL_VEC4, 1 },

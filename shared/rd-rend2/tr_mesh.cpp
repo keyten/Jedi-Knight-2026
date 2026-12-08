@@ -493,7 +493,7 @@ void R_AddMD3Surfaces( trRefEntity_t *ent, int entityNum ) {
 		{
 			const shader_t *resolvedShader = shader->remappedShader ? shader->remappedShader : shader;
 			const foliageResult_t foliage = R_ResolveAutoFoliage(model, surface, resolvedShader,
-				r_autoFoliage->integer);
+				MAX(r_autoFoliage->integer, r_foliageSSS->integer ? 1 : 0));
 			R_AddDrawSurf((surfaceType_t *)vboSurface, entityNum, shader, fogNum, dlightBits,
 				R_IsPostRenderEntity(ent), cubemapIndex, foliage);
 			//R_AddDrawSurf((surfaceType_t *)vboSurface, entityNum, shader, fogNum, qfalse, R_IsPostRenderEntity(ent), cubemapIndex );

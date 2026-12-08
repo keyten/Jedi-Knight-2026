@@ -99,9 +99,9 @@ out vec3 var_Color;
 out float var_Effectpos;
 #endif
 
-#if defined(USE_FOG)
 out vec3 var_WSPosition;
-#endif
+out vec3 var_FoliageLightDir;
+out vec3 var_FoliageViewDir;
 
 #if defined(AUTO_GRASS)
 // World stable card direction: the random horizontal direction stored at map
@@ -359,9 +359,9 @@ void main()
 
 	vec4 worldPos = vec4(sprite_Position.xyz + offset, 1.0);
 	gl_Position = u_viewProjectionMatrix * worldPos;
-#if defined(USE_FOG)
 	var_WSPosition = worldPos.xyz;
-#endif
+	var_FoliageLightDir = u_PrimaryLightOrigin.xyz;
+	var_FoliageViewDir = u_SpriteViewOrigin - worldPos.xyz;
 
 #if !defined(FACE_UP) && !defined(FX_SPRITE)
 	float foliageHeat = g_FoliageHeat;
@@ -466,9 +466,10 @@ in float var_Alpha;
 in float var_Effectpos;
 #endif
 
-#if defined(USE_FOG)
 in vec3 var_WSPosition;
-#endif
+in vec3 var_FoliageLightDir;
+in vec3 var_FoliageViewDir;
+uniform float u_FoliageSSS;
 
 layout(std140) uniform SurfaceSprite
 {
@@ -613,6 +614,22 @@ void main()
 
 	out_Color = texture(u_DiffuseMap, var_TexCoords);
 	out_Color.rgb *= var_Color;
+#if !defined(VELOCITY_PASS) && !defined(FX_SPRITE) && !defined(FACE_UP)
+	if (u_FoliageSSS > 0.0 && dot(var_FoliageLightDir, var_FoliageLightDir) > 1e-6)
+	{
+		vec3 normal = cross(dFdx(var_WSPosition), dFdy(var_WSPosition));
+		normal *= inversesqrt(max(dot(normal, normal), 1e-12));
+		vec3 E = var_FoliageViewDir * inversesqrt(max(dot(var_FoliageViewDir, var_FoliageViewDir), 1e-12));
+		normal *= dot(normal, E) < 0.0 ? -1.0 : 1.0;
+		vec3 L = var_FoliageLightDir * inversesqrt(max(dot(var_FoliageLightDir, var_FoliageLightDir), 1e-12));
+		float nl = dot(normal, L);
+		float forward = pow(max(dot(-E, L), 0.0), 4.0);
+		float scatter = 0.25 * max(clamp((nl + 0.4) / 1.4, 0.0, 1.0) - max(nl, 0.0), 0.0)
+			+ 0.65 * forward * max(-nl, 0.0);
+		vec3 tint = mix(vec3(1.0), clamp(texture(u_DiffuseMap, var_TexCoords).rgb, 0.0, 1.0), 0.5);
+		out_Color.rgb += out_Color.rgb * tint * scatter;
+	}
+#endif
 	out_Color.a *= var_Alpha*(1.0 - alphaTestValue) + alphaTestValue;
 
 #if defined(FX_SPRITE)

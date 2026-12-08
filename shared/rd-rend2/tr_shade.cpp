@@ -199,6 +199,7 @@ void RB_BeginSurface( shader_t *shader, int fogNum, int cubemapIndex, uint32_t w
 	tess.shader = shader;
 	tess.foliageDebugClass = 0;
 	tess.foliageMotion = 0;
+	tess.foliageSSS = 0;
 	tess.fogNum = fogNum;
 	tess.cubemapIndex = cubemapIndex;
 	tess.waterKey = waterKey;
@@ -2185,6 +2186,9 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			stateBits &= ~(GLS_DEPTHFUNC_BITS | GLS_DEPTHMASK_TRUE);
 
 		uniformDataWriter.Start(sp);
+		uniformDataWriter.SetUniformFloat(UNIFORM_FOLIAGESSS,
+			(r_foliageSSS->integer && input->foliageSSS && !backEnd.depthFill &&
+			 !(backEnd.viewParms.flags & VPF_DEPTHSHADOW)) ? 1.0f : 0.0f);
 		RB_TessellationUniforms(uniformDataWriter, sp);
 		const float impactClass = RB_WeatherImpactPass() ?
 			(float)RB_WeatherImpactClass(input->shader, pStage, input->foliageMotion) /

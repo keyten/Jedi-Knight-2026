@@ -53,6 +53,8 @@ void RB_CheckOverflow( int verts, int indexes ) {
 		return;
 	}
 
+	const uint8_t foliageSSS = tess.foliageSSS;
+
 	const uint8_t foliageDebugClass = tess.foliageDebugClass;
 	const uint8_t foliageMotion = tess.foliageMotion;
 	RB_EndSurface();
@@ -65,6 +67,7 @@ void RB_CheckOverflow( int verts, int indexes ) {
 	}
 
 	RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey );
+	tess.foliageSSS = foliageSSS;
 	tess.foliageDebugClass = foliageDebugClass;
 	tess.foliageMotion = foliageMotion;
 }
@@ -76,11 +79,13 @@ void RB_CheckVBOandIBO(VBO_t *vbo, IBO_t *ibo)
 		tess.multiDrawPrimitives >= MAX_MULTIDRAW_PRIMITIVES)
 	{
 		int dlightBits = tess.dlightBits;
+		const uint8_t foliageSSS = tess.foliageSSS;
 		const uint8_t foliageDebugClass = tess.foliageDebugClass;
 		const uint8_t foliageMotion = tess.foliageMotion;
 		RB_EndSurface();
 		RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey );
 		tess.dlightBits = dlightBits;
+		tess.foliageSSS = foliageSSS;
 		tess.foliageDebugClass = foliageDebugClass;
 		tess.foliageMotion = foliageMotion;
 		R_BindVBO(vbo);
@@ -648,11 +653,13 @@ void RB_SetPomMode( int mode )
 	if ( tess.numIndexes )
 	{
 		const int dlightBits = tess.dlightBits;
+		const uint8_t foliageSSS = tess.foliageSSS;
 		const uint8_t foliageDebugClass = tess.foliageDebugClass;
 		const uint8_t foliageMotion = tess.foliageMotion;
 		RB_EndSurface();
 		RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey);
 		tess.dlightBits = dlightBits;
+		tess.foliageSSS = foliageSSS;
 		tess.foliageDebugClass = foliageDebugClass;
 		tess.foliageMotion = foliageMotion;
 	}
@@ -1995,10 +2002,12 @@ static void RB_SurfaceBSPGrid( srfBspSurface_t *srf ) {
 
 			// if we don't have enough space for at least one strip, flush the buffer
 			if ( vrows < 2 || irows < 1 ) {
+				const uint8_t foliageSSS = tess.foliageSSS;
 				const uint8_t foliageDebugClass = tess.foliageDebugClass;
 				const uint8_t foliageMotion = tess.foliageMotion;
 				RB_EndSurface();
 				RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey );
+				tess.foliageSSS = foliageSSS;
 				tess.foliageDebugClass = foliageDebugClass;
 				tess.foliageMotion = foliageMotion;
 			} else {
@@ -2890,6 +2899,11 @@ static void RB_SurfaceSprites( srfSprites_t *surf )
 
 		uniformDataWriter.SetUniformInt(
 			UNIFORM_ALPHA_TEST_TYPE, surf->alphaTestType);
+		// Only named vegetation; never weather, effects, additive or flattened sprites.
+		const bool scatter = r_foliageSSS->integer && ss->foliageClass != FOLIAGE_NONE &&
+			!(shaderFlags & (SSDEF_FX_SPRITE | SSDEF_FACE_UP | SSDEF_ADDITIVE | SSDEF_FLATTENED)) &&
+			!backEnd.depthFill && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW);
+		uniformDataWriter.SetUniformFloat(UNIFORM_FOLIAGESSS, scatter ? 1.0f : 0.0f);
 		vec4_t foliageDebug = {};
 		if (r_autoFoliage->integer && r_autoFoliageDebug->integer &&
 			!backEnd.depthFill && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW))

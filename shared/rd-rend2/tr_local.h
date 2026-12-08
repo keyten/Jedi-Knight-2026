@@ -686,6 +686,7 @@ extern cvar_t  *r_grassCardMode;
 extern cvar_t  *r_grassCardDebug;
 extern cvar_t  *r_grassCardLodDist;
 extern cvar_t  *r_grassCardWidth;
+extern cvar_t  *r_foliageSSS;
 extern cvar_t  *r_foliageWind;
 extern cvar_t  *r_foliageWindStrength;
 extern cvar_t  *r_foliageWindSpeed;
@@ -2959,6 +2960,7 @@ typedef enum
 	UNIFORM_DETAILTEXTUREMICROPARAMS,
 	UNIFORM_MATERIALMODEL,	// type, has materialMap, anisotropy, debug view
 	UNIFORM_FOLIAGEDEBUG,
+	UNIFORM_FOLIAGESSS,
 	UNIFORM_AUTOGRASS,		// r_grassCardMode: cards, lod distance, debug mode, width scale
 	UNIFORM_FOLIAGEWIND,	// r_foliageWind: wind dir x, y, amplitude, speed
 	UNIFORM_FOLIAGEWINDPARAMS,	// r_foliageWind: mode, debug, frozen time, frozen flag
@@ -5759,6 +5761,7 @@ struct shaderCommands_s
 	//color4ub_t	constantColor255[SHADER_MAX_VERTEXES] QALIGN(16);
 
 	shader_t	*shader;
+	uint8_t foliageSSS;       // classified thin vegetation, independent of motion/debug
 	uint8_t foliageDebugClass; // color only when r_autoFoliageDebug is enabled
 	uint8_t foliageMotion;     // FOLIAGE_LEAF (r_leafFlutter), FOLIAGE_PLANT (root bend) or FOLIAGE_NONE
 	float		shaderTime;

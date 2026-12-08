@@ -552,6 +552,7 @@ cvar_t  *r_grassCardMode;
 cvar_t  *r_grassCardDebug;
 cvar_t  *r_grassCardLodDist;
 cvar_t  *r_grassCardWidth;
+cvar_t  *r_foliageSSS;
 cvar_t  *r_foliageWind;
 cvar_t  *r_foliageWindStrength;
 cvar_t  *r_foliageWindSpeed;
@@ -2721,6 +2722,9 @@ void R_Register( void )
 	r_grassCardWidth = R_Cvar( "r_grassCardWidth", "1", CVAR_ARCHIVE,
 		"r_grassCardMode: width scale of the cards" );
 	R_CvarRange( r_grassCardWidth, 0.25f, 2.0f, qfalse );
+	r_foliageSSS = R_Cvar( "r_foliageSSS", "0", CVAR_ARCHIVE,
+		"Thin-leaf subsurface scattering for classified plants and grass, 0 = off, 1 = on" );
+	R_CvarRange( r_foliageSSS, 0, 1, qtrue );
 	r_foliageWind = R_Cvar( "r_foliageWind", "0", CVAR_ARCHIVE,
 		"Surface sprite wind: 0 = legacy circular sway, 1 = coherent breeze (gusts travelling downwind)" );
 	R_CvarRange( r_foliageWind, 0, 1, qtrue );

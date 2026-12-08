@@ -1825,6 +1825,7 @@ static void RB_SubmitDrawSurfs(
 	int oldPostRender = 0;
 	int oldCubemapIndex = -1;
 	int oldFoliageDebugClass = -1;
+	bool oldFoliageSSS = false;
 	uint8_t oldFoliageMotion = 0;
 	uint32_t oldWaterKey = ~0u;
 	CBoneCache *oldBoneCache = nullptr;
@@ -1871,6 +1872,7 @@ static void RB_SubmitDrawSurfs(
 			!shapeChange && entity.shaderTime == backEnd.currentEntity->e.shaderTime;
 		fogNum = drawSurf->fogIndex;
 		dlighted = drawSurf->dlightBits;
+		const bool foliageSSS = r_foliageSSS->integer && drawSurf->foliage.cls != FOLIAGE_NONE;
 		int foliageDebugClass = 0;
 		if (r_autoFoliageDebug->integer && r_autoFoliage->integer)
 		{
@@ -1900,7 +1902,7 @@ static void RB_SubmitDrawSurfs(
 				cubemapIndex == oldCubemapIndex &&
 				entityNum == oldEntityNum &&
 				dlighted == oldDlighted &&
-				foliageDebugClass == oldFoliageDebugClass &&
+				foliageDebugClass == oldFoliageDebugClass && foliageSSS == oldFoliageSSS &&
 				foliageMotion == oldFoliageMotion &&
 				drawSurf->waterKey == oldWaterKey &&
 				backEnd.refractionFill == RB_WaterSurfaceDistortion(shader, drawSurf->waterKey) )
@@ -1919,7 +1921,7 @@ static void RB_SubmitDrawSurfs(
 				dlighted != oldDlighted ||
 				postRender != oldPostRender ||
 				cubemapIndex != oldCubemapIndex ||
-				foliageDebugClass != oldFoliageDebugClass ||
+				foliageDebugClass != oldFoliageDebugClass || foliageSSS != oldFoliageSSS ||
 				foliageMotion != oldFoliageMotion ||
 				drawSurf->waterKey != oldWaterKey ||
 				(entityNum != oldEntityNum && !mergeParticles && (!tess.entityMergable || particleSort || oldParticleSort || shapeChange ||
@@ -1942,12 +1944,14 @@ static void RB_SubmitDrawSurfs(
 			oldPostRender = postRender;
 			oldCubemapIndex = cubemapIndex;
 			oldFoliageDebugClass = foliageDebugClass;
+			oldFoliageSSS = foliageSSS;
 			oldFoliageMotion = foliageMotion;
 			oldWaterKey = drawSurf->waterKey;
 			oldParticleSort = particleSort;
 			oldOrdered = ordered;
 			oldParticleBatchable = particleBatchable;
 			tess.foliageDebugClass = foliageDebugClass;
+			tess.foliageSSS = foliageSSS;
 			tess.foliageMotion = foliageMotion;
 			tess.dlightBits = dlighted;
 		}

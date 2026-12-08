@@ -2,10 +2,19 @@
 
 [All rendering settings](../rendering-features.md)
 
-Grass and plants that look fuller, sway in a shared breeze, bend when you walk through them, and react to the Force and to sabers. Everything here moves geometry or simulates plants for the whole world, so the compare cvars have no split screen: `2` switches a feature off without touching its setting. Two kinds of vegetation exist in JKA:
+Grass and plants that look fuller, sway in a shared breeze, bend when you walk through them, and react to the Force and to sabers. Features that move geometry or simulate plants apply to the whole world, so their compare cvars have no split screen: `2` switches a feature off without touching its setting. Two kinds of vegetation exist in JKA:
 
 - **Grass** (Yavin and similar maps) is made of "surface sprites": small flat pictures scattered over the ground by the map's shaders.
 - **Plants** — ferns, bushes, vines, leaf cards — are ordinary 3D models (MD3). The renderer has to recognize them first ([below](under-the-hood.md#recognizing-stock-plants)).
+
+## Light through leaves and grass
+
+`r_foliageSSS 1` adds soft diffuse lighting and tinted transmission when light is
+behind leaves or grass. Default: **0**, off. Works independently of plant motion;
+models are recognized with the conservative vegetation classifier automatically.
+Grass retains its baked illumination. No extra textures or blur passes.
+
+Design notes and limitations: [rend2-foliage-sss.md](../rend2-foliage-sss.md).
 
 ## Fuller grass
 

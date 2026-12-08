@@ -1254,6 +1254,25 @@ vec3 g_energyDiffuse = vec3(0.0);
 vec3 g_energySpecular = vec3(0.0);
 #endif
 
+#if defined(PER_PIXEL_LIGHTING)
+uniform float u_FoliageSSS;
+
+// Thin-sheet approximation: a soft terminator and forward transmission.
+// Face the shading normal toward the viewer so both sides of leaf cards agree.
+// Texture colour doubles as an absorption tint (no thickness maps required).
+vec3 FoliageScattering(vec3 N, vec3 E, vec3 L, vec3 albedo)
+{
+	if (u_FoliageSSS <= 0.0)
+		return vec3(0.0);
+	N *= dot(N, E) < 0.0 ? -1.0 : 1.0;
+	float nl = dot(N, L);
+	float wrap = max(clamp((nl + 0.4) / 1.4, 0.0, 1.0) - max(nl, 0.0), 0.0);
+	float forward = pow(max(dot(-E, L), 0.0), 4.0);
+	float scatter = 0.25 * wrap + 0.65 * forward * max(-nl, 0.0);
+	return albedo * mix(vec3(1.0), clamp(albedo, 0.0, 1.0), 0.5) * scatter;
+}
+#endif
+
 #if defined(USE_SKIN_SSS) && defined(PER_PIXEL_LIGHTING)
 // Skin scattering of the stages classified as skin (tr_skinsss.cpp).
 // r_skinSSS 1: per channel wrapped diffuse lobe, red widest. A cheap
@@ -3151,7 +3170,7 @@ vec3 EvaluateDynamicLight(
 	if (int(g_MaterialModel.x + 0.5) != 0)
 		g_materialSpecular += specularLight;
 	  #endif
-	return lit;
+	return lit + lightColor * attenuation * FoliageScattering(s.N, s.E, L, s.diffuse);
 	#else
 	#if defined(USE_SPECULARMAP)
 	float NH = clamp(dot(s.N, H), 0.0, 1.0);
@@ -3163,7 +3182,7 @@ vec3 EvaluateDynamicLight(
 	if (int(g_MaterialModel.x + 0.5) != 0)
 		g_materialSpecular += lightColor * specularBrdf * attenuation * NL;
 	#endif
-	return lightColor * reflectance * attenuation * NL;
+	return lightColor * attenuation * (reflectance * NL + FoliageScattering(s.N, s.E, L, s.diffuse));
 	#endif
 }
 
@@ -5837,6 +5856,7 @@ void main()
 #else
 	out_Color.rgb  = lightColor * reflectance * (attenuation * NL);
 #endif
+	out_Color.rgb += lightColor * attenuation * FoliageScattering(N, E, L, directDiffuse);
 	vec3 ambientDiffuse = diffuseAmbientColor * indirectDiffuse;
 	out_Color.rgb += ambientDiffuse;
 	g_energyDiffuse += lightColor * Fd * (attenuation * NL) + ambientDiffuse;
@@ -5984,6 +6004,11 @@ void main()
     #else
 	out_Color.rgb += lightColor * reflectance * NL2;
     #endif
+    #if defined(USE_PHYSICAL_PBR)
+	if ((sunPolicy & 1) == 0 || sunDiffuseAllowed)
+    #endif
+		out_Color.rgb += lightColor * FoliageScattering(N, E, L2,
+			diffuse.rgb * averageDiffuseTransmission);
 	if (materialType != 0)
 		g_materialSpecular += lightColor * sunSpecular * NL2;
 	g_energyDiffuse += lightColor *
