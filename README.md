@@ -2,7 +2,9 @@
 
 Static page for the project, served by GitHub Pages from the root of this `gh-pages` branch.
 
-Last synchronized with the rendering reference through `a97f83a7f` (2026-12-08). The existing layout, modal behavior and FX media are retained. Particle comparisons are controlled stock-texture fixtures from the smoke validation report. The material-fog card includes seven controlled stock-source before/after pairs, with capture settings and provenance in the rendering reference.
+Last synchronized with the rendering reference through `e66ac2634` (2026-12-08). The existing layout, modal behavior and FX media are retained. Particle comparisons are controlled stock-texture fixtures from the smoke validation report. The material-fog card includes seven controlled stock-source before/after pairs, with capture settings and provenance in the rendering reference.
+
+The live material-light receiver card documents `r_emitterLightProbes`, independent selective shadows, all source/receiver/visibility budgets, moving-door and posed-model updates, baked-light overlap and SH limitations. Its three images reuse the existing controlled t1_danger validation captures; no new screenshots were taken for this publication.
 
 ## Feature cards
 

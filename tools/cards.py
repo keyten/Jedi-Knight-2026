@@ -9,6 +9,7 @@ reports them so new docs don't go unnoticed.
 `MEDIA` holds screenshots and videos per card id (`<page>/<section anchor>`):
 
     MEDIA = {
+
         "post-processing/tone-mapping": [
             {"type": "image", "src": "assets/media/tonemap/aces.jpg", "caption": "ACES"},
             {"type": "video", "src": "assets/media/tonemap/compare.mp4"},
@@ -54,6 +55,7 @@ PAGES = [
         ("Many dynamic lights (Forward+)", "Up to 256 dynamic lights instead of 32, each pixel checking only the lights that reach it.", "r_forwardPlus"),
         ("Bounced light (SSGI)", "Sabers, explosions and glowing surfaces light nearby surfaces with a weaker colored bounce.", "r_ssgi"),
         ("Lamp-shaped lights (LTC)", "Rectangle and line lights; stock lamps are detected and give long highlights.", "r_ltcAreaLights"),
+        ("Material lights on characters and moving objects", "Glowing materials and area lights illuminate moving models through live SH probes, with budgeted geometry shadows.", "r_emitterLightProbes"),
         ("Saber light along the blade", "Saber light comes from the whole blade instead of one point.", "r_ltcSaberAreaLights"),
         ("Spot lights (mod authors)", "Cone lights from effects, with shadows and beams in fog.", "r_spotLights"),
         ("Projected patterns (mod authors)", "A spot light projects an image, such as a grate or colored glass, onto walls and fog.", "r_spotLightCookies"),
@@ -166,6 +168,11 @@ PAGES = [
 SKIP = {"loading": ["Testing and internal flags"], "effects": ["Effects before and after"]}
 
 MEDIA = {
+    "lighting/material-lights-on-characters-and-moving-objects": [
+        {"type": "image", "src": "assets/media/gallery/lighting/material-probes-character-before.jpg", "caption": "Before: original model lighting. Existing controlled t1_danger capture, fixed first-person camera, one stationary stormtrooper; fog, SSGI, IBL, sun and LTC surface lights disabled."},
+        {"type": "image", "src": "assets/media/gallery/lighting/material-probes-character-after.jpg", "caption": "After: shader light through L1 SH receiver probes with geometry visibility. Same frozen scene; one source/shadow slot, model gain 4, r_emitterLightProbesCompare 2 to 0. Showcase settings, not defaults; before/repeat is pixel exact."},
+        {"type": "image", "src": "assets/media/gallery/lighting/material-probes-character-no-shadow.jpg", "caption": "Diagnostic: the same additional SH light with geometry visibility disabled using r_emitterShadowsCompare 2. Reused validation image; no new capture for this publication."},
+    ],
     'materials/relief-detail-pom': [{'type': 'image', 'src': 'assets/media/gallery/materials/relief-detail-pom-before.jpg', 'caption': 'Before: Normal mapping without POM (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/materials/relief-detail-pom-after.jpg', 'caption': 'After: POM shifts the height-mapped tile surface (t3_hevil) Uses color and normal-height textures from assets8_pbr1. Silhouette and relief self-shadows bypassed; only POM changes.'}],
     'materials/matte-surfaces': [{'type': 'image', 'src': 'assets/media/gallery/materials/matte-surfaces-before.jpg', 'caption': 'Before: Lambert diffuse response (t3_hevil)'}, {'type': 'image', 'src': 'assets/media/gallery/materials/matte-surfaces-after.jpg', 'caption': 'After: Burley diffuse response at grazing angles (t3_hevil) Three stationary test point lights near the floor; sun disabled, exposure -1. assets8_pbr1 textures. Subtle response difference on the angled wall.'}],
     'effects/heat-haze': [{'type': 'image', 'src': 'assets/media/gallery/effects/heat-haze-before.jpg', 'caption': 'Before: Fire sprite without heat distortion (t2_rogue)'}, {'type': 'image', 'src': 'assets/media/gallery/effects/heat-haze-after.jpg', 'caption': 'After: Heat distortion bends the sprite and background (t2_rogue) Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison.'}],
