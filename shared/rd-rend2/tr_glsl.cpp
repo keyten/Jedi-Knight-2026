@@ -815,7 +815,7 @@ static size_t GLSL_GetShaderHeader(
 		static char compareDefines[8192];
 		if ( !compareDefines[0] )
 		{
-#define COMPARE_FEATURE(id, cvar, master, activeMin, split, title, original, note) \
+#define COMPARE_FEATURE(id, key, group, cvar, master, activeMin, split, title, original, note) \
 			Q_strcat(compareDefines, sizeof(compareDefines), va("#define " #id " %i\n", (int)id));
 #include "tr_compare.inc"
 #undef COMPARE_FEATURE

@@ -337,7 +337,7 @@
     }
   },
   {
-    "id": "materials/material-classification",
+    "id": "under-the-hood/material-classification",
     "title": "Material classification",
     "status": "excluded",
     "reason": "Metadata only; no rendered change by itself.",
@@ -526,7 +526,7 @@
     }
   },
   {
-    "id": "materials/glowing-surfaces",
+    "id": "lighting/glowing-surfaces",
     "title": "Glowing surfaces",
     "status": "pending",
     "reason": "",
@@ -616,7 +616,7 @@
     ]
   },
   {
-    "id": "materials/physical-light-units",
+    "id": "lighting/physical-light-units",
     "title": "Physical light units",
     "status": "excluded",
     "reason": "Unit calibration rather than a distinct visual effect: stock light values are converted to preserve their intended appearance. A photograph with arbitrary authored candela/nit values would demonstrate those chosen values, not the unit conversion.",
@@ -1083,7 +1083,7 @@
     }
   },
   {
-    "id": "characters/distant-offscreen-bodies",
+    "id": "under-the-hood/distant-offscreen-bodies",
     "title": "Distant offscreen bodies",
     "status": "excluded",
     "reason": "Visibility optimization; offscreen bodies cannot be illustrated in the camera view.",
@@ -1680,21 +1680,6 @@
     ]
   },
   {
-    "id": "fog/original-rend2-volumetric-fog",
-    "title": "Original Rend2 volumetric fog",
-    "status": "pending",
-    "reason": "",
-    "media": [],
-    "location_search": {
-      "maps": [
-        "t3_stamp",
-        "yavin1b"
-      ],
-      "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
-  },
-  {
     "id": "effects/soft-smoke-contact",
     "title": "Soft smoke contact",
     "status": "published",
@@ -1824,7 +1809,7 @@
     ]
   },
   {
-    "id": "effects/glowing-gas",
+    "id": "fog/glowing-gas",
     "title": "Glowing gas",
     "status": "published",
     "reason": "",
@@ -2066,7 +2051,7 @@
     }
   },
   {
-    "id": "sky/sky-portal-speed-up",
+    "id": "under-the-hood/sky-portal-speed-up",
     "title": "Sky portal speed-up",
     "status": "excluded",
     "reason": "Performance optimization.",
@@ -2472,7 +2457,7 @@
     }
   },
   {
-    "id": "weather/rain-culling",
+    "id": "under-the-hood/rain-culling",
     "title": "Rain culling",
     "status": "excluded",
     "reason": "Performance optimization.",
@@ -3095,7 +3080,7 @@
     ]
   },
   {
-    "id": "foliage/recognizing-stock-plants",
+    "id": "under-the-hood/recognizing-stock-plants",
     "title": "Recognizing stock plants",
     "status": "excluded",
     "reason": "Classification only; it has no independent visual effect. Demonstrate the consumers on recognized plants.",
@@ -3450,28 +3435,28 @@
     ]
   },
   {
-    "id": "loading/rendering-fast-paths",
+    "id": "under-the-hood/rendering-fast-paths",
     "title": "Rendering fast paths",
     "status": "excluded",
     "reason": "Loading, submission or performance control; no useful visual comparison.",
     "media": []
   },
   {
-    "id": "loading/shader-compilation",
+    "id": "under-the-hood/shader-compilation",
     "title": "Shader compilation",
     "status": "excluded",
     "reason": "Loading, submission or performance control; no useful visual comparison.",
     "media": []
   },
   {
-    "id": "loading/map-loading",
+    "id": "under-the-hood/map-loading",
     "title": "Map loading",
     "status": "excluded",
     "reason": "Loading, submission or performance control; no useful visual comparison.",
     "media": []
   },
   {
-    "id": "loading/modern-opengl",
+    "id": "under-the-hood/modern-opengl",
     "title": "Modern OpenGL",
     "status": "excluded",
     "reason": "Loading, submission or performance control; no useful visual comparison.",

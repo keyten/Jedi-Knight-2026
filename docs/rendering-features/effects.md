@@ -2,7 +2,7 @@
 
 [All rendering settings](../rendering-features.md)
 
-Smoke, dust and explosions from game effects: softer contact and better transparency, optional 3D volume and lighting, glowing gas, light, heat haze and extra sparks. Volumetric smoke, lit smoke and glowing gas build on [volumetric fog](fog.md#volumetric-fog) (`r_volumetricFog 2`); soft contact and ordering work without it.
+Smoke, dust and explosions from game effects: softer contact and better transparency, optional 3D volume and lighting, light, heat haze and extra sparks, and objects that break apart. Glowing gas is on [Fog](fog.md#glowing-gas). Volumetric smoke and lit smoke build on [volumetric fog](fog.md#volumetric-fog) (`r_volumetricFog 2`); soft contact and ordering work without it.
 
 ## Soft smoke contact
 
@@ -19,7 +19,7 @@ All settings in this section need `vid_restart`:
 - `r_particleNearFade 1` — smooth fading near the camera.
 - `r_particleCulling 1` — conservative near-camera FX bounds; 0 restores legacy culling independently of the shader fade.
 
-No compare cvar: use the [modern](../samples/particles-modern.cfg) and [legacy](../samples/particles-legacy.cfg) presets, then `vid_restart`, for a complete comparison.
+**Compare:** `r_softParticlesCompare 2` — the original hard intersections and no near-camera fade. No split screen: sprites are drawn by programs without the split test. For the culling and batching changes as well, use the [modern](../samples/particles-modern.cfg) and [legacy](../samples/particles-legacy.cfg) presets, then `vid_restart`.
 
 **How it works.** Alpha sprites read opaque scene depth and fade over their visible thickness. Simple billboards use a rounded depth interval; complex or modified materials retain their existing UVs and flat fallback. It cannot solve collisions or arbitrary intersecting transparent meshes.
 
@@ -44,7 +44,7 @@ All four settings need `vid_restart`:
 - `r_particleBatching 1` — batch adjacent compatible single-pass sprites after sorting.
 - `r_particleDepthOnDemand 1` — copy scene depth only when a particle draw needs it.
 
-No compare cvar: the legacy preset above switches all particle changes off. Center-depth sorting cannot correctly order every intersecting mesh; refraction, depth-writing, deformed and other special materials retain their existing paths.
+**Compare:** `r_transparencySortCompare 2` — the original shader-sort order. No split screen: the draw order is one list for the whole view. The legacy preset above switches all particle changes off. Center-depth sorting cannot correctly order every intersecting mesh; refraction, depth-writing, deformed and other special materials retain their existing paths.
 
 **Debug**
 
@@ -66,7 +66,7 @@ Stock effects have no volume data, so the game recognizes known smoke effects au
 - `fx_physicalizationStrength 1` — density of the automatic smoke, 0–16.
 - `fx_physicalizationOptIn ""`, `fx_physicalizationOptOut ""` — effect names for modes 2 and 3, separated by spaces, commas or semicolons, e.g. `"volumetric/black_smoke;rocket/explosion"`. A list only picks among recognized effects; it can't turn an unknown effect into smoke.
 - `fx_physicalizationComposite 0` — 1: also smoke inside composite explosions.
-- `fx_physicalizationEmission 0` — 1: known stock flames and fireballs [glow](#glowing-gas).
+- `fx_physicalizationEmission 0` — 1: known stock flames and fireballs [glow](fog.md#glowing-gas).
 - `fx_physicalizationAdaptive 0` — 1: fit size, softness and density of automatic smoke to each effect.
 
 **Compare:** `r_volumetricParticlesCompare` — 1 split screen (flat sprites only left), 2 off. It covers the automatic smoke too.
@@ -138,30 +138,6 @@ Ordinary smoke sprites keep their painted color everywhere: bright white smoke i
 
 ![Smoke sampling the surrounding light field](../rendering-gallery/effects/lit-smoke-sprites-after.jpg)
 <!-- /gallery:effects/lit-smoke-sprites -->
-
-## Glowing gas
-
-Lets fog and smoke glow by themselves: luminous gas, a fireball volume, hot smoke. It glows even with no lamp nearby, and adds to bloom, but doesn't light the surfaces around it. Stock content doesn't glow unless `fx_physicalizationEmission 1`; mods can author it.
-
-**Cost:** light.
-
-- `r_volumetricEmission 0` — global glow strength; 0 off, 1 as authored.
-
-**Compare:** `r_volumetricEmissionCompare` — 1 split screen, 2 off.
-
-**Mod authors:** local fog volumes take `"Emissive": [r,g,b]` and `"EmissiveDensity": value`. In EFX `volumetricMedia` add `emissive 6 3 1.2`, `emissiveDensity 0.02` and optionally `emissiveTint 1`.
-
-**Debug**
-
-- `r_volumetricFogDebug 30..34` — scattered light, glow, both, integrated glow, history.
-
-<!-- gallery:effects/glowing-gas -->
-**Before / after:** t3_hevil, Standing on the reachable upper tower gallery, looking toward the sea. Authored ellipsoid (radii 100/80/100, opaque distance 300), albedo 0.15/0.15/0.15, emission 0.5/0.1/0.02 and global emission strength 1. Sun and dynamic fog lighting disabled, baked-light scale 0.1. The test lamps are removed for both images; the volume supplies its own glow.
-
-![Local fog without emission](../rendering-gallery/effects/glowing-gas-before.jpg)
-
-![Warm light emitted inside the fog](../rendering-gallery/effects/glowing-gas-after.jpg)
-<!-- /gallery:effects/glowing-gas -->
 
 ## Light from sparks and fire
 

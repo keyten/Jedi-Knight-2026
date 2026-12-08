@@ -5,20 +5,7 @@
 Grass and plants that look fuller, sway in a shared breeze, bend when you walk through them, and react to the Force and to sabers. Everything here moves geometry or simulates plants for the whole world, so the compare cvars have no split screen: `2` switches a feature off without touching its setting. Two kinds of vegetation exist in JKA:
 
 - **Grass** (Yavin and similar maps) is made of "surface sprites": small flat pictures scattered over the ground by the map's shaders.
-- **Plants** — ferns, bushes, vines, leaf cards — are ordinary 3D models (MD3). The renderer has to recognize them first ([below](#recognizing-stock-plants)).
-
-## Recognizing stock plants
-
-Stock plant models aren't marked as plants, so the renderer guesses from their names and structure which parts are leaves, fronds or stems. On its own this changes nothing visible, but [leaf flutter](#leaf-flutter), [frond motion](#ferns-and-fronds), [walking through plants](#walking-through-vegetation) and [saber cuts](#cutting-plants-with-a-saber) need it.
-
-- `r_autoFoliage 0` — **0** off, **1** only safe matches, **2** also uncertain ones (experimental; may move things that shouldn't).
-
-**Debug**
-
-- `r_autoFoliageDebug 1`, `2` — color recognized surfaces; 2 also uncertain candidates.
-- `r_autoFoliageList [filter]` — print recognized plants and their frond skeletons.
-
-Design notes: [rend2-auto-grass.md](../rend2-auto-grass.md).
+- **Plants** — ferns, bushes, vines, leaf cards — are ordinary 3D models (MD3). The renderer has to recognize them first ([below](under-the-hood.md#recognizing-stock-plants)).
 
 ## Fuller grass
 

@@ -78,6 +78,114 @@ Nearby rain is drawn as individual drops; farther away the drops thin out and th
 ![Distance thinning with near-haze coupling](../rendering-gallery/weather/distant-rain-after.jpg)
 <!-- /gallery:weather/distant-rain -->
 
+## Rain splashes
+
+Small splashes where drops hit the ground, roofs and puddles.
+
+**Cost:** light; medium in very heavy rain.
+
+- `r_rainSplashes 0` — 1 on.
+- `r_rainSplashSize 6`, `r_rainSplashLifetime 350`, `r_rainSplashOpacity 0.5` — radius, lifetime in ms, opacity.
+- `r_rainSplashSurfaceResponse 0` *(restart)* — 1: splashes depend on the surface: metal, soil, plants, puddles and real water each react differently.
+- `r_rainSplashHardDryStrength 1`, `r_rainSplashHardWetStrength 1`, `r_rainSplashMetalStrength 1`, `r_rainSplashSoilStrength 1`, `r_rainSplashVegetationStrength 1`, `r_rainSplashPuddleStrength 1`, `r_rainSplashWaterStrength 1` — splash strength per surface type.
+
+**Compare:** `r_rainSplashesCompare` — 1 split screen (no splashes left), 2 off.
+
+**How it works.** The GPU follows the falling drops and detects where they cross the weather map's surface; each crossing spawns a short-lived splash.
+
+**Debug**
+
+- `r_rainSplashDebug 1..3` — impact points, crossing test, drop paths.
+- `r_rainSplashSurfaceDebug 1` — surface-type map.
+
+Design notes: [rend2-rain-splashes.md](../rend2-rain-splashes.md).
+
+<!-- gallery:weather/rain-splashes -->
+**Before / after:** t1_rail, Crouching on the upper train roof, looking down the walkway. Splash size 12 and opacity 1 make the short-lived rings readable (defaults 6 and 0.5). The animation uses live shader time; background scenery moves with the train.
+
+![Rain splashes disabled](../rendering-gallery/weather/rain-splashes-before.jpg)
+
+![Small impact splashes on the metal roof](../rendering-gallery/weather/rain-splashes-after.jpg)
+
+![Animated before / after](../rendering-gallery/weather/rain-splashes-comparison.gif)
+<!-- /gallery:weather/rain-splashes -->
+
+## Water on the camera lens
+
+Beads, running drops and a wet film on the screen when you stand in rain or come out of water. Under cover the water keeps running down and dries instead of vanishing. Needs `r_hdr 1`.
+
+**Cost:** light while wet; nothing when dry.
+
+- `r_rainLens 0` *(restart)* — 1 on.
+- `r_rainLensQuality 1` *(restart)* — 0–2: resolution, number of drops, blur quality.
+- `r_rainLensFilmModel 0` — **0** long-lived beads and drops. **1** mostly a draining film with short-lived small drops.
+- `r_rainLensDensity 1.0` — how much rain reaches the lens.
+- `r_rainLensDropSize 1.0` — drop size (not the amount of water).
+- `r_rainLensRefraction 1.0` — how strongly drops bend the image.
+- `r_rainLensBlur 1.0` — drop blur.
+- `r_rainLensFilm 1.0` — visibility of the film and trails.
+- `r_rainLensReflection 1.0` — reflections and glints of the sun and lights in drops; 0 bending only.
+- `r_rainLensInertia 0` — water lags behind sharp camera movement.
+- `r_rainLensPeripheralBias 1.0` — keep big drops and flows away from the screen center.
+
+**Compare:** `r_rainLensCompare` — 1 split screen (dry lens left), 2 a dry lens (the water keeps running, so it is there when you switch back).
+
+Film model (`r_rainLensFilmModel 1`):
+
+- `r_rainLensEmergeTime 1.0`, `r_rainLensEmergeWater 1.0` — how long the lens drains and how much water stays after leaving water.
+- `r_rainLensFilmMicro 1.0` — fine distortion in the film.
+- `r_rainLensImpactSplat 0` — slanted drops splat and smear along their direction; 0 off.
+- `r_rainLensMist 0.04` — mist reaching the lens when not facing the rain.
+
+**Mod authors:** add `LensWaterEmitters` to `cubemaps/<map>/env.json` or an EFX `lensWater` primitive to wet the lens near a waterfall or spray. Scripts can call `r_we lenswater splash 1`.
+
+**How it works.** A small simulation of drops and film produces a distortion map, and the final image is bent, blurred and given reflections through it.
+
+**Debug**
+
+- `r_rainLensDebug 1..3`, `5..9` — blur weight, normal, offset, drops, film, sticking, transient state, control panel. Forces the effect on. (The old before/after split 4 is `r_rainLensCompare 1`.)
+- `rainlens_event splash|spray|emerge`, `rainlens_profile light|rain|heavy|acid|auto`, `rainlens_clear`, `rainlens_stats` — test commands.
+- `r_rainLensFieldHeight`, `r_rainLensAgentLimit`, `r_rainLensPinning`, `r_rainLensMerge`, `r_rainLensFilmDecay`, `r_rainLensWetDecay`, `r_rainLensHeavyFlow` — tuning of resolution, drop budget, sticking, merging, drying and flows.
+- `r_rainLensPBO`, `r_rainLensMipBlur` — compare upload and blur methods for profiling.
+
+Design notes: [rend2-rain-lens.md](../rend2-rain-lens.md).
+
+<!-- gallery:weather/water-on-the-camera-lens -->
+**Before / after:** vjun1, Standing on the exposed landing pad, facing the shipвЂ™s engines. Uses the documented rainlens_event splash 1 command to demonstrate a splash. Drop size 1.5 and peripheral bias 0.5; rain, refraction, blur and reflection enabled. The animation shows droplet motion.
+
+![Dry lens](../rendering-gallery/weather/water-on-the-camera-lens-before.jpg)
+
+![Splash droplets refracting the engine and sky](../rendering-gallery/weather/water-on-the-camera-lens-after.jpg)
+
+![Animated before / after](../rendering-gallery/weather/water-on-the-camera-lens-comparison.gif)
+<!-- /gallery:weather/water-on-the-camera-lens -->
+
+## Acid rain
+
+Gives acid rain one consistent sickly tint across streaks, haze, puddles, runoff, wet surfaces and lens water, instead of each using its own color. Only affects looks, not damage.
+
+**Cost:** light.
+
+- `r_acidRainVisuals 0` — 1 on.
+- `r_acidRainTint "0.78 1.00 0.62"` — the tint.
+- `r_acidRainStrength 1` — its strength.
+
+**Compare:** `r_acidRainCompare 2` — each effect's own color. No split screen: the tint is chosen once per frame for all rain effects.
+
+**Debug**
+
+- `r_precipitationInfo` — print the current precipitation type, intensity and what uses it.
+
+Design notes: [rend2-acid-rain-profile.md](../rend2-acid-rain-profile.md).
+
+<!-- gallery:weather/acid-rain -->
+**Before / after:** t1_rail, Standing on the train roof, looking along the powered rails. Acid-rain visuals at strength 1. Rain haze enabled; the shader clock is held for a matching background. Camera shake disabled in both images.
+
+![Separate rain-effect colors](../rendering-gallery/weather/acid-rain-before.jpg)
+
+![Unified acid-rain optical tint](../rendering-gallery/weather/acid-rain-after.jpg)
+<!-- /gallery:weather/acid-rain -->
+
 ## Wet surfaces
 
 Rain-exposed surfaces darken and become glossy: armor and metal gain sharp reflections, stone darkens, fabric mostly just darkens. Areas under roofs stay dry. Each surface reacts according to its [material class](materials.md#automatic-materials-from-stock-textures-auto-pbr), so it works best with `r_autoPBR 2`.
@@ -245,114 +353,6 @@ Thin streams of water run down exposed slopes and walls in the direction of grav
 
 Design notes: [rend2-weather-runoff.md](../rend2-weather-runoff.md).
 
-## Rain splashes
-
-Small splashes where drops hit the ground, roofs and puddles.
-
-**Cost:** light; medium in very heavy rain.
-
-- `r_rainSplashes 0` — 1 on.
-- `r_rainSplashSize 6`, `r_rainSplashLifetime 350`, `r_rainSplashOpacity 0.5` — radius, lifetime in ms, opacity.
-- `r_rainSplashSurfaceResponse 0` *(restart)* — 1: splashes depend on the surface: metal, soil, plants, puddles and real water each react differently.
-- `r_rainSplashHardDryStrength 1`, `r_rainSplashHardWetStrength 1`, `r_rainSplashMetalStrength 1`, `r_rainSplashSoilStrength 1`, `r_rainSplashVegetationStrength 1`, `r_rainSplashPuddleStrength 1`, `r_rainSplashWaterStrength 1` — splash strength per surface type.
-
-**Compare:** `r_rainSplashesCompare` — 1 split screen (no splashes left), 2 off.
-
-**How it works.** The GPU follows the falling drops and detects where they cross the weather map's surface; each crossing spawns a short-lived splash.
-
-**Debug**
-
-- `r_rainSplashDebug 1..3` — impact points, crossing test, drop paths.
-- `r_rainSplashSurfaceDebug 1` — surface-type map.
-
-Design notes: [rend2-rain-splashes.md](../rend2-rain-splashes.md).
-
-<!-- gallery:weather/rain-splashes -->
-**Before / after:** t1_rail, Crouching on the upper train roof, looking down the walkway. Splash size 12 and opacity 1 make the short-lived rings readable (defaults 6 and 0.5). The animation uses live shader time; background scenery moves with the train.
-
-![Rain splashes disabled](../rendering-gallery/weather/rain-splashes-before.jpg)
-
-![Small impact splashes on the metal roof](../rendering-gallery/weather/rain-splashes-after.jpg)
-
-![Animated before / after](../rendering-gallery/weather/rain-splashes-comparison.gif)
-<!-- /gallery:weather/rain-splashes -->
-
-## Water on the camera lens
-
-Beads, running drops and a wet film on the screen when you stand in rain or come out of water. Under cover the water keeps running down and dries instead of vanishing. Needs `r_hdr 1`.
-
-**Cost:** light while wet; nothing when dry.
-
-- `r_rainLens 0` *(restart)* — 1 on.
-- `r_rainLensQuality 1` *(restart)* — 0–2: resolution, number of drops, blur quality.
-- `r_rainLensFilmModel 0` — **0** long-lived beads and drops. **1** mostly a draining film with short-lived small drops.
-- `r_rainLensDensity 1.0` — how much rain reaches the lens.
-- `r_rainLensDropSize 1.0` — drop size (not the amount of water).
-- `r_rainLensRefraction 1.0` — how strongly drops bend the image.
-- `r_rainLensBlur 1.0` — drop blur.
-- `r_rainLensFilm 1.0` — visibility of the film and trails.
-- `r_rainLensReflection 1.0` — reflections and glints of the sun and lights in drops; 0 bending only.
-- `r_rainLensInertia 0` — water lags behind sharp camera movement.
-- `r_rainLensPeripheralBias 1.0` — keep big drops and flows away from the screen center.
-
-**Compare:** `r_rainLensCompare` — 1 split screen (dry lens left), 2 a dry lens (the water keeps running, so it is there when you switch back).
-
-Film model (`r_rainLensFilmModel 1`):
-
-- `r_rainLensEmergeTime 1.0`, `r_rainLensEmergeWater 1.0` — how long the lens drains and how much water stays after leaving water.
-- `r_rainLensFilmMicro 1.0` — fine distortion in the film.
-- `r_rainLensImpactSplat 0` — slanted drops splat and smear along their direction; 0 off.
-- `r_rainLensMist 0.04` — mist reaching the lens when not facing the rain.
-
-**Mod authors:** add `LensWaterEmitters` to `cubemaps/<map>/env.json` or an EFX `lensWater` primitive to wet the lens near a waterfall or spray. Scripts can call `r_we lenswater splash 1`.
-
-**How it works.** A small simulation of drops and film produces a distortion map, and the final image is bent, blurred and given reflections through it.
-
-**Debug**
-
-- `r_rainLensDebug 1..3`, `5..9` — blur weight, normal, offset, drops, film, sticking, transient state, control panel. Forces the effect on. (The old before/after split 4 is `r_rainLensCompare 1`.)
-- `rainlens_event splash|spray|emerge`, `rainlens_profile light|rain|heavy|acid|auto`, `rainlens_clear`, `rainlens_stats` — test commands.
-- `r_rainLensFieldHeight`, `r_rainLensAgentLimit`, `r_rainLensPinning`, `r_rainLensMerge`, `r_rainLensFilmDecay`, `r_rainLensWetDecay`, `r_rainLensHeavyFlow` — tuning of resolution, drop budget, sticking, merging, drying and flows.
-- `r_rainLensPBO`, `r_rainLensMipBlur` — compare upload and blur methods for profiling.
-
-Design notes: [rend2-rain-lens.md](../rend2-rain-lens.md).
-
-<!-- gallery:weather/water-on-the-camera-lens -->
-**Before / after:** vjun1, Standing on the exposed landing pad, facing the shipвЂ™s engines. Uses the documented rainlens_event splash 1 command to demonstrate a splash. Drop size 1.5 and peripheral bias 0.5; rain, refraction, blur and reflection enabled. The animation shows droplet motion.
-
-![Dry lens](../rendering-gallery/weather/water-on-the-camera-lens-before.jpg)
-
-![Splash droplets refracting the engine and sky](../rendering-gallery/weather/water-on-the-camera-lens-after.jpg)
-
-![Animated before / after](../rendering-gallery/weather/water-on-the-camera-lens-comparison.gif)
-<!-- /gallery:weather/water-on-the-camera-lens -->
-
-## Acid rain
-
-Gives acid rain one consistent sickly tint across streaks, haze, puddles, runoff, wet surfaces and lens water, instead of each using its own color. Only affects looks, not damage.
-
-**Cost:** light.
-
-- `r_acidRainVisuals 0` — 1 on.
-- `r_acidRainTint "0.78 1.00 0.62"` — the tint.
-- `r_acidRainStrength 1` — its strength.
-
-**Compare:** `r_acidRainCompare 2` — each effect's own color. No split screen: the tint is chosen once per frame for all rain effects.
-
-**Debug**
-
-- `r_precipitationInfo` — print the current precipitation type, intensity and what uses it.
-
-Design notes: [rend2-acid-rain-profile.md](../rend2-acid-rain-profile.md).
-
-<!-- gallery:weather/acid-rain -->
-**Before / after:** t1_rail, Standing on the train roof, looking along the powered rails. Acid-rain visuals at strength 1. Rain haze enabled; the shader clock is held for a matching background. Camera shake disabled in both images.
-
-![Separate rain-effect colors](../rendering-gallery/weather/acid-rain-before.jpg)
-
-![Unified acid-rain optical tint](../rendering-gallery/weather/acid-rain-after.jpg)
-<!-- /gallery:weather/acid-rain -->
-
 ## Weather on specific materials (mod authors)
 
 Keep a roof wet but free of puddles, a cloth dry of standing water, or an indoor shader completely dry. Without an override every material reacts automatically.
@@ -369,13 +369,3 @@ A single `weatherResponse 0` disables all three.
 
 - `r_weatherSurfaceDebug 27..31` — on/off, wetness, puddle and runoff scale, why a surface is excluded.
 - `r_weatherMaterialList` — print the drawn shaders with an override or automatic exclusion.
-
-## Rain culling
-
-Rain is drawn in chunks around the camera; chunks outside the view can be skipped. The rain looks the same, so there is no compare cvar.
-
-- `r_weatherCull 0` — 1 skip the chunks outside the view.
-
-**Debug**
-
-- `r_weatherDebugChunks 1` — show chunk bounds; 2 also prints them.

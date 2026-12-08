@@ -218,6 +218,7 @@ void RB_BevelBind(const shaderStage_t* stage,UniformDataWriter& uniforms,Sampler
         stage->alphaTestType==ALPHA_TEST_NONE&&tess.pomMode!=POM_MODE_SHELL) {
         for(const auto& b:bindings) if(b.lightmap==stage->bundle[TB_LIGHTMAP].image[0]) {image=b.bevel;break;}
     }
+    if(R_CompareOff(RC_BEVELNORMALS)) image=nullptr; // r_bevelNormalsCompare 2
     uniforms.SetUniformFloat(UNIFORM_BEVELSTRENGTH,image?1.0f:0.0f);
     if(image) samplers.AddStaticImage(image,TB_BEVELNORMAL);
 }

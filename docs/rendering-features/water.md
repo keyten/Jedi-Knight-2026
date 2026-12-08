@@ -47,73 +47,6 @@ Design notes: [rend2-water-bodies.md](../rend2-water-bodies.md), [rend2-water-su
 ![Modern water surface](../rendering-gallery/water/modern-water-after.jpg)
 <!-- /gallery:water/modern-water -->
 
-## Underwater fog
-
-Underwater the original game tints the whole screen one color. With this, water, slime and lava are real fog inside [volumetric fog](fog.md#volumetric-fog): objects fade with their actual distance through the liquid, red light disappears first, sunlight dims with depth, and a moving light pattern (caustics) plays on the bottom. Needs `r_volumetricFog 2`.
-
-**Cost:** medium.
-
-- `r_volumetricWater 0` *(restart)* — which liquids, add: **1** water, **2** slime, **4** lava. 7 for all.
-- `r_volumetricWaterExtinction 0.0014` — how fast water hides distant objects.
-- `r_volumetricWaterAlbedo "0.10 0.45 0.75"` — color of light scattered by water.
-- `r_volumetricWaterColor` — relative absorption of red, green and blue; by default red goes first.
-- `r_volumetricWaterCaustics 0.35` — strength of the [caustic pattern](#underwater-light-patterns-caustics) from the sun.
-- `cg_underwaterTint 1` — the original full-screen tint; skipped automatically for liquids drawn as fog.
-
-**Compare:** `r_volumetricWaterCompare 2` — the original screen tint. No split screen: the game draws that tint over the whole screen.
-
-**How it works.** Liquid brushes add absorption and scattering to the fog cells inside them. Sun and dynamic light lose strength with the distance they travel through the liquid.
-
-- `r_volumetricWaterAnisotropy 0.75` — how strongly water glows toward the light.
-- `r_volumetricWaterSunPath 1` — dim sun and dynamic light by the path through the liquid.
-- `r_volumetricWaterSurfaces 1` *(restart)* — also dim sunlight and add caustics on underwater surfaces.
-- `r_volumetricWaterCausticScale 160`, `r_volumetricWaterCausticSpeed 0.06`, `r_volumetricWaterCausticFocus 48` — caustic size, drift speed, depth of full contrast.
-- `r_volumetricSlimeExtinction 0.005`, `r_volumetricSlimeAlbedo "0.25 0.7 0.2"`, `r_volumetricSlimeColor "1.6 0.5 0.9"`, `r_volumetricSlimeAnisotropy 0.4` — the same for slime.
-- `r_volumetricLavaExtinction 0.02`, `r_volumetricLavaAlbedo "0.6 0.15 0.02"`, `r_volumetricLavaColor "0.6 1.2 1.2"`, `r_volumetricLavaAnisotropy 0.3` — the same for lava (no glow).
-
-**Debug**
-
-- `r_volumetricFogDebug 59..70` — liquid density, brushes, camera membership, boundaries, transparency, underwater sun, path length, scattering.
-- `r_liquids` — list liquid brushes and profiles.
-- `r_volumetricWaterActive` — set by the renderer: which liquids are drawn as fog on this map (read by the game).
-
-Design notes: [rend2-volumetric-fog.md](../rend2-volumetric-fog.md#underwater-medium-r_volumetricwater).
-
-<!-- gallery:water/underwater-fog -->
-**Before / after:** t3_hevil, Stone walls and lit vents seen from the floor of the upper courtyard pool. Exposure compensation +1.5.
-
-![Original full-screen water tint](../rendering-gallery/water/underwater-fog-before.jpg)
-
-![Distance-based underwater fog](../rendering-gallery/water/underwater-fog-after.jpg)
-<!-- /gallery:water/underwater-fog -->
-
-## Looking up from underwater
-
-From below, the world above is visible only through a bright circle overhead (Snell's window); at flatter angles the surface turns into a mirror reflecting the underwater scene. Needs modern water.
-
-**Cost:** light to medium.
-
-- `r_waterSnell 0` — 1 on.
-- `r_waterSnellOptics 0` *(restart)* — **0** basic, **1** sunlight passes through the surface, **2** also the atmosphere along the path above.
-
-**Compare:** `r_waterSnellCompare 2` — the plain surface from below. No split screen: Snell's window is a water program of its own.
-
-**How it works.** Light bends when crossing the water surface (Snell's law); beyond a critical angle it can't leave and reflects back (total internal reflection).
-
-**Debug**
-
-- `r_waterSnellDebug 1..6` — crossing direction, internal reflection, reflection strength, ray direction, source.
-
-Design notes: [rend2-water-realism-followup.md](../rend2-water-realism-followup.md).
-
-<!-- gallery:water/looking-up-from-underwater -->
-**Before / after:** t3_hevil, Looking straight up from the floor of the open courtyard pool. 130 degree field of view includes the surrounding reflection. Exposure compensation +1.5.
-
-![Plain underside of the surface](../rendering-gallery/water/looking-up-from-underwater-before.jpg)
-
-![Critical-angle reflection and Snell window](../rendering-gallery/water/looking-up-from-underwater-after.jpg)
-<!-- /gallery:water/looking-up-from-underwater -->
-
 ## Waves
 
 Coherent waves roll across the water instead of a scrolling texture. Wind can turn and strengthen them outdoors, and shallow water moves less than deep pools. Without [wave geometry](#wave-geometry) the waves change lighting only; the surface itself stays flat.
@@ -192,73 +125,6 @@ Design notes: [rend2-water-geometry.md](../rend2-water-geometry.md).
 
 ![Animated before / after](../rendering-gallery/water/wave-geometry-comparison.gif)
 <!-- /gallery:water/wave-geometry -->
-
-## Ripples from movement and impacts
-
-Shots, falling objects and characters send real ripples across a pool, which spread, reflect from edges and fade. Needs modern water.
-
-**Cost:** medium, within memory budgets.
-
-- `r_waterInteraction 0` *(restart)* — 1 on.
-- `r_waterInteractionStrength 1` — strength of all disturbances.
-- `r_waterInteractionQuality 1` *(restart)* — detail: 0 coarse, 1 medium, 2 fine.
-- `r_waterBathymetry 0` *(restart)* — 1: measure the depth under each body, so that with `r_waterInteractionVariableDepth 1` ripples slow down in shallow water as real waves do.
-
-**Compare:** `r_waterInteractionCompare` — 1 split screen (no ripples or rain rings on the water left), 2 off.
-
-**How it works.** Each body gets a small grid of water height and vertical speed that is simulated every frame.
-
-- `r_waterInteractionSpeed 1`, `r_waterInteractionDamping 1` — spread speed and damping.
-- `r_waterInteractionMaxBodies 8`, `r_waterInteractionMaxTexels 524288`, `r_waterInteractionMemoryMB 16` *(restart)* — budgets.
-
-**Debug**
-
-- `r_waterInteractionDebug 1..9` — domain, mask, height, velocity, slope, sources, foam, sleep, mapping.
-- `r_waterInteractionInfo` — fields and budgets. `r_waterBathymetryDebug 1` — depth-measurement audit.
-- `r_waterImpulse [strength] [radius]` — poke the water you are aiming at.
-
-Design notes: [rend2-water-interaction.md](../rend2-water-interaction.md).
-
-<!-- gallery:water/ripples-from-movement-and-impacts -->
-**Before / after:** t3_hevil, Upper courtyard basin, viewed from a supported player position. Default-strength debug impulse (r_waterImpulse 3 32) isolates a single impact. Analytic wave amplitude is zero; exposure compensation +2.5. Standing on the stone bank.
-
-![Interaction ripples disabled](../rendering-gallery/water/ripples-from-movement-and-impacts-before.jpg)
-
-![Ripples bending the underwater floor](../rendering-gallery/water/ripples-from-movement-and-impacts-after.jpg)
-
-![Animated before / after](../rendering-gallery/water/ripples-from-movement-and-impacts-comparison.gif)
-<!-- /gallery:water/ripples-from-movement-and-impacts -->
-
-## Splashes, wakes and rain on water
-
-Jumping in or climbing out throws spray, shots raise splashes, characters leave wakes, and rain dimples pools. Wakes and rain need [ripples](#ripples-from-movement-and-impacts) (`r_waterInteraction 1`) to show.
-
-**Cost:** medium while active.
-
-- `r_waterSplashes 0` — 1: entry, exit and projectile splashes.
-- `r_waterSplashStrength 1`, `r_waterSplashQuality 1` — strength and particle quality (0–2).
-- `r_waterSplashProjectiles 1` — splashes from shots and thrown sabers.
-- `r_waterSplashFoam 1` — foam left by splashes.
-- `r_waterWakes 1` — wakes behind moving characters.
-- `r_waterWakeStrength 1` — wake strength.
-- `r_waterRainRipples 1` — rain on real water bodies.
-- `r_waterRainRippleQuality 1` *(restart)* — 0, 1, 2.
-
-No separate compare cvar: splashes and spray are spawned for the whole world, and `r_waterInteractionCompare` covers the wakes and rain rings.
-
-**How it works.** Game events push impulses into the body's ripple grid and spawn spray particles. Rain adds a statistical sample of its impacts plus fine disturbance.
-
-- `r_waterWakeMinSpeed 35`, `r_waterWakeFoamSpeed 260` — speed where wakes start and where wake foam is full.
-- `r_waterWakeMaxEntities 16` — characters making wakes per frame.
-- `r_waterRainRippleDensity 0.22` — share of rain drops turned into individual ripples.
-- `r_waterRainRippleImpulse 0.55`, `r_waterRainRippleMicro 1` — their strength and the fine rain roughness.
-
-**Debug**
-
-- `r_waterSplashDebug 1`, `r_waterWakeDebug 1` — show and print events.
-- `r_waterRainRippleDebug 1..4` — impact mask, source, field, energy.
-
-Design notes: [rend2-physical-water-splashes.md](../rend2-physical-water-splashes.md).
 
 ## Flowing water
 
@@ -349,6 +215,140 @@ Design notes: [rend2-water-shoreline.md](../rend2-water-shoreline.md).
 ![Soft shoreline and wet band](../rendering-gallery/water/shorelines-after.jpg)
 <!-- /gallery:water/shorelines -->
 
+## Ripples from movement and impacts
+
+Shots, falling objects and characters send real ripples across a pool, which spread, reflect from edges and fade. Needs modern water.
+
+**Cost:** medium, within memory budgets.
+
+- `r_waterInteraction 0` *(restart)* — 1 on.
+- `r_waterInteractionStrength 1` — strength of all disturbances.
+- `r_waterInteractionQuality 1` *(restart)* — detail: 0 coarse, 1 medium, 2 fine.
+- `r_waterBathymetry 0` *(restart)* — 1: measure the depth under each body, so that with `r_waterInteractionVariableDepth 1` ripples slow down in shallow water as real waves do.
+
+**Compare:** `r_waterInteractionCompare` — 1 split screen (no ripples or rain rings on the water left), 2 off.
+
+**How it works.** Each body gets a small grid of water height and vertical speed that is simulated every frame.
+
+- `r_waterInteractionSpeed 1`, `r_waterInteractionDamping 1` — spread speed and damping.
+- `r_waterInteractionMaxBodies 8`, `r_waterInteractionMaxTexels 524288`, `r_waterInteractionMemoryMB 16` *(restart)* — budgets.
+
+**Debug**
+
+- `r_waterInteractionDebug 1..9` — domain, mask, height, velocity, slope, sources, foam, sleep, mapping.
+- `r_waterInteractionInfo` — fields and budgets. `r_waterBathymetryDebug 1` — depth-measurement audit.
+- `r_waterImpulse [strength] [radius]` — poke the water you are aiming at.
+
+Design notes: [rend2-water-interaction.md](../rend2-water-interaction.md).
+
+<!-- gallery:water/ripples-from-movement-and-impacts -->
+**Before / after:** t3_hevil, Upper courtyard basin, viewed from a supported player position. Default-strength debug impulse (r_waterImpulse 3 32) isolates a single impact. Analytic wave amplitude is zero; exposure compensation +2.5. Standing on the stone bank.
+
+![Interaction ripples disabled](../rendering-gallery/water/ripples-from-movement-and-impacts-before.jpg)
+
+![Ripples bending the underwater floor](../rendering-gallery/water/ripples-from-movement-and-impacts-after.jpg)
+
+![Animated before / after](../rendering-gallery/water/ripples-from-movement-and-impacts-comparison.gif)
+<!-- /gallery:water/ripples-from-movement-and-impacts -->
+
+## Splashes, wakes and rain on water
+
+Jumping in or climbing out throws spray, shots raise splashes, characters leave wakes, and rain dimples pools. Wakes and rain need [ripples](#ripples-from-movement-and-impacts) (`r_waterInteraction 1`) to show.
+
+**Cost:** medium while active.
+
+- `r_waterSplashes 0` — 1: entry, exit and projectile splashes.
+- `r_waterSplashStrength 1`, `r_waterSplashQuality 1` — strength and particle quality (0–2).
+- `r_waterSplashProjectiles 1` — splashes from shots and thrown sabers.
+- `r_waterSplashFoam 1` — foam left by splashes.
+- `r_waterWakes 1` — wakes behind moving characters.
+- `r_waterWakeStrength 1` — wake strength.
+- `r_waterRainRipples 1` — rain on real water bodies.
+- `r_waterRainRippleQuality 1` *(restart)* — 0, 1, 2.
+
+**Compare:** `r_waterSplashesCompare 2` — no spray, as with `r_waterSplashes 0`. No split screen: a splash is spawned in the world, not on one side. `r_waterInteractionCompare` covers the wakes and rain rings.
+
+**How it works.** Game events push impulses into the body's ripple grid and spawn spray particles. Rain adds a statistical sample of its impacts plus fine disturbance.
+
+- `r_waterWakeMinSpeed 35`, `r_waterWakeFoamSpeed 260` — speed where wakes start and where wake foam is full.
+- `r_waterWakeMaxEntities 16` — characters making wakes per frame.
+- `r_waterRainRippleDensity 0.22` — share of rain drops turned into individual ripples.
+- `r_waterRainRippleImpulse 0.55`, `r_waterRainRippleMicro 1` — their strength and the fine rain roughness.
+
+**Debug**
+
+- `r_waterSplashDebug 1`, `r_waterWakeDebug 1` — show and print events.
+- `r_waterRainRippleDebug 1..4` — impact mask, source, field, energy.
+
+Design notes: [rend2-physical-water-splashes.md](../rend2-physical-water-splashes.md).
+
+## Underwater fog
+
+Underwater the original game tints the whole screen one color. With this, water, slime and lava are real fog inside [volumetric fog](fog.md#volumetric-fog): objects fade with their actual distance through the liquid, red light disappears first, sunlight dims with depth, and a moving light pattern (caustics) plays on the bottom. Needs `r_volumetricFog 2`.
+
+**Cost:** medium.
+
+- `r_volumetricWater 0` *(restart)* — which liquids, add: **1** water, **2** slime, **4** lava. 7 for all.
+- `r_volumetricWaterExtinction 0.0014` — how fast water hides distant objects.
+- `r_volumetricWaterAlbedo "0.10 0.45 0.75"` — color of light scattered by water.
+- `r_volumetricWaterColor` — relative absorption of red, green and blue; by default red goes first.
+- `r_volumetricWaterCaustics 0.35` — strength of the [caustic pattern](#underwater-light-patterns-caustics) from the sun.
+- `cg_underwaterTint 1` — the original full-screen tint; skipped automatically for liquids drawn as fog.
+
+**Compare:** `r_volumetricWaterCompare 2` — the original screen tint. No split screen: the game draws that tint over the whole screen.
+
+**How it works.** Liquid brushes add absorption and scattering to the fog cells inside them. Sun and dynamic light lose strength with the distance they travel through the liquid.
+
+- `r_volumetricWaterAnisotropy 0.75` — how strongly water glows toward the light.
+- `r_volumetricWaterSunPath 1` — dim sun and dynamic light by the path through the liquid.
+- `r_volumetricWaterSurfaces 1` *(restart)* — also dim sunlight and add caustics on underwater surfaces.
+- `r_volumetricWaterCausticScale 160`, `r_volumetricWaterCausticSpeed 0.06`, `r_volumetricWaterCausticFocus 48` — caustic size, drift speed, depth of full contrast.
+- `r_volumetricSlimeExtinction 0.005`, `r_volumetricSlimeAlbedo "0.25 0.7 0.2"`, `r_volumetricSlimeColor "1.6 0.5 0.9"`, `r_volumetricSlimeAnisotropy 0.4` — the same for slime.
+- `r_volumetricLavaExtinction 0.02`, `r_volumetricLavaAlbedo "0.6 0.15 0.02"`, `r_volumetricLavaColor "0.6 1.2 1.2"`, `r_volumetricLavaAnisotropy 0.3` — the same for lava (no glow).
+
+**Debug**
+
+- `r_volumetricFogDebug 59..70` — liquid density, brushes, camera membership, boundaries, transparency, underwater sun, path length, scattering.
+- `r_liquids` — list liquid brushes and profiles.
+- `r_volumetricWaterActive` — set by the renderer: which liquids are drawn as fog on this map (read by the game).
+
+Design notes: [rend2-volumetric-fog.md](../rend2-volumetric-fog.md#underwater-medium-r_volumetricwater).
+
+<!-- gallery:water/underwater-fog -->
+**Before / after:** t3_hevil, Stone walls and lit vents seen from the floor of the upper courtyard pool. Exposure compensation +1.5.
+
+![Original full-screen water tint](../rendering-gallery/water/underwater-fog-before.jpg)
+
+![Distance-based underwater fog](../rendering-gallery/water/underwater-fog-after.jpg)
+<!-- /gallery:water/underwater-fog -->
+
+## Looking up from underwater
+
+From below, the world above is visible only through a bright circle overhead (Snell's window); at flatter angles the surface turns into a mirror reflecting the underwater scene. Needs modern water.
+
+**Cost:** light to medium.
+
+- `r_waterSnell 0` — 1 on.
+- `r_waterSnellOptics 0` *(restart)* — **0** basic, **1** sunlight passes through the surface, **2** also the atmosphere along the path above.
+
+**Compare:** `r_waterSnellCompare 2` — the plain surface from below. No split screen: Snell's window is a water program of its own.
+
+**How it works.** Light bends when crossing the water surface (Snell's law); beyond a critical angle it can't leave and reflects back (total internal reflection).
+
+**Debug**
+
+- `r_waterSnellDebug 1..6` — crossing direction, internal reflection, reflection strength, ray direction, source.
+
+Design notes: [rend2-water-realism-followup.md](../rend2-water-realism-followup.md).
+
+<!-- gallery:water/looking-up-from-underwater -->
+**Before / after:** t3_hevil, Looking straight up from the floor of the open courtyard pool. 130 degree field of view includes the surrounding reflection. Exposure compensation +1.5.
+
+![Plain underside of the surface](../rendering-gallery/water/looking-up-from-underwater-before.jpg)
+
+![Critical-angle reflection and Snell window](../rendering-gallery/water/looking-up-from-underwater-after.jpg)
+<!-- /gallery:water/looking-up-from-underwater -->
+
 ## Underwater light patterns (caustics)
 
 Rippling bright lines on the bottom of pools, made by waves focusing sunlight. Mode 1 uses a generic pattern; mode 2 derives it from the actual waves above. Needs [underwater fog](#underwater-fog) with `r_volumetricWaterSurfaces 1`; mode 2 also modern water.
@@ -383,6 +383,36 @@ Design notes: [rend2-surface-caustics.md](../rend2-surface-caustics.md).
 
 ![Caustic light patterns across the pool floor](../rendering-gallery/water/underwater-light-patterns-caustics-after.jpg)
 <!-- /gallery:water/underwater-light-patterns-caustics -->
+
+## Underwater specks and bubbles
+
+Drifting specks and tiny rising bubbles around the camera underwater, so clear and murky water feel different. Decorative only.
+
+**Cost:** light.
+
+- `r_waterParticles 0` — 1 on.
+- `r_waterParticlesProfile 0` — **0** automatic (from the map, else clean), **1** clean, **2** murky, **3** dirty, **-1** none.
+- `r_waterParticlesDensity 1`, `r_waterParticlesSize 1`, `r_waterParticlesSpeed 1` — amount, size, drift and rise speed.
+- `r_waterParticlesBubbles -1` — share of bubbles 0–1; -1 from the profile.
+- `r_waterParticlesDistance 160` — radius of the particle cloud around the camera.
+
+**Compare:** `r_waterParticlesCompare` — 1 split screen, 2 off.
+
+**Debug**
+
+- `r_waterParticlesDebug 1..3` — placement, without fog in front, statistics.
+
+Design notes: [rend2-water-particles.md](../rend2-water-particles.md).
+
+<!-- gallery:water/underwater-specks-and-bubbles -->
+**Before / after:** t3_hevil, Standing on the upper courtyard pool floor, looking north along the basin. Dirty profile, density 2 and size 3 make the small particles readable in the comparison. Exposure compensation +2.5. The camera stands on the pool floor; no noclip or free camera.
+
+![Underwater particles disabled](../rendering-gallery/water/underwater-specks-and-bubbles-before.jpg)
+
+![Drifting specks and bubbles, dirty-water profile](../rendering-gallery/water/underwater-specks-and-bubbles-after.jpg)
+
+![Animated before / after](../rendering-gallery/water/underwater-specks-and-bubbles-comparison.gif)
+<!-- /gallery:water/underwater-specks-and-bubbles -->
 
 ## Waterfalls and rapids
 
@@ -432,33 +462,3 @@ Design notes: [rend2-waterfalls.md](../rend2-waterfalls.md).
 
 ![Animated before / after](../rendering-gallery/water/waterfalls-and-rapids-comparison.gif)
 <!-- /gallery:water/waterfalls-and-rapids -->
-
-## Underwater specks and bubbles
-
-Drifting specks and tiny rising bubbles around the camera underwater, so clear and murky water feel different. Decorative only.
-
-**Cost:** light.
-
-- `r_waterParticles 0` — 1 on.
-- `r_waterParticlesProfile 0` — **0** automatic (from the map, else clean), **1** clean, **2** murky, **3** dirty, **-1** none.
-- `r_waterParticlesDensity 1`, `r_waterParticlesSize 1`, `r_waterParticlesSpeed 1` — amount, size, drift and rise speed.
-- `r_waterParticlesBubbles -1` — share of bubbles 0–1; -1 from the profile.
-- `r_waterParticlesDistance 160` — radius of the particle cloud around the camera.
-
-**Compare:** `r_waterParticlesCompare` — 1 split screen, 2 off.
-
-**Debug**
-
-- `r_waterParticlesDebug 1..3` — placement, without fog in front, statistics.
-
-Design notes: [rend2-water-particles.md](../rend2-water-particles.md).
-
-<!-- gallery:water/underwater-specks-and-bubbles -->
-**Before / after:** t3_hevil, Standing on the upper courtyard pool floor, looking north along the basin. Dirty profile, density 2 and size 3 make the small particles readable in the comparison. Exposure compensation +2.5. The camera stands on the pool floor; no noclip or free camera.
-
-![Underwater particles disabled](../rendering-gallery/water/underwater-specks-and-bubbles-before.jpg)
-
-![Drifting specks and bubbles, dirty-water profile](../rendering-gallery/water/underwater-specks-and-bubbles-after.jpg)
-
-![Animated before / after](../rendering-gallery/water/underwater-specks-and-bubbles-comparison.gif)
-<!-- /gallery:water/underwater-specks-and-bubbles -->

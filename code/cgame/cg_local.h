@@ -586,6 +586,9 @@ extern	vmCvar_t		cl_rendererFoliageWaves;
 extern	vmCvar_t		cl_rendererFoliageCut;
 extern	vmCvar_t		cl_rendererFracture;
 extern	vmCvar_t		r_waterSplashes;
+extern	vmCvar_t		r_waterSplashesCompare;
+// r_waterSplashesCompare 2 turns the spray off without vid_restart (tr_compare.inc)
+#define CG_WATER_SPLASHES ( r_waterSplashes.integer && r_waterSplashesCompare.integer != 2 )
 extern	vmCvar_t		r_waterSplashQuality;
 extern	vmCvar_t		r_waterSplashStrength;
 extern	vmCvar_t		r_waterSplashFoam;

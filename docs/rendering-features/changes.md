@@ -4,9 +4,17 @@
 
 Current review: committed source through `2c4004f3f`, 2026-11-26. The last full player-reference rewrite was 2026-11-02 (`8683fe247`, `f63356ef3`), followed by the compare/help/default pass (`64a6e48d8`). Later edits were feature-specific; the most recent before this review added the FX upgrades on 2026-11-26 (`ee768b736`).
 
+## Page structure and compare commands (2026-12-08)
+
+- **Sections for players.** The pages are grouped by what you see: lighting, shadows and reflections; materials and surfaces; characters; effects and destruction; fog, sky and atmosphere; weather; water; vegetation; image and camera. Glowing surfaces and physical light units moved to [Lighting](lighting.md), glowing gas to [Fog](fog.md#glowing-gas). Rend2's original volumetric fog is now part of [Volumetric fog](fog.md#volumetric-fog).
+- **Under the hood.** Changes that don't show in the picture have [their own page](under-the-hood.md), which replaces *Loading, OpenGL and diagnostics*: material classification, plant recognition, distant body culling, the sky portal speed-up, rain culling, fast paths, shader compilation, map loading and OpenGL 4.3.
+- **Original Rend2 features** are marked: exposure, sun shadows (improved here), dynamic-light shadows and POM.
+- **New compare cvars**, 2 = off without `vid_restart`: `r_bevelNormalsCompare` and `r_detailTextureSynthesisCompare` (also split screen), `r_reliefMappingCompare` (SSDM), `r_softParticlesCompare`, `r_transparencySortCompare`, `r_waterSplashesCompare`, and for speed checks `r_characterCullCompare`, `r_skyPortalCullCompare`, `r_weatherCullCompare`.
+- **`r_compare` by name.** `r_compare` lists every feature by section; `r_compare ssr 1` / `2` / `0` sets one, `r_compare ssr` explains it, `r_compare list [section]` prints the full table. [How it works](../rendering-features.md#comparing-with-the-original).
+
 ## November feature updates (2026-11-03–26)
 
-- **Materials:** semantic surface classification, generated close-range material detail, and texture-guided stone joints/relief with optional experimental displacement. All remain opt-in. [Controls](materials.md#material-classification).
+- **Materials:** semantic surface classification, generated close-range material detail, and texture-guided stone joints/relief with optional experimental displacement. All remain opt-in. [Controls](under-the-hood.md#material-classification).
 - **Characters:** cinematic Phong smoothing with a separate gameplay override; distant offscreen body/shadow culling enabled by default, with nearby, cinematic and special-view exceptions. The latter is a distant-shadow approximation. [Controls](characters.md).
 - **Ray traced shadows:** software triangle/BVH tracing for sun and selected dynamic lights, soft accumulation, hybrid sun edges and an optional compacted GL 4.3 compute path. Shadow maps retain unsupported coverage. Off until the sun/light mode is selected. [Controls](shadows.md#ray-traced-shadows).
 - **Water:** more continuous tall-spillway foam and baked lighting across the sheet/pool join, improved shoreline/contact motion, optional local waterfall reflections and ordinary-water body optics. Water tessellation remains opt-in; its target edge length is now 48 pixels and finest-detail distance 192 units. [Controls](water.md).
@@ -18,7 +26,7 @@ Current review: committed source through `2c4004f3f`, 2026-11-26. The last full 
 
 Fresh settings now select `r_worldSurfaceList 1`, `r_surfaceSpritesCompute 2`, `r_modelOcclusion 1`, `r_md3Instancing 1` and `r_lightallSpecialize 1`. They retain their reference/off paths and hardware/material fallbacks. Per-plant LOD intentionally changes distant geometry. Exact no-local-light specialization retains all baked/sun/material terms and switches live. Existing archived settings keep priority.
 
-These choices do not establish a net frame-time benefit in every scene. The [batching defaults report](../rend2-enabled-batching-defaults.md) and [merged validation](../rend2-performance-defaults-and-lightall-integration.md) keep correctness evidence separate from timing claims. See [Loading](loading.md#rendering-fast-paths) for current switches and the [registration update](../rendering-control-updates-2026-11.md) for added controls and default changes.
+These choices do not establish a net frame-time benefit in every scene. The [batching defaults report](../rend2-enabled-batching-defaults.md) and [merged validation](../rend2-performance-defaults-and-lightall-integration.md) keep correctness evidence separate from timing claims. See [Loading](under-the-hood.md#rendering-fast-paths) for current switches and the [registration update](../rendering-control-updates-2026-11.md) for added controls and default changes.
 
 ## Original follow-up range (2026-10-28–30)
 

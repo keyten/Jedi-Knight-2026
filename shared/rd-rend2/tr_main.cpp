@@ -2566,7 +2566,7 @@ static int s_numSkyPortalOccluders;
 static void R_SkyPortalCollectOccluders( void )
 {
 	s_numSkyPortalOccluders = 0;
-	if ( !r_skyPortalCull->integer || !tr.world ||
+	if ( !r_skyPortalCull->integer || R_CompareOff(RC_SKYPORTALCULL) || !tr.world ||
 		(tr.refdef.rdflags & RDF_NOWORLDMODEL) )
 		return;
 

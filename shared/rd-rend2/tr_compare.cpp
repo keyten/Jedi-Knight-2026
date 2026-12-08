@@ -37,8 +37,43 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 namespace
 {
+// sections of the r_compare list, in the order of the settings reference
+enum compareGroup_t
+{
+	CMPG_LIGHTING,
+	CMPG_MATERIALS,
+	CMPG_CHARACTERS,
+	CMPG_EFFECTS,
+	CMPG_FOG,
+	CMPG_WEATHER,
+	CMPG_WATER,
+	CMPG_VEGETATION,
+	CMPG_IMAGE,
+	CMPG_HOOD,
+	CMPG_COUNT
+};
+
+const struct
+{
+	const char *name;	// r_compare list <name>
+	const char *title;
+} s_compareGroups[CMPG_COUNT] = {
+	{ "lighting", "Lighting, shadows and reflections" },
+	{ "materials", "Materials and surfaces" },
+	{ "characters", "Characters" },
+	{ "effects", "Effects and destruction" },
+	{ "fog", "Fog, sky and atmosphere" },
+	{ "weather", "Weather" },
+	{ "water", "Water" },
+	{ "vegetation", "Vegetation" },
+	{ "image", "Image and camera" },
+	{ "hood", "Under the hood" },
+};
+
 struct compareFeature_t
 {
+	const char *key;
+	compareGroup_t group;
 	const char *cvarName;
 	const char *masterName;
 	float activeMin;
@@ -53,8 +88,8 @@ struct compareFeature_t
 };
 
 compareFeature_t s_compareFeatures[RC_COUNT] = {
-#define COMPARE_FEATURE(id, cvar, master, activeMin, split, title, original, note) \
-	{ cvar, master, activeMin, split, title, original, note },
+#define COMPARE_FEATURE(id, key, group, cvar, master, activeMin, split, title, original, note) \
+	{ key, group, cvar, master, activeMin, split, title, original, note },
 #include "tr_compare.inc"
 #undef COMPARE_FEATURE
 };
@@ -348,48 +383,175 @@ void RB_CompareDrawSplitLine( void )
 
 /*
 =================
+R_CompareFind
+
+A feature by its r_compare key, its compare cvar or the cvar that turns it on
+(with or without "r_"): "ssr", "r_ssrCompare", "r_ssr".
+=================
+*/
+static compareFeature_t *R_CompareFind( const char *name )
+{
+	for ( int i = 0; i < RC_COUNT; i++ )
+	{
+		if ( !Q_stricmp(name, s_compareFeatures[i].key) || !Q_stricmp(name, s_compareFeatures[i].cvarName) )
+			return &s_compareFeatures[i];
+	}
+	for ( int i = 0; i < RC_COUNT; i++ )
+	{
+		const char *master = s_compareFeatures[i].masterName;
+		if ( !Q_stricmp(name, master) || (!Q_stricmpn(master, "r_", 2) && !Q_stricmp(name, master + 2)) )
+			return &s_compareFeatures[i];
+	}
+	return NULL;
+}
+
+static int R_CompareGroupFind( const char *name )
+{
+	for ( int g = 0; g < CMPG_COUNT; g++ )
+	{
+		if ( !Q_stricmp(name, s_compareGroups[g].name) )
+			return g;
+	}
+	return -1;
+}
+
+static qboolean R_CompareFeatureOn( compareFeature_t& f )
+{
+	cvar_t *master = R_CompareMaster(f);
+	return (qboolean)(master && master->value >= f.activeMin);
+}
+
+static void R_CompareUsage( void )
+{
+	ri.Printf(PRINT_ALL,
+		"usage: r_compare                     the features, by section\n"
+		"       r_compare <feature>           what it compares and its current value\n"
+		"       r_compare <feature> <value>   0 normal, 1 split screen (original left), 2 off without vid_restart\n"
+		"       r_compare list [section]      every compare cvar with its state\n"
+		"       r_compare reset               all of them back to 0\n"
+		"example: r_compare ssr 1, r_compareSplit 0.3, r_compare ssr 2\n");
+}
+
+// one line per section: "Lighting, shadows and reflections: ao, arealights, ssr=1, ..."
+static void R_CompareListKeys( void )
+{
+	for ( int g = 0; g < CMPG_COUNT; g++ )
+	{
+		char line[2048];
+		Com_sprintf(line, sizeof(line), "^3%s^7:", s_compareGroups[g].title);
+		int count = 0;
+		for ( int i = 0; i < RC_COUNT; i++ )
+		{
+			compareFeature_t& f = s_compareFeatures[i];
+			if ( f.group != g || !f.cvar )
+				continue;
+			Q_strcat(line, sizeof(line), count++ ? ", " : " ");
+			// a set compare shows its value, a feature that is off is grey
+			if ( f.cvar->integer )
+				Q_strcat(line, sizeof(line), va("^2%s=%i^7", f.key, f.cvar->integer));
+			else if ( !R_CompareFeatureOn(f) )
+				Q_strcat(line, sizeof(line), va("^9%s^7", f.key));
+			else
+				Q_strcat(line, sizeof(line), f.key);
+		}
+		if ( count )
+			ri.Printf(PRINT_ALL, "%s\n", line);
+	}
+	ri.Printf(PRINT_ALL, "grey: the feature is off, nothing to compare; green: compare set\n"
+		"r_compare <feature> <0|1|2>: 0 normal, 1 split screen, 2 off without vid_restart\n"
+		"r_compare <feature>: details; r_compare list [section]: the full table; r_compare reset\n");
+}
+
+static void R_CompareListTable( int group )
+{
+	int active = 0, shown = 0;
+	for ( int g = 0; g < CMPG_COUNT; g++ )
+	{
+		if ( group >= 0 && g != group )
+			continue;
+		ri.Printf(PRINT_ALL, "^3%s^7\n", s_compareGroups[g].title);
+		for ( int i = 0; i < RC_COUNT; i++ )
+		{
+			compareFeature_t& f = s_compareFeatures[i];
+			if ( f.group != g || !f.cvar )
+				continue;
+			ri.Printf(PRINT_ALL, "  %-18s %-38s %s  %s%s%s\n", f.key, f.cvarName, f.cvar->string, f.title,
+				f.split ? "" : " (no split)", R_CompareFeatureOn(f) ? "" : " [feature off]");
+			active += f.cvar->integer ? 1 : 0;
+			shown++;
+		}
+	}
+	ri.Printf(PRINT_ALL, "%i compare cvars, %i set; 0 normal, 1 split, 2 off; r_help <cvar> for details\n",
+		shown, active);
+}
+
+/*
+=================
 R_Compare_f
 
-r_compare: the compare cvars, their state and their features.
-r_compare reset: everything back to 0.
+r_compare                     the feature keys by section
+r_compare <feature> [value]   show or set one feature's compare cvar
+r_compare list [section]      the detailed table
+r_compare reset               everything back to 0
 =================
 */
 void R_Compare_f( void )
 {
-	const qboolean reset = (qboolean)(ri.Cmd_Argc() >= 2 && !Q_stricmp(ri.Cmd_Argv(1), "reset"));
-	if ( ri.Cmd_Argc() >= 2 && !reset )
+	const int argc = ri.Cmd_Argc();
+	if ( argc < 2 )
 	{
-		ri.Printf(PRINT_ALL,
-			"usage: r_compare            list the r_<feature>Compare cvars and what they compare\n"
-			"       r_compare reset      set all of them back to 0\n"
-			"each one: 0 normal, 1 split screen (left original), 2 off, without vid_restart\n"
-			"example: r_ssrCompare 1, r_compareSplit 0.3\n");
+		R_CompareListKeys();
 		return;
 	}
 
-	int active = 0;
-	for ( int i = 0; i < RC_COUNT; i++ )
+	const char *arg = ri.Cmd_Argv(1);
+	if ( !Q_stricmp(arg, "reset") )
 	{
-		compareFeature_t& f = s_compareFeatures[i];
-		if ( !f.cvar )
-			continue;
-		if ( reset )
+		for ( int i = 0; i < RC_COUNT; i++ )
 		{
-			if ( f.cvar->integer )
+			compareFeature_t& f = s_compareFeatures[i];
+			if ( f.cvar && f.cvar->integer )
 				ri.Cvar_Set(f.cvarName, "0");
-			continue;
 		}
-
-		cvar_t *master = R_CompareMaster(f);
-		const qboolean on = (qboolean)(master && master->value >= f.activeMin);
-		ri.Printf(PRINT_ALL, "%-40s %s  %s%s%s\n", f.cvarName, f.cvar->string, f.title,
-			f.split ? "" : " (no split)", on ? "" : " [feature off]");
-		active += f.cvar->integer ? 1 : 0;
+		ri.Printf(PRINT_ALL, "all compare cvars are 0\n");
+		return;
+	}
+	if ( !Q_stricmp(arg, "list") )
+	{
+		const int group = argc >= 3 ? R_CompareGroupFind(ri.Cmd_Argv(2)) : -1;
+		if ( argc >= 3 && group < 0 )
+		{
+			ri.Printf(PRINT_ALL, "r_compare list: no section \"%s\"; sections:", ri.Cmd_Argv(2));
+			for ( int g = 0; g < CMPG_COUNT; g++ )
+				ri.Printf(PRINT_ALL, " %s", s_compareGroups[g].name);
+			ri.Printf(PRINT_ALL, "\n");
+			return;
+		}
+		R_CompareListTable(group);
+		return;
+	}
+	if ( !Q_stricmp(arg, "help") || !Q_stricmp(arg, "-h") || !Q_stricmp(arg, "?") )
+	{
+		R_CompareUsage();
+		return;
 	}
 
-	if ( reset )
-		ri.Printf(PRINT_ALL, "all compare cvars are 0\n");
-	else
-		ri.Printf(PRINT_ALL, "%i compare cvars, %i set; 0 normal, 1 split, 2 off; r_help <cvar> for details\n",
-			RC_COUNT, active);
+	compareFeature_t *f = R_CompareFind(arg);
+	if ( !f || !f->cvar )
+	{
+		ri.Printf(PRINT_WARNING, "r_compare: no feature \"%s\"; type r_compare for the list, r_compare help for usage\n", arg);
+		return;
+	}
+
+	if ( argc < 3 )
+	{
+		ri.Printf(PRINT_ALL, "%s (r_compare %s) is %s%s\n", f->cvarName, f->key, f->cvar->string,
+			R_CompareFeatureOn(*f) ? "" : va("; %s is off, so it compares nothing", f->masterName));
+		R_CvarHelpPrint(f->cvarName);
+		return;
+	}
+
+	// the compare cvar's range check and R_CompareValidate explain a value it
+	// can't take (1 without a split screen, a mode it doesn't have)
+	ri.Cvar_Set(f->cvarName, ri.Cmd_Argv(2));
 }

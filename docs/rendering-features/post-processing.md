@@ -30,6 +30,8 @@ Design notes: [rend2-tonemapping.md](../rend2-tonemapping.md).
 
 Like your eyes, the renderer adapts to the scene: dark rooms are brightened, sunny exteriors darkened. This is on by default. Everything in this section needs `r_hdr 1` and `r_toneMap 1`; without them brightness is fixed.
 
+*Original Rend2 feature:* the adaptation is Rend2's; this build adds the physical camera below.
+
 - `r_autoExposure 1` — 0 fixed brightness, 1 adapt to the scene.
 - `r_exposureCompensation 0` — the simplest brightness control, in stops: `1` is twice as bright, `-1` half. Works in every mode below.
 

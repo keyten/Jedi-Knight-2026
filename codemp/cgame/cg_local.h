@@ -1659,6 +1659,8 @@ extern	markPoly_t		cg_markPolys[MAX_MARK_POLYS];
 #define XCVAR_PROTO
 	#include "cg_xcvar.h"
 #undef XCVAR_PROTO
+// r_waterSplashesCompare 2 turns the spray off without vid_restart (tr_compare.inc)
+#define CG_WATER_SPLASHES ( r_waterSplashes.integer && r_waterSplashesCompare.integer != 2 )
 void CG_RegisterCvars( void );
 void CG_UpdateCvars( void );
 

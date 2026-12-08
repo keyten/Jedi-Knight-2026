@@ -298,7 +298,7 @@ void CG_WaterSplashEvent( centity_t *cent, const vec3_t eventPosition, int type 
 {
 	// The field response (impulse + foam) only needs the renderer interaction
 	// extension; r_waterSplashes adds the visible spray/lens outputs on top.
-	const qboolean spray = (qboolean)( r_waterSplashes.integer != 0 );
+	const qboolean spray = (qboolean)( CG_WATER_SPLASHES );
 	if ( !cent || ( !spray && !cl_rendererWaterInteraction.integer ) )
 		return;
 
@@ -416,7 +416,7 @@ void CG_WaterSplashEvent( centity_t *cent, const vec3_t eventPosition, int type 
 
 void CG_CheckProjectileWaterSplash( centity_t *cent )
 {
-	if ( !r_waterSplashProjectiles.integer || ( !r_waterSplashes.integer && !cl_rendererWaterInteraction.integer ) ) return;
+	if ( !r_waterSplashProjectiles.integer || ( !CG_WATER_SPLASHES && !cl_rendererWaterInteraction.integer ) ) return;
 	const int contents = CG_PointContents( cent->lerpOrigin, cent->currentState.number ) & CONTENTS_WATER;
 	if ( !cent->waterSplashInitialized )
 	{
@@ -441,11 +441,11 @@ static void CG_LensWaterSurfaceEvent( int event, const entityState_t *es, const 
 	{
 	case EV_WATER_TOUCH:
 		CG_WaterSplashEvent( &cg_entities[es->number], position, WATERSPLASH_ENTRY );
-		if ( !r_waterSplashes.integer ) CG_LensWaterEvent( LENSWATER_SPLASH, position, LENSWATER_F_ORIGIN, 200.0f, viewer ? 0.5f : 0.7f, 0.0f );
+		if ( !CG_WATER_SPLASHES ) CG_LensWaterEvent( LENSWATER_SPLASH, position, LENSWATER_F_ORIGIN, 200.0f, viewer ? 0.5f : 0.7f, 0.0f );
 		break;
 	case EV_WATER_LEAVE:
 		CG_WaterSplashEvent( &cg_entities[es->number], position, WATERSPLASH_EXIT );
-		if ( !r_waterSplashes.integer ) CG_LensWaterEvent( LENSWATER_SPLASH, position, LENSWATER_F_ORIGIN, 160.0f, viewer ? 0.3f : 0.45f, 0.0f );
+		if ( !CG_WATER_SPLASHES ) CG_LensWaterEvent( LENSWATER_SPLASH, position, LENSWATER_F_ORIGIN, 160.0f, viewer ? 0.3f : 0.45f, 0.0f );
 		break;
 	case EV_WATER_UNDER:
 		if ( viewer )

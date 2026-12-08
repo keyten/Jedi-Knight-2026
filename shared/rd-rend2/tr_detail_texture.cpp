@@ -308,6 +308,7 @@ void RB_SetDetailTexture(const shader_t *shader, const shaderStage_t *stage, uns
 	float strength = 0.0f;
 	float relief = 1.0f;
 	if (stage->synthesizeDetail && profile.pattern != None && !backEnd.projection2D &&
+		!R_CompareOff(RC_DETAILTEXTURE) &&
 		!backEnd.depthFill && !(backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_POINTSHADOW)) &&
 		!(stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) && !r_lightmap->integer &&
 		!r_fullbright->integer && R_ResolvedMaterialType(stage) != MATERIAL_TYPE_EYE) {

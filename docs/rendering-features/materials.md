@@ -2,7 +2,7 @@
 
 [All rendering settings](../rendering-features.md)
 
-How surfaces reflect light: metal vs cloth vs plastic, glossy highlights, glowing parts and depth in flat textures.
+How surfaces reflect light: metal vs cloth vs plastic, glossy highlights, and depth in flat textures. Glowing surfaces that light their surroundings are on [Lighting](lighting.md#glowing-surfaces).
 
 ## Automatic materials from stock textures (Auto PBR)
 
@@ -31,92 +31,6 @@ Design notes: [rend2-auto-pbr.md](../rend2-auto-pbr.md).
 
 ![Automatically classified metal response](../rendering-gallery/materials/automatic-materials-from-stock-textures-auto-pbr-after.jpg)
 <!-- /gallery:materials/automatic-materials-from-stock-textures-auto-pbr -->
-
-## Material classification
-
-The renderer can identify rock, masonry, metal, wood, fabric and other surface types from shader tags, authored material maps and conservative name hints. This is metadata: classification alone does not change the picture or replace Auto PBR. It lets the detail features below choose a suitable pattern. Uncertain surfaces stay unknown.
-
-- `r_materialClassification 0` *(restart)* — 1 classify materials.
-
-**Mod authors:** `surfaceMaterial <type>` at shader scope overrides inference, including `surfaceMaterial unknown`. It is separate from the lit-stage `materialType hair|eye` keyword.
-
-**Debug**
-
-- `r_materialClassificationDebug 1` — colors by surface type.
-- `r_materialClassificationDump` — list the result and its evidence.
-
-Design notes: [rend2-material-classification.md](../rend2-material-classification.md).
-
-## Rounded map edges
-
-Small sharp corners on walls, pillars and steps catch a soft band of light, making old brush-built architecture look less razor-edged. The shape and collision stay the same: the outline of a corner is still sharp. The effect is clearest in highlights and directional light; existing baked shadows stay as they were.
-
-**Cost:** light on eligible surfaces; extra map-loading time and texture memory.
-
-- `r_bevelNormals 0` *(restart)* — 1 bake and use rounded-edge normals on static planar map surfaces.
-- `r_bevelRadius 4` *(restart)* — width of the shading transition in map units, 0.25–32.
-- `r_bevelAtlasScale 4` *(restart)* — requested texture resolution relative to the lightmaps, 1–8. Thin bevels need more texels; large maps automatically reduce the scale to fit the texture-size limit and a 256 MiB atlas budget.
-
-Needs normal or specular mapping and at least 18 fragment texture units. Curves, models, doors, transparent/two-sided surfaces and deforming materials keep their original shading. Shared lightmap texels that would need different bevels are left unchanged.
-
-No compare cvar: change `r_bevelNormals` with `vid_restart`.
-
-**How it works.** At map load, the renderer finds convex edges between neighboring faces and bakes the normal changes into separate textures using the map's lightmap coordinates. Subsequent loads reuse the saved atlas after checking the geometry, settings and checksum. In the material shader, one additional texture lookup rotates the lighting normal while retaining normal-map detail. Positions, triangles and depth are unchanged; no edge search runs during gameplay.
-
-**Debug**
-
-- `r_bevelCacheDelete [map basename]` — delete the current or named map's atlas from the active mod's writable `cache/bevel` directory. Use a plain name such as `t1_fatal`, without `maps/` or `.bsp`. The loaded atlas remains until map reload; the next enabled load generates a new one.
-
-Design notes: [rend2-bevel-normals.md](../rend2-bevel-normals.md).
-
-<!-- gallery:materials/rounded-map-edges -->
-**Before / after:** t1_fatal, Close view of the straight outer corner of a metal support. Stationary noclip camera; player, weapon, HUD and player shadows are hidden. FOV 20, stock textures with Auto PBR 2. A fixed camera-attached white test spotlight uses range 512, outer/inner cone 45/30 degrees and color 4/4/4, with Forward+ enabled. Radius 4 and atlas scale 4; only r_bevelNormals changes between sessions. Inspect the vertical edge near the centre: the lighting transition softens while the outline stays sharp.
-
-![Sharp original corner shading](../rendering-gallery/materials/rounded-map-edges-before.jpg)
-
-![Rounded corner shading from the cached normal atlas](../rendering-gallery/materials/rounded-map-edges-after.jpg)
-<!-- /gallery:materials/rounded-map-edges -->
-
-## Fine material detail
-
-Close walls, armor, cloth and wood gain small pits, brushing, scratches, pores or weave selected by their material. The original texture keeps its larger pattern. Needs `r_materialClassification 1` and per-pixel lighting (normal or specular mapping enabled); unsupported materials and cards without enough texture units keep their original look.
-
-**Cost:** light to medium on close surfaces.
-
-- `r_detailTextureSynthesis 0` *(restart)* — 1 on.
-- `r_detailTextureMicro 0` *(restart)* — extra detail for very close views, strength 0–2.
-- `r_detailTexturePBR 1` — strength of the small roughness changes, 0–2.
-
-No compare cvar: change the enable switch with `vid_restart`.
-
-**How it works.** Seamless material tiles add normal and roughness detail near the camera and fade out with distance. Optional analytic microdetail adds finer shapes when magnifying the surface. Unknown, water, sky, effect and blended materials are skipped; uncertain classifications weaken the detail.
-
-Design notes: [detail synthesis](../rend2-material-classification.md#detail-texture-synthesis).
-
-<!-- gallery:materials/fine-material-detail -->
-**Before / after:** t1_sour, Close side-lit plaster/stone corridor reveals pores and normal/roughness detail.
-
-![Synthesized detail off](../rendering-gallery/materials/fine-material-detail-before.jpg)
-
-![Synthesized detail on](../rendering-gallery/materials/fine-material-detail-after.jpg)
-<!-- /gallery:materials/fine-material-detail -->
-
-## Stone joints and relief
-
-Rock and masonry get shallow cracks and recessed painted joints. The pattern follows the existing texture instead of cutting an unrelated grid across it. Needs `r_materialClassification 1` and `r_gl43 1`.
-
-**Cost:** medium nearby; heavier with geometry displacement.
-
-- `r_voronoiFracturing 0` *(restart)* — 1 on.
-- `r_voronoiFracturingGeometry 0` — 1 also displaces close stone geometry (experimental).
-
-**Compare:** `r_voronoiFracturingCompare` — 1 split screen, 2 off.
-
-**How it works.** A relief map derived at material load supplies small normal changes and cavity shading. Optional tessellation displaces the mesh near the camera, fading along original triangle edges and with distance. Collision geometry is unchanged. Eligible opaque single-pass BSP rock/masonry is supported; mixed materials, marble, silhouette POM and special stages keep their original path.
-
-**Mod authors:** `stoneRelief auto|masonry|strata|rock|off` at shader scope chooses the relief profile; eligibility checks still apply.
-
-Design notes: [rend2-voronoi-fracturing.md](../rend2-voronoi-fracturing.md).
 
 ## Shiny stock models (troopers, droids, weapons)
 
@@ -154,33 +68,23 @@ With Auto PBR, a whole texture gets one glossiness value, so a wall or armor pla
 
 - `r_autoPBRDebug 3` — final roughness in grey; blue means the surface doesn't use auto roughness.
 
-## Glowing surfaces
+## Matte surfaces
 
-Stock lamps, screens, lava and control panels are drawn with "glow" layers that the newer features don't see as light. This option marks them as light-emitting surfaces, so HDR [bloom](post-processing.md#bloom), [bounced light](lighting.md#bounced-light-ssgi) and [area lights](lighting.md#lamp-shaped-lights-ltc) can use them.
+Changes how rough matte surfaces — cloth, plaster, stone — catch light. With the Burley model rough surfaces brighten a little toward grazing angles and smooth ones darken slightly at their edges, which looks less like plastic. The difference is subtle.
 
-**Cost:** light, on glowing surfaces only.
+- `r_diffuseBRDF 0` — 0 Lambert (the classic model), 1 Burley/Disney.
 
-- `r_autoEmissive 0` — 1 on.
+**Compare:** `r_diffuseBRDFCompare` — 1 split screen (Lambert left), 2 Lambert.
 
-**Compare:** `r_autoEmissiveCompare 2` — glow layers as plain added color. No split screen: a layer is drawn one way or the other for the whole surface.
+Use a per-pixel-lit surface for the comparison. On stock maps, `r_forceSun 2` with `r_sunlightMode 2` *(restart)* supplies a bright test sun. Mode 1 only modulates baked lighting with shadows, which can hide the difference.
 
-**Mod authors:** give a stage its own glow map; black parts don't glow.
+<!-- gallery:materials/matte-surfaces -->
+**Before / after:** t3_hevil, Crouching on the upper tower gallery, looking along the tiles and angled wall. Controlled fixture: three stationary renderer point lights, spread 1, close to the floor at approximately (1000,-432,2446). Realtime sun disabled and exposure compensation -1. Replacement color and normal-height textures from assets8_pbr1. The response difference is subtle and strongest on the angled wall. POM silhouette and self-shadows bypassed.
 
-~~~text
-emissiveMap textures/example/panel_e
-emissiveColor 1 0.25 0.05
-emissiveScale 4
-~~~
+![Lambert diffuse response](../rendering-gallery/materials/matte-surfaces-before.jpg)
 
-`emissiveMap` is the glow image, `emissiveColor` tints it, `emissiveScale` sets brightness (or `emissiveNits` for real units with `r_pbrPhysical 1`).
-
-**How it works.** Shader stages with the legacy `glow` keyword, and standalone unlit additive stages, are exported as emission instead of plain added color. Emission is a brightness of its own, added after lighting and shadows, and written to the bloom buffer.
-
-**Debug**
-
-- `r_emissiveDebug 1..3` — where the emission comes from, its brightness in false color, and classification confidence.
-
-Design notes: [rend2-emissive-materials.md](../rend2-emissive-materials.md).
+![Burley diffuse response at grazing angles](../rendering-gallery/materials/matte-surfaces-after.jpg)
+<!-- /gallery:materials/matte-surfaces -->
 
 ## Stable highlights
 
@@ -214,50 +118,82 @@ Design notes: [rend2-specular-aa.md](../rend2-specular-aa.md).
 ![Energy-conserving PBR response](../rendering-gallery/materials/stable-highlights-after.jpg)
 <!-- /gallery:materials/stable-highlights -->
 
-## Matte surfaces
+## Rounded map edges
 
-Changes how rough matte surfaces — cloth, plaster, stone — catch light. With the Burley model rough surfaces brighten a little toward grazing angles and smooth ones darken slightly at their edges, which looks less like plastic. The difference is subtle.
+Small sharp corners on walls, pillars and steps catch a soft band of light, making old brush-built architecture look less razor-edged. The shape and collision stay the same: the outline of a corner is still sharp. The effect is clearest in highlights and directional light; existing baked shadows stay as they were.
 
-- `r_diffuseBRDF 0` — 0 Lambert (the classic model), 1 Burley/Disney.
+**Cost:** light on eligible surfaces; extra map-loading time and texture memory.
 
-**Compare:** `r_diffuseBRDFCompare` — 1 split screen (Lambert left), 2 Lambert.
+- `r_bevelNormals 0` *(restart)* — 1 bake and use rounded-edge normals on static planar map surfaces.
+- `r_bevelRadius 4` *(restart)* — width of the shading transition in map units, 0.25–32.
+- `r_bevelAtlasScale 4` *(restart)* — requested texture resolution relative to the lightmaps, 1–8. Thin bevels need more texels; large maps automatically reduce the scale to fit the texture-size limit and a 256 MiB atlas budget.
 
-Use a per-pixel-lit surface for the comparison. On stock maps, `r_forceSun 2` with `r_sunlightMode 2` *(restart)* supplies a bright test sun. Mode 1 only modulates baked lighting with shadows, which can hide the difference.
+Needs normal or specular mapping and at least 18 fragment texture units. Curves, models, doors, transparent/two-sided surfaces and deforming materials keep their original shading. Shared lightmap texels that would need different bevels are left unchanged.
 
-<!-- gallery:materials/matte-surfaces -->
-**Before / after:** t3_hevil, Crouching on the upper tower gallery, looking along the tiles and angled wall. Controlled fixture: three stationary renderer point lights, spread 1, close to the floor at approximately (1000,-432,2446). Realtime sun disabled and exposure compensation -1. Replacement color and normal-height textures from assets8_pbr1. The response difference is subtle and strongest on the angled wall. POM silhouette and self-shadows bypassed.
+**Compare:** `r_bevelNormalsCompare` — 1 split screen (sharp original edges left), 2 the original edges, without `vid_restart`.
 
-![Lambert diffuse response](../rendering-gallery/materials/matte-surfaces-before.jpg)
-
-![Burley diffuse response at grazing angles](../rendering-gallery/materials/matte-surfaces-after.jpg)
-<!-- /gallery:materials/matte-surfaces -->
-
-## Physical light units
-
-Mostly for mod authors. Normally every light, the sun and glowing surfaces use the game's own unrelated brightness scales. This mode puts them on one real-world scale (lux, candela, nits), so authored lights and materials can be given real values. Stock content is converted to keep its look, but the image can change a little. Leave it at 0 if you only play stock content.
-
-- `r_pbrPhysical 0` *(restart)* — 1 physical units.
-
-No compare cvar: every light is converted when the map loads.
-
-**How it works.** Game distances are converted to metres and legacy light values to physical units around a reference brightness, then scaled to the renderer's internal range. These are calibration settings; they don't recover the real brightness of the lamps the original mappers imagined.
-
-- `r_pbrWorldUnitsPerMeter 33.333333` *(restart)* — game units per metre, used for light falloff and emitter size.
-- `r_pbrLegacyReference 1` *(restart)* — reference brightness for converting legacy lights.
-- `r_pbrPhysicalToScene 0.0001` *(restart)* — physical units to internal brightness.
-- `r_pbrSunIlluminance 0` — sun brightness in lux; 0 converts the map's own sun.
-- `r_emissiveLegacyNits 1000` *(restart)* — nits labelled for a legacy `emissiveScale 1` in debug views.
+**How it works.** At map load, the renderer finds convex edges between neighboring faces and bakes the normal changes into separate textures using the map's lightmap coordinates. Subsequent loads reuse the saved atlas after checking the geometry, settings and checksum. In the material shader, one additional texture lookup rotates the lighting normal while retaining normal-map detail. Positions, triangles and depth are unchanged; no edge search runs during gameplay.
 
 **Debug**
 
-- `r_pbrInfo` — print the calibration.
-- `r_pbrLight` — inspect or test calibrated lights; run without arguments for syntax.
+- `r_bevelCacheDelete [map basename]` — delete the current or named map's atlas from the active mod's writable `cache/bevel` directory. Use a plain name such as `t1_fatal`, without `maps/` or `.bsp`. The loaded atlas remains until map reload; the next enabled load generates a new one.
 
-Design notes: [rend2-physical-pbr.md](../rend2-physical-pbr.md).
+Design notes: [rend2-bevel-normals.md](../rend2-bevel-normals.md).
+
+<!-- gallery:materials/rounded-map-edges -->
+**Before / after:** t1_fatal, Close view of the straight outer corner of a metal support. Stationary noclip camera; player, weapon, HUD and player shadows are hidden. FOV 20, stock textures with Auto PBR 2. A fixed camera-attached white test spotlight uses range 512, outer/inner cone 45/30 degrees and color 4/4/4, with Forward+ enabled. Radius 4 and atlas scale 4; only r_bevelNormals changes between sessions. Inspect the vertical edge near the centre: the lighting transition softens while the outline stays sharp.
+
+![Sharp original corner shading](../rendering-gallery/materials/rounded-map-edges-before.jpg)
+
+![Rounded corner shading from the cached normal atlas](../rendering-gallery/materials/rounded-map-edges-after.jpg)
+<!-- /gallery:materials/rounded-map-edges -->
+
+## Fine material detail
+
+Close walls, armor, cloth and wood gain small pits, brushing, scratches, pores or weave selected by their material. The original texture keeps its larger pattern. Needs `r_materialClassification 1` and per-pixel lighting (normal or specular mapping enabled); unsupported materials and cards without enough texture units keep their original look.
+
+**Cost:** light to medium on close surfaces.
+
+- `r_detailTextureSynthesis 0` *(restart)* — 1 on.
+- `r_detailTextureMicro 0` *(restart)* — extra detail for very close views, strength 0–2.
+- `r_detailTexturePBR 1` — strength of the small roughness changes, 0–2.
+
+**Compare:** `r_detailTextureSynthesisCompare` — 1 split screen (textures without generated detail left), 2 no generated detail.
+
+**How it works.** Seamless material tiles add normal and roughness detail near the camera and fade out with distance. Optional analytic microdetail adds finer shapes when magnifying the surface. Unknown, water, sky, effect and blended materials are skipped; uncertain classifications weaken the detail.
+
+Design notes: [detail synthesis](../rend2-material-classification.md#detail-texture-synthesis).
+
+<!-- gallery:materials/fine-material-detail -->
+**Before / after:** t1_sour, Close side-lit plaster/stone corridor reveals pores and normal/roughness detail.
+
+![Synthesized detail off](../rendering-gallery/materials/fine-material-detail-before.jpg)
+
+![Synthesized detail on](../rendering-gallery/materials/fine-material-detail-after.jpg)
+<!-- /gallery:materials/fine-material-detail -->
+
+## Stone joints and relief
+
+Rock and masonry get shallow cracks and recessed painted joints. The pattern follows the existing texture instead of cutting an unrelated grid across it. Needs `r_materialClassification 1` and `r_gl43 1`.
+
+**Cost:** medium nearby; heavier with geometry displacement.
+
+- `r_voronoiFracturing 0` *(restart)* — 1 on.
+- `r_voronoiFracturingGeometry 0` — 1 also displaces close stone geometry (experimental).
+
+**Compare:** `r_voronoiFracturingCompare` — 1 split screen, 2 off.
+
+**How it works.** A relief map derived at material load supplies small normal changes and cavity shading. Optional tessellation displaces the mesh near the camera, fading along original triangle edges and with distance. Collision geometry is unchanged. Eligible opaque single-pass BSP rock/masonry is supported; mixed materials, marble, silhouette POM and special stages keep their original path.
+
+**Mod authors:** `stoneRelief auto|masonry|strata|rock|off` at shader scope chooses the relief profile; eligibility checks still apply.
+
+Design notes: [rend2-voronoi-fracturing.md](../rend2-voronoi-fracturing.md).
 
 ## Relief detail (POM)
 
 Makes cracks, brick joints and panel grooves look recessed instead of painted on, and shift correctly as you move. It only works on textures that come with a height map (`_nh` images from texture packs, or the `heightMap` shader keyword). Stock JKA textures have none, so without such a pack nothing changes.
+
+*Original Rend2 feature:* this build adds adaptive steps, the distance fade, [shadows inside relief](#shadows-inside-relief), [relief silhouettes](#relief-silhouettes) and [SSDM](#screen-space-relief-ssdm).
 
 **Cost:** medium on large surfaces close to the camera.
 
@@ -296,6 +232,8 @@ Needs height-mapped textures (`normalHeightMap`, `_nh`, or `heightMap`). Stock J
 - `r_normalMapping 1`, `r_ext_framebuffer_multisample 0` — required for SSDM; restart after changing them.
 - `r_ssdmSilhouette 1` — 0 keeps displacement inside the original visible footprint.
 - `r_ssdmStrength 1` — height multiplier, 0 disables SSDM live. Normal mapping remains on.
+
+**Compare:** `r_reliefMappingCompare 2` — normal mapping instead of SSDM. No split screen: the relief moves surface pixels and outlines across the line.
 
 **How it works.** The renderer builds a mip pyramid of projected surface displacement and searches from coarse levels to fine ones. It writes the reconstructed depth before screen-space lighting, then samples the original material using the source triangle's coordinates. SSAO/GTAO, contact shadows, SSR and SSGI read that shared depth.
 

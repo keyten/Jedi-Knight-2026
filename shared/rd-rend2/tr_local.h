@@ -272,7 +272,7 @@ void R_CvarHelp_f( void );
 // r_<feature>Compare: 0 normal, 1 split screen, 2 off (tr_compare.cpp)
 enum rendererCompare_t
 {
-#define COMPARE_FEATURE(id, cvar, master, activeMin, split, title, original, note) id,
+#define COMPARE_FEATURE(id, key, group, cvar, master, activeMin, split, title, original, note) id,
 #include "tr_compare.inc"
 #undef COMPARE_FEATURE
 	RC_COUNT

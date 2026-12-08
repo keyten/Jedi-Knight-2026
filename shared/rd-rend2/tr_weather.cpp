@@ -993,7 +993,7 @@ namespace
 		weather.splashExpected = fallSpeed > 0.0f && mapHeight > 0.0f ?
 			(float)(weatherObject->particleCount * CHUNK_COUNT) * lifetime * fallSpeed / mapHeight : 0.0f;
 
-		const bool canCull = r_weatherCull->integer != 0 && debugMode < 2;
+		const bool canCull = r_weatherCull->integer != 0 && !R_CompareOff(RC_WEATHERCULL) && debugMode < 2;
 		const float now = backEnd.refdef.floatTime * 1000.0f;
 		const float marginXY = 2.0f * size + 8.0f;
 		const float marginZ = 3.0f * size + 8.0f;
@@ -2058,7 +2058,7 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 			weatherObject->maxVerticalVelocity * 50.0f;
 		const float mapHeight = tr.world->bmodels[0].bounds[1][2] -
 			tr.world->bmodels[0].bounds[0][2];
-		const bool canCull = r_weatherCull->integer != 0 &&
+		const bool canCull = r_weatherCull->integer != 0 && !R_CompareOff(RC_WEATHERCULL) &&
 			weatherObject->velocityBoundsReliable &&
 			std::isfinite(centerZoneOffsetX) && std::isfinite(centerZoneOffsetY) &&
 			std::isfinite(mapHeight) &&

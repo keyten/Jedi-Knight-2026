@@ -68,7 +68,7 @@ void R_CreateSSDMFBOs(void)
 }
 qboolean RB_SSDMWantsView(void)
 {
-	return (qboolean)(s_resources && R_ReliefMapping()==2 && r_ssdmStrength->value>0 &&
+	return (qboolean)(s_resources && R_ReliefMapping()==2 && r_ssdmStrength->value>0 && !R_CompareOff(RC_SSDM) &&
 		backEnd.viewParms.viewParmType==VPT_MAIN && !RB_WeatherImpactPass() && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) &&
 		!(backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_ORTHOGRAPHIC)));
 }

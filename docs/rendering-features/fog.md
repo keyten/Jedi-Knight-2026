@@ -12,7 +12,7 @@ It lights the fog a map already has (its fog volumes). **A map without fog shows
 
 **Cost:** medium; fine grids and the extra options below can make it heavy.
 
-- `r_volumetricFog 0` *(restart)* — **0** off. **1** Rend2's original volumetric fog: fog lit only by the map's baked light, no sun beams or dynamic lights (see [the end of this page](#original-rend2-volumetric-fog)). **2** the volumetric fog described here.
+- `r_volumetricFog 0` *(restart)* — **0** off. **1** Rend2's original volumetric fog: fog lit only by the map's baked light, no sun beams or dynamic lights (see *Original Rend2 fog* below). **2** the volumetric fog described here.
 - `r_volumetricFogQuality 1` *(restart)* — 0 low, 1 medium, 2 high: the size of the 3D grid the fog is computed in.
 - `r_volumetricFogSunScale 1` — strength of sunlight in fog (beams).
 - `r_volumetricFogDlightScale 1` — strength of dynamic lights in fog.
@@ -40,6 +40,16 @@ The features below build on the fog grid and can be split: their compare cvars s
 - `r_volumetricFogFreeze 1` — freeze the current fog volume and camera.
 - `r_vfog` — inspect or change the fog state.
 
+### Original Rend2 fog (`r_volumetricFog 1`)
+
+*Original Rend2 feature.* `r_volumetricFog 1` keeps Rend2's own volumetric fog: the map's fog volumes are lit by its baked light only, with no sun beams, shadows or dynamic lights. It is still used for views without the new fog grid (portals, mirrors, sky portals).
+
+**Cost:** medium.
+
+- `r_volumetricFogSamples 48` *(restart)* — samples per ray; fewer is faster but banded.
+- `r_volumetricFogDefaultScale 1.0` *(restart)* — density of fog volumes that don't set their own scale.
+- `r_volumetricFogScale 1.0` — temporary density multiplier (not saved).
+
 Design notes: [rend2-volumetric-fog.md](../rend2-volumetric-fog.md).
 
 <!-- gallery:fog/volumetric-fog -->
@@ -49,6 +59,60 @@ Design notes: [rend2-volumetric-fog.md](../rend2-volumetric-fog.md).
 
 ![Volumetric fog grid with sun lighting](../rendering-gallery/fog/volumetric-fog-after.jpg)
 <!-- /gallery:fog/volumetric-fog -->
+
+## Ground haze
+
+Low mist that is thick near the ground and thins with height, on any map, without fog brushes. A simple way to get visible beams on maps without fog. Needs `r_volumetricFog 2`.
+
+**Cost:** light.
+
+- `r_volumetricFogHeight 0` — 1 on.
+- `r_volumetricFogHeightOpaqueDistance 3000` — at ground level, the distance where the haze becomes opaque. Lower is thicker.
+- `r_volumetricFogHeightFalloff 256` — how quickly it thins with height; larger means a taller layer.
+- `r_volumetricFogHeightColor "0.7 0.75 0.8"` — haze color.
+- `r_volumetricFogHeightBase auto` — world height of the ground; auto picks the lowest floor (a map's `env.json` can override it).
+- `r_volumetricFogHeightMaxDensity 1` — density cap below the base height.
+- `r_volumetricFogHeightTopHeight 0` — height where the haze fades out completely; 0 never.
+
+**Compare:** `r_volumetricFogHeightCompare` — 1 split screen, 2 off.
+
+**Debug**
+
+- `r_volumetricFogDebug 12` — ground-haze density.
+
+<!-- gallery:fog/ground-haze -->
+**Before / after:** yavin1b, Low mist gathers over the stream beneath the bank. Illustrative height fog: base 180, opaque distance 6000; stock yavin1b does not enable this atmosphere. Ordinary player camera on a bank reached on foot.
+
+![Height fog disabled](../rendering-gallery/fog/ground-haze-before.jpg)
+
+![Height fog enabled](../rendering-gallery/fog/ground-haze-after.jpg)
+<!-- /gallery:fog/ground-haze -->
+
+## Uneven fog
+
+Breaks uniform fog into drifting patches and wisps, so mist looks less like a smooth wall. Choose which fog sources get it.
+
+**Cost:** light to medium.
+
+- `r_volumetricFogNoise 0` — add bits: **1** ground haze, **2** map fog volumes, **4** whole-map fog, **8** local volumes marked for noise. Example: `3` for ground haze and map fog.
+- `r_volumetricFogNoiseScale 4096` — size of the large patches, in world units.
+- `r_volumetricFogNoiseContrast 1` — patchiness: 0 uniform, 1 between none and double density, higher sparser clumps. Average density stays the same.
+- `r_volumetricFogNoiseWind "0 0 0"` — drift speed and direction, world units per second.
+- `r_volumetricFogNoiseDetailScale 900`, `r_volumetricFogNoiseDetailContrast 0` — a second, finer noise layer; 0 contrast turns it off (cheaper).
+
+**Compare:** `r_volumetricFogNoiseCompare` — 1 split screen (uniform fog left), 2 off.
+
+**Debug**
+
+- `r_volumetricFogDebug 13..15` — noise, density without and with noise.
+
+<!-- gallery:fog/uneven-fog -->
+**Before / after:** vjun1, Looking from the landing deck toward the canyon entrance and neighboring building. Noise mask 4, scale 900, contrast 1, wind 0; rain haze is held off.
+
+![Uniform map fog](../rendering-gallery/fog/uneven-fog-before.jpg)
+
+![Spatial patches in the map fog](../rendering-gallery/fog/uneven-fog-after.jpg)
+<!-- /gallery:fog/uneven-fog -->
 
 ## Lamps lighting the fog
 
@@ -156,60 +220,6 @@ Design notes, map examples and validation: [rend2-volumetric-material-lights.md]
 ![After: Unmarked additive stage](../rendering-gallery/fog/material-fog-additive-after.jpg)
 <!-- /gallery:fog/material-and-moving-lights-in-fog -->
 
-## Ground haze
-
-Low mist that is thick near the ground and thins with height, on any map, without fog brushes. A simple way to get visible beams on maps without fog. Needs `r_volumetricFog 2`.
-
-**Cost:** light.
-
-- `r_volumetricFogHeight 0` — 1 on.
-- `r_volumetricFogHeightOpaqueDistance 3000` — at ground level, the distance where the haze becomes opaque. Lower is thicker.
-- `r_volumetricFogHeightFalloff 256` — how quickly it thins with height; larger means a taller layer.
-- `r_volumetricFogHeightColor "0.7 0.75 0.8"` — haze color.
-- `r_volumetricFogHeightBase auto` — world height of the ground; auto picks the lowest floor (a map's `env.json` can override it).
-- `r_volumetricFogHeightMaxDensity 1` — density cap below the base height.
-- `r_volumetricFogHeightTopHeight 0` — height where the haze fades out completely; 0 never.
-
-**Compare:** `r_volumetricFogHeightCompare` — 1 split screen, 2 off.
-
-**Debug**
-
-- `r_volumetricFogDebug 12` — ground-haze density.
-
-<!-- gallery:fog/ground-haze -->
-**Before / after:** yavin1b, Low mist gathers over the stream beneath the bank. Illustrative height fog: base 180, opaque distance 6000; stock yavin1b does not enable this atmosphere. Ordinary player camera on a bank reached on foot.
-
-![Height fog disabled](../rendering-gallery/fog/ground-haze-before.jpg)
-
-![Height fog enabled](../rendering-gallery/fog/ground-haze-after.jpg)
-<!-- /gallery:fog/ground-haze -->
-
-## Uneven fog
-
-Breaks uniform fog into drifting patches and wisps, so mist looks less like a smooth wall. Choose which fog sources get it.
-
-**Cost:** light to medium.
-
-- `r_volumetricFogNoise 0` — add bits: **1** ground haze, **2** map fog volumes, **4** whole-map fog, **8** local volumes marked for noise. Example: `3` for ground haze and map fog.
-- `r_volumetricFogNoiseScale 4096` — size of the large patches, in world units.
-- `r_volumetricFogNoiseContrast 1` — patchiness: 0 uniform, 1 between none and double density, higher sparser clumps. Average density stays the same.
-- `r_volumetricFogNoiseWind "0 0 0"` — drift speed and direction, world units per second.
-- `r_volumetricFogNoiseDetailScale 900`, `r_volumetricFogNoiseDetailContrast 0` — a second, finer noise layer; 0 contrast turns it off (cheaper).
-
-**Compare:** `r_volumetricFogNoiseCompare` — 1 split screen (uniform fog left), 2 off.
-
-**Debug**
-
-- `r_volumetricFogDebug 13..15` — noise, density without and with noise.
-
-<!-- gallery:fog/uneven-fog -->
-**Before / after:** vjun1, Looking from the landing deck toward the canyon entrance and neighboring building. Noise mask 4, scale 900, contrast 1, wind 0; rain haze is held off.
-
-![Uniform map fog](../rendering-gallery/fog/uneven-fog-before.jpg)
-
-![Spatial patches in the map fog](../rendering-gallery/fog/uneven-fog-after.jpg)
-<!-- /gallery:fog/uneven-fog -->
-
 ## Shadows inside thick fog
 
 In thick smoke or dense mist, the side facing the light should be bright and the far side dark, because the fog itself blocks light. Plain volumetric fog lets light through every cell unhindered, so dense clouds glow evenly. This makes the fog shadow itself.
@@ -299,6 +309,30 @@ Underwater fog and water/slime/lava already define their colors; this lets the f
 ![Per-channel extinction changes the fog and background colors](../rendering-gallery/fog/colored-fog-absorption-after.jpg)
 <!-- /gallery:fog/colored-fog-absorption -->
 
+## Glowing gas
+
+Lets fog and smoke glow by themselves: luminous gas, a fireball volume, hot smoke. It glows even with no lamp nearby, and adds to bloom, but doesn't light the surfaces around it. Stock content doesn't glow unless `fx_physicalizationEmission 1`; mods can author it.
+
+**Cost:** light.
+
+- `r_volumetricEmission 0` — global glow strength; 0 off, 1 as authored.
+
+**Compare:** `r_volumetricEmissionCompare` — 1 split screen, 2 off.
+
+**Mod authors:** local fog volumes take `"Emissive": [r,g,b]` and `"EmissiveDensity": value`. In EFX `volumetricMedia` add `emissive 6 3 1.2`, `emissiveDensity 0.02` and optionally `emissiveTint 1`.
+
+**Debug**
+
+- `r_volumetricFogDebug 30..34` — scattered light, glow, both, integrated glow, history.
+
+<!-- gallery:effects/glowing-gas -->
+**Before / after:** t3_hevil, Standing on the reachable upper tower gallery, looking toward the sea. Authored ellipsoid (radii 100/80/100, opaque distance 300), albedo 0.15/0.15/0.15, emission 0.5/0.1/0.02 and global emission strength 1. Sun and dynamic fog lighting disabled, baked-light scale 0.1. The test lamps are removed for both images; the volume supplies its own glow.
+
+![Local fog without emission](../rendering-gallery/effects/glowing-gas-before.jpg)
+
+![Warm light emitted inside the fog](../rendering-gallery/effects/glowing-gas-after.jpg)
+<!-- /gallery:effects/glowing-gas -->
+
 ## Local fog volumes (mod authors)
 
 Place a pocket of steam, a low smoke bank or a box of dusty air on a map without recompiling it. Volumes are lit and shadowed like any other fog. Needs `r_volumetricFog 2`.
@@ -347,13 +381,3 @@ Steam, dust and dark smoke scatter light differently: steam is bright and glows 
 
 ![Dark and pale media with separate scattering settings](../rendering-gallery/fog/different-kinds-of-fog-mod-authors-after.jpg)
 <!-- /gallery:fog/different-kinds-of-fog-mod-authors -->
-
-## Original Rend2 volumetric fog
-
-`r_volumetricFog 1` keeps Rend2's original volumetric fog: the map's fog volumes are lit by its baked light only, with no sun beams, shadows or dynamic lights. It is still used for views without the new fog grid (portals, mirrors, sky portals).
-
-**Cost:** medium.
-
-- `r_volumetricFogSamples 48` *(restart)* — samples per ray; fewer is faster but banded.
-- `r_volumetricFogDefaultScale 1.0` *(restart)* — density of fog volumes that don't set their own scale.
-- `r_volumetricFogScale 1.0` — temporary density multiplier (not saved).

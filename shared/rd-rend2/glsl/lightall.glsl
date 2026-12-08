@@ -5038,7 +5038,7 @@ void main()
 	N = CalcNormal(vertexNormal, var_Tangent, texCoords);
 	#endif
 	#if defined(USE_BEVEL_NORMALS)
-	if (u_BevelStrength > 0.0)
+	if (u_BevelStrength > 0.0 && !R_CompareOriginal(RC_BEVELNORMALS))
 	{
 		// The atlas contains a model-space normal delta with exact neutral 128.
 		// Static world only: no model transforms, no geometry/depth changes.
@@ -5060,7 +5060,8 @@ void main()
 	}
 	#endif
 	#if defined(USE_DETAIL_TEXTURE)
-	vec4 detail = SampleMaterialDetail(texCoords, length(viewDir));
+	// r_detailTextureSynthesisCompare 1: no detail left of the split line
+	vec4 detail = R_CompareOriginal(RC_DETAILTEXTURE) ? vec4(0.0) : SampleMaterialDetail(texCoords, length(viewDir));
 	if (dot(detail.xy, detail.xy) > 0.0)
 		N = ComposeDetailNormal(N, vertexNormal, var_Tangent, detail.xy * u_DetailTextureParams.z);
 	#endif

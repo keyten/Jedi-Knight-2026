@@ -819,7 +819,8 @@ static void R_CharacterCullBeginScene(const refdef_t *fd)
     const cvar_t *enabled = s_characterCull;
     const cvar_t *distance = s_characterCullDistance;
     const cvar_t *stats = s_characterCullStats;
-    tr.refdef.characterCullEnabled = enabled->integer && distance->integer > 0 ? qtrue : qfalse;
+    tr.refdef.characterCullEnabled = enabled->integer && distance->integer > 0 &&
+        !R_CompareOff(RC_CHARACTERCULL) ? qtrue : qfalse;
     bool allow = tr.refdef.characterCullEnabled && !r_nocull->integer &&
         !(fd->rdflags & (RDF_CINEMATIC | RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL |
                         RDF_AUTOMAP | RDF_ForceSightOn));

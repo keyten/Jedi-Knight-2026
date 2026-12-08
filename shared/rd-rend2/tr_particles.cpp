@@ -10,7 +10,7 @@ static cvar_t *r_particleBatching;
 static cvar_t *r_transparencySort, *r_particleVolume, *r_particleSoftScale, *r_particleCulling;
 static cvar_t *r_particleDepthOnDemand;
 
-bool R_TransparencySort() { return r_transparencySort && r_transparencySort->integer != 0; }
+bool R_TransparencySort() { return r_transparencySort && r_transparencySort->integer != 0 && !R_CompareOff(RC_TRANSPARENCYSORT); }
 bool R_ParticleStableOrder() { return R_TransparencySort() || (r_particleSort && r_particleSort->integer); }
 bool R_ParticleStateIsolation() { return R_ParticleStableOrder() || r_softParticles->integer || r_particleNearFade->integer; }
 bool R_ParticleShapeData() { return r_softParticles->integer && (r_particleVolume->integer || r_particleSoftScale->value > 0.0f); }
@@ -439,8 +439,10 @@ void RB_SetupParticleFade(const shader_t *shader, const shaderStage_t *stage,
 		const uint32_t dst = stage->stateBits & GLS_DSTBLEND_BITS;
 		// Fade alpha for straight alpha; RGB as well for premultiplied/additive ONE.
 		fade[0] = src == GLS_SRCBLEND_ONE ? 2.0f : 1.0f;
-		fade[1] = r_particleNearFade->integer ? 16.0f : 0.0f;
-		const bool soft = RB_ParticleDepthView() && r_softParticleDistance->value > 0.0f &&
+		// r_softParticlesCompare 2: the original hard intersections and no near fade
+		const bool softOff = R_CompareOff(RC_SOFTPARTICLES);
+		fade[1] = r_particleNearFade->integer && !softOff ? 16.0f : 0.0f;
+		const bool soft = !softOff && RB_ParticleDepthView() && r_softParticleDistance->value > 0.0f &&
 			(dst == GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA || r_softParticles->integer >= 2);
 		fade[2] = soft ? 1.0f / r_softParticleDistance->value : 0.0f;
 		const bool shape = soft && backEnd.currentEntity->e.reType == RT_SPRITE && R_ParticleShapeShader(shader);

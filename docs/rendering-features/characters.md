@@ -4,20 +4,6 @@
 
 How characters, NPCs and other models are lit, skin and hair materials, and how bodies move at joint limits.
 
-## Distant offscreen bodies
-
-`r_characterCull 1` skips distant offscreen NPC bodies and their shadows before
-renderer bone/lighting work. Gameplay, projectiles, Force powers and thrown
-sabers continue normally. `r_characterCullDistance 256` keeps nearby bodies;
-large/elevated bodies get more range, flying enemies and AT-ST are exempt.
-Cinematics and portal/mirror scenes retain the full path. Set `r_characterCull 0`
-for exact legacy behavior. This is an approximation for distant shadows; see
-[policy and validation](../rend2-character-render-culling.md).
-
-**Debug**
-
-- `r_characterCullStats 1` — culling counts; 2 per-body details.
-
 ## Light across the body
 
 Characters aren't lit by the map's lightmaps. Instead the map stores a 3D grid of light samples (the light grid), each with an ambient color, a main light color and that light's direction. The original game picks **one** sample at the character's position and lights the whole body with it, so a character walking through a doorway changes brightness all at once, and an arm in a beam of light is no brighter than the rest.
@@ -168,40 +154,6 @@ Design notes: [rend2-phong-tessellation.md](../rend2-phong-tessellation.md).
 ![Phong-smoothed head and shoulder silhouette](../rendering-gallery/characters/smoother-cinematic-characters-after.jpg)
 <!-- /gallery:characters/smoother-cinematic-characters -->
 
-## Softer ragdolls
-
-When a character dies, the ragdoll swings its limbs until each joint hits its hard limit and stops dead, so bodies look stiff and snap. With soft limits a limb slows down as it nears the end of its range and springs back a little. Works in SP and MP.
-
-**Cost:** light (CPU), only while ragdolls are active.
-
-- `r_ragSoftLimits 0` — 1 on.
-- `r_ragSoftLimitZone 0.18` — how much of the end of each joint range is springy.
-- `r_ragSoftLimitStiffness 0.25` — spring strength.
-- `r_ragNeutralPull 0.0002` — weak pull toward the joint's middle position.
-
-The original hard limit stays as the final stop.
-
-**Compare:** `r_ragSoftLimitsCompare 2` — the hard limits only. No split screen: a ragdoll is simulated one way.
-
-## Softer animation (SP)
-
-Animated limbs ease in and rebound slightly when they reach the end of their usual movement, instead of stopping abruptly. Works with the existing animations; single player only.
-
-**Cost:** light (CPU), plus a one-time scan of the animation files.
-
-- `r_animSoftLimits 0` — **0** off, **1** all characters, **2** everyone except the player.
-- `r_animSoftLimitBounce 0.35` — how much a stopped motion bounces back.
-- `r_animSoftLimitZone 0.18` — width of the soft zone at each end of the range.
-- `r_animSoftLimitMargin 0.1` — extra range allowed beyond the measured motion; applied when the animations are scanned.
-
-**Compare:** `r_animSoftLimitsCompare 2` — the unmodified animation. No split screen: a pose is computed one way.
-
-**How it works.** The renderer scans each animation file once to measure how far every joint moves, then eases motion near those limits. Only the displayed pose changes; gameplay and animation choice don't.
-
-**Debug**
-
-- `developer 1` — print the range-scan results.
-
 ## Feet on the ground (foot IK)
 
 The original animations are made for flat floors. On stairs, slopes and ledges the lower foot hangs in the air and the upper one sinks into the ground, and feet always stay level, even on a steep hillside. With foot IK each foot finds the ground under it: the hips drop to the lower foot, the other knee bends, and a foot standing on the ground tilts along the slope. Works for the player and every human NPC, in SP and MP.
@@ -257,3 +209,37 @@ Design notes: [rend2-g2-dual-quat.md](../rend2-g2-dual-quat.md).
 
 ![Optimized centers of rotation: the bent thigh, seat and kneeling leg keep their volume](../rendering-gallery/characters/joint-volume-dual-quaternion-skinning-after.jpg)
 <!-- /gallery:characters/joint-volume-dual-quaternion-skinning -->
+
+## Softer ragdolls
+
+When a character dies, the ragdoll swings its limbs until each joint hits its hard limit and stops dead, so bodies look stiff and snap. With soft limits a limb slows down as it nears the end of its range and springs back a little. Works in SP and MP.
+
+**Cost:** light (CPU), only while ragdolls are active.
+
+- `r_ragSoftLimits 0` — 1 on.
+- `r_ragSoftLimitZone 0.18` — how much of the end of each joint range is springy.
+- `r_ragSoftLimitStiffness 0.25` — spring strength.
+- `r_ragNeutralPull 0.0002` — weak pull toward the joint's middle position.
+
+The original hard limit stays as the final stop.
+
+**Compare:** `r_ragSoftLimitsCompare 2` — the hard limits only. No split screen: a ragdoll is simulated one way.
+
+## Softer animation (SP)
+
+Animated limbs ease in and rebound slightly when they reach the end of their usual movement, instead of stopping abruptly. Works with the existing animations; single player only.
+
+**Cost:** light (CPU), plus a one-time scan of the animation files.
+
+- `r_animSoftLimits 0` — **0** off, **1** all characters, **2** everyone except the player.
+- `r_animSoftLimitBounce 0.35` — how much a stopped motion bounces back.
+- `r_animSoftLimitZone 0.18` — width of the soft zone at each end of the range.
+- `r_animSoftLimitMargin 0.1` — extra range allowed beyond the measured motion; applied when the animations are scanned.
+
+**Compare:** `r_animSoftLimitsCompare 2` — the unmodified animation. No split screen: a pose is computed one way.
+
+**How it works.** The renderer scans each animation file once to measure how far every joint moves, then eases motion near those limits. Only the displayed pose changes; gameplay and animation choice don't.
+
+**Debug**
+
+- `developer 1` — print the range-scan results.
