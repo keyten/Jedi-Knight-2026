@@ -8,6 +8,7 @@ assets/features.js and replaces the markup between the <!-- cards:NAME -->
 markers in index.html.
 """
 import html
+import hashlib
 import json
 import posixpath
 import re
@@ -248,6 +249,10 @@ def main():
 
     index = ROOT / "index.html"
     page = index.read_text(encoding="utf-8")
+    # Keep cards and their generated modal data on the same version after deployment.
+    version = hashlib.sha256(js.encode("utf-8")).hexdigest()[:12]
+    page = re.sub(r'assets/features\.js(?:\?v=[a-zA-Z0-9-]+)?',
+                  "assets/features.js?v=" + version, page)
     for marker, body in (("graphics", NL.join(gfx)), ("force", NL.join(force))):
         page, n = re.subn(rf"(<!-- cards:{marker} -->\n).*?(\s*<!-- /cards:{marker} -->)",
                           lambda mm: mm.group(1) + body + mm.group(2), page, flags=re.S)
