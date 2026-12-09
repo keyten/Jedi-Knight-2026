@@ -7,7 +7,57 @@ Grass and plants that look fuller, sway in a shared breeze, bend when you walk t
 - **Grass** (Yavin and similar maps) is made of "surface sprites": small flat pictures scattered over the ground by the map's shaders.
 - **Plants** — ferns, bushes, vines, leaf cards — are ordinary 3D models (MD3). The renderer has to recognize them first ([below](under-the-hood.md#recognizing-stock-plants)).
 
+## Sunlight through thin leaves
+
+Sunlight passes through the back of grass blades, fern fronds and tree leaves,
+tinted by their colour. The extra light comes from the sun independently of the
+original baked lighting. Cutout shapes and opaque depth remain intact.
+
+- `r_foliageTransmission 0` — **0** off (default), **1** on. Saved setting; changes immediately.
+- Needs a map sun or `r_forceSun 1`, and `r_sunlightMode 1` or `2`.
+- Takes precedence over `r_foliageSSS`. Works independently of wind and interaction.
+- Shadows still block the sun. A leaf under a roof or dense canopy can stay dark.
+
+**Cost:** light to moderate with dense grass. Models reuse sun visibility; backlit
+grass reads up to four existing shadow-map texels. No new rendering or blur pass.
+Grass transmission uses shadow maps; it is disabled with ray traced sun active.
+An optional material map controls transmitted colour and opaque veins.
+
+Details and material authoring: [foliage transmission](../rend2-foliage-transmission.md).
+
+<!-- gallery:foliage/sunlight-through-thin-leaves -->
+**In-game before / after:** stock yavin1b, native 1920 x 1080, hidden game window.
+`r_forceSun 1`, sunlight mode 1 and fixed +2.5 EV remain identical in each pair.
+Only `r_foliageTransmission 0` / `1` changes; legacy SSS, wind and interaction are off.
+Cameras and shader time are frozen, with 20 degree FOV for grass/tree close-ups
+and 30 degrees for the fern. Ghoul2 characters are hidden in both controls;
+surface-sprite grass is hidden in the model close-ups. All off/repeat controls
+are pixel exact. Subject masks check the vegetation itself, excluding background.
+
+**Grass beside the river.** Sunlight through the blades; water and rocks retain their shading.
+
+![Before: Grass, sunlight transmission off](../rendering-gallery/foliage/foliage-transmission-grass-before.jpg)
+
+![After: Grass, sunlight transmission on](../rendering-gallery/foliage/foliage-transmission-grass-after.jpg)
+
+**Fern fronds.** Light enters the opposite side of the thin leaves.
+
+![Before: Fern, sunlight transmission off](../rendering-gallery/foliage/foliage-transmission-ferns-before.jpg)
+
+![After: Fern, sunlight transmission on](../rendering-gallery/foliage/foliage-transmission-ferns-after.jpg)
+
+**Tree leaves.** Backlit parts brighten; shaded leaves and bark retain their shading.
+
+![Before: Tree leaves, sunlight transmission off](../rendering-gallery/foliage/foliage-transmission-trees-before.jpg)
+
+![After: Tree leaves, sunlight transmission on](../rendering-gallery/foliage/foliage-transmission-trees-after.jpg)
+
+Capture settings and checks: [transmission validation](../../tools/rend2/feature_gallery/sessions/foliage-transmission/README.md).
+<!-- /gallery:foliage/sunlight-through-thin-leaves -->
+
 ## Light through leaves and grass
+
+For sunlight independent of baked brightness, use [Sunlight through thin leaves](#sunlight-through-thin-leaves).
 
 Leaves can transmit a little light instead of appearing like solid, opaque cards.
 SSS softens their diffuse lighting and adds a tinted glow when light is behind

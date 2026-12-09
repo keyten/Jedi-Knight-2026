@@ -1,0 +1,216 @@
+{
+  "date": "2026-12-10",
+  "renderer_revision": "5c874bce09195065d9158002ea2772405766b942",
+  "map": "yavin1b",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "capture_status": {
+    "reviewed": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "trees": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    }
+  },
+  "settings": {
+    "cl_renderer": "rdsp-rend2",
+    "r_hiddenWindow": 1,
+    "s_initsound": 0,
+    "helpUsObi": 1,
+    "sv_cheats": 1,
+    "in_mouse": 0,
+    "in_nograb": 1,
+    "r_fullscreen": 0,
+    "r_noborder": 1,
+    "r_mode": -1,
+    "r_customwidth": 1920,
+    "r_customheight": 1080,
+    "r_gl43": 1,
+    "r_offscreenPresent": 1,
+    "r_hdr": 1,
+    "r_picmip": 0,
+    "r_lodbias": 0,
+    "r_subdivisions": 4,
+    "r_ext_texture_filter_anisotropic": 16,
+    "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR",
+    "r_shaderProgramCache": 1,
+    "r_shaderProgramLazy": 1,
+    "r_shaderCompileProcesses": 0,
+    "r_swapInterval": 0,
+    "com_maxfps": 60,
+    "com_maxfpsUnfocused": 60,
+    "com_maxfpsMinimized": 60,
+    "com_bootlogo": 0,
+    "logfile": 2,
+    "developer": 0,
+    "cg_draw2D": 1,
+    "cg_drawGun": 0,
+    "cg_drawStatus": 0,
+    "cg_drawHUD": 0,
+    "cg_drawCrosshair": 0,
+    "cg_drawAmmoWarning": 0,
+    "cg_missionInfoFlashTime": 0,
+    "cg_subtitles": 0,
+    "con_notifytime": -1,
+    "r_autoExposure": 0,
+    "r_toneMap": 1,
+    "r_toneMapMode": 1,
+    "cg_thirdPersonCameraDamp": 1,
+    "cg_thirdPersonTargetDamp": 1,
+    "cg_thirdPersonRange": 0,
+    "cg_thirdPersonVertOffset": 0,
+    "cg_thirdPersonAlpha": 0,
+    "r_autoEmissive": 1,
+    "r_bloom": 0,
+    "r_bloomSceneIntensity": 0.15,
+    "r_smaa": 1,
+    "r_smaaQuality": 3,
+    "r_aoMode": 0,
+    "r_gtaoQuality": 3,
+    "r_ssr": 0,
+    "r_ssrQuality": 3,
+    "r_ssgi": 0,
+    "r_autoPBR": 2,
+    "r_autoPBRConvert": 1,
+    "r_specularAA": 1,
+    "r_diffuseBRDF": 1,
+    "r_colorGrading": 0,
+    "r_colorGradingLUT": "luts/gallery-warm.cube",
+    "r_captureShaderTime": 1300,
+    "r_motionBlur": 0,
+    "r_volumetricFog": 0,
+    "r_foliageSSS": 0,
+    "r_autoFoliage": 1,
+    "r_leafFlutter": 0,
+    "r_plantWind": 0,
+    "r_foliageWind": 0,
+    "r_foliageInteraction": 0,
+    "r_grassCardMode": 1,
+    "r_exposureCompensation": 2.5,
+    "r_sunlightMode": 1,
+    "r_sunShadowMode": 1,
+    "r_sunShadowAlphaCasters": 1,
+    "r_pbrPhysical": 0,
+    "cg_fov": 45,
+    "r_forceSun": 1,
+    "r_entitySunLight": 1,
+    "r_drawSun": 1,
+    "r_foliageTransmission": 0,
+    "r_externalGLSL": 0,
+    "r_noghoul2": 1
+  },
+  "binary_sha256": {
+    "jagamex86_64.dll": "e49a2f45e8b95e6f6d5f72d2196c711fa75375753fa11a2725bae4a91a7261f0",
+    "openjk_sp.x86_64.exe": "7db07acf1ac62a0b96ff0033c4ce4dfb92038c4d6e5170f5bef8af31136c077c",
+    "rd-rend2_x86_64.dll": "ebb0f3de30f28976a1c56f61fcb834ddc5a38d755557760a924d96e4f98801c5",
+    "rdsp-rend2_x86_64.dll": "4f5df8429e7655c0245fb6ab6f9e0e192540eae82b4a189761116704a42b9d22",
+    "rend2_glslc.exe": "adca49c454b7e85f1d7f63a6c247ef761ab159ef00820af0f75c7b63a6eb03e3"
+  },
+  "tests": [
+    "Release SP and MP renderer builds",
+    "Real Intel UHD GL: 91 vegetation and 5 model permutations",
+    "Real Intel UHD GL: transmission source, albedo independence, rear hemisphere, raw/legacy shadows, coverage/fallback/fade, optional RGBA mask, unchanged alpha"
+  ],
+  "subject_checks": [
+    {
+      "subject": "grass",
+      "runtime": "build/feature-gallery/foliage-transmission-reviewed-20261210",
+      "raw_stem": "transmission-grass-water",
+      "raw_sha256": {
+        "before": "2016a646edbf4cb10018b863dca560849073c57968338be089a504814241ab63",
+        "after": "ab3291aa9ee442cd8425c3abc6b7373f559ed45085a4d1edbf7664c825ba13f9",
+        "repeat": "2016a646edbf4cb10018b863dca560849073c57968338be089a504814241ab63",
+        "classification": "49cc46f0dd860789d89d9e0db0e923da1ad56116f43785cd3b3b2462dea4f6b6"
+      },
+      "mask_validation": {
+        "subject": "grass",
+        "stem": "transmission-grass-water",
+        "classified_interior_pixels": 32425,
+        "changed_at_least_3_fraction": 0.4798457979953739,
+        "mean_max_channel_delta": 8.345412254333496,
+        "max_channel_delta": 72.0,
+        "before_repeat_pixel_exact": true
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-transmission-grass-before.jpg",
+          "sha256": "0b1b761107bb946fabaa8f47e2bbe03bf4ad1d47e7b3644fb087a16684834758"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-transmission-grass-after.jpg",
+          "sha256": "f489935d8a0b08bf598b3f46f7c00c3a676f7250db837de146fd2a910fef4311"
+        }
+      }
+    },
+    {
+      "subject": "ferns",
+      "runtime": "build/feature-gallery/foliage-transmission-reviewed-20261210",
+      "raw_stem": "transmission-ferns",
+      "raw_sha256": {
+        "before": "2edb503dac98abb9830538df946314610b2ee61b3eb31a3870243668309d17c6",
+        "after": "4cf72be446f6cdd967dca68a7225106e7ce55d0c3941b2d5519fa18c9f078bd4",
+        "repeat": "2edb503dac98abb9830538df946314610b2ee61b3eb31a3870243668309d17c6",
+        "classification": "3ed3f056362c1b14e9603e8223134927e216446501851d91ac363e56fabf09b5"
+      },
+      "mask_validation": {
+        "subject": "ferns",
+        "stem": "transmission-ferns",
+        "classified_interior_pixels": 707725,
+        "changed_at_least_3_fraction": 0.17516973400685296,
+        "mean_max_channel_delta": 14.383933067321777,
+        "max_channel_delta": 155.0,
+        "before_repeat_pixel_exact": true
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-transmission-ferns-before.jpg",
+          "sha256": "fb0336721d03c2da5e288b69444bd0c542eae826d950830a841bd6f9aca82b71"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-transmission-ferns-after.jpg",
+          "sha256": "7f7bb0387016e0c1a0ecde754dcebbf1a839e0604756ffd7ec4a9bd2c0acd3f0"
+        }
+      }
+    },
+    {
+      "subject": "trees",
+      "runtime": "build/feature-gallery/foliage-transmission-trees-close-20261210",
+      "raw_stem": "transmission-trees",
+      "raw_sha256": {
+        "before": "e7bf35a863cbc46ee786ac4bbeb7cec465a3f6c39ceab59a3c99ed4d2993c238",
+        "after": "64e306f923fb96da56a8f004b9d1b0429f6db2724854ece9d16bf07c7480ffc6",
+        "repeat": "e7bf35a863cbc46ee786ac4bbeb7cec465a3f6c39ceab59a3c99ed4d2993c238",
+        "classification": "5fc683472707254c8b290559e139bd462ce0dbab516982ed8d5293d8d821b822"
+      },
+      "mask_validation": {
+        "subject": "trees",
+        "stem": "transmission-trees",
+        "classified_interior_pixels": 865623,
+        "changed_at_least_3_fraction": 0.11516560904689455,
+        "mean_max_channel_delta": 1.5155085325241089,
+        "max_channel_delta": 138.0,
+        "before_repeat_pixel_exact": true
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-transmission-trees-before.jpg",
+          "sha256": "2362439b7a69d46a53dc75608db04b79b3f938fdab7b242742422d4d644cf4ff"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-transmission-trees-after.jpg",
+          "sha256": "cd6b212ae0a552ccced0df3f67ccfc2f74a23ceefb51c11d458215df6abf9078"
+        }
+      }
+    }
+  ],
+  "negative_control": {
+    "runtime": "build/feature-gallery/foliage-transmission-reviewed-20261210",
+    "raw_stem": "transmission-grass",
+    "description": "Near grass beneath scenery: on/off and off/repeat are pixel exact; the new source does not light uncovered or occluded receivers."
+  },
+  "performance": "Static cost documented; game GPU frame time was not benchmarked."
+}
