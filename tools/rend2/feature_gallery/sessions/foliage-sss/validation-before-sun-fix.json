@@ -1,0 +1,330 @@
+{
+  "date": "2026-12-09",
+  "renderer_revision": "8708a55f7",
+  "runtime": "build/feature-gallery/foliage-sss-20261209-b",
+  "map": "yavin1b",
+  "capture_status": {
+    "outcome": "clean_exit",
+    "visible_windows": []
+  },
+  "resolution": [
+    1920,
+    1080
+  ],
+  "publication": "Full-frame JPEG, quality 94, 4:4:4; no cropping, resizing, relighting or retouching.",
+  "binaries": {
+    "openjk_sp.x86_64.exe": "fb78dcee700558c991896836a6de3e8bc38733e5f6dabfd064d6b69c47c0d317",
+    "jagamex86_64.dll": "2b4b551edb9a6fb37aa45f0957960521a7be2ca9c9850d78f9c337120039c795",
+    "rdsp-rend2_x86_64.dll": "f3d0b78938b9077f8711d082e98e9cc77c801761c758b01078f9a2d8cef58f8c",
+    "rend2_glslc.exe": "76d0e19e1e2f189854de6dbb9b39edc4b208497b3e4e477c02e2a8f57aa4b9f2"
+  },
+  "pairs": [
+    {
+      "subject": "grass",
+      "setviewpos": "650 -4750 388 34 12",
+      "surface_sprites": 1,
+      "raw_sha256": {
+        "before": "19634f9613c33e1987482dbdc83aa010a9a24e9a75886430db43718aad20a814",
+        "after": "827bee87d388b8d4d40f5fa8e2709c5e5eda116638d15fa6872ef25b348df191",
+        "repeat": "19634f9613c33e1987482dbdc83aa010a9a24e9a75886430db43718aad20a814"
+      },
+      "before_repeat_pixel_exact": true,
+      "difference": {
+        "mean_abs_rgb_0_255": [
+          0.4655251736111111,
+          0.5799729938271605,
+          0.27634403935185187
+        ],
+        "max_channel_delta": 103,
+        "changed_pixels": 733812,
+        "pixels_delta_at_least_4": 90477
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-grass-before.jpg",
+          "sha256": "e662815d6ef14555e59f16b8e26ba54c9bbdb385df8185d054a6e2f7f191a281"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-grass-after.jpg",
+          "sha256": "14f0a45cf60ff6545e09b8bb0888674a4c3853a1db5d90d46502f1880ccc61c2"
+        }
+      }
+    },
+    {
+      "subject": "ferns",
+      "setviewpos": "1220 -3680 272 34 -20",
+      "surface_sprites": 0,
+      "raw_sha256": {
+        "before": "e311d8fead27be3226b9ef2d82ebef78f22fea10eb174a4804d98ae243ac8e5f",
+        "after": "abb118f94c2b3f8530e54d8ab0e5d0d93ba4268f09aae37479a407a1e7df1410",
+        "repeat": "e311d8fead27be3226b9ef2d82ebef78f22fea10eb174a4804d98ae243ac8e5f"
+      },
+      "before_repeat_pixel_exact": true,
+      "difference": {
+        "mean_abs_rgb_0_255": [
+          0.9791599151234568,
+          1.0083265817901235,
+          0.38871045524691356
+        ],
+        "max_channel_delta": 217,
+        "changed_pixels": 513195,
+        "pixels_delta_at_least_4": 146119
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-ferns-before.jpg",
+          "sha256": "b687273ea65813c979e59020e9db93ee270913fb41e0794f2f510829dd1f8838"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-ferns-after.jpg",
+          "sha256": "46ea04cdbf2eb60a64da70399a9999d2862b8d88e9fbf36e5e6fcd65ea0f7b90"
+        }
+      }
+    },
+    {
+      "subject": "trees",
+      "setviewpos": "826 -4191 164 -42 -32",
+      "surface_sprites": 0,
+      "raw_sha256": {
+        "before": "77f1701b3de3504d5a06c43aa633de9c9077ea462a8ce9a4cc0c52100b94daeb",
+        "after": "91015bf0f5cf1167fca9e90bc6ddd11f0a863432813c005f156f6af613cfc55c",
+        "repeat": "77f1701b3de3504d5a06c43aa633de9c9077ea462a8ce9a4cc0c52100b94daeb"
+      },
+      "before_repeat_pixel_exact": true,
+      "difference": {
+        "mean_abs_rgb_0_255": [
+          1.0875757137345679,
+          1.4490880594135802,
+          0.21135657793209878
+        ],
+        "max_channel_delta": 223,
+        "changed_pixels": 518909,
+        "pixels_delta_at_least_4": 283053
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-trees-before.jpg",
+          "sha256": "f1c9ac47dc7e66408ab04e890b55d64cb90d7be15475017cc530497231fe12ba"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-trees-after.jpg",
+          "sha256": "acc709107ef9ead248f5ef4dd18021552f980ea49648d216f0e9a4d45252437f"
+        }
+      }
+    }
+  ],
+  "settings": {
+    "cl_renderer": "rdsp-rend2",
+    "r_hiddenWindow": 1,
+    "s_initsound": 0,
+    "helpUsObi": 1,
+    "sv_cheats": 1,
+    "in_mouse": 0,
+    "in_nograb": 1,
+    "r_fullscreen": 0,
+    "r_noborder": 1,
+    "r_mode": -1,
+    "r_customwidth": 1920,
+    "r_customheight": 1080,
+    "r_gl43": 1,
+    "r_offscreenPresent": 1,
+    "r_hdr": 1,
+    "r_picmip": 0,
+    "r_lodbias": 0,
+    "r_subdivisions": 4,
+    "r_ext_texture_filter_anisotropic": 16,
+    "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR",
+    "r_shaderProgramCache": 1,
+    "r_shaderProgramLazy": 1,
+    "r_shaderCompileProcesses": 0,
+    "r_swapInterval": 0,
+    "com_maxfps": 60,
+    "com_maxfpsUnfocused": 60,
+    "com_maxfpsMinimized": 60,
+    "com_bootlogo": 0,
+    "logfile": 2,
+    "developer": 0,
+    "cg_draw2D": 1,
+    "cg_drawGun": 0,
+    "cg_drawStatus": 0,
+    "cg_drawHUD": 0,
+    "cg_drawCrosshair": 0,
+    "cg_drawAmmoWarning": 0,
+    "cg_missionInfoFlashTime": 0,
+    "cg_subtitles": 0,
+    "con_notifytime": -1,
+    "r_autoExposure": 0,
+    "r_toneMap": 1,
+    "r_toneMapMode": 1,
+    "cg_thirdPersonCameraDamp": 1,
+    "cg_thirdPersonTargetDamp": 1,
+    "cg_thirdPersonRange": 0,
+    "cg_thirdPersonVertOffset": 0,
+    "cg_thirdPersonAlpha": 0,
+    "r_autoEmissive": 1,
+    "r_bloom": 0,
+    "r_bloomSceneIntensity": 0.15,
+    "r_smaa": 1,
+    "r_smaaQuality": 3,
+    "r_aoMode": 0,
+    "r_gtaoQuality": 3,
+    "r_ssr": 0,
+    "r_ssrQuality": 3,
+    "r_ssgi": 0,
+    "r_autoPBR": 2,
+    "r_autoPBRConvert": 1,
+    "r_specularAA": 1,
+    "r_diffuseBRDF": 1,
+    "r_colorGrading": 0,
+    "r_colorGradingLUT": "luts/gallery-warm.cube",
+    "r_captureShaderTime": 1300,
+    "r_motionBlur": 0,
+    "r_volumetricFog": 0,
+    "r_foliageSSS": 0,
+    "r_autoFoliage": 1,
+    "r_leafFlutter": 0,
+    "r_plantWind": 0,
+    "r_foliageWind": 0,
+    "r_foliageInteraction": 0,
+    "r_grassCardMode": 1,
+    "r_exposureCompensation": 3,
+    "r_sunlightMode": 1,
+    "r_sunShadowMode": 1,
+    "r_sunShadowAlphaCasters": 1,
+    "r_pbrPhysical": 0,
+    "cg_fov": 45
+  },
+  "actual_step": {
+    "label": "fourth",
+    "map": "yavin1b",
+    "commands": [
+      "set helpUsObi 1",
+      "set sv_cheats 1",
+      "god 1",
+      "set d_npcfreeze 1",
+      "r_exposureCompensation 3",
+      "cg_fov 45",
+      "uimenu gallery_resume",
+      "cl_paused 0",
+      "r_surfaceSprites 1",
+      "god 1",
+      "setviewpos 650 -4750 388 34 12",
+      "wait 180",
+      "viewpos",
+      "r_foliageInteractionList",
+      "uimenu gallery_freeze",
+      "fx_freeze 1",
+      "r_foliageSSS 0",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-grass-before",
+      "wait 1",
+      "wait 15",
+      "r_foliageSSS 1",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-grass-after",
+      "wait 1",
+      "wait 15",
+      "r_foliageSSS 0",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-grass-repeat",
+      "wait 1",
+      "wait 15",
+      "uimenu gallery_resume",
+      "cl_paused 0",
+      "r_surfaceSprites 0",
+      "god 1",
+      "setviewpos 1220 -3680 272 34 -20",
+      "wait 180",
+      "viewpos",
+      "r_foliageInteractionList",
+      "uimenu gallery_freeze",
+      "fx_freeze 1",
+      "r_foliageSSS 0",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-ferns-before",
+      "wait 1",
+      "wait 15",
+      "r_foliageSSS 1",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-ferns-after",
+      "wait 1",
+      "wait 15",
+      "r_foliageSSS 0",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-ferns-repeat",
+      "wait 1",
+      "wait 15",
+      "uimenu gallery_resume",
+      "cl_paused 0",
+      "r_surfaceSprites 0",
+      "god 1",
+      "setviewpos 826 -4191 164 -42 -32",
+      "wait 180",
+      "viewpos",
+      "r_foliageInteractionList",
+      "uimenu gallery_freeze",
+      "fx_freeze 1",
+      "r_foliageSSS 0",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-trees-before",
+      "wait 1",
+      "wait 15",
+      "r_foliageSSS 1",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-trees-after",
+      "wait 1",
+      "wait 15",
+      "r_foliageSSS 0",
+      "wait 90",
+      "god 1",
+      "screenshot_tga sss4-trees-repeat",
+      "wait 1",
+      "wait 15"
+    ],
+    "camera_checks": [
+      {
+        "command": "setviewpos 650 -4750 388 34 12",
+        "map": "yavin1b",
+        "cluster": 410,
+        "solid_brushes": [],
+        "free": true
+      },
+      {
+        "command": "setviewpos 1220 -3680 272 34 -20",
+        "map": "yavin1b",
+        "cluster": 297,
+        "solid_brushes": [],
+        "free": true
+      },
+      {
+        "command": "setviewpos 826 -4191 164 -42 -32",
+        "map": "yavin1b",
+        "cluster": 410,
+        "solid_brushes": [],
+        "free": true
+      }
+    ],
+    "grounded": false,
+    "landed": true,
+    "screenshots": [
+      "sss4-grass-before",
+      "sss4-grass-after",
+      "sss4-grass-repeat",
+      "sss4-ferns-before",
+      "sss4-ferns-after",
+      "sss4-ferns-repeat",
+      "sss4-trees-before",
+      "sss4-trees-after",
+      "sss4-trees-repeat"
+    ]
+  },
+  "superseded": "Replaced by sunlit captures after fixing baked-lit fern and backface transmission; whole-frame differences were insufficient to validate the fern itself."
+}

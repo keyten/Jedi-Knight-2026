@@ -1,7 +1,7 @@
 {
   "date": "2026-12-09",
-  "renderer_revision": "8708a55f7",
-  "runtime": "build/feature-gallery/foliage-sss-20261209-b",
+  "renderer_revision": "97f0d3d857cfd05ea1df2d51bafd17fef98c495b",
+  "runtime": "build/feature-gallery/foliage-sss-sun-fixed-20261209",
   "map": "yavin1b",
   "capture_status": {
     "outcome": "clean_exit",
@@ -10,108 +10,6 @@
   "resolution": [
     1920,
     1080
-  ],
-  "publication": "Full-frame JPEG, quality 94, 4:4:4; no cropping, resizing, relighting or retouching.",
-  "binaries": {
-    "openjk_sp.x86_64.exe": "fb78dcee700558c991896836a6de3e8bc38733e5f6dabfd064d6b69c47c0d317",
-    "jagamex86_64.dll": "2b4b551edb9a6fb37aa45f0957960521a7be2ca9c9850d78f9c337120039c795",
-    "rdsp-rend2_x86_64.dll": "f3d0b78938b9077f8711d082e98e9cc77c801761c758b01078f9a2d8cef58f8c",
-    "rend2_glslc.exe": "76d0e19e1e2f189854de6dbb9b39edc4b208497b3e4e477c02e2a8f57aa4b9f2"
-  },
-  "pairs": [
-    {
-      "subject": "grass",
-      "setviewpos": "650 -4750 388 34 12",
-      "surface_sprites": 1,
-      "raw_sha256": {
-        "before": "19634f9613c33e1987482dbdc83aa010a9a24e9a75886430db43718aad20a814",
-        "after": "827bee87d388b8d4d40f5fa8e2709c5e5eda116638d15fa6872ef25b348df191",
-        "repeat": "19634f9613c33e1987482dbdc83aa010a9a24e9a75886430db43718aad20a814"
-      },
-      "before_repeat_pixel_exact": true,
-      "difference": {
-        "mean_abs_rgb_0_255": [
-          0.4655251736111111,
-          0.5799729938271605,
-          0.27634403935185187
-        ],
-        "max_channel_delta": 103,
-        "changed_pixels": 733812,
-        "pixels_delta_at_least_4": 90477
-      },
-      "published": {
-        "before": {
-          "path": "docs/rendering-gallery/foliage/foliage-sss-grass-before.jpg",
-          "sha256": "e662815d6ef14555e59f16b8e26ba54c9bbdb385df8185d054a6e2f7f191a281"
-        },
-        "after": {
-          "path": "docs/rendering-gallery/foliage/foliage-sss-grass-after.jpg",
-          "sha256": "14f0a45cf60ff6545e09b8bb0888674a4c3853a1db5d90d46502f1880ccc61c2"
-        }
-      }
-    },
-    {
-      "subject": "ferns",
-      "setviewpos": "1220 -3680 272 34 -20",
-      "surface_sprites": 0,
-      "raw_sha256": {
-        "before": "e311d8fead27be3226b9ef2d82ebef78f22fea10eb174a4804d98ae243ac8e5f",
-        "after": "abb118f94c2b3f8530e54d8ab0e5d0d93ba4268f09aae37479a407a1e7df1410",
-        "repeat": "e311d8fead27be3226b9ef2d82ebef78f22fea10eb174a4804d98ae243ac8e5f"
-      },
-      "before_repeat_pixel_exact": true,
-      "difference": {
-        "mean_abs_rgb_0_255": [
-          0.9791599151234568,
-          1.0083265817901235,
-          0.38871045524691356
-        ],
-        "max_channel_delta": 217,
-        "changed_pixels": 513195,
-        "pixels_delta_at_least_4": 146119
-      },
-      "published": {
-        "before": {
-          "path": "docs/rendering-gallery/foliage/foliage-sss-ferns-before.jpg",
-          "sha256": "b687273ea65813c979e59020e9db93ee270913fb41e0794f2f510829dd1f8838"
-        },
-        "after": {
-          "path": "docs/rendering-gallery/foliage/foliage-sss-ferns-after.jpg",
-          "sha256": "46ea04cdbf2eb60a64da70399a9999d2862b8d88e9fbf36e5e6fcd65ea0f7b90"
-        }
-      }
-    },
-    {
-      "subject": "trees",
-      "setviewpos": "826 -4191 164 -42 -32",
-      "surface_sprites": 0,
-      "raw_sha256": {
-        "before": "77f1701b3de3504d5a06c43aa633de9c9077ea462a8ce9a4cc0c52100b94daeb",
-        "after": "91015bf0f5cf1167fca9e90bc6ddd11f0a863432813c005f156f6af613cfc55c",
-        "repeat": "77f1701b3de3504d5a06c43aa633de9c9077ea462a8ce9a4cc0c52100b94daeb"
-      },
-      "before_repeat_pixel_exact": true,
-      "difference": {
-        "mean_abs_rgb_0_255": [
-          1.0875757137345679,
-          1.4490880594135802,
-          0.21135657793209878
-        ],
-        "max_channel_delta": 223,
-        "changed_pixels": 518909,
-        "pixels_delta_at_least_4": 283053
-      },
-      "published": {
-        "before": {
-          "path": "docs/rendering-gallery/foliage/foliage-sss-trees-before.jpg",
-          "sha256": "f1c9ac47dc7e66408ab04e890b55d64cb90d7be15475017cc530497231fe12ba"
-        },
-        "after": {
-          "path": "docs/rendering-gallery/foliage/foliage-sss-trees-after.jpg",
-          "sha256": "acc709107ef9ead248f5ef4dd18021552f980ea49648d216f0e9a4d45252437f"
-        }
-      }
-    }
   ],
   "settings": {
     "cl_renderer": "rdsp-rend2",
@@ -187,143 +85,139 @@
     "r_foliageWind": 0,
     "r_foliageInteraction": 0,
     "r_grassCardMode": 1,
-    "r_exposureCompensation": 3,
+    "r_exposureCompensation": 2.5,
     "r_sunlightMode": 1,
     "r_sunShadowMode": 1,
     "r_sunShadowAlphaCasters": 1,
     "r_pbrPhysical": 0,
-    "cg_fov": 45
+    "cg_fov": 45,
+    "r_forceSun": 1,
+    "r_entitySunLight": 1,
+    "r_drawSun": 1
   },
-  "actual_step": {
-    "label": "fourth",
-    "map": "yavin1b",
-    "commands": [
-      "set helpUsObi 1",
-      "set sv_cheats 1",
-      "god 1",
-      "set d_npcfreeze 1",
-      "r_exposureCompensation 3",
-      "cg_fov 45",
-      "uimenu gallery_resume",
-      "cl_paused 0",
-      "r_surfaceSprites 1",
-      "god 1",
-      "setviewpos 650 -4750 388 34 12",
-      "wait 180",
-      "viewpos",
-      "r_foliageInteractionList",
-      "uimenu gallery_freeze",
-      "fx_freeze 1",
-      "r_foliageSSS 0",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-grass-before",
-      "wait 1",
-      "wait 15",
-      "r_foliageSSS 1",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-grass-after",
-      "wait 1",
-      "wait 15",
-      "r_foliageSSS 0",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-grass-repeat",
-      "wait 1",
-      "wait 15",
-      "uimenu gallery_resume",
-      "cl_paused 0",
-      "r_surfaceSprites 0",
-      "god 1",
-      "setviewpos 1220 -3680 272 34 -20",
-      "wait 180",
-      "viewpos",
-      "r_foliageInteractionList",
-      "uimenu gallery_freeze",
-      "fx_freeze 1",
-      "r_foliageSSS 0",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-ferns-before",
-      "wait 1",
-      "wait 15",
-      "r_foliageSSS 1",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-ferns-after",
-      "wait 1",
-      "wait 15",
-      "r_foliageSSS 0",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-ferns-repeat",
-      "wait 1",
-      "wait 15",
-      "uimenu gallery_resume",
-      "cl_paused 0",
-      "r_surfaceSprites 0",
-      "god 1",
-      "setviewpos 826 -4191 164 -42 -32",
-      "wait 180",
-      "viewpos",
-      "r_foliageInteractionList",
-      "uimenu gallery_freeze",
-      "fx_freeze 1",
-      "r_foliageSSS 0",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-trees-before",
-      "wait 1",
-      "wait 15",
-      "r_foliageSSS 1",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-trees-after",
-      "wait 1",
-      "wait 15",
-      "r_foliageSSS 0",
-      "wait 90",
-      "god 1",
-      "screenshot_tga sss4-trees-repeat",
-      "wait 1",
-      "wait 15"
-    ],
-    "camera_checks": [
-      {
-        "command": "setviewpos 650 -4750 388 34 12",
-        "map": "yavin1b",
-        "cluster": 410,
-        "solid_brushes": [],
-        "free": true
+  "binaries": {
+    "openjk_sp.x86_64.exe": "fb78dcee700558c991896836a6de3e8bc38733e5f6dabfd064d6b69c47c0d317",
+    "jagamex86_64.dll": "2b4b551edb9a6fb37aa45f0957960521a7be2ca9c9850d78f9c337120039c795",
+    "rdsp-rend2_x86_64.dll": "532a507a2a77b7197749a4d021d8a3cc3abcb732d45631095b9f5d8045677870",
+    "rend2_glslc.exe": "76d0e19e1e2f189854de6dbb9b39edc4b208497b3e4e477c02e2a8f57aa4b9f2"
+  },
+  "publication": "Full-frame JPEG, quality 94, 4:4:4; no cropping, resizing, relighting or retouching. Exposure +2.5 EV is fixed in both captures.",
+  "subject_mask_validation": [
+    {
+      "subject": "grass",
+      "stem": "sunfix-grass",
+      "classified_interior_pixels": 1178782,
+      "changed_at_least_3_fraction": 0.9282581512103171,
+      "mean_max_channel_delta": 7.573535442352295,
+      "max_channel_delta": 43.0,
+      "before_repeat_pixel_exact": true
+    },
+    {
+      "subject": "ferns",
+      "stem": "sunfix-ferns",
+      "classified_interior_pixels": 861081,
+      "changed_at_least_3_fraction": 0.652583206457929,
+      "mean_max_channel_delta": 4.911838531494141,
+      "max_channel_delta": 51.0,
+      "before_repeat_pixel_exact": true
+    },
+    {
+      "subject": "trees",
+      "stem": "sunfix-trees",
+      "classified_interior_pixels": 431225,
+      "changed_at_least_3_fraction": 0.3367545944692446,
+      "mean_max_channel_delta": 3.0309791564941406,
+      "max_channel_delta": 64.0,
+      "before_repeat_pixel_exact": true
+    }
+  ],
+  "pairs": [
+    {
+      "subject": "grass",
+      "raw_sha256": {
+        "before": "f8883369dd19a0636893dc5f878e478a5fa389aae746cd17e296f882b22db8d2",
+        "after": "c98e80803c7cfd809aa437d8c081c1b15ff243e385ada03048e3ded316720d17",
+        "repeat": "f8883369dd19a0636893dc5f878e478a5fa389aae746cd17e296f882b22db8d2",
+        "classification": "5f5437b8fe9d4b7ed4c23d6c8a50fcdee8f997920c4c9614dc4e64fedbc5979f"
       },
-      {
-        "command": "setviewpos 1220 -3680 272 34 -20",
-        "map": "yavin1b",
-        "cluster": 297,
-        "solid_brushes": [],
-        "free": true
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-sun-grass-before.jpg",
+          "sha256": "f041238d64b9987384f84c101c4198c7cdb1b23274baf9a04e3c857f156408bb"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-sun-grass-after.jpg",
+          "sha256": "eff8517d586f815fb0cb7ed9a2934d9ff791f3faa2a687e8910576578d9fc953"
+        }
       },
-      {
-        "command": "setviewpos 826 -4191 164 -42 -32",
-        "map": "yavin1b",
-        "cluster": 410,
-        "solid_brushes": [],
-        "free": true
+      "before_repeat_pixel_exact": true,
+      "mask_validation": {
+        "subject": "grass",
+        "stem": "sunfix-grass",
+        "classified_interior_pixels": 1178782,
+        "changed_at_least_3_fraction": 0.9282581512103171,
+        "mean_max_channel_delta": 7.573535442352295,
+        "max_channel_delta": 43.0,
+        "before_repeat_pixel_exact": true
       }
-    ],
-    "grounded": false,
-    "landed": true,
-    "screenshots": [
-      "sss4-grass-before",
-      "sss4-grass-after",
-      "sss4-grass-repeat",
-      "sss4-ferns-before",
-      "sss4-ferns-after",
-      "sss4-ferns-repeat",
-      "sss4-trees-before",
-      "sss4-trees-after",
-      "sss4-trees-repeat"
-    ]
-  }
+    },
+    {
+      "subject": "ferns",
+      "raw_sha256": {
+        "before": "d464818ff887f21005586acea9519567dbe52c52cb2aa940ccbd38e9bfa1a996",
+        "after": "be43d2b066987346471878b6b7d7c1ec51ee920fe857938f736c7e88ea2d042d",
+        "repeat": "d464818ff887f21005586acea9519567dbe52c52cb2aa940ccbd38e9bfa1a996",
+        "classification": "45cd88f657436ac8f078afb01580a80681c149058b4d8be88126af36816c00c8"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-sun-ferns-before.jpg",
+          "sha256": "4f10b79f305d9e7d71f1557b3b4d19e075cdd32c96a94409e784d56f318c5210"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-sun-ferns-after.jpg",
+          "sha256": "1091f68f53b249c81e8ca48e59f15529b7b2c3d2b2b4b0f262d243962c46c1bf"
+        }
+      },
+      "before_repeat_pixel_exact": true,
+      "mask_validation": {
+        "subject": "ferns",
+        "stem": "sunfix-ferns",
+        "classified_interior_pixels": 861081,
+        "changed_at_least_3_fraction": 0.652583206457929,
+        "mean_max_channel_delta": 4.911838531494141,
+        "max_channel_delta": 51.0,
+        "before_repeat_pixel_exact": true
+      }
+    },
+    {
+      "subject": "trees",
+      "raw_sha256": {
+        "before": "0aa5063b3e7c8437c9d827fa2704d4ea413b90e9eb29f7b12adb332ffd4610ae",
+        "after": "6b1641b129af97e3df31911323e8281dd0101d42de3df37cf173edb19e8b39e9",
+        "repeat": "0aa5063b3e7c8437c9d827fa2704d4ea413b90e9eb29f7b12adb332ffd4610ae",
+        "classification": "4df95ebfc4b87b3b059df476ba315445567a675ae59b1f2e54719369348ad7f7"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-sun-trees-before.jpg",
+          "sha256": "7c86f462c7e99121619f32f6668f9c3a2c02ecc720ba5c0f6ab7ae19f5b458d7"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-sss-sun-trees-after.jpg",
+          "sha256": "e397b369cdf097c55a6508ef821b3a914790ac27314c4b9ba48b55df9207eafd"
+        }
+      },
+      "before_repeat_pixel_exact": true,
+      "mask_validation": {
+        "subject": "trees",
+        "stem": "sunfix-trees",
+        "classified_interior_pixels": 431225,
+        "changed_at_least_3_fraction": 0.3367545944692446,
+        "mean_max_channel_delta": 3.0309791564941406,
+        "max_channel_delta": 64.0,
+        "before_repeat_pixel_exact": true
+      }
+    }
+  ]
 }

@@ -23,35 +23,41 @@ trunks and bark keep their original shading.
 blur passes. Grass uses its existing baked illumination. Model SSS uses per-pixel
 lighting; fast vertex lighting and LTC area-light integrals keep their existing response.
 
+**Sunny stock-map test:** enable `r_forceSun 1` before comparing. Keep the sun
+and exposure identical in both views. Transmission now also works on baked-lit
+ferns in the default `r_sunlightMode 1`.
+
 Design notes and limitations: [rend2-foliage-sss.md](../rend2-foliage-sss.md).
 
 <!-- gallery:foliage/light-through-leaves-and-grass -->
-**In-game before / after:** stock yavin1b, captured at native 1920 x 1080 in a
-monitored hidden game. All three pairs use fixed exposure +3 EV and a 45 degree
-field of view. Grass sprites are hidden in both model close-ups to reveal the
-fern and tree leaves. The repeated off image is pixel exact in every pair.
+**Sunlit in-game before / after:** stock yavin1b, native 1920 x 1080,
+`r_forceSun 1` in **both** images. Fixed exposure +2.5 EV, 45 degree FOV and
+shader time 1300 ms. The only change within a pair is `r_foliageSSS 0` / `1`.
+Surface-sprite grass is hidden in both model close-ups. Every repeated off
+capture is pixel exact. The original comparisons have been replaced after
+fixing transmission on baked-lit ferns and back-facing leaves.
 
-**Grass.** Same camera and exposure; only `r_foliageSSS` changes.
+**Grass.** Sun on; SSS off / on.
 
-![Before: Grass, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-grass-before.jpg)
+![Before: Grass, sun on, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-sun-grass-before.jpg)
 
-![After: Grass, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-grass-after.jpg)
-
-
-**Fern leaves.** Same camera and exposure; only `r_foliageSSS` changes.
-
-![Before: Fern leaves, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-ferns-before.jpg)
-
-![After: Fern leaves, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-ferns-after.jpg)
+![After: Grass, sun on, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-sun-grass-after.jpg)
 
 
-**Tree leaves.** Same camera and exposure; only `r_foliageSSS` changes.
+**Fern leaves.** Sun on; SSS off / on.
 
-![Before: Tree leaves, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-trees-before.jpg)
+![Before: Fern leaves, sun on, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-sun-ferns-before.jpg)
 
-![After: Tree leaves, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-trees-after.jpg)
+![After: Fern leaves, sun on, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-sun-ferns-after.jpg)
 
-Capture settings and checks: [foliage SSS validation](../../tools/rend2/feature_gallery/sessions/foliage-sss/README.md).
+
+**Tree leaves.** Sun on; SSS off / on.
+
+![Before: Tree leaves, sun on, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-sun-trees-before.jpg)
+
+![After: Tree leaves, sun on, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-sun-trees-after.jpg)
+
+Capture settings, subject masks and checks: [foliage SSS validation](../../tools/rend2/feature_gallery/sessions/foliage-sss/README.md).
 <!-- /gallery:foliage/light-through-leaves-and-grass -->
 
 ## Fuller grass

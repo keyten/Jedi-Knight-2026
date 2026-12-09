@@ -34,10 +34,21 @@ sprite fragment output (off, front light, back light, darkness, alpha), and the
 production model scattering function on a real GL context. Requires NumPy and SDL2
 as for the other rend2 GPU tests. `SHIM_MCCOMPAT=0x800000001` selects NVIDIA Optimus.
 
-Verified: MSVC 2019 Release SP/MP renderer builds; Intel UHD OpenGL 3.2 shader
-compilation/linking and pixel checks. In-game visual validation now includes three native yavin1b pairs: grass, fern
-leaves and tree leaves. The hidden process exited cleanly with no visible windows,
-and every before/repeat image is pixel exact. Fixed exposure +3 EV and 45 degree
-FOV are shared within all pairs; grass sprites are hidden in the model close-ups.
-See the [gallery](rendering-features/foliage.md#light-through-leaves-and-grass) and
-[capture receipt](../tools/rend2/feature_gallery/sessions/foliage-sss/validation.json).
+Verified: MSVC Release SP/MP renderer builds and 96 Intel UHD GL shader
+permutations, plus fragment pixel checks. Controlled hidden RTX 2060 captures
+now use `r_forceSun 1`, sunlight mode 1, fixed +2.5 EV and 45 degree FOV.
+The game exited cleanly with no visible windows, and all off/repeat controls
+are pixel exact. Diagnostic subject masks verify the grass and fern themselves,
+not just trees in their background. See the [gallery](rendering-features/foliage.md#light-through-leaves-and-grass)
+and [capture receipt](../tools/rend2/feature_gallery/sessions/foliage-sss/validation.json).
+
+## Back-facing and baked-lit leaves
+
+The corrected sun path uses cascade/contact visibility without multiplying it
+by the front-facing cosine. Otherwise a leaf facing away from the sun receives
+zero transmission. In sunlight mode 1, the sun colour is a shadow modulator;
+its scattering is scaled by the retained authored baked irradiance. Mode 2
+uses the direct sun radiance. The existing physical direct-sun policy is retained.
+A wider forward lobe and a small broad transmission component keep thin grass
+and fern cards responsive away from exact view/light alignment. Occluder shadows
+still attenuate model transmission. Grass retains its baked-light approximation.
