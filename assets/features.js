@@ -2156,6 +2156,51 @@ window.FEATURES = {
    }
   ]
  },
+ "foliage/sunlight-through-thin-leaves": {
+  "group": "Vegetation · Plants",
+  "title": "Sunlight through thin leaves",
+  "cvar": "r_foliageTransmission",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Sunlight through thin leaves",
+    "html": "<p>Sunlight passes through the back of grass blades, fern fronds and tree leaves, tinted by their colour. The extra light comes from the sun independently of the original baked lighting. Cutout shapes and opaque depth remain intact.</p>\n<ul><li><code>r_foliageTransmission 0</code> — <strong>0</strong> off (default), <strong>1</strong> on. Saved setting; changes immediately.</li><li>Needs a map sun or <code>r_forceSun 1</code>, and <code>r_sunlightMode 1</code> or <code>2</code>.</li><li>Takes precedence over <code>r_foliageSSS</code>. Works independently of wind and interaction.</li><li>Shadows still block the sun. A leaf under a roof or dense canopy can stay dark.</li></ul>\n<p class=\"cost\"><strong>Cost:</strong> light to moderate with dense grass. Models reuse sun visibility; backlit grass reads up to four existing shadow-map texels. No new rendering or blur pass. Grass transmission uses shadow maps; it is disabled with ray traced sun active. An optional material map controls transmitted colour and opaque veins.</p>\n<p>Details and material authoring: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-transmission.md\" target=\"_blank\" rel=\"noopener\">foliage transmission</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/foliage-transmission-grass-before.jpg",
+    "caption": "Before: grass, sunlight transmission off; same sun and exposure (yavin1b)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/foliage-transmission-grass-after.jpg",
+    "caption": "After: grass, sunlight transmission on; same sun and exposure (yavin1b)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/foliage-transmission-ferns-before.jpg",
+    "caption": "Before: ferns, sunlight transmission off; same sun and exposure (yavin1b)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/foliage-transmission-ferns-after.jpg",
+    "caption": "After: ferns, sunlight transmission on; same sun and exposure (yavin1b)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/foliage-transmission-trees-before.jpg",
+    "caption": "Before: trees, sunlight transmission off; same sun and exposure (yavin1b)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/foliage-transmission-trees-after.jpg",
+    "caption": "After: trees, sunlight transmission on; same sun and exposure (yavin1b)"
+   }
+  ]
+ },
  "foliage/light-through-leaves-and-grass": {
   "group": "Vegetation · Plants",
   "title": "Light through leaves and grass",
@@ -2165,7 +2210,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Light through leaves and grass",
-    "html": "<p>Leaves can transmit a little light instead of appearing like solid, opaque cards. SSS softens their diffuse lighting and adds a tinted glow when light is behind the leaf. Works on grass sprites, fern fronds and recognized tree leaves; trunks and bark keep their original shading.</p>\n<ul><li><code>r_foliageSSS 0</code> — <strong>0</strong> off (default), <strong>1</strong> on. Saved setting; changes immediately.</li><li>Works independently of wind and plant interaction. Models are recognized by the conservative vegetation classifier automatically; <code>r_autoFoliage 2</code> also admits its broader leaf-card classification.</li></ul>\n<p class=\"cost\"><strong>Cost:</strong> light; a local thin-leaf approximation with no extra render targets or blur passes. Grass uses its existing baked illumination. Model SSS uses per-pixel lighting; fast vertex lighting and LTC area-light integrals keep their existing response.</p>\n<p><strong>Sunny stock-map test:</strong> enable <code>r_forceSun 1</code> before comparing. Keep the sun and exposure identical in both views. Transmission now also works on baked-lit ferns in the default <code>r_sunlightMode 1</code>.</p>\n<p>Design notes and limitations: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-sss.md\" target=\"_blank\" rel=\"noopener\">rend2-foliage-sss.md</a>.</p>"
+    "html": "<p>For sunlight independent of baked brightness, use <a href=\"#f/foliage/sunlight-through-thin-leaves\">Sunlight through thin leaves</a>.</p>\n<p>Leaves can transmit a little light instead of appearing like solid, opaque cards. SSS softens their diffuse lighting and adds a tinted glow when light is behind the leaf. Works on grass sprites, fern fronds and recognized tree leaves; trunks and bark keep their original shading.</p>\n<ul><li><code>r_foliageSSS 0</code> — <strong>0</strong> off (default), <strong>1</strong> on. Saved setting; changes immediately.</li><li>Works independently of wind and plant interaction. Models are recognized by the conservative vegetation classifier automatically; <code>r_autoFoliage 2</code> also admits its broader leaf-card classification.</li></ul>\n<p class=\"cost\"><strong>Cost:</strong> light; a local thin-leaf approximation with no extra render targets or blur passes. Grass uses its existing baked illumination. Model SSS uses per-pixel lighting; fast vertex lighting and LTC area-light integrals keep their existing response.</p>\n<p><strong>Sunny stock-map test:</strong> enable <code>r_forceSun 1</code> before comparing. Keep the sun and exposure identical in both views. Transmission now also works on baked-lit ferns in the default <code>r_sunlightMode 1</code>.</p>\n<p>Design notes and limitations: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-sss.md\" target=\"_blank\" rel=\"noopener\">rend2-foliage-sss.md</a>.</p>"
    }
   ],
   "media": [
