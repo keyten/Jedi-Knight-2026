@@ -2165,39 +2165,39 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Light through leaves and grass",
-    "html": "<p>Leaves can transmit a little light instead of appearing like solid, opaque cards. SSS softens their diffuse lighting and adds a tinted glow when light is behind the leaf. Works on grass sprites, fern fronds and recognized tree leaves; trunks and bark keep their original shading.</p>\n<ul><li><code>r_foliageSSS 0</code> — <strong>0</strong> off (default), <strong>1</strong> on. Saved setting; changes immediately.</li><li>Works independently of wind and plant interaction. Models are recognized by the conservative vegetation classifier automatically; <code>r_autoFoliage 2</code> also admits its broader leaf-card classification.</li></ul>\n<p class=\"cost\"><strong>Cost:</strong> light; a local thin-leaf approximation with no extra render targets or blur passes. Grass uses its existing baked illumination. Model SSS uses per-pixel lighting; fast vertex lighting and LTC area-light integrals keep their existing response.</p>\n<p>Design notes and limitations: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-sss.md\" target=\"_blank\" rel=\"noopener\">rend2-foliage-sss.md</a>.</p>"
+    "html": "<p>Leaves can transmit a little light instead of appearing like solid, opaque cards. SSS softens their diffuse lighting and adds a tinted glow when light is behind the leaf. Works on grass sprites, fern fronds and recognized tree leaves; trunks and bark keep their original shading.</p>\n<ul><li><code>r_foliageSSS 0</code> — <strong>0</strong> off (default), <strong>1</strong> on. Saved setting; changes immediately.</li><li>Works independently of wind and plant interaction. Models are recognized by the conservative vegetation classifier automatically; <code>r_autoFoliage 2</code> also admits its broader leaf-card classification.</li></ul>\n<p class=\"cost\"><strong>Cost:</strong> light; a local thin-leaf approximation with no extra render targets or blur passes. Grass uses its existing baked illumination. Model SSS uses per-pixel lighting; fast vertex lighting and LTC area-light integrals keep their existing response.</p>\n<p><strong>Sunny stock-map test:</strong> enable <code>r_forceSun 1</code> before comparing. Keep the sun and exposure identical in both views. Transmission now also works on baked-lit ferns in the default <code>r_sunlightMode 1</code>.</p>\n<p>Design notes and limitations: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-sss.md\" target=\"_blank\" rel=\"noopener\">rend2-foliage-sss.md</a>.</p>"
    }
   ],
   "media": [
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-sss-grass-before.jpg",
-    "caption": "Before: Grass, SSS off (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-sss-sun-grass-before.jpg",
+    "caption": "Before: Grass, sun on, SSS off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-sss-grass-after.jpg",
-    "caption": "After: Grass, SSS on (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-sss-sun-grass-after.jpg",
+    "caption": "After: Grass, sun on, SSS on (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-sss-ferns-before.jpg",
-    "caption": "Before: Fern leaves, SSS off (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-sss-sun-ferns-before.jpg",
+    "caption": "Before: Fern leaves, sun on, SSS off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-sss-ferns-after.jpg",
-    "caption": "After: Fern leaves, SSS on (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-sss-sun-ferns-after.jpg",
+    "caption": "After: Fern leaves, sun on, SSS on (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-sss-trees-before.jpg",
-    "caption": "Before: Tree leaves, SSS off (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-sss-sun-trees-before.jpg",
+    "caption": "Before: Tree leaves, sun on, SSS off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-sss-trees-after.jpg",
-    "caption": "After: Tree leaves, SSS on (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-sss-sun-trees-after.jpg",
+    "caption": "After: Tree leaves, sun on, SSS on (yavin1b)"
    }
   ]
  },

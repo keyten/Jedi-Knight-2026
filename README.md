@@ -44,7 +44,9 @@ python -m http.server 8000
 ```
 
 The foliage SSS card documents `r_foliageSSS` (default off) and includes three
-new native yavin1b before/after sliders: grass, fern leaves and tree leaves.
-Hidden in-game captures use fixed +3 EV exposure; all off/repeat controls are
-pixel exact. Full settings and source hashes are recorded in the project
+corrected sunlit yavin1b before/after sliders: grass, fern leaves and tree
+leaves. `r_forceSun 1` and +2.5 EV are identical in both controls. Every off/repeat
+pair is pixel exact. Diagnostic subject masks confirm changes on grass and
+ferns themselves; the old fern pair mostly changed its background. Settings,
+hashes and masks are in the project capture receipt under
 `tools/rend2/feature_gallery/sessions/foliage-sss/validation.json`.
