@@ -186,6 +186,7 @@ SECTIONS = [
             ("Wind through grass", "A shared breeze moves grass in gusts instead of every tuft circling in step.", "r_foliageWind"),
         ]),
         ("Plants", "foliage", [
+            ("Light through leaves and grass", "Tinted light through grass, fern fronds and tree leaves; bark stays unchanged.", "r_foliageSSS"),
             ("Leaf flutter", "Leaves and vines tremble while trunks and branches stay still.", "r_leafFlutter"),
             ("Ferns and fronds", "Ferns bend frond by frond in the wind and swing back after being pushed.", "r_plantWind"),
         ]),
@@ -249,6 +250,7 @@ MOD = {
 SKIP = {"under-the-hood": ["Testing and internal flags"], "effects": ["Effects before and after"]}
 
 MEDIA = {
+    "foliage/light-through-leaves-and-grass": [{'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-grass-before.jpg', 'caption': 'Before: Grass, SSS off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-grass-after.jpg', 'caption': 'After: Grass, SSS on (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-ferns-before.jpg', 'caption': 'Before: Fern leaves, SSS off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-ferns-after.jpg', 'caption': 'After: Fern leaves, SSS on (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-trees-before.jpg', 'caption': 'Before: Tree leaves, SSS off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-trees-after.jpg', 'caption': 'After: Tree leaves, SSS on (yavin1b)'}],
     "lighting/material-lights-on-characters-and-moving-objects": [
         {"type": "image", "src": "assets/media/gallery/lighting/material-probes-character-before.jpg", "caption": "Before: original model lighting. Existing controlled t1_danger capture, fixed first-person camera, one stationary stormtrooper; fog, SSGI, IBL, sun and LTC surface lights disabled."},
         {"type": "image", "src": "assets/media/gallery/lighting/material-probes-character-after.jpg", "caption": "After: shader light through L1 SH receiver probes with geometry visibility. Same frozen scene; one source/shadow slot, model gain 4, r_emitterLightProbesCompare 2 to 0. Showcase settings, not defaults; before/repeat is pixel exact."},

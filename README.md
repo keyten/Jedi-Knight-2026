@@ -42,3 +42,9 @@ A card can be linked directly: `index.html#f/reflections/screen-space-reflection
 ```bash
 python -m http.server 8000
 ```
+
+The foliage SSS card documents `r_foliageSSS` (default off) and includes three
+new native yavin1b before/after sliders: grass, fern leaves and tree leaves.
+Hidden in-game captures use fixed +3 EV exposure; all off/repeat controls are
+pixel exact. Full settings and source hashes are recorded in the project
+`tools/rend2/feature_gallery/sessions/foliage-sss/validation.json`.
