@@ -139,6 +139,8 @@ def foliage_vertex_library():
 def build(name, defines, vertex_library, fragment_library='', froxel=False):
     h = header(defines + (FROXEL if froxel else []))
     vs = h + vertex_library + stage(name, 'vertex')
+    if name in ('lightall', 'surface_sprites'):
+        fragment_library += stage('foliage_transmission', 'fragment') + '\n'
     fs = h + fragment_library + stage(name, 'fragment')
     return compile_program([(GL_VERTEX, vs), (GL_FRAGMENT, fs)], f'{name} {defines}')
 

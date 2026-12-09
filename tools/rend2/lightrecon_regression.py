@@ -92,6 +92,7 @@ def sources(case):
     if 'USE_FROXEL_FOG' in defines:
         fragment_lib += stage('volumetric_common', 'Fragment')
     if name == 'lightall':
+        fragment_lib += stage('foliage_transmission', 'Fragment')
         vertex_lib = stage('leaf_flutter', 'Vertex') + stage('plant_skin', 'Vertex')
     elif name in ('generic', 'fogpass'):
         vertex_lib = stage('leaf_flutter', 'Vertex') + stage('plant_skin', 'Vertex')

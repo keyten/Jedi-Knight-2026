@@ -315,3 +315,32 @@ void R_PrintAutoFoliage_f(void)
 		R_PrintPlantSkeleton(mdv);
 	}
 }
+
+// Thin-surface transmission is independent of the baked vertex/lightmap colour.
+// Models reuse their sun visibility; sprites bind the existing raw cascade array.
+void RB_SetFoliageTransmission(const shaderStage_t *stage, bool eligible,
+	UniformDataWriter& uniforms, SamplerBindingsWriter& samplers)
+{
+	const bool active = r_foliageTransmission->integer && eligible &&
+		stage && stage->skinScatter <= 0.0f && stage->materialType == MATERIAL_TYPE_STANDARD &&
+		!backEnd.depthFill && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW);
+	vec4_t params = { active ? 1.0f : 0.0f,
+		active && stage->foliageTransmissionImage ? 1.0f : 0.0f, 0.65f, 0.0f };
+	vec4_t sun = {};
+	if (active && r_sunlightMode->integer &&
+		(backEnd.viewParms.flags & VPF_USESUNLIGHT) && tr.sunShadowArrayImage)
+	{
+		VectorCopy(backEnd.refdef.sunCol, sun);
+		// Mode 1 normally uses a unit shadow modulator. Transmission needs
+		// an independent source intensity, not the already-baked leaf colour.
+		if (r_sunlightMode->integer == 1 && r_forceSun->integer)
+			VectorScale(sun, MAX(r_forceSunLightScale->value, 0.0f), sun);
+		if (r_pbrPhysical->integer && tr.world)
+			VectorScale(sun, tr.world->pbrLegacyCalibration, sun);
+		sun[3] = 1.0f;
+	}
+	uniforms.SetUniformVec4(UNIFORM_FOLIAGETRANSMISSION, params);
+	uniforms.SetUniformVec4(UNIFORM_FOLIAGETRANSMISSIONSUN, sun);
+	if (active)
+		samplers.AddStaticImage(stage->foliageTransmissionImage ? stage->foliageTransmissionImage : tr.whiteImage, TB_SKINMASK);
+}

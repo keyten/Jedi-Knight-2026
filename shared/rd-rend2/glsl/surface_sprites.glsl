@@ -102,6 +102,7 @@ out float var_Effectpos;
 out vec3 var_WSPosition;
 out vec3 var_FoliageLightDir;
 out vec3 var_FoliageViewDir;
+out float var_TransmissionDepth;
 
 #if defined(AUTO_GRASS)
 // World stable card direction: the random horizontal direction stored at map
@@ -362,6 +363,7 @@ void main()
 	var_WSPosition = worldPos.xyz;
 	var_FoliageLightDir = u_PrimaryLightOrigin.xyz;
 	var_FoliageViewDir = u_SpriteViewOrigin - worldPos.xyz;
+	var_TransmissionDepth = dot(worldPos.xyz - u_ViewOrigin, u_ViewForward);
 
 #if !defined(FACE_UP) && !defined(FX_SPRITE)
 	float foliageHeat = g_FoliageHeat;
@@ -469,7 +471,71 @@ in float var_Effectpos;
 in vec3 var_WSPosition;
 in vec3 var_FoliageLightDir;
 in vec3 var_FoliageViewDir;
+in float var_TransmissionDepth;
 uniform float u_FoliageSSS;
+#if !defined(VELOCITY_PASS) && !defined(FX_SPRITE) && !defined(FACE_UP)
+// Prefix of the renderer's Lights std140 block, at the same offsets.
+layout(std140) uniform Lights
+{
+	mat4 u_ShadowMvp;
+	mat4 u_ShadowMvp2;
+	mat4 u_ShadowMvp3;
+	vec4 u_ShadowSplits;
+	vec4 u_ShadowBlend;
+	vec4 u_ShadowTexelSize;
+	vec4 u_ShadowDepthSpan;
+	vec4 u_ShadowBias;
+};
+#if defined(TRANSMISSION_LEGACY_SHADOW)
+uniform sampler2DArrayShadow u_TransmissionShadowMap;
+#else
+uniform sampler2DArray u_TransmissionShadowMap;
+#endif
+float TransmissionSunVisibility(vec3 position, vec3 L, vec3 n)
+{
+	if (var_TransmissionDepth >= u_ShadowSplits.z || u_ShadowSplits.z <= 0.0)
+		return 0.0;
+	int cascade = var_TransmissionDepth < u_ShadowSplits.x ? 0 :
+		(var_TransmissionDepth < u_ShadowSplits.y ? 1 : 2);
+	// Bias toward the source, using the actual thin-card receiver plane.
+	n *= dot(n, L) < 0.0 ? -1.0 : 1.0;
+	vec3 projected = vec3(-1.0);
+    // A fitted near cascade may not cover a near-camera sprite. Try the
+    // wider existing cascades before treating the receiver as uncovered.
+    for (int attempt = 0; attempt < 3; ++attempt)
+    {
+        float worldTexel = cascade == 0 ? u_ShadowTexelSize.x : (cascade == 1 ? u_ShadowTexelSize.y : u_ShadowTexelSize.z);
+        vec4 p = vec4(position + n * worldTexel * u_ShadowBias.y + L * u_ShadowBias.x, 1.0);
+        vec4 clip = cascade == 0 ? u_ShadowMvp * p :
+            (cascade == 1 ? u_ShadowMvp2 * p : u_ShadowMvp3 * p);
+        projected = clip.xyz / clip.w * 0.5 + 0.5;
+        if (all(greaterThanEqual(projected.xy, vec2(0.0))) && all(lessThanEqual(projected.xy, vec2(1.0))) && projected.z <= 1.0)
+            break;
+        if (cascade >= 2) return 0.0;
+        ++cascade;
+    }
+// Before the fitted caster depth interval there can be no blocker.
+#if defined(TRANSMISSION_LEGACY_SHADOW)
+	float visibility = projected.z < 0.0 ? 1.0 : texture(u_TransmissionShadowMap, vec4(projected.xy, float(cascade), projected.z));
+#else
+	ivec2 size = textureSize(u_TransmissionShadowMap, 0).xy;
+	vec2 texel = projected.xy * vec2(size) - 0.5;
+	ivec2 base = ivec2(floor(texel));
+	vec2 f = fract(texel);
+	vec4 lit;
+	for (int i = 0; i < 4; ++i)
+	{
+		ivec2 q = clamp(base + ivec2(i & 1, i >> 1), ivec2(0), size - 1);
+		float depth = texelFetch(u_TransmissionShadowMap, ivec3(q, cascade), 0).r;
+		lit[i] = projected.z <= depth ? 1.0 : 0.0;
+	}
+	float visibility = mix(mix(lit.x, lit.y, f.x), mix(lit.z, lit.w, f.x), f.y);
+#endif
+	float start = max(u_ShadowSplits.w, u_ShadowSplits.z * 0.85);
+	return visibility * (1.0 - smoothstep(min(start, u_ShadowSplits.z - 0.001), u_ShadowSplits.z, var_TransmissionDepth));
+}
+#endif
+
 
 layout(std140) uniform SurfaceSprite
 {
@@ -613,6 +679,7 @@ void main()
 #endif
 
 	out_Color = texture(u_DiffuseMap, var_TexCoords);
+	vec3 transmissionAlbedo = out_Color.rgb;
 	out_Color.rgb *= var_Color;
 #if !defined(VELOCITY_PASS) && !defined(FX_SPRITE) && !defined(FACE_UP)
 	if (u_FoliageSSS > 0.0 && dot(var_FoliageLightDir, var_FoliageLightDir) > 1e-6)
@@ -628,6 +695,24 @@ void main()
 			+ 0.65 * (0.2 + 0.8 * forward) * max(-nl, 0.0);
 		vec3 tint = mix(vec3(1.0), clamp(texture(u_DiffuseMap, var_TexCoords).rgb, 0.0, 1.0), 0.5);
 		out_Color.rgb += out_Color.rgb * tint * scatter;
+	}
+#endif
+#if !defined(VELOCITY_PASS) && !defined(FX_SPRITE) && !defined(FACE_UP)
+	if (u_FoliageTransmission.x > 0.5 && u_FoliageTransmissionSun.a > 0.5)
+	{
+		vec3 normal = cross(dFdx(var_WSPosition), dFdy(var_WSPosition));
+		normal *= inversesqrt(max(dot(normal, normal), 1e-12));
+		vec3 V = var_FoliageViewDir * inversesqrt(max(dot(var_FoliageViewDir, var_FoliageViewDir), 1e-12));
+		vec3 L = var_FoliageLightDir * inversesqrt(max(dot(var_FoliageLightDir, var_FoliageLightDir), 1e-12));
+		normal *= dot(normal, V) < 0.0 ? -1.0 : 1.0;
+		// Front-lit fragments need no transmission shadow lookups.
+		if (dot(normal, L) < 0.0)
+		{
+			float visibility = TransmissionSunVisibility(var_WSPosition, L, normal);
+			if (visibility > 0.0)
+				out_Color.rgb += u_FoliageTransmissionSun.rgb * visibility *
+					ThinLeafTransmission(normal, V, L, transmissionAlbedo, var_TexCoords);
+		}
 	}
 #endif
 	out_Color.a *= var_Alpha*(1.0 - alphaTestValue) + alphaTestValue;

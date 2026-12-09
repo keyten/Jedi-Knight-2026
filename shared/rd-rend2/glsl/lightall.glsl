@@ -6060,6 +6060,21 @@ void main()
 	}
   #endif
 
+  #if defined(USE_SHADOWMAP)
+	if (u_FoliageTransmission.x > 0.5 && u_FoliageTransmissionSun.a > 0.5)
+	{
+		vec3 transmittedSun = u_FoliageTransmissionSun.rgb * cascadeShadow * contactShadow;
+    #if defined(USE_PARALLAXMAP)
+		transmittedSun *= pomSunShadow;
+    #endif
+    #if defined(USE_LIQUID_SUN)
+		transmittedSun *= liquidSun;
+    #endif
+		out_Color.rgb += transmittedSun * ThinLeafTransmission(N, E, primaryLightDir,
+			diffuse.rgb, texCoords);
+	}
+  #endif
+
   #if defined(USE_SHADOWMAP) && defined(USE_SHADOWS2) && defined(USE_LIGHTALL_DEBUG)
 	// r_shadowDebug 1-12. These values are deliberately written unlit; the
 	// post-process path bypasses tone mapping while a shadow debug view is on.

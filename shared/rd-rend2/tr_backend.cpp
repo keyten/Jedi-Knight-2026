@@ -1872,7 +1872,7 @@ static void RB_SubmitDrawSurfs(
 			!shapeChange && entity.shaderTime == backEnd.currentEntity->e.shaderTime;
 		fogNum = drawSurf->fogIndex;
 		dlighted = drawSurf->dlightBits;
-		const bool foliageSSS = r_foliageSSS->integer && drawSurf->foliage.cls != FOLIAGE_NONE;
+		const bool foliageSSS = (r_foliageSSS->integer || r_foliageTransmission->integer) && drawSurf->foliage.cls != FOLIAGE_NONE;
 		int foliageDebugClass = 0;
 		if (r_autoFoliageDebug->integer && r_autoFoliage->integer)
 		{

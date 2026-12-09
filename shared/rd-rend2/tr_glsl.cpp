@@ -259,6 +259,10 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_MaterialModel",  GLSL_VEC4, 1 },
 	{ "u_FoliageDebug",   GLSL_VEC4, 1 },
 	{ "u_FoliageSSS",     GLSL_FLOAT, 1 },
+	{ "u_FoliageTransmission", GLSL_VEC4, 1 },
+	{ "u_FoliageTransmissionSun", GLSL_VEC4, 1 },
+	{ "u_FoliageTransmissionMap", GLSL_INT, 1 },
+	{ "u_TransmissionShadowMap", GLSL_INT, 1 },
 	{ "u_AutoGrass",      GLSL_VEC4, 1 },
 	{ "u_FoliageWind",    GLSL_VEC4, 1 },
 	{ "u_FoliageWindParams", GLSL_VEC4, 1 },
@@ -3397,6 +3401,16 @@ static const GPUShaderDesc *LoadOutputTransformLibrary( Allocator& allocator )
 	return nullptr;
 }
 
+// Thin-leaf BTDF shared by model and surface-sprite fragments.
+static const GPUShaderDesc *LoadFoliageTransmissionLibrary( Allocator& allocator )
+{
+	const GPUProgramDesc *desc = LoadProgramSource("foliage_transmission", allocator, fallback_foliage_transmissionProgram);
+	for (size_t i = 0; i < desc->numShaders; ++i)
+		if (desc->shaders[i].type == GPUSHADER_FRAGMENT) return &desc->shaders[i];
+	ri.Error(ERR_FATAL, "Could not load foliage transmission library!");
+	return nullptr;
+}
+
 // Unit/color/roughness helpers shared by surface and volumetric lighting.
 static const GPUShaderDesc *LoadPBRCommonLibrary( Allocator& allocator )
 {
@@ -4382,7 +4396,8 @@ static int GLSL_LoadGPUProgramLightAll(
 	// point/spot and directional baked-light permutations share one liquid
 	// library and the exact same resolved water-surface evaluator.
 	const GPUShaderDesc *liquidLibrary = R_LiquidSurfacesEnabled() ? LoadLiquidLibrary(allocator) : nullptr;
-	const GPUShaderDesc *pbrLibrary = LoadPBRCommonLibrary(allocator);
+	const GPUShaderDesc *pbrLibrary = GLSL_CombineLibraries(allocator,
+		LoadPBRCommonLibrary(allocator), LoadFoliageTransmissionLibrary(allocator));
 	// combined once on first use: a copy per permutation runs the scratch
 	// allocator out (GLSL_LazyCollectKeys walks every permutation)
 	const GPUShaderDesc *pbrLiquidLibrary = nullptr;
@@ -4739,6 +4754,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_SetUniformInt(program, UNIFORM_LTCSHADOWMAP, TB_LTC_SHADOW);
 			GLSL_SetUniformInt(program, UNIFORM_LTCSABERSCREENMAP, TB_LTC_SABER_SCREEN);
 			GLSL_SetUniformInt(program, UNIFORM_SKINMASKMAP, TB_SKINMASK);
+			GLSL_SetUniformInt(program, UNIFORM_FOLIAGETRANSMISSIONMAP, TB_SKINMASK);
 			GLSL_SetUniformInt(program, UNIFORM_LIGHTCOOKIEMAP, TB_LIGHTCOOKIES);
 			GLSL_SetUniformInt(program, UNIFORM_LIQUIDPLANES, TB_LIQUIDPLANES);
 			GLSL_SetUniformInt(program, UNIFORM_LIQUIDCAUSTICMAP, TB_LIQUIDCAUSTICS);
@@ -6259,7 +6275,8 @@ static int GLSL_LoadGPUProgramSurfaceSprites(
 	char extradefines[1200];
 	const GPUProgramDesc *programDesc =
 		LoadProgramSource("surface_sprites", allocator, fallback_surface_spritesProgram);
-	const GPUShaderDesc *volumetricLibrary = LoadVolumetricLibrary(allocator);
+	const GPUShaderDesc *volumetricLibrary = GLSL_CombineLibraries(allocator,
+		LoadVolumetricLibrary(allocator), LoadFoliageTransmissionLibrary(allocator));
 	// r_foliageInteraction: the character colliders bend the grass
 	const GPUShaderDesc *foliageInteractLibrary = LoadFoliageInteractLibrary(allocator);
 	const uint32_t attribs = ATTR_POSITION | ATTR_POSITION2 | ATTR_NORMAL | ATTR_COLOR;
@@ -6267,6 +6284,8 @@ static int GLSL_LoadGPUProgramSurfaceSprites(
 	{
 		Q_strncpyz(name, "surface_sprites\0", nameLen + 1);
 		extradefines[0] = '\0';
+        if (!r_sunShadowMode->integer)
+            Q_strcat(extradefines, sizeof(extradefines), "#define TRANSMISSION_LEGACY_SHADOW\n");
 
 		if ( !GLSL_IsValidPermutationForSprites(i) || !filter.Want(tr.spriteShader[i], i) )
 			continue;
@@ -6339,6 +6358,8 @@ static int GLSL_LoadGPUProgramSurfaceSprites(
 		GLSL_InitUniforms(program);
 		qglUseProgram(program->program);
 		GLSL_SetUniformInt(program, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
+		GLSL_SetUniformInt(program, UNIFORM_FOLIAGETRANSMISSIONMAP, TB_SKINMASK);
+		GLSL_SetUniformInt(program, UNIFORM_TRANSMISSIONSHADOWMAP, TB_SHADOWMAP);
 		GLSL_SetUniformInt(program, UNIFORM_VOLUMETRICLIGHTMAP, 2);
 		GLSL_SetUniformInt(program, UNIFORM_SPRITEDATA, TB_FPLUS_LIGHTS);
 		GLSL_SetFroxelLookupUnits(program);

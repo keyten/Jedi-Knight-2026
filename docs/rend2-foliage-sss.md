@@ -1,5 +1,9 @@
 # Thin-leaf subsurface scattering
 
+For sunlight independent of baked brightness, use the newer
+[`r_foliageTransmission`](rend2-foliage-transmission.md). It takes precedence
+when both modes are enabled.
+
 `r_foliageSSS 1` enables an inexpensive thin-sheet scattering approximation for
 plants, leaf cards and grass in SP and MP rend2. Default: **0** (off), archived,
 boolean, changes immediately without `vid_restart`.

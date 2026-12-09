@@ -2187,7 +2187,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 
 		uniformDataWriter.Start(sp);
 		uniformDataWriter.SetUniformFloat(UNIFORM_FOLIAGESSS,
-			(r_foliageSSS->integer && input->foliageSSS && !backEnd.depthFill &&
+			(r_foliageSSS->integer && !r_foliageTransmission->integer && input->foliageSSS && !backEnd.depthFill &&
 			 !(backEnd.viewParms.flags & VPF_DEPTHSHADOW)) ? 1.0f : 0.0f);
 		RB_TessellationUniforms(uniformDataWriter, sp);
 		const float impactClass = RB_WeatherImpactPass() ?
@@ -2452,6 +2452,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			R_MaterialModelSetupDraw(pStage, uniformDataWriter, samplerBindingsWriter);
 			// skin scattering (tr_skinsss.cpp): scatter, mask, wrap
 			R_SkinSSSSetupDraw(pStage, uniformDataWriter, samplerBindingsWriter);
+			RB_SetFoliageTransmission(pStage, input->foliageSSS != 0, uniformDataWriter, samplerBindingsWriter);
 		}
 
 		const float parallaxBias = r_forceParallaxBias->value > 0.0f ? r_forceParallaxBias->value : pStage->parallaxBias;

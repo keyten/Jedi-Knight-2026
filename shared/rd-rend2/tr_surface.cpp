@@ -2900,7 +2900,7 @@ static void RB_SurfaceSprites( srfSprites_t *surf )
 		uniformDataWriter.SetUniformInt(
 			UNIFORM_ALPHA_TEST_TYPE, surf->alphaTestType);
 		// Only named vegetation; never weather, effects, additive or flattened sprites.
-		const bool scatter = r_foliageSSS->integer && ss->foliageClass != FOLIAGE_NONE &&
+		const bool scatter = r_foliageSSS->integer && !r_foliageTransmission->integer && ss->foliageClass != FOLIAGE_NONE &&
 			!(shaderFlags & (SSDEF_FX_SPRITE | SSDEF_FACE_UP | SSDEF_ADDITIVE | SSDEF_FLATTENED)) &&
 			!backEnd.depthFill && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW);
 		uniformDataWriter.SetUniformFloat(UNIFORM_FOLIAGESSS, scatter ? 1.0f : 0.0f);
@@ -2939,6 +2939,12 @@ static void RB_SurfaceSprites( srfSprites_t *surf )
 
 		SamplerBindingsWriter samplerBindingsWriter;
 		samplerBindingsWriter.AddAnimatedImage(&firstStage->bundle[0], TB_COLORMAP);
+		const bool thinFoliage = ss->foliageClass != FOLIAGE_NONE &&
+			!(shaderFlags & (SSDEF_FX_SPRITE | SSDEF_FACE_UP | SSDEF_ADDITIVE | SSDEF_FLATTENED));
+		RB_SetFoliageTransmission(firstStage, thinFoliage && !R_RtShadowsSunEnabled(), uniformDataWriter, samplerBindingsWriter);
+		if (r_foliageTransmission->integer && thinFoliage && tr.sunShadowArrayImage)
+			samplerBindingsWriter.AddStaticImage(tr.sunShadowArrayImage, TB_SHADOWMAP);
+
 		if (culled) samplerBindingsWriter.AddStaticImage(surf->spriteDataImage, TB_FPLUS_LIGHTS);
 
 		// froxel volumetric fog (tr_volumetric.cpp)
@@ -2966,6 +2972,8 @@ static void RB_SurfaceSprites( srfSprites_t *surf )
 		const GLuint currentSpriteUbo = shader->spriteUbo;
 		const UniformBlockBinding uniformBlockBindings[] = {
 			{ currentSpriteUbo, ss->spriteUboOffset, UNIFORM_BLOCK_SURFACESPRITE },
+			{ tr.lightsUboOffset == -1 ? tr.staticUbo : currentFrameUbo,
+			  (size_t)(tr.lightsUboOffset == -1 ? tr.defaultLightsUboOffset : tr.lightsUboOffset), UNIFORM_BLOCK_LIGHTS },
 			{ currentFrameUbo, (size_t)tr.sceneUboOffset, UNIFORM_BLOCK_SCENE },
 			{ currentFrameUbo, (size_t)tr.cameraUboOffsets[tr.viewParms.currentViewParm], UNIFORM_BLOCK_CAMERA },
 			{ currentFrameUbo, (size_t)tr.fogsUboOffset, UNIFORM_BLOCK_FOGS },

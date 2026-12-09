@@ -2055,9 +2055,32 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 			stage->skinScatterSet = qtrue;
 		}
 		//
+		// foliageTransmissionMap <image>: RGB transmitted colour, A fraction
+		// passing through the thin leaf (zero for veins/stems)
+		//
+		else if (!Q_stricmp(token, "foliageTransmissionMap"))
+		{
+			token = COM_ParseExt(text, qfalse);
+			if (!token[0])
+			{
+				ri.Printf(PRINT_WARNING, "WARNING: missing parameter for foliageTransmissionMap in shader '%s'\n", shader.name);
+				continue;
+			}
+
+			int flags = IMGFLAG_NOLIGHTSCALE;
+			if (!shader.noMipMaps)
+				flags |= IMGFLAG_MIPMAP;
+			if (!shader.noPicMip)
+				flags |= IMGFLAG_PICMIP;
+			if (shader.noTC)
+				flags |= IMGFLAG_NO_COMPRESSION;
+
+			stage->foliageTransmissionImage = R_FindImageFile(token, IMGTYPE_COLORALPHA, flags);
+			if (!stage->foliageTransmissionImage)
+				ri.Printf(PRINT_WARNING, "WARNING: R_FindImageFile could not find foliageTransmissionMap '%s' in shader '%s'\n", token, shader.name);
+		}
 		// skinMask <image>: R channel = skin scattering per texel (faces with
 		// painted eyes, head textures with hair); implies skinScatter 1
-		//
 		else if (!Q_stricmp(token, "skinMask"))
 		{
 			token = COM_ParseExt(text, qfalse);
@@ -5368,7 +5391,7 @@ void R_PrefetchShader( const char *name )
 			!Q_stricmp( token, "rmosMap" ) || !Q_stricmp( token, "moxrMap" ) ||
 			!Q_stricmp( token, "mosrMap" ) || !Q_stricmp( token, "ormMap" ) ||
 			!Q_stricmp( token, "ormsMap" ) || !Q_stricmp( token, "heightMap" ) ||
-			!Q_stricmp( token, "skinMask" ) ||
+			!Q_stricmp( token, "skinMask" ) || !Q_stricmp( token, "foliageTransmissionMap" ) ||
 			!Q_stricmp( token, "materialMap" ) )
 		{
 			token = COM_ParseExt( &p, qfalse );

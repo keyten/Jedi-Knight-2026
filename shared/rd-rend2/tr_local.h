@@ -686,6 +686,7 @@ extern cvar_t  *r_grassCardMode;
 extern cvar_t  *r_grassCardDebug;
 extern cvar_t  *r_grassCardLodDist;
 extern cvar_t  *r_grassCardWidth;
+extern cvar_t  *r_foliageTransmission;
 extern cvar_t  *r_foliageSSS;
 extern cvar_t  *r_foliageWind;
 extern cvar_t  *r_foliageWindStrength;
@@ -2243,6 +2244,7 @@ typedef struct {
 	float    skinScatter;
 	qboolean skinScatterSet;		// skinScatter <0..1> keyword
 	const char *skinReason;			// static string: why skinScatter is what it is
+	image_t *foliageTransmissionImage; // RGB transmitted colour, A amount/thickness
 	image_t *skinMaskImage;			// skinMask keyword: R = scatter per texel
 	image_t *materialMapImage;		// materialMap: RG tangent direction, B model mask
 
@@ -2961,6 +2963,10 @@ typedef enum
 	UNIFORM_MATERIALMODEL,	// type, has materialMap, anisotropy, debug view
 	UNIFORM_FOLIAGEDEBUG,
 	UNIFORM_FOLIAGESSS,
+	UNIFORM_FOLIAGETRANSMISSION,
+	UNIFORM_FOLIAGETRANSMISSIONSUN,
+	UNIFORM_FOLIAGETRANSMISSIONMAP,
+	UNIFORM_TRANSMISSIONSHADOWMAP,
 	UNIFORM_AUTOGRASS,		// r_grassCardMode: cards, lod distance, debug mode, width scale
 	UNIFORM_FOLIAGEWIND,	// r_foliageWind: wind dir x, y, amplitude, speed
 	UNIFORM_FOLIAGEWINDPARAMS,	// r_foliageWind: mode, debug, frozen time, frozen flag
@@ -6726,6 +6732,7 @@ void R_InitFoliageSurface(mdvSurface_t *surface, int numFrames);
 foliageResult_t R_ResolveAutoFoliage(const mdvModel_t *model,
 	const mdvSurface_t *surface, const shader_t *shader, int mode);
 const char *R_FoliageClassName(int cls);
+void RB_SetFoliageTransmission(const shaderStage_t *stage, bool eligible, UniformDataWriter& uniforms, SamplerBindingsWriter& samplers);
 void R_FoliageDebugColor(int cls, vec4_t out);
 void R_PrintAutoFoliage_f(void);
 

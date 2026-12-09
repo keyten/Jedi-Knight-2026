@@ -5,7 +5,7 @@ import test_foliage_gl as t
 from lightrecon_regression import common_header
 
 
-def check_pixels(fragment, uniforms):
+def check_pixels(fragment, uniforms, configure=None):
     vertex = '''#version 150 core
 out vec2 var_TexCoords;
 out vec3 var_Color;
@@ -13,6 +13,8 @@ out float var_Alpha;
 out vec3 var_WSPosition;
 out vec3 var_FoliageLightDir;
 out vec3 var_FoliageViewDir;
+out float var_TransmissionDepth;
+uniform float testDepth;
 uniform vec3 testLight;
 uniform vec3 testColor;
 void main() {
@@ -24,16 +26,24 @@ void main() {
     var_Alpha = 1.0;
     var_FoliageLightDir = testLight;
     var_FoliageViewDir = vec3(0,0,1);
+    var_TransmissionDepth = testDepth;
 }'''
     prog = t.compile_program([(t.GL_VERTEX, vertex), (t.GL_FRAGMENT, fragment)], 'SSS pixels', ('out_Color', 'out_Glow'))
     t.gl('glUseProgram', None, t.U)(prog)
+    shadow_loc = t.gl('glGetUniformLocation', t.I, t.U, C.c_char_p)(prog, b'u_TransmissionShadowMap')
+    if shadow_loc >= 0:
+        t.gl('glUniform1i', None, t.I, t.I)(shadow_loc, 1)
     for name, values in uniforms.items():
         loc = t.gl('glGetUniformLocation', t.I, t.U, C.c_char_p)(prog, name.encode())
         assert loc >= 0, name
         if len(values) == 1:
             t.gl('glUniform1f', None, t.I, t.F)(loc, *values)
+        elif len(values) == 4:
+            t.gl('glUniform4f', None, t.I, t.F, t.F, t.F, t.F)(loc, *values)
         else:
             t.gl('glUniform3f', None, t.I, t.F, t.F, t.F)(loc, *values)
+    if configure:
+        configure(prog)
     t.gl('glDrawArrays', None, t.U, t.I, t.I)(4, 0, 3)
     pixel = (t.F * 4)()
     t.gl('glReadPixels', None, t.I, t.I, t.I, t.I, t.U, t.U, t.P)(0, 0, 1, 1, t.RGBA, t.FLOAT, pixel)
@@ -81,7 +91,7 @@ def main():
         t.gl('glTexImage2D', None, t.U, t.I, t.I, t.I, t.I, t.I, t.U, t.U, t.P)(t.TEX2D, 0, t.RGBA32F, 1, 1, 0, t.RGBA, t.FLOAT, rgba)
         t.gl('glTexParameteri', None, t.U, t.U, t.I)(t.TEX2D, 0x2801, 0x2600)
         t.gl('glTexParameteri', None, t.U, t.U, t.I)(t.TEX2D, 0x2800, 0x2600)
-        sprite = t.header([]) + t.stage('surface_sprites', 'fragment')
+        sprite = t.header([]) + t.stage('foliage_transmission', 'fragment') + t.stage('surface_sprites', 'fragment')
         def draw(mode, light, color=(0.5,0.5,0.5)):
             return check_pixels(sprite, dict(u_FoliageSSS=(mode,), testLight=light, testColor=color))
         off = draw(0, (0,0,-1))
