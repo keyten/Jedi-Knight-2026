@@ -1267,8 +1267,8 @@ vec3 FoliageScattering(vec3 N, vec3 E, vec3 L, vec3 albedo)
 	N *= dot(N, E) < 0.0 ? -1.0 : 1.0;
 	float nl = dot(N, L);
 	float wrap = max(clamp((nl + 0.4) / 1.4, 0.0, 1.0) - max(nl, 0.0), 0.0);
-	float forward = pow(max(dot(-E, L), 0.0), 4.0);
-	float scatter = 0.25 * wrap + 0.65 * forward * max(-nl, 0.0);
+	float forward = pow(max(dot(-E, L), 0.0), 2.0);
+	float scatter = 0.25 * wrap + 0.65 * (0.2 + 0.8 * forward) * max(-nl, 0.0);
 	return albedo * mix(vec3(1.0), clamp(albedo, 0.0, 1.0), 0.5) * scatter;
 }
 #endif
@@ -5445,6 +5445,9 @@ void main()
   #endif
 
     #if defined(SHADOWMAP_MODULATE)
+	// Mode 1's primary colour is a shadow modulator, not radiance. Retain
+	// the authored baked irradiance before its front-face cosine darkens it.
+	vec3 foliageBakedSun = max(lightColor, ambientColor);
 	vec3 ambientScale = mix(vec3(1.0), u_PrimaryLightAmbient, u_EnableTextures.z);
 	#if defined(USE_LIGHT_VECTOR)
 	// Algebraically the same as mix(1, mix(ambientScale, 1, visibility),
@@ -6004,11 +6007,6 @@ void main()
     #else
 	out_Color.rgb += lightColor * reflectance * NL2;
     #endif
-    #if defined(USE_PHYSICAL_PBR)
-	if ((sunPolicy & 1) == 0 || sunDiffuseAllowed)
-    #endif
-		out_Color.rgb += lightColor * FoliageScattering(N, E, L2,
-			diffuse.rgb * averageDiffuseTransmission);
 	if (materialType != 0)
 		g_materialSpecular += lightColor * sunSpecular * NL2;
 	g_energyDiffuse += lightColor *
@@ -6018,6 +6016,47 @@ void main()
 		(reflectance - sunSpecular) * NL2;
 	#endif
 	g_energySpecular += lightColor * sunSpecular * NL2;
+	}
+  #endif
+
+  #if defined(USE_SHADOWMAP)
+	if (u_FoliageSSS > 0.0)
+	{
+		// Transmission uses visibility, never shadowValue: that includes
+		// max(N.L, 0), which would erase all light through a backlit leaf.
+		// Include vertex-lit plants in the baked-shadow sun mode as well.
+		vec3 foliageSun = u_PrimaryLightColor;
+    #if defined(SHADOWMAP_MODULATE)
+		foliageSun *= foliageBakedSun;
+    #endif
+    #if defined(USE_ENTITY_SUN_SPLIT)
+		if (entitySunSplit)
+		{
+			foliageSun = u_EntitySun.rgb * var_Color.rgb * M_PI;
+      #if defined(USE_PHYSICAL_PBR)
+			foliageSun *= u_PBRParams.z;
+      #endif
+		}
+    #endif
+		foliageSun *= cascadeShadow * contactShadow;
+    #if defined(USE_PARALLAXMAP)
+		foliageSun *= pomSunShadow;
+    #endif
+    #if defined(USE_LIQUID_SUN)
+		foliageSun *= liquidSun;
+    #endif
+    #if defined(USE_PRIMARY_LIGHT) && defined(USE_PHYSICAL_PBR)
+		int foliageSunPolicy = int(u_PrimaryLightRadius + 0.5);
+      #if defined(USE_LIGHT_VECTOR)
+		bool foliageSunAllowed = (foliageSunPolicy & 4) != 0;
+      #else
+		bool foliageSunAllowed = (foliageSunPolicy & 2) != 0;
+      #endif
+		if ((foliageSunPolicy & 1) != 0 && !foliageSunAllowed)
+			foliageSun = vec3(0.0);
+    #endif
+		out_Color.rgb += foliageSun * FoliageScattering(N, E, primaryLightDir,
+			diffuse.rgb * averageDiffuseTransmission);
 	}
   #endif
 

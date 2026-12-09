@@ -623,9 +623,9 @@ void main()
 		normal *= dot(normal, E) < 0.0 ? -1.0 : 1.0;
 		vec3 L = var_FoliageLightDir * inversesqrt(max(dot(var_FoliageLightDir, var_FoliageLightDir), 1e-12));
 		float nl = dot(normal, L);
-		float forward = pow(max(dot(-E, L), 0.0), 4.0);
+		float forward = pow(max(dot(-E, L), 0.0), 2.0);
 		float scatter = 0.25 * max(clamp((nl + 0.4) / 1.4, 0.0, 1.0) - max(nl, 0.0), 0.0)
-			+ 0.65 * forward * max(-nl, 0.0);
+			+ 0.65 * (0.2 + 0.8 * forward) * max(-nl, 0.0);
 		vec3 tint = mix(vec3(1.0), clamp(texture(u_DiffuseMap, var_TexCoords).rgb, 0.0, 1.0), 0.5);
 		out_Color.rgb += out_Color.rgb * tint * scatter;
 	}

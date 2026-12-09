@@ -51,6 +51,7 @@ def main():
         print('compiled and linked', t.check_permutations(), 'foliage permutations')
         pbr = t.stage('pbr_common', 'fragment')
         variants = [
+            ['USE_LIGHT', 'USE_LIGHT_VERTEX', 'USE_SHADOWMAP', 'SHADOWMAP_MODULATE', 'r_shadowMapSize 512', 'r_shadowCascadeZFar 4096.0'],
             ['USE_LIGHT', 'USE_LIGHT_VECTOR', 'USE_SPECULARMAP', 'USE_SKIN_SSS'],
             ['USE_LIGHT', 'USE_LIGHT_VECTOR', 'USE_SPECULARMAP', 'USE_PHYSICAL_PBR', 'USE_PRIMARY_LIGHT', 'USE_ENTITY_SUN_SPLIT', 'USE_SHADOWMAP', 'USE_SHADOWS2', 'r_shadowMapSize 512', 'r_shadowCascadeZFar 4096.0'],
             ['USE_LIGHT', 'USE_LIGHTMAP', 'USE_SPECULARMAP', 'USE_PRIMARY_LIGHT', 'USE_SKIN_SSS'],
@@ -105,6 +106,8 @@ void main() { out_Color = vec4(FoliageScattering(testColor, vec3(0,0,1), testLig
         assert model_draw(1,(0,0,1),(0,0,1))[:3] == (0,0,0)
         back = model_draw(1,(0,0,1),(0,0,-1))
         assert back[1] > back[0] > 0 and back == model_draw(1,(0,0,-1),(0,0,-1))
+        oblique = model_draw(1,(0,0,1),(0.9701425,0,-0.2425356))
+        assert 0 < oblique[1] < back[1], oblique
         print('model pixels: off zero, front unchanged, tinted backlight, both card sides agree')
         assert t.gl('glGetError',t.U)() == 0
         print('PASS')
