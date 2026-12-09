@@ -9,12 +9,50 @@ Grass and plants that look fuller, sway in a shared breeze, bend when you walk t
 
 ## Light through leaves and grass
 
-`r_foliageSSS 1` adds soft diffuse lighting and tinted transmission when light is
-behind leaves or grass. Default: **0**, off. Works independently of plant motion;
-models are recognized with the conservative vegetation classifier automatically.
-Grass retains its baked illumination. No extra textures or blur passes.
+Leaves can transmit a little light instead of appearing like solid, opaque cards.
+SSS softens their diffuse lighting and adds a tinted glow when light is behind
+the leaf. Works on grass sprites, fern fronds and recognized tree leaves;
+trunks and bark keep their original shading.
+
+- `r_foliageSSS 0` — **0** off (default), **1** on. Saved setting; changes immediately.
+- Works independently of wind and plant interaction. Models are recognized by
+  the conservative vegetation classifier automatically; `r_autoFoliage 2` also
+  admits its broader leaf-card classification.
+
+**Cost:** light; a local thin-leaf approximation with no extra render targets or
+blur passes. Grass uses its existing baked illumination. Model SSS uses per-pixel
+lighting; fast vertex lighting and LTC area-light integrals keep their existing response.
 
 Design notes and limitations: [rend2-foliage-sss.md](../rend2-foliage-sss.md).
+
+<!-- gallery:foliage/light-through-leaves-and-grass -->
+**In-game before / after:** stock yavin1b, captured at native 1920 x 1080 in a
+monitored hidden game. All three pairs use fixed exposure +3 EV and a 45 degree
+field of view. Grass sprites are hidden in both model close-ups to reveal the
+fern and tree leaves. The repeated off image is pixel exact in every pair.
+
+**Grass.** Same camera and exposure; only `r_foliageSSS` changes.
+
+![Before: Grass, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-grass-before.jpg)
+
+![After: Grass, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-grass-after.jpg)
+
+
+**Fern leaves.** Same camera and exposure; only `r_foliageSSS` changes.
+
+![Before: Fern leaves, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-ferns-before.jpg)
+
+![After: Fern leaves, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-ferns-after.jpg)
+
+
+**Tree leaves.** Same camera and exposure; only `r_foliageSSS` changes.
+
+![Before: Tree leaves, SSS off (yavin1b)](../rendering-gallery/foliage/foliage-sss-trees-before.jpg)
+
+![After: Tree leaves, SSS on (yavin1b)](../rendering-gallery/foliage/foliage-sss-trees-after.jpg)
+
+Capture settings and checks: [foliage SSS validation](../../tools/rend2/feature_gallery/sessions/foliage-sss/README.md).
+<!-- /gallery:foliage/light-through-leaves-and-grass -->
 
 ## Fuller grass
 

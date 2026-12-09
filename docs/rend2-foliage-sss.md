@@ -35,4 +35,9 @@ production model scattering function on a real GL context. Requires NumPy and SD
 as for the other rend2 GPU tests. `SHIM_MCCOMPAT=0x800000001` selects NVIDIA Optimus.
 
 Verified: MSVC 2019 Release SP/MP renderer builds; Intel UHD OpenGL 3.2 shader
-compilation/linking and pixel checks. In-game visual validation has not been run.
+compilation/linking and pixel checks. In-game visual validation now includes three native yavin1b pairs: grass, fern
+leaves and tree leaves. The hidden process exited cleanly with no visible windows,
+and every before/repeat image is pixel exact. Fixed exposure +3 EV and 45 degree
+FOV are shared within all pairs; grass sprites are hidden in the model close-ups.
+See the [gallery](rendering-features/foliage.md#light-through-leaves-and-grass) and
+[capture receipt](../tools/rend2/feature_gallery/sessions/foliage-sss/validation.json).
