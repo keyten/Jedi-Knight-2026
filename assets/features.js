@@ -263,7 +263,18 @@ window.FEATURES = {
     "html": "<p>A soft shadow that suits a building makes a character's shadow look blurry and detached, and broad scenery shadows wash out a character's own contact shadow. Characters and other models can be drawn into a separate sharp shadow layer and combined with the softer scenery shadows. Needs <code>r_sunShadowMode 1</code>.</p>\n<ul><li><code>r_sunShadowModelLayer 0</code> <em>(restart)</em> — <strong>0</strong> one shared shadow. <strong>1</strong> a separate sharp layer for models (characters, NPCs, MD3 props). <strong>2</strong> the older variant: harder edges where character shadows meet scenery.</li><li><code>r_shadowCasterLod 0</code> — 1: characters cast shadows with the same detail level you see. By default the shadow uses the detail level for its own distance, which can make it look simpler than the model.</li></ul>\n<p><strong>Compare:</strong> <code>r_sunShadowModelLayerCompare 2</code> — one shared shadow. No split screen: a model is drawn into one shadow map or the other.</p>\n<h4>Debug</h4>\n<ul><li><code>r_shadowDebug 11</code>, <code>12</code>, <code>13</code> — character receivers and casters, sun on characters (<code>r_entitySunLight</code>), model layer.</li><li><code>r_shadowCasterStats 1</code> — print character shadow casters and their detail levels once per second.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-character-shadows.md\" target=\"_blank\" rel=\"noopener\">rend2-character-shadows.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/character-sun-shadows-before.jpg",
+    "caption": "Before: Kyle and the scenery share a soft sun shadow map. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/character-sun-shadows-after.jpg",
+    "caption": "After: Kyle casts a sharper shadow in the separate model layer. Follow the shadow directly below the boots. The demonstration uses an 8-degree test sun and FOV 45."
+   }
+  ]
  },
  "shadows/contact-shadows": {
   "group": "Lighting, shadows and reflections · Shadows",
@@ -277,7 +288,18 @@ window.FEATURES = {
     "html": "<p>Adds small sun shadows where the shadow maps are too coarse: under feet, behind small props, in carved detail. Needs realtime sun (see above).</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium.</p>\n<ul><li><code>r_contactShadows 0</code> — 1 on. Turning it on from off needs <code>vid_restart</code>.</li><li><code>r_contactShadowLength 16</code> — how far a contact shadow reaches, in world units.</li><li><code>r_contactShadowStrength 0.85</code> — darkness.</li><li><code>r_contactShadowSoft 0</code> — 1 softer edges.</li></ul>\n<p><strong>Compare:</strong> <code>r_contactShadowsCompare</code> — 1 split screen (none left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>For each pixel the shader steps a short way toward the sun through the on-screen depth image and checks whether something is in front. It can't see objects outside the screen.</p></div>\n<ul><li><code>r_contactShadowSteps 12</code> — steps per ray.</li><li><code>r_contactShadowThickness 6</code> — assumed thickness of what blocks the ray.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_aoDebug 6</code> — contact shadows only.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/contact-shadows-before.jpg",
+    "caption": "Before: Soft shadow map around Kyle’s boots. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/contact-shadows-after.jpg",
+    "caption": "After: Screen-space contact darkens the boot-to-snow junction. Look along the edges of both soles. Contact length 32, strength 1, FOV 30."
+   }
+  ]
  },
  "shadows/dynamic-light-shadows": {
   "group": "Lighting, shadows and reflections · Shadows",
@@ -291,7 +313,18 @@ window.FEATURES = {
     "html": "<p>Sabers, explosions and other dynamic lights can cast realtime shadows.</p>\n<p><em>Original Rend2 feature:</em> this build adds the caches and faster submission below; several features here build on it.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium to heavy, depending on how many lights cast shadows.</p>\n<ul><li><code>r_dlightMode 1</code> <em>(restart)</em> — 2 dynamic lights cast shadows. With <a href=\"#f/lighting/many-dynamic-lights-forward\">Forward+</a>, <code>r_forwardPlusMaxShadowLights</code> limits how many.</li><li><code>r_dlightShadowBias 0</code> — 1 a more consistent offset, with less shadow acne and fewer detached shadows.</li></ul>\n<p>The scene-walk and layered-submission optimizations below are enabled by default. Both point-shadow caches remain opt-in after fresh exact-depth checks reported unresolved differences. Their capability checks retain the per-face/full-redraw fallback. Switch them directly; none needs a restart. A saved explicit 0 in an existing config is preserved. See the <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-optimization-defaults.md\" target=\"_blank\" rel=\"noopener\">2026-11-23 audit</a> for coverage and limitations:</p>\n<ul><li><code>r_shadowCache 0</code> — 1: reuse a light's shadow while nothing in it changes; 2 compares one frame with a full redraw.</li><li><code>r_shadowStaticCache 0</code> — 1: keep the static world part and redraw only moving objects over it. Needs OpenGL 4.3 or <code>ARB_copy_image</code>.</li><li><code>r_shadowSinglePass 1</code> — 1: walk the scene once per light instead of once per cube face.</li><li><code>r_shadowLayered 1</code> — 1: share submission and a layered target across cube faces where supported. The geometry is still drawn once per covered face.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p>Each shadowed light renders the scene into a cube of six depth images. The caches above skip redrawing parts that haven't changed.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_shadowDebug 10</code> — point-light shadow visibility.</li><li><code>r_shadowCache 2</code>, <code>r_shadowStaticCache 2</code> — compare full-slot reuse or static-world split with a full redraw in the same scene (slow). Both reset to 1 after the check; set them back to 0 to return to the default.</li><li><code>r_shadowVerify 1</code> — draw every cube both ways on the next frame and print differences.</li><li><code>r_shadowStats 1</code> — CPU cost of shadow and camera views, once per second.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/dynamic-light-shadows-before.jpg",
+    "caption": "Before: Three fixed test point lights cast light across the snow with a shadow budget of zero. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/shadows/dynamic-light-shadows-after.jpg",
+    "caption": "After: The same lights cast Kyle’s shadow across the snow. The point lights stay fixed. Forward+ shadow budget 0 and 4, with dynamic-light mode 2 in both frames."
+   }
+  ]
  },
  "shadows/ray-traced-shadows": {
   "group": "Lighting, shadows and reflections · Shadows",
@@ -760,7 +793,18 @@ window.FEATURES = {
     "html": "<p>Ordinary POM only fakes depth inside a surface; its outline stays flat. This draws the relief as a thin shell, so rocks and broken panels look uneven at their edges too, and the shell casts sun shadows. Far away it falls back to ordinary POM. Needs <code>r_parallaxMapping 1</code> and height-mapped textures.</p>\n<p class=\"cost\"><strong>Cost:</strong> heavy on large surfaces close to the camera.</p>\n<ul><li><code>r_pomSilhouette 0</code> <em>(restart)</em> — 1 on, for materials that ask for it (<code>pomSilhouette</code> keyword).</li><li><code>r_autoPOMSilhouette 1</code> — console command: also use it on every material that has an ordinary POM height map. Run after <code>r_pomSilhouette 1</code> and a map load; saved in <code>r_autoPOMSilhouetteMode</code>.</li><li><code>r_pomSilhouetteDistance 512</code> — shells are drawn this close; farther surfaces use ordinary POM.</li></ul>\n<p><strong>Compare:</strong> <code>r_pomSilhouetteCompare</code> — 1 split screen (ordinary POM left), 2 ordinary POM.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> add the shader keyword <code>pomSilhouette</code> and a stage with <code>normalHeightMap</code>, <code>parallaxDepth</code> and <code>parallaxBias</code>. Optional <code>pomSilhouetteDistance</code> and <code>pomSilhouetteSteps</code> override range and quality per shader. Use it for deep edge relief and keep ordinary POM for flat detail.</p>\n<div class=\"how\"><h3>How it works</h3><p>The renderer extrudes a shell above the mesh, traces the height map through it and discards empty parts. Unlike ordinary POM this can change the visible outline.</p></div>\n<ul><li><code>r_pomSilhouetteFade 96</code> — width of the crossfade to ordinary POM.</li><li><code>r_pomSilhouetteSteps 12</code>, <code>r_pomSilhouetteMaxSteps 48</code> — ray steps looking straight / along the surface.</li><li><code>r_pomSilhouetteViewDependence 1</code> — how fast steps grow toward shallow angles.</li><li><code>r_pomSilhouetteBinarySteps 6</code> — hit refinement.</li><li><code>r_pomSilhouetteShadows 1</code> — shells cast into the sun shadows.</li><li><code>r_pomSilhouetteContactShadows 0</code> — 1: apply contact shadows to shell pixels (tends to blacken grooves).</li><li><code>r_autoPOMSilhouette &lt;shader&gt; 0|1|default</code>, <code>r_autoPOMSilhouette clear</code> — per-shader override (a trailing <code>*</code> matches a prefix) and clearing them.</li><li><code>r_autoPOMSilhouetteMode 0</code> — stores the global choice of <code>r_autoPOMSilhouette</code>; set it with the command.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_pomSilhouetteDebug 1..8</code>, <code>10</code>, <code>11</code> — shell, wireframes, walls, discarded pixels, hit depth, step count, depth, normal (the old split view 9 is <code>r_pomSilhouetteCompare 1</code>).</li><li><code>r_pomSilhouetteInfo</code> — shell counts, memory, fallbacks, last-frame statistics.</li><li><code>r_autoPOMSilhouette list</code> — candidates and why others were rejected; <code>r_autoPOMSilhouette &lt;shader&gt;</code> — one shader's state.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-silhouette-pom.md\" target=\"_blank\" rel=\"noopener\">rend2-silhouette-pom.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/relief-silhouettes-before.jpg",
+    "caption": "Before: Ordinary POM leaves a straight outer edge along the dark strip. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/relief-silhouettes-after.jpg",
+    "caption": "After: Silhouette POM breaks the edge along the joints between tiles. Inspect the diagonal edge between the lit tiles and dark trim. Demonstration uses height maps from the optional PBR texture pack."
+   }
+  ]
  },
  "characters/light-across-the-body": {
   "group": "Characters · Look",
@@ -1609,7 +1653,18 @@ window.FEATURES = {
     "html": "<p>Real 3D clouds above the map, with shaded undersides and bright edges toward the sun, drifting with the wind. Optional cloud shadows move across the ground and through fog.</p>\n<p class=\"cost\"><strong>Cost:</strong> heavy.</p>\n<ul><li><code>r_clouds 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_cloudCoverage 0.5</code> — 0 clear sky, 0.5 scattered clouds, 1 overcast.</li><li><code>r_cloudShadows 0</code> — 1: clouds shade the sunlit world and the sun in fog.</li><li><code>r_cloudWindSpeed 10</code>, <code>r_cloudWindDir 45</code> — wind in m/s and its direction in degrees.</li><li><code>r_cloudBase 1500</code>, <code>r_cloudTop 4000</code> — cloud layer height, in metres above the ground.</li><li><code>r_cloudDensity 1</code> — how thick the clouds are.</li><li><code>r_cloudScale 2</code> <em>(restart)</em> — render resolution divisor: 1 full, 2 half, 4 quarter. Lower numbers look sharper and cost much more.</li><li><code>r_cloudSkyPortal 0</code> — 1: also draw clouds on maps with sky portals (approximate).</li><li><code>r_cloudLegacy 1</code> — SP <code>fx_cloudlayer</code> entities: <strong>0</strong> ignored (their old haze is drawn), <strong>1</strong> used as a hint for the cloud style, <strong>2</strong> drawn as a literal ring (testing).</li></ul>\n<p><strong>Compare:</strong> <code>r_cloudsCompare</code> — 1 split screen (original sky left, no cloud shadows there), 2 off. <code>r_cloudShadowsCompare</code> — 1 split screen, 2 off, for the shadows alone.</p>\n<div class=\"how\"><h3>How it works</h3><p>For each pixel a ray is marched through a layer of noise-shaped cloud density, checking light toward the sun at each step. The result is rendered at reduced resolution and averaged over frames.</p></div>\n<ul><li><code>r_cloudSteps 64</code>, <code>r_cloudStepLength 150</code> — maximum steps per ray and step length in metres.</li><li><code>r_cloudMaxDistance 60</code> — how far clouds are drawn, in km.</li><li><code>r_cloudShadowSteps 5</code> — light steps toward the sun.</li><li><code>r_cloudMSOctaves 3</code> — approximated multiple scattering; 1 single scattering only (darker clouds).</li><li><code>r_cloudAmbient 1</code> — sky light on clouds.</li><li><code>r_cloudAnisotropy 0.6</code> — strength of the bright edge toward the sun.</li><li><code>r_cloudDetail 1</code> — 0 skip the fine erosion noise (cheaper, blobbier).</li><li><code>r_cloudShapeScale 12</code>, <code>r_cloudDetailScale 1.5</code>, <code>r_cloudWeatherScale 40</code> — sizes (km) of the shape noise, detail noise and coverage map.</li><li><code>r_cloudTemporal 0.9</code> — frame averaging; 0 off.</li><li><code>r_cloudShadowExtent 8</code> — size of the cloud-shadow area around the camera, in km.</li><li><code>r_cloudShadowInterval 1</code> — frames between cloud-shadow updates.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_cloudDebug 1..11</code> — ray interval, density, noises, sun light, scattering, history, radiance, legacy mask, coverage map, shadow map.</li><li><code>r_cloudInfo</code> — configuration and status.</li><li><code>r_cloudLayerTest</code> — test cloud-layer entity handling.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-volumetric-clouds.md\" target=\"_blank\" rel=\"noopener\">rend2-volumetric-clouds.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/sky/volumetric-clouds-before.jpg",
+    "caption": "Before: Computed sky over the Hoth ridgeline with clouds bypassed. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/sky/volumetric-clouds-after.jpg",
+    "caption": "After: A broken cloud layer above the same ridge. Hoth mission entrance, FOV 82. Computed sky and scaled map fog are held constant."
+   }
+  ]
  },
  "weather/rain-streaks": {
   "group": "Weather · Rain",
@@ -1623,7 +1678,18 @@ window.FEATURES = {
     "html": "<p>Original rain is thin bright lines that look the same in a lit street and a dark alley. Modern streaks are shaped by fall speed and wind, lit by the sun and the map's light, fade naturally up close and in the distance, and stop at roofs.</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium in rain.</p>\n<ul><li><code>r_rainStreaks 0</code> — 1 modern streaks.</li><li><code>r_rainStreakOpacity 1</code>, <code>r_rainStreakWidth 1</code>, <code>r_rainStreakLength 1</code> — opacity and size multipliers.</li><li><code>r_rainStreakLighting 1</code> — 0 fixed brightness, as originally; 1 lit by the sun and the map.</li><li><code>r_rainDynamicLighting 1</code> — dynamic lights (sabers, blasters) on drops and splashes: <strong>0</strong> none, <strong>1</strong> the strongest nearby light, <strong>2</strong> several nearby lights.</li><li><code>r_rainDynamicMaxLights 4</code> — lights per drop in mode 2, 1–8.</li></ul>\n<p><strong>Compare:</strong> <code>r_rainStreaksCompare 2</code> — the original rain lines. No split screen: each rain chunk is drawn as lines or as streaks, with its own blending.</p>\n<h4>Debug</h4>\n<ul><li><code>r_rainStreakDebug 1..5</code> — coverage, distance fade, lighting, roof contact, variation.</li><li><code>r_rainDynamicDebug 1..3</code> — static light only, dynamic light only, number of lights used.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-streaks-before.jpg",
+    "caption": "Before: Original thin rain lines against the Vjun skyline. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/rain-streaks-after.jpg",
+    "caption": "After: Long streaks with visible width and soft edges. Heavy rain, stock map fog disabled. Opacity 4, width 3 and length 2 make the particle shapes easy to compare."
+   }
+  ]
  },
  "weather/rain-haze": {
   "group": "Weather · Rain",
@@ -1882,7 +1948,23 @@ window.FEATURES = {
     "html": "<p>Thin streams of water run down exposed slopes and walls in the direction of gravity. Needs <code>r_weatherWetness 1</code>.</p>\n<p class=\"cost\"><strong>Cost:</strong> light.</p>\n<ul><li><code>r_weatherRunoff 0</code> — 1 on.</li><li><code>r_weatherRunoffStrength 1</code> — visibility of the streaks.</li><li><code>r_weatherRunoffSpeed 24</code> — flow speed.</li><li><code>r_weatherRunoffScale 48</code> — streak size.</li><li><code>r_weatherRunoffEntities 0</code> — 1: also on characters, props and moving objects.</li><li><code>r_weatherRunoffTrailPersistence 0</code> — seconds that trails stay dark and glossy after the water passes; needs <a href=\"#f/weather/wet-after-the-rain\">wet after the rain</a>.</li></ul>\n<p><strong>Compare:</strong> <code>r_weatherRunoffCompare</code> — 1 split screen, 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>Gravity projected onto each surface gives the flow direction; an animated pattern of thin streaks moves along it and changes color and gloss. Walls check for rain a little in front of them.</p></div>\n<ul><li><code>r_weatherRunoffProbe 1.5</code> — that distance; 0 off.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_weatherSurfaceDebug 22..26</code> — slope class, gravity direction, mask, flow, roughness.</li><li><code>r_weatherRunoffTrailDebug 1..2</code> — stored trails, final trail mask.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-weather-runoff.md\" target=\"_blank\" rel=\"noopener\">rend2-weather-runoff.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/water-running-down-walls-before.jpg",
+    "caption": "Before: Wet railing with runoff bypassed. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/water-running-down-walls-after.jpg",
+    "caption": "After: Water trails brighten the metal facing. Follow the foreground railing and the vertical trim across the gap. Runoff strength 3, scale 28."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/water-running-down-walls-comparison.gif",
+    "caption": "Runoff with equal shader-time steps. Before at left, after at right."
+   }
+  ]
  },
  "weather/weather-on-specific-materials-mod-authors": {
   "group": "Weather · Wet world",
@@ -1995,7 +2077,23 @@ window.FEATURES = {
     "html": "<p>Rivers and streams move along their channel, carrying ripples and foam with them. With the flow field, water slows near banks and turns along walls; with impact, it piles up and foams where it runs into a wall. Needs modern water.</p>\n<p class=\"cost\"><strong>Cost:</strong> light; medium with the field and wall impact.</p>\n<ul><li><code>r_waterFlow 0</code> — 1: flowing water on streams the renderer recognizes.</li><li><code>r_waterFlowField 0</code> <em>(restart)</em> — 1: compute flow around banks and obstacles at map load.</li><li><code>r_waterFlowImpact 0</code> <em>(restart)</em> — 1: water piles up, sloshes, foams and wets walls it runs into. Needs the flow field.</li><li><code>r_waterFlowSpeed 1</code> — flow speed.</li><li><code>r_waterFlowDetail 1</code> — how strongly small detail is carried by the flow.</li></ul>\n<p><strong>Compare:</strong> <code>r_waterFlowCompare 2</code> — still water. No split screen: the flow moves the waves, foam and ripples of a whole body.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> set flow direction and speed in the water-body data when the automatic guess is wrong; <code>r_waterFlowOverride</code> helps while testing.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each body gets a flow direction, or a flow map computed at load, that moves its surface detail, ripples and foam. Wall impact adds local disturbance and wetness; it is not a full fluid simulation.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_waterFlowDebug 1..7</code> — direction, speed, confidence, carried detail, field speed, wall impact, distance to shore.</li><li><code>r_waterFlowOverride</code> — inspect or set flow per body.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-water-flow.md\" target=\"_blank\" rel=\"noopener\">rend2-water-flow.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/flowing-water-before.jpg",
+    "caption": "Before: Water waves with directional flow bypassed. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/flowing-water-after.jpg",
+    "caption": "After: Directional flow carries surface detail along the channel. Look along the stone bank and the small bright patches on the surface. Flow speed and detail are both 2."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/flowing-water-comparison.gif",
+    "caption": "Water at equal shader-time steps. Before at left, after at right."
+   }
+  ]
  },
  "water/foam": {
   "group": "Water · Surface",
@@ -2587,12 +2685,12 @@ window.FEATURES = {
    {
     "type": "image",
     "src": "assets/media/gallery/post-processing/bloom-before.jpg",
-    "caption": "Before: Original dynamic glow (yavin1b)"
+    "caption": "Before: Bright panel edges with HDR bloom bypassed. "
    },
    {
     "type": "image",
     "src": "assets/media/gallery/post-processing/bloom-after.jpg",
-    "caption": "After: HDR bloom (yavin1b)"
+    "caption": "After: A soft halo around the lit panel edges. Compare the halo immediately outside the purple strips. HDR bloom intensity is 0.32."
    }
   ]
  },

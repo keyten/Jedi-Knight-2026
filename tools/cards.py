@@ -417,3 +417,126 @@ MEDIA['materials/glass-optics'] = [
  {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-before.png','caption':'Before: Hoth bacta tank from farther away'},
  {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-after.png','caption':'After: below coverage threshold, pixel-identical view'},
 ]
+
+
+# In-game comparisons reviewed on 10 December 2026.
+MEDIA.update({
+    "sky/volumetric-clouds": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/sky/volumetric-clouds-before.jpg",
+            "caption": "Before: Computed sky over the Hoth ridgeline with clouds bypassed. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/sky/volumetric-clouds-after.jpg",
+            "caption": "After: A broken cloud layer above the same ridge. Hoth mission entrance, FOV 82. Computed sky and scaled map fog are held constant."
+        }
+    ],
+    "shadows/character-sun-shadows": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/shadows/character-sun-shadows-before.jpg",
+            "caption": "Before: Kyle and the scenery share a soft sun shadow map. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/shadows/character-sun-shadows-after.jpg",
+            "caption": "After: Kyle casts a sharper shadow in the separate model layer. Follow the shadow directly below the boots. The demonstration uses an 8-degree test sun and FOV 45."
+        }
+    ],
+    "shadows/contact-shadows": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/shadows/contact-shadows-before.jpg",
+            "caption": "Before: Soft shadow map around Kyle’s boots. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/shadows/contact-shadows-after.jpg",
+            "caption": "After: Screen-space contact darkens the boot-to-snow junction. Look along the edges of both soles. Contact length 32, strength 1, FOV 30."
+        }
+    ],
+    "shadows/dynamic-light-shadows": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/shadows/dynamic-light-shadows-before.jpg",
+            "caption": "Before: Three fixed test point lights cast light across the snow with a shadow budget of zero. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/shadows/dynamic-light-shadows-after.jpg",
+            "caption": "After: The same lights cast Kyle’s shadow across the snow. The point lights stay fixed. Forward+ shadow budget 0 and 4, with dynamic-light mode 2 in both frames."
+        }
+    ],
+    "weather/rain-streaks": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/rain-streaks-before.jpg",
+            "caption": "Before: Original thin rain lines against the Vjun skyline. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/rain-streaks-after.jpg",
+            "caption": "After: Long streaks with visible width and soft edges. Heavy rain, stock map fog disabled. Opacity 4, width 3 and length 2 make the particle shapes easy to compare."
+        }
+    ],
+    "weather/water-running-down-walls": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/water-running-down-walls-before.jpg",
+            "caption": "Before: Wet railing with runoff bypassed. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/water-running-down-walls-after.jpg",
+            "caption": "After: Water trails brighten the metal facing. Follow the foreground railing and the vertical trim across the gap. Runoff strength 3, scale 28."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/water-running-down-walls-comparison.gif",
+            "caption": "Runoff with equal shader-time steps. Before at left, after at right."
+        }
+    ],
+    "water/flowing-water": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/water/flowing-water-before.jpg",
+            "caption": "Before: Water waves with directional flow bypassed. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/water/flowing-water-after.jpg",
+            "caption": "After: Directional flow carries surface detail along the channel. Look along the stone bank and the small bright patches on the surface. Flow speed and detail are both 2."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/water/flowing-water-comparison.gif",
+            "caption": "Water at equal shader-time steps. Before at left, after at right."
+        }
+    ],
+    "post-processing/bloom": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/post-processing/bloom-before.jpg",
+            "caption": "Before: Bright panel edges with HDR bloom bypassed. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/post-processing/bloom-after.jpg",
+            "caption": "After: A soft halo around the lit panel edges. Compare the halo immediately outside the purple strips. HDR bloom intensity is 0.32."
+        }
+    ],
+    "materials/relief-silhouettes": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/materials/relief-silhouettes-before.jpg",
+            "caption": "Before: Ordinary POM leaves a straight outer edge along the dark strip. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/materials/relief-silhouettes-after.jpg",
+            "caption": "After: Silhouette POM breaks the edge along the joints between tiles. Inspect the diagonal edge between the lit tiles and dark trim. Demonstration uses height maps from the optional PBR texture pack."
+        }
+    ]
+})
