@@ -1,0 +1,324 @@
+// Jedi Academy stock decal materials (Steam assets0.pk3 through assets3.pk3).
+// <shader> <diffuse> pbr <roughness> <metalness> <F0> <normal or -> <normal strength>
+// <shader> <diffuse> source <linear gain for the existing additive layer>
+// <shader> <diffuse> emission <map> <linear strength>
+
+// footprint
+footstep_heavy_l gfx/decals/steps/footstep_heavy_r pbr 0.88 0.00 0.028 - 0.00
+
+// footprint
+footstep_heavy_r gfx/decals/steps/footstep_heavy_r pbr 0.88 0.00 0.028 - 0.00
+
+// footprint
+footstep_l gfx/decals/steps/footstep_r pbr 0.88 0.00 0.028 - 0.00
+
+// footprint
+footstep_r gfx/decals/steps/footstep_r pbr 0.88 0.00 0.028 - 0.00
+
+// soot
+gfx/damage/bodybigburnmark1 gfx/damage/bodyburnmark2 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+gfx/damage/bodybigburnmark1 gfx/damage/bodyburnmark2 emission gfx/damage/bodyburnmark_glow 1.05
+
+// soot
+gfx/damage/bodyburnmark1 gfx/damage/burnmark1 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+gfx/damage/bodyburnmark1 gfx/damage/bodyburnmark_glow source 1.35
+
+// soot
+gfx/damage/burnmark1 gfx/damage/burnmark1 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// soot
+gfx/damage/burnmark3 gfx/damage/burnmark3 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// soot
+gfx/damage/burnmark4 gfx/damage/burnmark3 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// rivet
+gfx/damage/rivetmark gfx/damage/rivetmark pbr 0.48 0.35 0.048 gfx/pbrdecals/brushed_n 0.23
+
+// soot
+gfx/damage/saberglowmark gfx/damage/saberburnmark2 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+gfx/damage/saberglowmark gfx/damage/saberglowmark source 1.45
+
+// scored stone
+gfx/damage/saberglowmark2 textures/common/caps pbr 0.83 0.00 0.035 gfx/pbrdecals/grain_n 0.22
+gfx/damage/saberglowmark2 textures/common/caps_glow source 1.20
+
+// paint
+gfx/effects/embers gfx/effects/embers source 1.30
+
+// paint
+gfx/effects/meltmark gfx/effects/meltmark source 1.08
+
+// paint
+gfx/effects/saberdamageglow gfx/effects/saberdamageglow source 0.85
+
+// soot
+gfx/effects/scorch gfx/effects/scorch pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+gfx/effects/scorch gfx/effects/embers source 1.30
+
+// soot
+gfx/effects/scorch_mp gfx/effects/scorch_mp pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// paint
+textures/bespin/n_win01 textures/bespin/n_win01glow source 0.88
+
+// paint
+textures/bespin/n_win02 textures/bespin/n_win02glow source 0.88
+
+// painted metal
+textures/byss/isd_decal1 textures/byss/isd_decal1 pbr 0.59 0.06 0.048 gfx/pbrdecals/brushed_n 0.15
+
+// painted metal
+textures/byss/isd_decal2 textures/byss/isd_decal2 pbr 0.59 0.06 0.048 gfx/pbrdecals/brushed_n 0.15
+
+// lamp lens
+textures/byss/isd_decal3 textures/byss/isd_decal3 pbr 0.29 0.00 0.044 - 0.00
+textures/byss/isd_decal3 textures/byss/isd_decal3 emission textures/byss/isd_decal3 0.32
+
+// lamp housing
+textures/danger/light_navigation textures/danger/light_navigation pbr 0.46 0.22 0.046 gfx/pbrdecals/brushed_n 0.10
+textures/danger/light_navigation textures/danger/light_navigation_glow source 1.35
+
+// lamp housing
+textures/danger/light_navigation_blink textures/danger/light_navigation pbr 0.46 0.22 0.046 gfx/pbrdecals/brushed_n 0.10
+textures/danger/light_navigation_blink textures/danger/light_navigation_glow source 1.35
+
+// paint
+textures/danger/numbers textures/danger/numbers pbr 0.76 0.00 0.041 - 0.00
+
+// dust
+textures/danger/sand_decal textures/danger/sand_decal1 pbr 0.95 0.00 0.027 gfx/pbrdecals/grain_n 0.19
+
+// soot
+textures/danger/scorch textures/danger/scorch pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// painted metal
+textures/danger/seam_horiz textures/danger/seam_horiz pbr 0.59 0.06 0.048 gfx/pbrdecals/brushed_n 0.15
+
+// paint
+textures/decals/arrow_decal textures/decals/arrow_decal source 0.62
+
+// soot
+textures/decals/burnmark1 textures/decals/burnmark1 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// soot
+textures/decals/burnmark2 textures/decals/burnmark2 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// soot
+textures/decals/burnmark3 textures/decals/burnmark3 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// soot
+textures/decals/burnmark4 textures/decals/burnmark4 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// soot
+textures/decals/burnmark5 textures/decals/burnmark5 pbr 0.94 0.00 0.022 gfx/pbrdecals/grain_n 0.11
+
+// dust
+textures/decals/dirt1 textures/decals/dirt1 pbr 0.95 0.00 0.027 gfx/pbrdecals/grain_n 0.19
+
+// bare scratch
+textures/decals/floor_scrapes textures/decals/floor_scrapes pbr 0.47 0.28 0.047 gfx/pbrdecals/brushed_n 0.18
+
+// lamp housing
+textures/decals/mp_b_lstrip textures/decals/mp_b_lstrip pbr 0.46 0.22 0.046 gfx/pbrdecals/brushed_n 0.10
+textures/decals/mp_b_lstrip textures/decals/mp_b_lstripglow source 1.45
+
+// paint
+textures/decals/mp_imperial_symbol textures/decals/mp_imperial_symbol pbr 0.76 0.00 0.041 - 0.00
+
+// lamp housing
+textures/decals/mp_r_lstrip textures/decals/mp_r_lstrip pbr 0.46 0.22 0.046 gfx/pbrdecals/brushed_n 0.10
+textures/decals/mp_r_lstrip textures/decals/mp_r_lstripglow source 1.45
+
+// paint
+textures/decals/mp_rebel_symbol textures/decals/mp_rebel_symbol pbr 0.76 0.00 0.041 - 0.00
+
+// bare scratch
+textures/decals/scratch1 textures/decals/scratch1 pbr 0.47 0.28 0.047 gfx/pbrdecals/brushed_n 0.18
+
+// bare scratch
+textures/decals/scratch2 textures/decals/scratch2 pbr 0.47 0.28 0.047 gfx/pbrdecals/brushed_n 0.18
+
+// paint
+textures/decals/screen1 textures/rocky_ruins/screen1 source 0.82
+
+// paint
+textures/decals/sign_decal1 textures/decals/sign_decal1 pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/decals/sign_decal3 textures/decals/sign_decal3 pbr 0.76 0.00 0.041 - 0.00
+
+// scored stone
+textures/decals/slashmark1 textures/decals/slashmark1 pbr 0.83 0.00 0.035 gfx/pbrdecals/grain_n 0.22
+
+// dust
+textures/desert/bloch1 textures/desert/bloch1 pbr 0.95 0.00 0.027 gfx/pbrdecals/grain_n 0.19
+
+// dust
+textures/desert/bloch2 textures/desert/bloch2 pbr 0.95 0.00 0.027 gfx/pbrdecals/grain_n 0.19
+
+// corrosion
+textures/desert/blotch_rust textures/desert/blotch_rust pbr 0.86 0.06 0.036 gfx/pbrdecals/grain_n 0.28
+
+// scored stone
+textures/desert/decal_cracks1 textures/desert/decal_cracks1 pbr 0.83 0.00 0.035 gfx/pbrdecals/grain_n 0.22
+
+// scored stone
+textures/desert/decal_cracks2 textures/desert/decal_cracks2 pbr 0.83 0.00 0.035 gfx/pbrdecals/grain_n 0.22
+
+// cut stone
+textures/desert/decal_psky_detail1_lightmapped textures/desert/decal_psky_detail1 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/desert/decal_psky_groove_lightmapped textures/desert/decal_psky_groove pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// metal vent
+textures/desert/decal_psky_vent2_lightmapped textures/desert/decal_psky_vent2 pbr 0.53 0.42 0.050 gfx/pbrdecals/brushed_n 0.19
+
+// metal vent
+textures/desert/decal_psky_vent_lightmapped textures/desert/decal_psky_vent pbr 0.53 0.42 0.050 gfx/pbrdecals/brushed_n 0.19
+
+// scored stone
+textures/desert/decal_rancor textures/desert/decal_rancor pbr 0.83 0.00 0.035 gfx/pbrdecals/grain_n 0.22
+
+// cut stone
+textures/desert/decal_s_detail1 textures/desert/decal_s_detail1 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/desert/decal_s_detail1_lightmapped textures/desert/decal_s_detail1 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/desert/decal_stucco_detail1 textures/desert/decal_stucco_detail1 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/desert/decal_stucco_detail1_lightmapped textures/desert/decal_stucco_detail1 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/desert/decal_stucco_groove_lightmapped textures/desert/decal_stucco_groove pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// metal vent
+textures/desert/decal_stucco_vent textures/desert/decal_stucco_vent pbr 0.53 0.42 0.050 gfx/pbrdecals/brushed_n 0.19
+
+// metal vent
+textures/desert/decal_stucco_vent2 textures/desert/decal_stucco_vent2 pbr 0.53 0.42 0.050 gfx/pbrdecals/brushed_n 0.19
+
+// metal vent
+textures/desert/decal_stucco_vent2_lightmapped textures/desert/decal_stucco_vent2 pbr 0.53 0.42 0.050 gfx/pbrdecals/brushed_n 0.19
+
+// lamp housing
+textures/desert/door_switch_red_decal textures/desert/door_switch_red pbr 0.46 0.22 0.046 gfx/pbrdecals/brushed_n 0.10
+
+// paint
+textures/desert/mp_1_circle_decal textures/desert/mp_1_circle_decal pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/desert/mp_2_circle_decal textures/desert/mp_2_circle_decal pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/desert/mp_3_circle_decal textures/desert/mp_3_circle_decal pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/desert/mp_security_station_decal textures/desert/mp_security_station_decal pbr 0.76 0.00 0.041 - 0.00
+
+// painted metal
+textures/desert/overhead_door textures/desert/overhead_door pbr 0.59 0.06 0.048 gfx/pbrdecals/brushed_n 0.15
+
+// window trim
+textures/desert/s_windowfront_decal textures/desert/s_windowfront_decal pbr 0.37 0.14 0.047 - 0.00
+
+// window trim
+textures/desert/s_windowside_decal textures/desert/s_windowside_decal pbr 0.37 0.14 0.047 - 0.00
+
+// painted metal
+textures/desert/sandfloor2old_tread2 textures/desert/sandfloor2old_tread2 pbr 0.59 0.06 0.048 gfx/pbrdecals/brushed_n 0.15
+
+// scored stone
+textures/korriban/cracktext2 textures/korriban/cracktext2 pbr 0.83 0.00 0.035 gfx/pbrdecals/grain_n 0.22
+
+// cut stone
+textures/rift/carved_symbol textures/rift/carved_symbol pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol1 textures/rift/symbol1_fx1 source 1.12
+textures/rift/symbol1 textures/rift/symbol1_fx2 source 1.25
+textures/rift/symbol1 textures/rift/symbol1 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol2 textures/rift/symbol2_fx1 source 1.12
+textures/rift/symbol2 textures/rift/symbol2_fx2 source 1.25
+textures/rift/symbol2 textures/rift/symbol2 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol3 textures/rift/symbol3_fx1 source 1.12
+textures/rift/symbol3 textures/rift/symbol3_fx2 source 1.25
+textures/rift/symbol3 textures/rift/symbol3 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol4 textures/rift/symbol4_fx1 source 1.12
+textures/rift/symbol4 textures/rift/symbol4_fx2 source 1.25
+textures/rift/symbol4 textures/rift/symbol4 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol5 textures/rift/symbol5_fx1 source 1.12
+textures/rift/symbol5 textures/rift/symbol5_fx2 source 1.25
+textures/rift/symbol5 textures/rift/symbol5 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol6 textures/rift/symbol6_fx1 source 1.12
+textures/rift/symbol6 textures/rift/symbol6_fx2 source 1.25
+textures/rift/symbol6 textures/rift/symbol6 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol7 textures/rift/symbol7_fx1 source 1.12
+textures/rift/symbol7 textures/rift/symbol7_fx2 source 1.25
+textures/rift/symbol7 textures/rift/symbol7 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol8 textures/rift/symbol8_fx1 source 1.12
+textures/rift/symbol8 textures/rift/symbol8_fx2 source 1.25
+textures/rift/symbol8 textures/rift/symbol8 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// cut stone
+textures/rift/symbol9 textures/rift/symbol9_fx1 source 1.12
+textures/rift/symbol9 textures/rift/symbol9_fx2 source 1.25
+textures/rift/symbol9 textures/rift/symbol9 pbr 0.80 0.00 0.039 gfx/pbrdecals/grain_n 0.21
+
+// paint
+textures/rocky_ruins/arrow1 textures/rocky_ruins/arrow1 pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/arrow1_b textures/rocky_ruins/arrow1_b pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/arrow2 textures/rocky_ruins/arrow2 pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/arrow2_b textures/rocky_ruins/arrow2_b pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/arrow3 textures/rocky_ruins/arrow3 pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/arrow3_b textures/rocky_ruins/arrow3_b pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/arrow4 textures/rocky_ruins/arrow4 pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/arrow4_b textures/rocky_ruins/arrow4_b pbr 0.76 0.00 0.041 - 0.00
+
+// paint
+textures/rocky_ruins/exit_arrows textures/rocky_ruins/exit_arrows pbr 0.76 0.00 0.041 - 0.00
+
+// printed paper
+textures/rocky_ruins/poster textures/rocky_ruins/poster pbr 0.84 0.00 0.033 - 0.00
+
+// printed paper
+textures/rocky_ruins/ticket_stubs textures/rocky_ruins/grouptickets pbr 0.84 0.00 0.033 - 0.00
+
+// paint
+textures/vjun/explosive_decal textures/vjun/explosive_decal source 0.65
+textures/vjun/explosive_decal textures/vjun/explosive_decal_glow source 1.35
+
+// plants
+textures/yavin/ground_plants textures/yavin/groundplants pbr 0.82 0.00 0.038 - 0.00
