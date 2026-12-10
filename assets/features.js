@@ -2165,38 +2165,38 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Sunlight through thin leaves",
-    "html": "<p>Grass blades, fern fronds and tree leaves transmit tinted light from either side. Sunlight and the softer light of the surroundings both contribute, so leaves inside a crown can receive light without turning into glowing objects. Folded leaf cards use consistent shading normals, avoiding triangle-facing lighting seams. Bark and ordinary opaque objects keep their own materials.</p>\n<ul><li><code>r_foliageTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> corrected two-sided sun transmission. Saved; changes immediately.</li><li><code>r_foliageAmbientTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> ambient light through leaves. Saved; changes immediately; independent of the sun mode.</li><li><code>r_foliageShadowTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> optional filtered sun through the canopy. Saved; needs <code>r_sunShadowMode 1</code> and <strong><code>vid_restart</code></strong>.</li></ul>\n<p><strong>Recommended inexpensive setup:</strong> enable the first two settings. Add the third for filtered sunlight behind other leaves. Solid scenery still blocks it; this is a canopy approximation, not light transport through every individual leaf. Sunlight needs a map sun or <code>r_forceSun 1</code> and <code>r_sunlightMode 1</code> or <code>2</code>. Direct transmission takes precedence over the older <code>r_foliageSSS</code> approximation. Wind and plant interaction are independent.</p>\n<p class=\"cost\"><strong>Cost:</strong> direct and ambient modes add no geometry, render targets or blur passes. Ambient models use their existing grid/probe lighting; stock grass uses its baked irradiance estimate. The optional canopy mode adds three reduced-resolution shadow views and receiver lookups, so it has a higher cost. With ray traced sun, models reuse its visibility and grass retains ambient transmission only.</p>\n<p>Details, material maps and limits: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-transmission.md\" target=\"_blank\" rel=\"noopener\">foliage lighting</a>.</p>"
+    "html": "<p>Grass blades, fern fronds and tree leaves transmit tinted light from either side. Sunlight and the softer light of the surroundings both contribute, so leaves inside a crown can receive light without turning into glowing objects. Leaf cards keep their authored smooth lighting normals as the camera moves, avoiding normal-sign seams at grazing views. This does not alter model geometry. Bark and ordinary opaque objects keep their own materials.</p>\n<ul><li><code>r_foliageTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> corrected two-sided sun transmission. Saved; changes immediately.</li><li><code>r_foliageAmbientTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> ambient light through leaves. Saved; changes immediately; independent of the sun mode.</li><li><code>r_foliageShadowTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> optional filtered sun through the canopy. Saved; needs <code>r_sunShadowMode 1</code> and <strong><code>vid_restart</code></strong>.</li></ul>\n<p><strong>Recommended inexpensive setup:</strong> enable the first two settings. Add the third for filtered sunlight behind other leaves. Solid scenery still blocks it; this is a canopy approximation, not light transport through every individual leaf. Sunlight needs a map sun or <code>r_forceSun 1</code> and <code>r_sunlightMode 1</code> or <code>2</code>. Direct transmission takes precedence over the older <code>r_foliageSSS</code> approximation. Wind and plant interaction are independent.</p>\n<p class=\"cost\"><strong>Cost:</strong> direct and ambient modes add no geometry, render targets or blur passes. Ambient models use their existing grid/probe lighting; stock grass uses its baked irradiance estimate. The optional canopy mode adds three reduced-resolution shadow views and receiver lookups, so it has a higher cost. With ray traced sun, models reuse its visibility and grass retains ambient transmission only.</p>\n<p>Details, material maps and limits: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-transmission.md\" target=\"_blank\" rel=\"noopener\">foliage lighting</a>.</p>"
    }
   ],
   "media": [
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-lighting-v2-grass-before.jpg",
+    "src": "assets/media/gallery/foliage/foliage-lighting-v3-grass-before.jpg",
     "caption": "Before: grass, leaf lighting off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-lighting-v2-grass-after.jpg",
+    "src": "assets/media/gallery/foliage/foliage-lighting-v3-grass-after.jpg",
     "caption": "After: grass, two-sided leaf lighting with ambient and filtered sun (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-lighting-v2-ferns-before.jpg",
+    "src": "assets/media/gallery/foliage/foliage-lighting-v3-ferns-before.jpg",
     "caption": "Before: ferns, leaf lighting off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-lighting-v2-ferns-after.jpg",
+    "src": "assets/media/gallery/foliage/foliage-lighting-v3-ferns-after.jpg",
     "caption": "After: ferns, two-sided leaf lighting with ambient and filtered sun (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-lighting-v2-trees-before.jpg",
+    "src": "assets/media/gallery/foliage/foliage-lighting-v3-trees-before.jpg",
     "caption": "Before: trees, leaf lighting off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-lighting-v2-trees-after.jpg",
+    "src": "assets/media/gallery/foliage/foliage-lighting-v3-trees-after.jpg",
     "caption": "After: trees, two-sided leaf lighting with ambient and filtered sun (yavin1b)"
    }
   ]
