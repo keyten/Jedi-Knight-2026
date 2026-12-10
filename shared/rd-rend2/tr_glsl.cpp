@@ -310,6 +310,8 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_CubeMapInfo", GLSL_VEC4, 1 },
 	{ "u_GlassParams", GLSL_VEC4, 1 },
 	{ "u_GlassViewport", GLSL_VEC4, 1 },
+	{ "u_GlassLightOrigins", GLSL_VEC4, 4 },
+	{ "u_GlassLightColors", GLSL_VEC4, 4 },
 	{ "u_DiffuseIBLParams", GLSL_VEC4, 1 },
 
 	{ "u_AlphaTestType",		GLSL_INT, 1 },
@@ -947,7 +949,7 @@ static size_t GLSL_GetShaderHeader(
 			GLSL_HeaderCat(dest, size, va("#define MAX_GPU_LIQUIDS %i\n", MAX_GPU_LIQUIDS));
 	}
 
-	if (r_cubeMapping->integer)
+	if (r_cubeMapping->integer || r_glassSurface->integer)
 	{
 		GLSL_HeaderCat(dest, size, va("#define CUBEMAP_RESOLUTION float(%i)\n", CUBE_MAP_SIZE));
 		GLSL_HeaderCat(dest, size, va("#define ROUGHNESS_MIPS float(%i)\n", CUBE_MAP_ROUGHNESS_MIPS));
@@ -4936,7 +4938,7 @@ static int GLSL_LoadGPUProgramGlass(ShaderProgramBuilder& builder, Allocator& al
 		shaderProgram_t *program = &tr.glassShader[i];
 		GLSL_LoadGPUProgramBasicWithDefinitions(builder, allocator, program, "glass_surface",
 			fallback_glass_surfaceProgram, i ? "#define GLASS_TRANSMISSION\n" : nullptr,
-			ATTR_POSITION | ATTR_NORMAL | (i ? ATTR_TEXCOORD0 : 0));
+			ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD0);
 		GLSL_InitUniforms(program);
 		GLSL_BindProgram(program);
 		GLSL_SetUniformInt(program, UNIFORM_TEXTUREMAP, TB_COLORMAP);
@@ -4944,6 +4946,7 @@ static int GLSL_LoadGPUProgramGlass(ShaderProgramBuilder& builder, Allocator& al
 		GLSL_SetUniformInt(program, UNIFORM_SCREENDEPTHMAP, TB_NORMALMAP);
 		GLSL_SetUniformInt(program, UNIFORM_DELUXEMAP, TB_DELUXEMAP);
 		GLSL_SetUniformInt(program, UNIFORM_CUBEMAP, TB_CUBEMAP);
+		GLSL_SetUniformInt(program, UNIFORM_NORMALMAP, TB_SPECULARMAP);
 	}
 	return 2;
 }
@@ -7394,7 +7397,7 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 	numEtc += GLSL_LoadGPUProgramWaterFoamField(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramWaterInteractionField(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramForwardPlusCluster(allocator);
-	if (r_cubeMapping->integer)
+	if (r_cubeMapping->integer || r_glassSurface->integer)
 		numEtc += GLSL_LoadGPUProgramPrefilterEnvMap(builder, allocator);
 	if (r_diffuseIBL->integer)
 		numEtc += GLSL_LoadGPUProgramDiffuseIrradiance(builder, allocator);

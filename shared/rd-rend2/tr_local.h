@@ -1144,6 +1144,7 @@ typedef struct cubemap_s {
 	float parallaxRadius;
 	bool waterfallOnly;
 	bool waterSurfaceOnly;
+	bool glassOnly;
 	image_t *image;
 	image_t *diffuseIrradianceImage;
 } cubemap_t;
@@ -3025,6 +3026,8 @@ typedef enum
 	UNIFORM_CUBEMAPINFO,
 	UNIFORM_GLASSPARAMS,
 	UNIFORM_GLASSVIEWPORT,
+	UNIFORM_GLASSLIGHTORIGINS,
+	UNIFORM_GLASSLIGHTCOLORS,
 	UNIFORM_DIFFUSEIBLPARAMS,
 
 	UNIFORM_ALPHA_TEST_TYPE,
@@ -4746,6 +4749,8 @@ typedef struct trGlobals_s {
 	image_t					*screenAoImage;		// final: r = AO, g = sun contact shadow, ba = octahedral world bent normal
 	FBO_t *glassCopyFbo;
 	image_t *glassSceneImage, *glassDepthImage;
+	image_t *glassDetailImage;
+	int glassFirstProbe, glassProbeCount;
 	image_t                 *renderCubeImage;
 	image_t                 *renderCubeDepthImage;
 	image_t					*envBrdfImage;

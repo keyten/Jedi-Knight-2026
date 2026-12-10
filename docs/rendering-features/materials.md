@@ -377,13 +377,15 @@ Design notes: [rend2-silhouette-pom.md](../rend2-silhouette-pom.md).
 
 ## Glass optics
 
-Glass reflects more strongly at grazing angles. Frosted panes blur the room behind them, and curved Hoth glass refracts it. The new optics activate when the projected surface bounds cover at least 25% of the view.
+Close-up glass reflects its room with angle-dependent Fresnel, local prefiltered cubemaps and subtle surface detail: micro roughness, wipe marks and sparse abrasions. Frosted panes blur the background; curved Hoth glass refracts it. The new shader activates when projected surface bounds cover at least 25% of the view.
 
-- `r_glassSurface 0` — 0 original stages, 1 modern glass optics. Requires `vid_restart`.
+- `r_glassSurface 0` — default off; 1 enables glass optics. Requires `vid_restart`.
 - `r_glassMinCoverage 0.25` — minimum fraction of the view occupied by projected glass bounds, 0–1.
 
-On Hoth 3 at 1280×720, RTX 2060, the near bacta tank's full new GPU pass measured 0.101–0.102 ms median, including 0.054 ms for scene copying. The far view submitted no new glass draws and its before/after images matched pixel for pixel. Whole-frame timing drift prevents a reliable net frame-cost estimate from this run.
+On RTX 2060 at 1280×720, an intact Byss window costs **0.027–0.031 ms** for the full glass pass (0.027–0.032 ms with 4× MSAA). The near Hoth bacta tank costs **0.117 ms**, including its scene copy. Distant views submit no new glass draws; the Byss far pair is pixel-identical. These are direct pass timings, not controlled net frame-cost deltas.
 
-The gallery includes the existing flat medical-room window and curved bacta tank on Hoth 3, captured in hidden single-player runs.
+Reflections reuse Rend2's capture/prefilter path: up to eight 256×256 static probes captured once at map load, including with `r_cubeMapping 0`. This adds loading work and up to approximately 32 MiB HDR probe storage. Clear panes need no scene copy or per-frame captures. Moving objects are not refreshed in static reflections.
 
-[Hoth screenshots, measurement method and limitations](../rend2-glass.md).
+The gallery shows intact stock Byss windows from two angles and the curved Hoth tank, all captured in hidden single-player. The earlier Hoth medical window contains a large authored broken opening and has been replaced as the main flat-glass example.
+
+[Screenshots, architecture, GPU samples and limitations](../rend2-glass.md).
