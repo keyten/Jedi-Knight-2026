@@ -66,7 +66,7 @@ void RB_CheckOverflow( int verts, int indexes ) {
 		ri.Error(ERR_DROP, "RB_CheckOverflow: indices > MAX (%d > %d)", indexes, SHADER_MAX_INDEXES );
 	}
 
-	RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey );
+	RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey, tess.glassRect, tess.glassPoly);
 	tess.foliageSSS = foliageSSS;
 	tess.foliageDebugClass = foliageDebugClass;
 	tess.foliageMotion = foliageMotion;
@@ -83,7 +83,7 @@ void RB_CheckVBOandIBO(VBO_t *vbo, IBO_t *ibo)
 		const uint8_t foliageDebugClass = tess.foliageDebugClass;
 		const uint8_t foliageMotion = tess.foliageMotion;
 		RB_EndSurface();
-		RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey );
+		RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey, tess.glassRect, tess.glassPoly);
 		tess.dlightBits = dlightBits;
 		tess.foliageSSS = foliageSSS;
 		tess.foliageDebugClass = foliageDebugClass;
@@ -2006,7 +2006,7 @@ static void RB_SurfaceBSPGrid( srfBspSurface_t *srf ) {
 				const uint8_t foliageDebugClass = tess.foliageDebugClass;
 				const uint8_t foliageMotion = tess.foliageMotion;
 				RB_EndSurface();
-				RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey );
+				RB_BeginSurface(tess.shader, tess.fogNum, tess.cubemapIndex, tess.waterKey, tess.glassRect, tess.glassPoly);
 				tess.foliageSSS = foliageSSS;
 				tess.foliageDebugClass = foliageDebugClass;
 				tess.foliageMotion = foliageMotion;

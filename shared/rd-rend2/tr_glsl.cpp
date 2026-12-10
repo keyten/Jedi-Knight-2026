@@ -307,6 +307,8 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_CompareSpecularScale", GLSL_VEC4, 1 },
 
 	{ "u_CubeMapInfo", GLSL_VEC4, 1 },
+	{ "u_GlassParams", GLSL_VEC4, 1 },
+	{ "u_GlassViewport", GLSL_VEC4, 1 },
 	{ "u_DiffuseIBLParams", GLSL_VEC4, 1 },
 
 	{ "u_AlphaTestType",		GLSL_INT, 1 },
@@ -4916,6 +4918,28 @@ static int GLSL_LoadGPUProgramBasic(
 		xfbVariables);
 }
 
+static int GLSL_LoadGPUProgramGlass(ShaderProgramBuilder& builder, Allocator& allocator)
+{
+	if (!r_glassSurface->integer)
+		return 0;
+
+	for (int i = 0; i < 2; ++i)
+	{
+		shaderProgram_t *program = &tr.glassShader[i];
+		GLSL_LoadGPUProgramBasicWithDefinitions(builder, allocator, program, "glass_surface",
+			fallback_glass_surfaceProgram, i ? "#define GLASS_TRANSMISSION\n" : nullptr,
+			ATTR_POSITION | ATTR_NORMAL | (i ? ATTR_TEXCOORD0 : 0));
+		GLSL_InitUniforms(program);
+		GLSL_BindProgram(program);
+		GLSL_SetUniformInt(program, UNIFORM_TEXTUREMAP, TB_COLORMAP);
+		GLSL_SetUniformInt(program, UNIFORM_SCREENIMAGEMAP, TB_LIGHTMAP);
+		GLSL_SetUniformInt(program, UNIFORM_SCREENDEPTHMAP, TB_NORMALMAP);
+		GLSL_SetUniformInt(program, UNIFORM_DELUXEMAP, TB_DELUXEMAP);
+		GLSL_SetUniformInt(program, UNIFORM_CUBEMAP, TB_CUBEMAP);
+	}
+	return 2;
+}
+
 static int GLSL_LoadGPUProgramTextureColor(
 	ShaderProgramBuilder& builder,
 	Allocator& scratchAlloc )
@@ -7336,6 +7360,7 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 	numEtc += GLSL_LoadGPUProgramPomSilhouette(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramRefraction(builder, allocator, GLSL_StartupFilter(LAZY_REFRACTION));
 	numEtc += GLSL_LoadGPUProgramWaterSurface(builder, allocator);
+	numEtc += GLSL_LoadGPUProgramGlass(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramTextureColor(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramPShadow(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramVShadow(builder, allocator);
@@ -7532,6 +7557,9 @@ void GLSL_ShutdownGPUShaders(void)
 
 	for (i = 0; i < REFRACTIONDEF_COUNT; i++)
 		GLSL_DeleteGPUShader(&tr.refractionShader[i]);
+
+	for (auto& program : tr.glassShader)
+		GLSL_DeleteGPUShader(&program);
 
 	for (i = 0; i < WATERDEF_COUNT; i++)
 		GLSL_DeleteGPUShader(&tr.waterSurfaceShader[i]);

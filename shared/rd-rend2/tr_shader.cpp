@@ -4826,6 +4826,52 @@ int GetNumStylesInShader ( const shader_t *shader )
 	return MAXLIGHTMAPS - 1;
 }
 
+static void ClassifyStockGlass(shader_t& material, const shaderStage_t *shaderStages, int count)
+{
+	// These stock shaders use only glass stages. Patterned security glass, glowing
+	// props and other shaders with authored overlays keep all of their stages.
+	static const struct { const char *name; GlassProfile profile; } stock[] = {
+		{ "textures/common/glass", GLASS_CLEAR },
+		{ "textures/common/glass_no_tess", GLASS_CLEAR },
+		{ "textures/common/glass_reflective", GLASS_CLEAR },
+		{ "textures/common/glass_reflective_double-sided", GLASS_CLEAR },
+		{ "textures/common/env_glass", GLASS_CLEAR },
+		{ "textures/common/env_glass_breakable", GLASS_CLEAR },
+		{ "textures/common/frosted_glass", GLASS_FROSTED },
+		{ "models/map_objects/hoth/infirmary_table_2_glasstube", GLASS_CURVED },
+		{ "models/map_objects/hoth/bacta_tank_glass", GLASS_CURVED },
+	};
+	if (!material.explicitlyDefined || count < 1 || count > 2 || material.sort <= SS_FOG ||
+		material.isPortal || material.isSky || material.useDistortion || material.numDeforms ||
+		material.polygonOffset || material.entityMergable)
+		return;
+
+	for (const auto& entry : stock)
+	{
+		if (Q_stricmp(material.name, entry.name))
+			continue;
+		int environment = -1;
+		for (int i = 0; i < count; ++i)
+		{
+			const shaderStage_t& stage = shaderStages[i];
+			const auto& bundle = stage.bundle[0];
+			if (stage.glow || stage.ss || stage.alphaTestType != ALPHA_TEST_NONE ||
+				(stage.stateBits & (GLS_DEPTHMASK_TRUE | GLS_DEPTHTEST_DISABLE)) ||
+				!(stage.stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)))
+				return;
+			if ((bundle.tcGen == TCGEN_ENVIRONMENT_MAPPED || bundle.tcGen == TCGEN_ENVIRONMENT_MAPPED_SP) &&
+				bundle.image[0] && !bundle.numTexMods)
+				environment = i;
+		}
+		if (environment >= 0)
+		{
+			material.glassProfile = entry.profile;
+			material.glassEnvStage = environment;
+		}
+		return;
+	}
+}
+
 /*
 =========================
 FinishShader
@@ -5159,6 +5205,8 @@ static shader_t *FinishShader( void ) {
 	// compute number of passes
 	//
 	shader.numUnfoggedPasses = stage;
+	if (r_glassSurface->integer)
+		ClassifyStockGlass(shader, stages, stage);
 	if (r_voronoiFracturing->integer && r_materialClassification->integer &&
 		R_HasModernFeatures(MODERN_TESSELLATION) &&
 		stage == 1 && shader.sort == SS_OPAQUE && !shader.numDeforms && !shader.polygonOffset &&

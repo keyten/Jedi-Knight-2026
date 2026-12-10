@@ -190,7 +190,8 @@ because a surface may be forced to perform a RB_End due
 to overflow.
 ==============
 */
-void RB_BeginSurface( shader_t *shader, int fogNum, int cubemapIndex, uint32_t waterKey )
+void RB_BeginSurface(shader_t *shader, int fogNum, int cubemapIndex, uint32_t waterKey,
+	const int *glassRect, bool glassPoly)
 {
 	tess.numIndexes = 0;
 	tess.firstIndex = 0;
@@ -203,6 +204,11 @@ void RB_BeginSurface( shader_t *shader, int fogNum, int cubemapIndex, uint32_t w
 	tess.fogNum = fogNum;
 	tess.cubemapIndex = cubemapIndex;
 	tess.waterKey = waterKey;
+	if (glassRect && glassRect != tess.glassRect)
+		VectorCopy4(glassRect, tess.glassRect);
+	else if (!glassRect)
+		tess.glassRect[2] = 0;
+	tess.glassPoly = glassPoly;
 	tess.dlightBits = 0;		// will be OR'd in by surface functions
 	tess.pshadowBits = 0;       // will be OR'd in by surface functions
 	tess.xstages = shader->stages;
@@ -2909,6 +2915,76 @@ static void RB_IterateStagesWater( shaderCommands_t *input, const VertexArraysPr
 	RB_AddDrawItem(backEndData->currentPass, key, item);
 }
 
+static void RB_IterateStagesGlass(shaderCommands_t *input, const VertexArraysProperties *vertexArrays)
+{
+	Allocator& frameAllocator = *backEndData->perFrameMemory;
+	const shader_t& material = *input->shader;
+	const bool transmission = material.glassProfile != GLASS_CLEAR;
+	shaderProgram_t *program = &tr.glassShader[transmission];
+	UniformDataWriter uniforms;
+	SamplerBindingsWriter samplers;
+	uniforms.Start(program);
+
+	int probe = input->cubemapIndex;
+	if (!probe && r_cubeMapping->integer && tr.numCubemaps)
+		probe = R_CubemapForPoint(backEnd.viewParms.ori.origin);
+	const bool hasProbe = r_cubeMapping->integer && !(backEnd.viewParms.flags & VPF_NOCUBEMAPS) &&
+		probe > 0 && probe <= tr.numCubemaps && tr.cubemaps[probe - 1].image &&
+		tr.cubemaps[probe - 1].parallaxRadius > 0.0f;
+	if (hasProbe)
+	{
+		const cubemap_t& cubemap = tr.cubemaps[probe - 1];
+		vec4_t info;
+		VectorSubtract(cubemap.origin, backEnd.viewParms.ori.origin, info);
+		info[3] = 1.0f;
+		VectorScale4(info, 1.0f / cubemap.parallaxRadius, info);
+		uniforms.SetUniformVec4(UNIFORM_CUBEMAPINFO, info);
+		samplers.AddStaticImage(cubemap.image, TB_CUBEMAP);
+	}
+	textureBundle_t& environment = input->xstages[material.glassEnvStage]->bundle[0];
+	const float source = hasProbe ? 1.0f : (environment.tcGen == TCGEN_ENVIRONMENT_MAPPED_SP ? -1.0f : 0.0f);
+	const vec4_t params = { (float)material.glassProfile, source,
+		tr.linearLight ? 1.0f : 0.0f, input->glassPoly ? 1.0f : 0.0f };
+	uniforms.SetUniformVec4(UNIFORM_GLASSPARAMS, params);
+	samplers.AddAnimatedImage(&environment, TB_COLORMAP);
+
+	DrawItem item = {};
+	if (transmission)
+	{
+		const viewParms_t& view = backEnd.viewParms;
+		const vec4_t viewport = { (float)view.viewportX, (float)view.viewportY,
+			(float)(view.viewportX + view.viewportWidth), (float)(view.viewportY + view.viewportHeight) };
+		uniforms.SetUniformVec4(UNIFORM_GLASSVIEWPORT, viewport);
+		samplers.AddStaticImage(tr.glassSceneImage, TB_LIGHTMAP);
+		samplers.AddStaticImage(tr.glassDepthImage, TB_NORMALMAP);
+		shaderStage_t *base = material.glassEnvStage ? input->xstages[0] : nullptr;
+		if (base && base->bundle[0].image[0])
+			samplers.AddAnimatedImage(&base->bundle[0], TB_DELUXEMAP);
+		else
+			samplers.AddStaticImage(tr.whiteImage, TB_DELUXEMAP);
+		int *rect = ojkAllocArray<int>(frameAllocator, 4);
+		VectorCopy4(input->glassRect, rect);
+		item.glassCopyRect = rect;
+	}
+	const UniformBlockBinding bindings[] = {
+		GetCameraBlockUniformBinding(backEnd.currentEntity),
+		GetEntityBlockUniformBinding(backEnd.currentEntity)
+	};
+	item.renderState.cullType = RB_GetCullType(&backEnd.viewParms, backEnd.currentEntity, material.cullType);
+	item.renderState.depthRange = RB_GetDepthRange(backEnd.currentEntity, input->shader);
+	item.renderState.stateBits = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
+	item.program = program;
+	item.ibo = input->externalIBO ? input->externalIBO : backEndData->currentFrame->dynamicIbo;
+	item.uniformData = uniforms.Finish(frameAllocator);
+	item.samplerBindings = samplers.Finish(frameAllocator, &item.numSamplerBindings);
+	vertexAttribute_t attributes[ATTR_INDEX_MAX] = {};
+	GL_VertexArraysToAttribs(attributes, ARRAY_LEN(attributes), vertexArrays);
+	DrawItemSetVertexAttributes(item, attributes, vertexArrays->numVertexArrays, frameAllocator);
+	DrawItemSetUniformBlockBindings(item, bindings, frameAllocator);
+	RB_FillDrawCommand(item.draw, GL_TRIANGLES, 1, input);
+	RB_AddDrawItem(backEndData->currentPass, RB_CreateSortKey(item, 0, material.sort), item);
+}
+
 /*
 ** RB_StageIteratorGeneric
 */
@@ -2922,6 +2998,8 @@ void RB_StageIteratorGeneric( void )
 
 	// modern water surface: drawn by the water program in this view
 	const bool waterDraw = !R_SurfaceMaterialDebugActive() && RB_WaterSurfaceDraws(input->shader) != qfalse;
+	const bool glassDraw = !waterDraw && input->glassRect[2] &&
+		(input->shader->glassProfile == GLASS_CLEAR || RB_GlassPrepareCopy());
 
 	//
 	// log this call
@@ -2944,6 +3022,13 @@ void RB_StageIteratorGeneric( void )
 		vertexAttribs |= ATTR_NORMAL | ATTR_TEXCOORD0;
 	if (waterDraw)
 		vertexAttribs |= ATTR_POSITION | ATTR_NORMAL | ATTR_TEXCOORD0 | ATTR_TEXCOORD1 | ATTR_TEXCOORD2;
+	if (glassDraw)
+	{
+		if (!input->glassPoly)
+			vertexAttribs |= ATTR_NORMAL;
+		if (input->shader->glassProfile != GLASS_CLEAR)
+			vertexAttribs |= ATTR_TEXCOORD0;
+	}
 	if (tess.useInternalVBO)
 	{
 		RB_DeformTessGeometry();
@@ -2992,6 +3077,8 @@ void RB_StageIteratorGeneric( void )
 				backEnd.waterLegacyClipTag = qfalse;
 			}
 		}
+		else if (glassDraw)
+			RB_IterateStagesGlass(input, &vertexArrays);
 		else if (input->shader != tr.volumetricFogCapShader)
 		{
 			RB_IterateStagesGeneric(input, &vertexArrays);

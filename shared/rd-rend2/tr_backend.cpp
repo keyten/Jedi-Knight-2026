@@ -1195,6 +1195,127 @@ static uint16_t rb_particleSortLayers;
 static double rb_particleSortUs;
 static ParticleOrder::Entry rb_particleBatchEntry;
 
+static bool RB_GlassBounds(const surfaceType_t *surface, vec3_t bounds[2])
+{
+	switch (*surface)
+	{
+	case SF_FACE: case SF_GRID: case SF_TRIANGLES: case SF_VBO_MESH:
+	{
+		const auto *bsp = reinterpret_cast<const srfBspSurface_t *>(surface);
+		VectorCopy(bsp->cullBounds[0], bounds[0]);
+		VectorCopy(bsp->cullBounds[1], bounds[1]);
+		return true;
+	}
+	case SF_MDV: case SF_VBO_MDVMESH:
+	{
+		const auto *mesh = *surface == SF_MDV ? reinterpret_cast<const mdvSurface_t *>(surface) :
+			reinterpret_cast<const srfVBOMDVMesh_t *>(surface)->mdvSurface;
+		if (!mesh->numVerts)
+			return false;
+		// These are the per-mesh vertex bounds computed at MD3 load, over all frames.
+		VectorCopy(mesh->foliageMins, bounds[0]);
+		VectorCopy(mesh->foliageMaxs, bounds[1]);
+		return true;
+	}
+	case SF_POLY:
+	{
+		const auto *poly = reinterpret_cast<const srfPoly_t *>(surface);
+		if (poly->numVerts < 3)
+			return false;
+		ClearBounds(bounds[0], bounds[1]);
+		for (int i = 0; i < poly->numVerts; ++i)
+			AddPointToBounds(poly->verts[i].xyz, bounds[0], bounds[1]);
+		return true;
+	}
+	default:
+		return false;
+	}
+}
+
+static bool RB_GlassCoverage(const surfaceType_t *surface, int entityNum, const refEntity_t& entity, vec4i_t rect)
+{
+	const viewParms_t& view = backEnd.viewParms;
+	constexpr int specialEntity = RF_FORCE_ENT_ALPHA | RF_RGB_TINT | RF_ALPHA_FADE |
+		RF_DISINTEGRATE1 | RF_DISINTEGRATE2 | RF_DISTORTION | RF_NODEPTH;
+	if (!tr.glassShader[0].program || backEnd.depthFill || backEnd.refractionFill ||
+		backEnd.framePostProcessed || (backEnd.refdef.rdflags & RDF_NOWORLDMODEL) ||
+		!tr.renderFbo || glState.currentFBO != tr.renderFbo || view.isPortal || view.isSkyPortal ||
+		view.targetFbo || (view.flags & VPF_DEPTHSHADOW) ||
+		(entity.renderfx & specialEntity) || R_SurfaceMaterialDebugActive())
+		return false;
+
+	vec3_t bounds[2];
+	if (!RB_GlassBounds(surface, bounds))
+		return false;
+
+	vec4_t corners[8];
+	for (int i = 0; i < 8; ++i)
+	{
+		const vec3_t local = { bounds[i & 1][0], bounds[(i >> 1) & 1][1], bounds[(i >> 2) & 1][2] };
+		vec3_t world;
+		if (entityNum == REFENTITYNUM_WORLD || *surface == SF_POLY)
+			VectorCopy(local, world);
+		else
+		{
+			VectorCopy(entity.origin, world);
+			for (int axis = 0; axis < 3; ++axis)
+				VectorMA(world, local[axis], entity.axis[axis], world);
+		}
+		vec4_t eye;
+		R_TransformModelToClip(world, view.world.modelViewMatrix, view.projectionMatrix, eye, corners[i]);
+	}
+
+	vec2_t mins = { 1.0f, 1.0f }, maxs = { -1.0f, -1.0f };
+	auto project = [&](const vec4_t clip) {
+		if (clip[3] <= 0.0f)
+			return;
+		for (int axis = 0; axis < 2; ++axis)
+		{
+			const float ndc = clip[axis] / clip[3];
+			mins[axis] = MIN(mins[axis], ndc);
+			maxs[axis] = MAX(maxs[axis], ndc);
+		}
+	};
+	for (int i = 0; i < 8; ++i)
+	{
+		const float nearDistance = corners[i][2] + corners[i][3];
+		if (nearDistance >= 0.0f)
+			project(corners[i]);
+		// Clip box edges against the near plane before the perspective divide.
+		for (int bit = 1; bit < 8; bit <<= 1)
+		{
+			if (i & bit)
+				continue;
+			const vec4_t& next = corners[i | bit];
+			const float other = next[2] + next[3];
+			if ((nearDistance < 0.0f) == (other < 0.0f))
+				continue;
+			const float t = nearDistance / (nearDistance - other);
+			vec4_t clipped;
+			for (int j = 0; j < 4; ++j)
+				clipped[j] = corners[i][j] + (next[j] - corners[i][j]) * t;
+			project(clipped);
+		}
+	}
+
+	for (int axis = 0; axis < 2; ++axis)
+	{
+		mins[axis] = Com_Clamp(-1.0f, 1.0f, mins[axis]);
+		maxs[axis] = Com_Clamp(-1.0f, 1.0f, maxs[axis]);
+	}
+	const float width = maxs[0] - mins[0];
+	const float height = maxs[1] - mins[1];
+	if (width <= 0.0f || height <= 0.0f || width * height * 0.25f < r_glassMinCoverage->value)
+		return false;
+
+	const int x0 = MAX(0, (int)floorf((mins[0] * 0.5f + 0.5f) * view.viewportWidth) - GLASS_SAMPLE_MARGIN);
+	const int y0 = MAX(0, (int)floorf((mins[1] * 0.5f + 0.5f) * view.viewportHeight) - GLASS_SAMPLE_MARGIN);
+	const int x1 = MIN(view.viewportWidth, (int)ceilf((maxs[0] * 0.5f + 0.5f) * view.viewportWidth) + GLASS_SAMPLE_MARGIN);
+	const int y1 = MIN(view.viewportHeight, (int)ceilf((maxs[1] * 0.5f + 0.5f) * view.viewportHeight) + GLASS_SAMPLE_MARGIN);
+	VectorSet4(rect, view.viewportX + x0, view.viewportY + y0, x1 - x0, y1 - y0);
+	return true;
+}
+
 static ParticleOrder::Entry RB_SurfaceOrderEntry(const drawSurf_t& surface, int entityNum, uint32_t id)
 {
 	const refEntity_t& ent = entityNum == REFENTITYNUM_WORLD ? tr.worldEntity.e : backEnd.refdef.entities[entityNum].e;
@@ -1375,6 +1496,40 @@ static void RB_ExecuteDrawCommand(const DrawCommand& draw)
 	}
 }
 
+bool RB_GlassPrepareCopy()
+{
+	if (tr.glassSceneImage)
+		return tr.glassCopyFbo != nullptr;
+
+	FBO_t *source = glState.currentFBO;
+	const int width = source->width;
+	const int height = source->height;
+	tr.glassSceneImage = R_ScreenCreateImage("*glassScene", width, height, tr.renderImage->internalFormat, qtrue);
+	tr.glassDepthImage = R_ScreenCreateImage("*glassDepth", width, height, GL_DEPTH24_STENCIL8, qfalse);
+	FBO_t *copy = FBO_Create("_glassCopy", width, height);
+	FBO_Bind(copy);
+	FBO_AttachTextureImage(tr.glassSceneImage, 0);
+	qglFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, tr.glassDepthImage->texnum, 0);
+	qglDrawBuffer(GL_COLOR_ATTACHMENT0);
+	if (R_CheckFBO(copy))
+		tr.glassCopyFbo = copy;
+	FBO_Bind(source);
+	return tr.glassCopyFbo != nullptr;
+}
+
+static void RB_GlassCopyScene(const int *rect)
+{
+	FBO_t *source = glState.currentFBO;
+	const viewParms_t& view = backEnd.viewParms;
+	const int timer = RB_ScreenBeginTimer("Glass scene copy");
+	// Blits honor the scissor. The rectangle includes the maximum tap offset.
+	GL_CompareScissor(rect[0], rect[1], rect[2], rect[3]);
+	FBO_FastBlitIndexed(source, tr.glassCopyFbo, 0, 0, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+	FBO_Bind(source);
+	GL_SetViewportAndScissor(view.viewportX, view.viewportY, view.viewportWidth, view.viewportHeight);
+	RB_ScreenEndTimer(timer);
+}
+
 static void RB_DrawItems(
 	int numDrawItems,
 	const DrawItem *drawItems,
@@ -1424,6 +1579,9 @@ static void RB_DrawItems(
 				RB_RainSplashQuery(true);
 			timedWeatherProgram = weatherProgram;
 		}
+
+		if (drawItem.glassCopyRect)
+			RB_GlassCopyScene(drawItem.glassCopyRect);
 
 		if (drawItem.ibo != nullptr)
 			R_BindIBO(drawItem.ibo);
@@ -1875,6 +2033,9 @@ static void RB_SubmitDrawSurfs(
 			(rb_particleSortLayers & (1u << Q_min((int)shader->sort, 15))) && RB_OrderedSortClass(shader, entity);
 		const ParticleOrder::Entry surfaceOrder = ordered ? RB_SurfaceOrderEntry(*drawSurf, entityNum, i) : ParticleOrder::Entry{};
 		const bool transparentSurface = surfaceOrder.owner && R_TransparencySort() && !R_ParticleEntity(entity);
+		vec4i_t glassRect;
+		const bool glass = !postRender && shader->glassProfile &&
+			RB_GlassCoverage(drawSurf->surface, entityNum, entity, glassRect);
 		const bool particleSort = ordered && R_ParticleEntity(entity);
 		const bool particleBatchable = particleSort && RB_ParticleBatchable(shader, entity);
 		// Rounded billboards and flat oriented quads need different fade uniforms,
@@ -1909,7 +2070,7 @@ static void RB_SubmitDrawSurfs(
 			}
 		}
 
-		if (    !transparentSurface && shader == oldShader &&
+		if (    !transparentSurface && !glass && !tess.glassRect[2] && shader == oldShader &&
 				fogNum == oldFogNum &&
 				postRender == oldPostRender &&
 				cubemapIndex == oldCubemapIndex &&
@@ -1929,7 +2090,7 @@ static void RB_SubmitDrawSurfs(
 		// change the tess parameters if needed
 		// a "entityMergable" shader is a shader that can have surfaces from seperate
 		// entities merged into a single batch, like smoke and blood puff sprites
-		if ( (transparentSurface || ordered != oldOrdered || shader != oldShader ||
+		if ( (transparentSurface || glass || tess.glassRect[2] || ordered != oldOrdered || shader != oldShader ||
 				fogNum != oldFogNum ||
 				dlighted != oldDlighted ||
 				postRender != oldPostRender ||
@@ -1946,7 +2107,8 @@ static void RB_SubmitDrawSurfs(
 				RB_EndSurface();
 			}
 
-			RB_BeginSurface(shader, fogNum, cubemapIndex, drawSurf->waterKey);
+			RB_BeginSurface(shader, fogNum, cubemapIndex, drawSurf->waterKey,
+				glass ? glassRect : nullptr, glass && *drawSurf->surface == SF_POLY);
 			// Whole material passes share this owner. A merged run keeps its
 			// first/farthest quad's tag, including tessellation overflow splits.
 			rb_particleBatchEntry = (R_TransparencySort() || particleBatchable) ? surfaceOrder : ParticleOrder::Entry{};

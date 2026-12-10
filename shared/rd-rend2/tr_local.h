@@ -875,6 +875,7 @@ extern cvar_t  *r_entitySunLight;
 extern cvar_t  *r_entityShadowAmbient;
 extern cvar_t  *r_ignoreDstAlpha;
 extern cvar_t  *r_refractionChromaticAberration;
+extern cvar_t *r_glassSurface, *r_glassMinCoverage;
 
 extern cvar_t	*r_ignoreGLErrors;
 extern cvar_t	*r_logFile;
@@ -2413,6 +2414,8 @@ typedef struct shader_s {
 	const char	*lightallSkipReason;	// static string: why CollapseStagesToGLSL kept the legacy path
 	depthPrepass_t	depthPrepass;
 	qboolean	useDistortion;
+	uint8_t glassProfile;
+	uint8_t glassEnvStage;
 
 	// modern water surface (r_waterSurface, tr_watersurface.cpp), set per map
 	// by R_WaterClassifySurfaces / r_waterOverride
@@ -3017,6 +3020,8 @@ typedef enum
 	UNIFORM_COMPARESPECULARSCALE, // r_autoPBR(Roughness)Compare: the material of the original side (lightall)
 
 	UNIFORM_CUBEMAPINFO,
+	UNIFORM_GLASSPARAMS,
+	UNIFORM_GLASSVIEWPORT,
 	UNIFORM_DIFFUSEIBLPARAMS,
 
 	UNIFORM_ALPHA_TEST_TYPE,
@@ -4736,6 +4741,8 @@ typedef struct trGlobals_s {
 	image_t					*gtaoImage[2];		// GTAO: r = visibility, gba = view normal
 	image_t					*gtaoBentImage[2];	// GTAO: rg = octahedral view space bent normal
 	image_t					*screenAoImage;		// final: r = AO, g = sun contact shadow, ba = octahedral world bent normal
+	FBO_t *glassCopyFbo;
+	image_t *glassSceneImage, *glassDepthImage;
 	image_t                 *renderCubeImage;
 	image_t                 *renderCubeDepthImage;
 	image_t					*envBrdfImage;
@@ -4956,6 +4963,7 @@ typedef struct trGlobals_s {
 	shaderProgram_t splashScreenShader;
 	shaderProgram_t genericShader[GENERICDEF_COUNT];
 	shaderProgram_t refractionShader[REFRACTIONDEF_COUNT];
+	shaderProgram_t glassShader[2]; // reflection only, reflection and sampled transmission
 	shaderProgram_t waterSurfaceShader[WATERDEF_COUNT];	// tr_watersurface.cpp
 	shaderProgram_t textureColorShader[TEXCOLORDEF_COUNT];
 	shaderProgram_t fogShader[FOGDEF_COUNT];
@@ -5786,6 +5794,8 @@ struct shaderCommands_s
 	int			fogNum;
 	int         cubemapIndex;
 	uint32_t waterKey;
+	vec4i_t glassRect;
+	bool glassPoly;
 	bool		entityMergable;
 #ifdef REND2_SP_GORE
 	bool		scale;		// uses texCoords[input->firstIndex] for storage
@@ -5828,7 +5838,8 @@ struct drawState_t
 extern	shaderCommands_t	tess;
 extern	color4ub_t	styleColors[MAX_LIGHT_STYLES];
 
-void RB_BeginSurface(shader_t *shader, int fogNum, int cubemapIndex, uint32_t waterKey = 0 );
+void RB_BeginSurface(shader_t *shader, int fogNum, int cubemapIndex, uint32_t waterKey = 0,
+	const int *glassRect = nullptr, bool glassPoly = false);
 void RB_EndSurface(void);
 void RB_CheckOverflow( int verts, int indexes );
 #define RB_CHECKOVERFLOW(v,i) if (tess.numVertexes + (v) >= SHADER_MAX_VERTEXES || tess.numIndexes + (i) >= SHADER_MAX_INDEXES ) {RB_CheckOverflow(v,i);}
@@ -7742,6 +7753,7 @@ struct RenderState
 
 struct DrawItem
 {
+	const int *glassCopyRect; // Optional scene capture just before this transparent draw.
 	unsigned modelOcclusion; // current-view exact depth query slot; 0 = unconditional
 	RenderState renderState;
 	float particleDepth;
@@ -7874,6 +7886,9 @@ void RB_FillDrawCommand(
 
 uint32_t RB_CreateSkySortKey(const DrawItem& item, int stage, int skyNumber, int layer);
 uint32_t RB_CreateSortKey( const DrawItem& item, int stage, int layer );
+enum GlassProfile { GLASS_NONE, GLASS_CLEAR, GLASS_FROSTED, GLASS_CURVED };
+constexpr int GLASS_SAMPLE_MARGIN = 16;
+bool RB_GlassPrepareCopy();
 void RB_AddDrawItem( Pass *pass, uint32_t sortKey, const DrawItem& drawItem );
 DepthRange RB_GetDepthRange( const trRefEntity_t *re, const shader_t *shader );
 

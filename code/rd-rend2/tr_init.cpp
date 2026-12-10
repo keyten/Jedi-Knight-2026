@@ -751,6 +751,7 @@ cvar_t  *r_entitySunLight;
 cvar_t  *r_entityShadowAmbient;
 cvar_t	*r_ignoreDstAlpha;
 cvar_t	*r_refractionChromaticAberration;
+cvar_t *r_glassSurface, *r_glassMinCoverage;
 
 cvar_t	*r_ignoreGLErrors;
 cvar_t	*r_logFile;
@@ -3664,6 +3665,13 @@ void R_Register( void )
 	r_ignoreDstAlpha = R_Cvar( "r_ignoreDstAlpha", "1", CVAR_ARCHIVE | CVAR_LATCH, "Treat blend modes using the framebuffer alpha as if it were 1: 0 off, 1 on" );
 	r_refractionChromaticAberration = R_Cvar( "r_refractionChromaticAberration", "-1", CVAR_ARCHIVE, "Color fringes of refractive distortion: -1 Rend2's original fixed fringes, 0 none, above 0 the fringe width around the green index (0.05 a subtle fringe)");
 	R_CvarRange(r_refractionChromaticAberration, -1, 0.5, qfalse);
+
+	r_glassSurface = R_Cvar("r_glassSurface", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"Modern optics for compatible glass surfaces. 0 = original materials, 1 = Fresnel reflections and clear, frosted or curved transmission; vid_restart");
+	R_CvarRange(r_glassSurface, 0, 1, qtrue);
+	r_glassMinCoverage = R_Cvar("r_glassMinCoverage", "0.25", CVAR_ARCHIVE,
+		"Minimum fraction of the view covered by a projected glass surface to use modern optics (0..1)");
+	R_CvarRange(r_glassMinCoverage, 0, 1, qfalse);
 
 	//
 	// temporary latched variables that can only change over a restart
