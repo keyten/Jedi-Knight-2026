@@ -2444,6 +2444,8 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 
 		if (pStage->glslShaderGroup == tr.lightallShader)
 		{
+			if (r_snowMaterial->integer && r_sunlightMode->integer == 2)
+				uniformDataWriter.SetUniformInt(UNIFORM_SNOWMATERIAL, pStage->snowMaterial);
 			RB_SetDetailTexture(input->shader, pStage, stateBits, uniformDataWriter, samplerBindingsWriter);
 			uniformDataWriter.SetUniformInt(UNIFORM_DIFFUSEBRDF,
 				R_CompareOff(RC_DIFFUSEBRDF) ? 0 : r_diffuseBRDF->integer);

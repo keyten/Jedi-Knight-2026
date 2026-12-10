@@ -671,6 +671,7 @@ extern cvar_t  *r_skinSSSFollowSurface;
 extern cvar_t  *r_skinSSSTransmission;
 extern cvar_t  *r_skinSSSDebug;
 
+extern cvar_t  *r_snowMaterial;
 extern cvar_t  *r_materialClassification;
 extern cvar_t  *r_materialClassificationDebug;
 extern cvar_t  *r_detailTextureSynthesis;
@@ -2190,6 +2191,7 @@ enum AlphaTestType
 typedef struct {
 	qboolean		active;
 	qboolean		isDetail;
+	qboolean		snowMaterial; // opaque lit base selected by semantic classification
 	qboolean		synthesizeDetail; // base stage selected by semantic classification
 	qboolean		glow;
 	qboolean		emissive;
@@ -2972,6 +2974,7 @@ typedef enum
 	UNIFORM_DETAILTEXTUREMICROPARAMS,
 	UNIFORM_MATERIALMODEL,	// type, has materialMap, anisotropy, debug view
 	UNIFORM_FOLIAGEDEBUG,
+	UNIFORM_SNOWMATERIAL,
 	UNIFORM_FOLIAGESSS,
 	UNIFORM_FOLIAGETRANSMISSION,
 	UNIFORM_FOLIAGETRANSMISSIONSUN,

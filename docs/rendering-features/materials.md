@@ -86,6 +86,27 @@ Use a per-pixel-lit surface for the comparison. On stock maps, `r_forceSun 2` wi
 ![Burley diffuse response at grazing angles](../rendering-gallery/materials/matte-surfaces-after.jpg)
 <!-- /gallery:materials/matte-surfaces -->
 
+## Snow in low sun
+
+Snow-covered slopes gain a soft directional response when you look toward low sunlight. On Hoth the change is subtle and easiest to see on the illuminated ridges in the snow.
+
+- `r_snowMaterial 0` *(restart)* — 1 enables snow scattering.
+- `r_sunlightMode 2` *(restart)* — enables direct realtime sunlight for this effect. A map needs a suitably low sun to see the change. Compare `r_snowMaterial 0` and `1` with `vid_restart` after each change.
+
+**How it works.** In `lightall`, an angular lobe redistributes the direct diffuse sunlight already evaluated for an eligible opaque snow surface. It weights forward scattering at low solar elevations and fades out by 30°. The feature uses the snow surface tag or semantic name classification. Map authors can mark a shader with `surfaceMaterial snow`. Snow classification for this effect works independently of `r_materialClassification`.
+
+**Cost.** The lobe adds a few shader operations without extra texture fetches or render passes. On `hoth2` at 1600 × 900 on an RTX 2060, the median of the two main-view GPU timings was 1.912 ms off and 2.004 ms on. The enabled runs measured 1.902 and 2.107 ms. The slower run also spent more time in the depth prepass, so the 0.092 ms difference includes run-to-run variation.
+
+<!-- gallery:materials/snow-in-low-sun -->
+**Before / after.** Snow foreground on `hoth2`, with a fixed camera, reduced fog and a controlled sun at 10° in both captures. Both images show the same crop of the 1600 × 900 frame.
+
+![Hoth snow with snow scattering disabled](../rendering-gallery/materials/snow-in-low-sun-before.png)
+
+![The same snow with low-sun scattering enabled](../rendering-gallery/materials/snow-in-low-sun-after.png)
+
+![Absolute RGB difference amplified 24 times](../rendering-gallery/materials/snow-in-low-sun-difference.png)
+<!-- /gallery:materials/snow-in-low-sun -->
+
 ## Stable highlights
 
 Fine normal-map detail on glossy surfaces makes highlights sparkle and crawl when you move. Specular anti-aliasing widens highlights that are too small for a pixel, so armor and polished floors stay calm. Energy compensation keeps rough metal from looking too dark, and takes the light a surface reflects off its diffuse part so it isn't counted twice.
@@ -353,3 +374,18 @@ Ordinary POM only fakes depth inside a surface; its outline stays flat. This dra
 - `r_autoPOMSilhouette list` — candidates and why others were rejected; `r_autoPOMSilhouette <shader>` — one shader's state.
 
 Design notes: [rend2-silhouette-pom.md](../rend2-silhouette-pom.md).
+
+## Glass optics
+
+Close-up glass reflects its room with angle-dependent Fresnel, local prefiltered cubemaps and subtle surface detail: micro roughness, wipe marks and sparse abrasions. Frosted panes blur the background; curved Hoth glass refracts it. The new shader activates when projected surface bounds cover at least 25% of the view.
+
+- `r_glassSurface 0` — default off; 1 enables glass optics. Requires `vid_restart`.
+- `r_glassMinCoverage 0.25` — minimum fraction of the view occupied by projected glass bounds, 0–1.
+
+On RTX 2060 at 1280×720, an intact Byss window costs **0.027–0.031 ms** for the full glass pass (0.027–0.032 ms with 4× MSAA). The near Hoth bacta tank costs **0.117 ms**, including its scene copy. Distant views submit no new glass draws; the Byss far pair is pixel-identical. These are direct pass timings, not controlled net frame-cost deltas.
+
+Reflections reuse Rend2's capture/prefilter path: up to eight 256×256 static probes captured once at map load, including with `r_cubeMapping 0`. This adds loading work and up to approximately 32 MiB HDR probe storage. Clear panes need no scene copy or per-frame captures. Moving objects are not refreshed in static reflections.
+
+The gallery shows intact stock Byss windows from two angles and the curved Hoth tank, all captured in hidden single-player. The earlier Hoth medical window contains a large authored broken opening and has been replaced as the main flat-glass example.
+
+[Screenshots, architecture, GPU samples and limitations](../rend2-glass.md).
