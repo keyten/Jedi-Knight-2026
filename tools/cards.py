@@ -411,3 +411,8 @@ MEDIA['materials/glass-optics'] = [
  {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-before.png','caption':'Before: Hoth 3 bacta tank from farther away'},
  {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-after.png','caption':'After: default coverage threshold, pixel-identical view'},
 ]
+
+MEDIA['materials/glass-optics'] = [
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-window-before.png','caption':'Before: flat medical-room window on Hoth 3, original glass'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-window-after.png','caption':'After: clear glass optics, same fixed single-player camera'},
+] + MEDIA['materials/glass-optics']

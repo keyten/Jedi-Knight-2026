@@ -643,10 +643,20 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Glass optics",
-    "html": "<p>Glass reflects more strongly at grazing angles. Frosted panes blur the room behind them, and curved Hoth glass refracts it. The new optics activate when the projected surface bounds cover at least 25% of the view.</p>\n<ul><li><code>r_glassSurface 0</code> — 0 original stages, 1 modern glass optics. Requires <code>vid_restart</code>.</li><li><code>r_glassMinCoverage 0.25</code> — minimum fraction of the view occupied by projected glass bounds, 0–1.</li></ul>\n<p>On Hoth 3 at 1280×720, RTX 2060, the near bacta tank's full new GPU pass measured 0.101–0.102 ms median, including 0.054 ms for scene copying. The far view submitted no new glass draws and its before/after images matched pixel for pixel. Whole-frame timing drift prevents a reliable net frame-cost estimate from this run.</p>\n<p><a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-glass.md\" target=\"_blank\" rel=\"noopener\">Hoth screenshots, measurement method and limitations</a>.</p>"
+    "html": "<p>Glass reflects more strongly at grazing angles. Frosted panes blur the room behind them, and curved Hoth glass refracts it. The new optics activate when the projected surface bounds cover at least 25% of the view.</p>\n<ul><li><code>r_glassSurface 0</code> — 0 original stages, 1 modern glass optics. Requires <code>vid_restart</code>.</li><li><code>r_glassMinCoverage 0.25</code> — minimum fraction of the view occupied by projected glass bounds, 0–1.</li></ul>\n<p>On Hoth 3 at 1280×720, RTX 2060, the near bacta tank's full new GPU pass measured 0.101–0.102 ms median, including 0.054 ms for scene copying. The far view submitted no new glass draws and its before/after images matched pixel for pixel. Whole-frame timing drift prevents a reliable net frame-cost estimate from this run.</p>\n<p>The gallery includes the existing flat medical-room window and curved bacta tank on Hoth 3, captured in hidden single-player runs.</p>\n<p><a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-glass.md\" target=\"_blank\" rel=\"noopener\">Hoth screenshots, measurement method and limitations</a>.</p>"
    }
   ],
   "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-hoth3-window-before.png",
+    "caption": "Before: flat medical-room window on Hoth 3, original glass"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-hoth3-window-after.png",
+    "caption": "After: clear glass optics, same fixed single-player camera"
+   },
    {
     "type": "image",
     "src": "assets/media/gallery/materials/glass-hoth3-near-before.png",
