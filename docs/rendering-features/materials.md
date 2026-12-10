@@ -86,6 +86,27 @@ Use a per-pixel-lit surface for the comparison. On stock maps, `r_forceSun 2` wi
 ![Burley diffuse response at grazing angles](../rendering-gallery/materials/matte-surfaces-after.jpg)
 <!-- /gallery:materials/matte-surfaces -->
 
+## Snow in low sun
+
+Snow-covered slopes gain a soft directional response when you look toward low sunlight. On Hoth the change is subtle and easiest to see on the illuminated ridges in the snow.
+
+- `r_snowMaterial 0` *(restart)* — 1 enables snow scattering.
+- `r_sunlightMode 2` *(restart)* — enables direct realtime sunlight for this effect. A map needs a suitably low sun to see the change. Compare `r_snowMaterial 0` and `1` with `vid_restart` after each change.
+
+**How it works.** In `lightall`, an angular lobe redistributes the direct diffuse sunlight already evaluated for an eligible opaque snow surface. It weights forward scattering at low solar elevations and fades out by 30°. The feature uses the snow surface tag or semantic name classification. Map authors can mark a shader with `surfaceMaterial snow`. Snow classification for this effect works independently of `r_materialClassification`.
+
+**Cost.** The lobe adds a few shader operations without extra texture fetches or render passes. On `hoth2` at 1600 × 900 on an RTX 2060, the median of the two main-view GPU timings was 1.912 ms off and 2.004 ms on. The enabled runs measured 1.902 and 2.107 ms. The slower run also spent more time in the depth prepass, so the 0.092 ms difference includes run-to-run variation.
+
+<!-- gallery:materials/snow-in-low-sun -->
+**Before / after.** Snow foreground on `hoth2`, with a fixed camera, reduced fog and a controlled sun at 10° in both captures. Both images show the same crop of the 1600 × 900 frame.
+
+![Hoth snow with snow scattering disabled](../rendering-gallery/materials/snow-in-low-sun-before.png)
+
+![The same snow with low-sun scattering enabled](../rendering-gallery/materials/snow-in-low-sun-after.png)
+
+![Absolute RGB difference amplified 24 times](../rendering-gallery/materials/snow-in-low-sun-difference.png)
+<!-- /gallery:materials/snow-in-low-sun -->
+
 ## Stable highlights
 
 Fine normal-map detail on glossy surfaces makes highlights sparkle and crawl when you move. Specular anti-aliasing widens highlights that are too small for a pixel, so armor and polished floors stay calm. Energy compensation keeps rough metal from looking too dark, and takes the light a surface reflects off its diffuse part so it isn't counted twice.

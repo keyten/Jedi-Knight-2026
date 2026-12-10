@@ -38,7 +38,7 @@ The `r_compare` command does the same with short names:
 - `r_compare reset` — all compare cvars back to 0.
 - `r_help <cvar>` — what a renderer cvar does, its values, default and an example. `r_help <text>` lists the renderer cvars whose name contains the text, e.g. `r_help puddle`.
 
-A few features have no compare cvar, because they are decided when the map or the shaders load: [linear lighting](rendering-features/post-processing.md#linear-lighting-experimental), [shiny stock models](rendering-features/materials.md#shiny-stock-models-troopers-droids-weapons), [physical light units](rendering-features/lighting.md#physical-light-units), the improved [sun shadows](rendering-features/shadows.md#sun-shadows) as a whole (their softness has `r_shadowPCSSCompare`), [rough reflections](rendering-features/reflections.md#rough-reflections) (SSR as a whole has `r_ssrCompare`) and the recognition, loading and OpenGL options of [Under the hood](rendering-features/under-the-hood.md). Their sections say how to compare them with a restart. Original Rend2 features (exposure, POM, dynamic-light shadows) are the original, so they have none either.
+A few features have no compare cvar, because they are decided when the map or the shaders load: [linear lighting](rendering-features/post-processing.md#linear-lighting-experimental), [shiny stock models](rendering-features/materials.md#shiny-stock-models-troopers-droids-weapons), [physical light units](rendering-features/lighting.md#physical-light-units), [snow in low sun](rendering-features/materials.md#snow-in-low-sun), the improved [sun shadows](rendering-features/shadows.md#sun-shadows) as a whole (their softness has `r_shadowPCSSCompare`), [rough reflections](rendering-features/reflections.md#rough-reflections) (SSR as a whole has `r_ssrCompare`) and the recognition, loading and OpenGL options of [Under the hood](rendering-features/under-the-hood.md). Their sections say how to compare them with a restart. Original Rend2 features (exposure, POM, dynamic-light shadows) are the original, so they have none either.
 
 A value a renderer cvar can't take — a word where it needs a number, a value out of range, a fraction where it needs a whole number, the wrong count of numbers for a color — is refused: the previous value stays and the cvar's help is printed, the way `r_vfog` prints its usage.
 
@@ -63,7 +63,7 @@ A value a renderer cvar can't take — a word where it needs a number, a value o
 ### Materials and surfaces
 
 - [Materials and surface detail](rendering-features/materials.md)
-  - *Materials:* automatic materials from stock textures (Auto PBR), shiny stock models, roughness variation, matte surfaces, stable highlights
+  - *Materials:* automatic materials from stock textures (Auto PBR), shiny stock models, roughness variation, matte surfaces, snow in low sun, stable highlights
   - *Surface detail and relief:* rounded map edges, fine material detail, stone joints and relief, relief detail (POM, *Rend2*), screen-space relief (SSDM), shadows inside relief, relief silhouettes
 
 ### Characters
