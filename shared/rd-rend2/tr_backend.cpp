@@ -1580,6 +1580,8 @@ static void RB_DrawItems(
 			timedWeatherProgram = weatherProgram;
 		}
 
+		const bool glassDraw = drawItem.program == &tr.glassShader[0] || drawItem.program == &tr.glassShader[1];
+		const int glassTimer = glassDraw ? RB_ScreenBeginTimer("Glass optics") : -1;
 		if (drawItem.glassCopyRect)
 			RB_GlassCopyScene(drawItem.glassCopyRect);
 
@@ -1667,6 +1669,7 @@ static void RB_DrawItems(
 			RB_ExecuteDrawCommand(drawItem.draw);
 		}
 
+		RB_ScreenEndTimer(glassTimer);
 		if (queryDepth)
 		{
 			qglEndQuery(GL_SAMPLES_PASSED);
