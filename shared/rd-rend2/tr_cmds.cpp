@@ -83,7 +83,7 @@ void R_PerformanceCounters( void ) {
 			backEnd.pc.c_multidraws, backEnd.pc.c_multidrawsMerged );
 		ri.Printf( PRINT_ALL, "GLSL binds: %i  draws: gen %i light %i fog %i dlight %i\n",
 			backEnd.pc.c_glslShaderBinds, backEnd.pc.c_genericDraws, backEnd.pc.c_lightallDraws, backEnd.pc.c_fogDraws, backEnd.pc.c_dlightDraws);
-		if ( r_pomSilhouette->integer )
+		if ( R_PomSilhouetteRequested() )
 		{
 			// all passes: prepass, colour, fog, sun cascades
 			ri.Printf( PRINT_ALL, "Silhouette POM: shells %i (%i tris)  crossfade bases %i\n",

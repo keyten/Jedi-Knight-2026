@@ -8,12 +8,17 @@ static image_t *s_field, *s_seed, *s_flatDepth, *s_hit[2];
 static FBO_t *s_captureFbo, *s_fieldFbo[SSDM_MAX_LEVELS], *s_hitFbo[2][SSDM_MAX_LEVELS];
 static FBO_t *s_depthFbo;
 
-int R_ReliefMapping(void)
+reliefMapping_t R_ReliefMapping(void)
 {
-	return r_reliefMapping->integer < 0 ? (r_parallaxMapping->integer ? 1 : 0) :
-		Com_Clampi(0, 2, r_reliefMapping->integer);
+	if (r_reliefMapping->integer < 0)
+		return r_parallaxMapping->integer ? RELIEF_POM : RELIEF_NORMAL;
+	return (reliefMapping_t)Com_Clampi(RELIEF_NORMAL, RELIEF_SPOM, r_reliefMapping->integer);
 }
-qboolean R_UseParallaxMapping(void) { return (qboolean)(R_ReliefMapping() == 1); }
+qboolean R_UseParallaxMapping(void)
+{
+	const reliefMapping_t mode = R_ReliefMapping();
+	return (qboolean)(mode == RELIEF_POM || mode == RELIEF_ADAPTIVE || mode == RELIEF_SPOM);
+}
 qboolean R_SSDMResourcesEnabled(void) { return (qboolean)s_resources; }
 qboolean RB_SSDMCapturing(void) { return (qboolean)s_capture; }
 
@@ -25,9 +30,9 @@ void R_CreateSSDMImages(int width, int height)
 		qglGetIntegerv(GL_MAX_GEOMETRY_OUTPUT_COMPONENTS,&geometryComponents);
 		qglGetIntegerv(GL_MAX_FRAGMENT_INPUT_COMPONENTS,&fragmentComponents);
 		qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &units);
-		s_resources = R_ReliefMapping() == 2 && r_normalMapping->integer &&
+		s_resources = R_ReliefMapping() == RELIEF_SSDM && r_normalMapping->integer &&
 			units > TB_SSDM_COORD && geometryComponents>=96 && fragmentComponents>=96 && r_ext_framebuffer_multisample->integer < 2;
-		if (R_ReliefMapping() == 2 && !s_resources)
+		if (R_ReliefMapping() == RELIEF_SSDM && !s_resources)
 			ri.Printf(PRINT_WARNING, "SSDM: needs normal mapping, 19 fragment texture units, 96 geometry/fragment components and MSAA off; using normal mapping\n");
 	}
 	s_capture = s_ready = false;
@@ -68,7 +73,7 @@ void R_CreateSSDMFBOs(void)
 }
 qboolean RB_SSDMWantsView(void)
 {
-	return (qboolean)(s_resources && R_ReliefMapping()==2 && r_ssdmStrength->value>0 && !R_CompareOff(RC_SSDM) &&
+	return (qboolean)(s_resources && R_ReliefMapping() == RELIEF_SSDM && r_ssdmStrength->value>0 && !R_CompareOff(RC_SSDM) &&
 		backEnd.viewParms.viewParmType==VPT_MAIN && !RB_WeatherImpactPass() && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) &&
 		!(backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_ORTHOGRAPHIC)));
 }

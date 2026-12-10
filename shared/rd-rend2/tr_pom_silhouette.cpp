@@ -176,7 +176,7 @@ static void R_PomCheckObjects( const char *stage )
 	const unsigned char *actualBytes =
 		reinterpret_cast<const unsigned char *>(&s_pom.objects);
 	bool disabledVectorNonzero = false;
-	if ( r_pomSilhouette && !r_pomSilhouette->integer )
+	if ( r_pomSilhouette && !R_PomSilhouetteRequested() )
 	{
 		for ( size_t i = 0; i < sizeof(s_pom.objects); i++ )
 			disabledVectorNonzero |= actualBytes[i] != 0;
@@ -307,6 +307,18 @@ static int R_PomSilhouetteOverride( shader_t *shader )
 	return shader->pomOverride;
 }
 
+static bool R_PomSilhouetteExplicitMode(void)
+{
+	const reliefMapping_t mode = R_ReliefMapping();
+	return mode == RELIEF_ADAPTIVE || mode == RELIEF_SPOM;
+}
+
+qboolean R_PomSilhouetteRequested(void)
+{
+	return (qboolean)(R_PomSilhouetteExplicitMode() ||
+		(r_pomSilhouette->integer && R_ReliefMapping() != RELIEF_SSDM));
+}
+
 // does a shader with a shell use it: switch > keyword > automatic mode
 static qboolean R_PomSilhouetteShaderEnabled( shader_t *shader )
 {
@@ -315,7 +327,8 @@ static qboolean R_PomSilhouetteShaderEnabled( shader_t *shader )
 		return (qboolean)(value != 0);
 	if ( shader->pomSilhouetteSource == POM_SOURCE_KEYWORD )
 		return qtrue;
-	return (qboolean)(shader->pomSilhouetteSource == POM_SOURCE_AUTO && r_autoPOMSilhouetteMode->integer);
+	return (qboolean)(shader->pomSilhouetteSource == POM_SOURCE_AUTO &&
+		(R_PomSilhouetteExplicitMode() || r_autoPOMSilhouetteMode->integer));
 }
 
 // fallback reasons are printed for shaders asked for explicitly only (keyword
@@ -466,7 +479,7 @@ static bool R_PomSilhouetteHasHeightField( const shader_t *shader )
 void R_PomSilhouetteCollect( world_t *world, msurface_t *surf,
 	const packedVertex_t *batchVerts, const glIndex_t *batchIndexes )
 {
-	if ( !r_pomSilhouette->integer )
+	if ( !R_PomSilhouetteRequested() )
 		return;
 
 	shader_t *shader = surf->shader;
@@ -983,6 +996,35 @@ static const char *R_PomBuildSurface(
 		float *h = &out.texels[header * 4];
 		h[0] = (float)firstEdge;
 		h[1] = (float)numEdges;
+		if (numEdges == 4 && R_ReliefMapping() == RELIEF_ADAPTIVE)
+		{
+			// A texture-aligned rectangle can clip against two slabs. Only
+			// use it when all four oriented edges exactly match the bounds.
+			const float *edges = &out.texels[firstEdge * 4];
+			vec2_t lo = {edges[0], edges[1]}, hi = {edges[0], edges[1]};
+			for (int i = 0; i < 16; i += 2)
+				for (int axis = 0; axis < 2; ++axis)
+				{
+					lo[axis] = Q_min(lo[axis], edges[i + axis]);
+					hi[axis] = Q_max(hi[axis], edges[i + axis]);
+				}
+			unsigned sides = 0;
+			for (int i = 0; i < 16; i += 4)
+			{
+				const float *e = edges + i;
+				if (e[0] == lo[0] && e[2] == lo[0] && e[1] == hi[1] && e[3] == lo[1]) sides |= 1;
+				if (e[0] == hi[0] && e[2] == hi[0] && e[1] == lo[1] && e[3] == hi[1]) sides |= 2;
+				if (e[1] == lo[1] && e[3] == lo[1] && e[0] == lo[0] && e[2] == hi[0]) sides |= 4;
+				if (e[1] == hi[1] && e[3] == hi[1] && e[0] == hi[0] && e[2] == lo[0]) sides |= 8;
+			}
+			if (sides == 15 && hi[0] > lo[0] && hi[1] > lo[1])
+			{
+				h[1] = -4.0f;
+				h[2] = lo[0]; h[3] = lo[1];
+				float *upper = &out.texels[(header + 2) * 4];
+				upper[2] = hi[0]; upper[3] = hi[1];
+			}
+		}
 	}
 
 	info.numVerts = (int)out.verts.size() - info.firstVert;
@@ -1016,7 +1058,7 @@ static void R_PomExpandCulling( world_t *world, msurface_t *surf, const srfPomSh
 
 void R_PomSilhouetteFinishWorld( world_t *world )
 {
-	if ( !r_pomSilhouette->integer )
+	if ( !R_PomSilhouetteRequested() )
 		return;
 
 	std::vector<pomCandidate_t> candidates;
@@ -1027,7 +1069,7 @@ void R_PomSilhouetteFinishWorld( world_t *world )
 	if ( !qglTexBuffer || !tr.lightallSilhouetteShader[0].program )
 	{
 		for ( const pomCandidate_t& c : candidates )
-			R_PomSilhouetteFallback(c.surf->shader, "renderer started without r_pomSilhouette (vid_restart)");
+			R_PomSilhouetteFallback(c.surf->shader, "renderer started without silhouette programs");
 		return;
 	}
 
@@ -1228,7 +1270,7 @@ Front end
 qboolean R_PomSilhouetteActive( void )
 {
 	// r_pomSilhouetteCompare 2: ordinary POM without vid_restart
-	return (qboolean)(r_pomSilhouette->integer && !R_CompareOff(RC_POMSILHOUETTE) &&
+	return (qboolean)(R_PomSilhouetteRequested() && !R_CompareOff(RC_POMSILHOUETTE) &&
 		R_UseParallaxMapping() &&
 		tr.lightallSilhouetteShader[0].program != 0);
 }
@@ -1247,13 +1289,13 @@ void R_PomSilhouetteBeginFrame( void )
 		s_pom.warnedAuto = qfalse;
 	}
 
-	if ( r_autoPOMSilhouetteMode->integer && !r_pomSilhouette->integer && !s_pom.warnedAuto )
+	if ( r_autoPOMSilhouetteMode->integer && !R_PomSilhouetteRequested() && !s_pom.warnedAuto )
 	{
 		s_pom.warnedAuto = qtrue;
 		ri.Printf(PRINT_WARNING, "r_autoPOMSilhouette requires r_pomSilhouette 1\n");
 	}
 
-	if ( !r_pomSilhouette->integer )
+	if ( !R_PomSilhouetteRequested() )
 		return;
 
 	if ( !R_UseParallaxMapping() && !s_pom.warnedParallax )
@@ -1469,11 +1511,19 @@ void RB_PomSilhouetteSetupDraw( const shaderStage_t *stage, UniformDataWriter& u
 	if ( ortho && viewParms.viewportWidth > 0 && fabsf(viewParms.projectionMatrix[0]) > 1e-12f )
 		orthoFootprint = (2.0f / fabsf(viewParms.projectionMatrix[0])) / (float)viewParms.viewportWidth;
 
+	// Perspective adaptive draws carry the base plane depth. Nearest
+	// texture filters and shadow views retain the ordinary shell trace.
+	float traceMode = orthoFootprint;
+	if (!ortho && !depthShadow && R_ReliefMapping() == RELIEF_ADAPTIVE &&
+		stage->parallaxBias >= 0.0f && stage->parallaxBias <= 1.0f &&
+		gl_filter_max == GL_LINEAR && (gl_filter_min == GL_LINEAR ||
+		 gl_filter_min == GL_LINEAR_MIPMAP_LINEAR || gl_filter_min == GL_LINEAR_MIPMAP_NEAREST))
+		traceMode = -1.0f - stage->parallaxBias;
 	const int debugView = depthShadow ? 0 : r_pomSilhouetteDebug->integer;
 	const vec4_t params2 = {
 		(float)tess.pomMode,
 		depthMode,
-		orthoFootprint,
+		traceMode,
 		(float)debugView };
 
 	vec4_t fade;
@@ -1538,7 +1588,7 @@ Commands, shutdown
 
 void R_PomSilhouetteInfo_f( void )
 {
-	ri.Printf(PRINT_ALL, "Silhouette POM: r_pomSilhouette %d, %s\n", r_pomSilhouette->integer,
+	ri.Printf(PRINT_ALL, "Silhouette POM: relief mode %d, r_pomSilhouette %d, %s\n", R_ReliefMapping(), r_pomSilhouette->integer,
 		R_PomSilhouetteActive() ? "active" :
 		(!tr.lightallSilhouetteShader[0].program ? "programs not loaded (vid_restart)" :
 		(!R_UseParallaxMapping() ? "needs POM mode (r_reliefMapping 1 or legacy r_parallaxMapping 1)" : "off")));
@@ -1653,8 +1703,8 @@ static void R_PomSilhouetteList( void )
 		ri.Printf(PRINT_ALL, "no map loaded\n");
 		return;
 	}
-	if ( !r_pomSilhouette->integer )
-		ri.Printf(PRINT_ALL, "r_pomSilhouette is 0: no shells were built (r_pomSilhouette 1, vid_restart)\n");
+	if ( !R_PomSilhouetteRequested() )
+		ri.Printf(PRINT_ALL, "No shells were built (r_reliefMapping 3 or 4, vid_restart)\n");
 
 	std::vector<std::pair<shader_t *, int>> shaders;
 	R_PomSilhouetteShellShaders(shaders);
@@ -1726,8 +1776,8 @@ static void R_PomSilhouetteReportPattern( const char *pattern )
 	if ( !matched )
 	{
 		ri.Printf(PRINT_ALL, "  no POM material of the current map matches '%s'%s\n", pattern,
-			r_pomSilhouette->integer ? " (it needs a normal + height map, e.g. an _nh image)" :
-			" (r_pomSilhouette is 0: no shells were built)");
+			R_PomSilhouetteRequested() ? " (it needs a normal + height map, e.g. an _nh image)" :
+			" (silhouette rendering is disabled)");
 	}
 }
 
@@ -1756,8 +1806,8 @@ void R_AutoPomSilhouette_f( void )
 		else if ( !strcmp(arg, "0") || !strcmp(arg, "1") )
 		{
 			ri.Cvar_Set("r_autoPOMSilhouetteMode", arg);
-			if ( !r_pomSilhouette->integer )
-				ri.Printf(PRINT_WARNING, "r_autoPOMSilhouette requires r_pomSilhouette 1\n");
+			if ( !R_PomSilhouetteRequested() )
+				ri.Printf(PRINT_WARNING, "r_autoPOMSilhouette requires silhouette rendering (r_reliefMapping 3 or 4, or legacy r_pomSilhouette 1)\n");
 			s_pom.warnedAuto = qtrue;
 		}
 		else if ( !Q_stricmp(arg, "clear") )

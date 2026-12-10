@@ -142,7 +142,7 @@ void main()
 
 		PomHit hit = PomSilhouetteTrace(u_NormalMap, aspect, parallaxDepth,
 			position, rayDir, var_TexCoords, var_PomShell.x, var_PomShell.y,
-			PomHeaderTexel(var_PomHeader), T, B, N, gradX, gradY);
+			PomHeaderTexel(var_PomHeader), T, B, N, gradX, gradY, pixelFootprint);
 		if (!hit.hit)
 			discard;
 

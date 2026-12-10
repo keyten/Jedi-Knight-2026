@@ -33,6 +33,8 @@ and screen-resolution resources:
 | 0 | Normal mapping, no height displacement |
 | 1 | POM, with its existing optional silhouette and self-shadow controls |
 | 2 | SSDM, without ordinary POM or POM shells on those surfaces |
+| 3 | [Adaptive per-pixel displacement tracing](rend2-adaptive-displacement.md) |
+| 4 | Silhouette POM, automatically enabled on eligible height-mapped surfaces |
 
 `r_normalMapping 0` still disables normal mapping globally. Normal mapping is not a mutually
 exclusive peer of POM/SSDM: both retain normal-map shading. Explicit modes override the legacy

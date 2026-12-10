@@ -4302,7 +4302,7 @@ static const GPUShaderDesc *GLSL_CombineLibraries(
 
 static bool GLSL_PomSilhouetteEnabled( void )
 {
-	if ( R_ReliefMapping()==2 || !r_pomSilhouette->integer || !r_normalMapping->integer )
+	if ( !R_PomSilhouetteRequested() || !r_normalMapping->integer )
 		return false;
 
 	GLint maxFragmentSamplers = 0;
@@ -4317,6 +4317,13 @@ static bool GLSL_PomSilhouetteEnabled( void )
 		return false;
 	}
 	return true;
+}
+
+static const char *GLSL_PomSilhouetteDefines(void)
+{
+	return R_ReliefMapping() == RELIEF_ADAPTIVE ?
+		"#define USE_SILHOUETTE_POM\n#define USE_ADAPTIVE_DISPLACEMENT\n" :
+		"#define USE_SILHOUETTE_POM\n";
 }
 
 // POMSDEF_* index of the silhouette variant of lightall permutation i, -1 if
@@ -4710,7 +4717,7 @@ static int GLSL_LoadGPUProgramLightAll(
 					pomLibrary = LoadPomSilhouetteLibrary(allocator);
 				program = &tr.lightallSilhouetteShader[pomIndex];
 				Q_strcat(name, sizeof(name), "_SPOM");
-				Q_strcat(extradefines, sizeof(extradefines), "#define USE_SILHOUETTE_POM\n");
+				Q_strcat(extradefines, sizeof(extradefines), GLSL_PomSilhouetteDefines());
 				if (!pomPbrLibrary)
 					pomPbrLibrary = GLSL_CombineLibraries(allocator, pomLibrary, pbrLibrary);
 				if (liquidSun && !pomPbrLiquidLibrary)
@@ -4796,8 +4803,10 @@ static int GLSL_LoadGPUProgramPomSilhouette(
 		const uint32_t attribs =
 			ATTR_POSITION | ATTR_NORMAL | ATTR_TANGENT | ATTR_TEXCOORD0 | ATTR_POSITION2;
 		const char *name = (i == POMSDEF_DEPTH_VELOCITY) ? "pom_silhouette_velocity" : "pom_silhouette_depth";
-		const char *defines = (i == POMSDEF_DEPTH_VELOCITY) ?
-			"#define USE_SILHOUETTE_POM\n#define USE_VELOCITY\n" : "#define USE_SILHOUETTE_POM\n";
+		char defines[128];
+		Q_strncpyz(defines, GLSL_PomSilhouetteDefines(), sizeof(defines));
+		if (i == POMSDEF_DEPTH_VELOCITY)
+			Q_strcat(defines, sizeof(defines), "#define USE_VELOCITY\n");
 
 		if (!GLSL_LoadGPUShader(builder, &tr.pomSilhouetteDepthShader[i], name, attribs, NO_XFB_VARS,
 				defines, *depthDesc, pomLibrary))
@@ -4825,7 +4834,7 @@ static int GLSL_LoadGPUProgramPomSilhouette(
 		const uint32_t attribs =
 			ATTR_POSITION | ATTR_NORMAL | ATTR_TANGENT | ATTR_TEXCOORD0 | ATTR_POSITION2;
 		Q_strncpyz(name, "fogpass_SPOM", sizeof(name));
-		Q_strncpyz(extradefines, "#define USE_SILHOUETTE_POM\n", sizeof(extradefines));
+		Q_strncpyz(extradefines, GLSL_PomSilhouetteDefines(), sizeof(extradefines));
 		if (i)
 		{
 			Q_strcat(name, sizeof(name), "_FALLBACK");

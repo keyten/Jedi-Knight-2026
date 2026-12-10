@@ -3652,7 +3652,7 @@ void R_Register( void )
 	r_facePlaneCull = R_Cvar( "r_facePlaneCull", "1", CVAR_ARCHIVE, "Cull flat surfaces facing away from the camera: 0 off, 1 on" );
 
 	r_parallaxMapping = R_Cvar("r_parallaxMapping", "0", CVAR_ARCHIVE, "Disable/enable parallax mapping");
- r_reliefMapping = R_Cvar("r_reliefMapping", "-1", CVAR_ARCHIVE | CVAR_LATCH, "Surface relief: -1 legacy r_parallaxMapping, 0 normal mapping, 1 POM, 2 screen-space displacement; vid_restart");
+ r_reliefMapping = R_Cvar("r_reliefMapping", "-1", CVAR_ARCHIVE | CVAR_LATCH, "Surface relief: -1 legacy r_parallaxMapping, 0 normal mapping, 1 POM, 2 SSDM, 3 adaptive displacement tracing, 4 Silhouette POM; vid_restart");
  r_reliefFadeStart = R_Cvar("r_reliefFadeStart", "-1", CVAR_ARCHIVE, "Relief distance fade start (POM and SSDM); -1 inherits r_pomFadeStart");
  r_reliefFadeEnd = R_Cvar("r_reliefFadeEnd", "-1", CVAR_ARCHIVE, "Relief distance fade end (POM and SSDM); -1 inherits r_pomFadeEnd; end <= start disables fade");
  r_ssdmSilhouette = R_Cvar("r_ssdmSilhouette", "1", CVAR_ARCHIVE, "SSDM: extend external silhouettes using reconstructed source triangles, 0 limits to original coverage");
@@ -3661,7 +3661,7 @@ void R_Register( void )
  r_ssdmStrength = R_Cvar("r_ssdmStrength", "1", CVAR_ARCHIVE, "SSDM displacement strength, 0-2");
  r_ssdmMaxDisplacement = R_Cvar("r_ssdmMaxDisplacement", "32", CVAR_ARCHIVE, "SSDM maximum screen displacement in pixels, 1-128");
  r_ssdmDebug = R_Cvar("r_ssdmDebug", "0", CVAR_CHEAT, "SSDM debug: 0 shaded, 1 source offset, 2 hit depth, 3 accepted reconstruction");
- R_CvarRange(r_reliefMapping, -1, 2, qtrue);
+ R_CvarRange(r_reliefMapping, -1, 4, qtrue);
  R_CvarRange(r_ssdmSilhouette, 0, 1, qtrue);
  R_CvarRange(r_ssdmLevels, 1, 6, qtrue);
  R_CvarRange(r_ssdmIterations, 1, 8, qtrue);
@@ -3717,8 +3717,8 @@ void R_Register( void )
 	R_CvarRange( r_pomSilhouetteShadows, 0, 1, qtrue );
 	r_pomSilhouetteContactShadows = R_Cvar( "r_pomSilhouetteContactShadows", "0", CVAR_ARCHIVE, "Silhouette POM: apply screen-space sun contact shadows to shell pixels (they march the displaced depth and turn the grooves hard black)" );
 	R_CvarRange( r_pomSilhouetteContactShadows, 0, 1, qtrue );
-	r_pomSilhouetteDebug = R_Cvar( "r_pomSilhouetteDebug", "0", CVAR_CHEAT, "Silhouette POM debug view: 1 translucent shell, 2 shell wireframe, 3 original mesh wireframe, 4 top cap / walls, 5 boundary walls, 6 discarded shell pixels, 7 virtual hit depth, 8 ray steps, 10 linear depth, 11 material normal (ordinary / silhouette POM: r_pomSilhouetteCompare)");
-	R_CvarRange( r_pomSilhouetteDebug, 0, 11, qtrue );
+	r_pomSilhouetteDebug = R_Cvar( "r_pomSilhouetteDebug", "0", CVAR_CHEAT, "Silhouette POM debug view: 1 translucent shell, 2 shell wireframe, 3 original mesh wireframe, 4 top cap / walls, 5 boundary walls, 6 discarded shell pixels, 7 virtual hit depth, 8 ray steps, 10 linear depth, 11 material normal, 12 adaptive trace path (ordinary / silhouette POM: r_pomSilhouetteCompare)");
+	R_CvarRange( r_pomSilhouetteDebug, 0, 12, qtrue );
 	r_autoPOMSilhouetteMode = R_Cvar( "r_autoPOMSilhouetteMode", "0", CVAR_ARCHIVE, "Silhouette POM for every material with an ordinary POM height map (set with the r_autoPOMSilhouette command, needs r_pomSilhouette 1)" );
 	R_CvarRange( r_autoPOMSilhouetteMode, 0, 1, qtrue );
 

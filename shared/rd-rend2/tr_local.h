@@ -7351,6 +7351,7 @@ enum
 // batchVerts / batchIndexes: world VBO data of R_CreateWorldVBOs, with tangents
 void R_PomSilhouetteCollect(world_t *world, msurface_t *surf, const packedVertex_t *batchVerts, const glIndex_t *batchIndexes);
 void R_PomSilhouetteFinishWorld(world_t *world);
+qboolean R_PomSilhouetteRequested(void);
 qboolean R_PomSilhouetteActive(void);
 void R_PomSilhouetteBeginFrame(void);
 
@@ -7495,9 +7496,19 @@ struct screenHistory_t
 
 qboolean R_ScreenSpaceResourcesEnabled(void);
 
-// Screen-space displacement, tr_ssdm.cpp. Surface coordinates, never lit colour.
-int R_ReliefMapping(void);
+// Surface relief mode shared by the material, shell, and screen-space passes.
+enum reliefMapping_t
+{
+	RELIEF_NORMAL,
+	RELIEF_POM,
+	RELIEF_SSDM,
+	RELIEF_ADAPTIVE,
+	RELIEF_SPOM
+};
+reliefMapping_t R_ReliefMapping(void);
 qboolean R_UseParallaxMapping(void);
+
+// Screen-space displacement, tr_ssdm.cpp.
 qboolean R_SSDMResourcesEnabled(void);
 void R_CreateSSDMImages(int width, int height);
 void R_CreateSSDMFBOs(void);

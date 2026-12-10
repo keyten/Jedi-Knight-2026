@@ -520,7 +520,7 @@ vec3 PomFogPosition()
 		parallaxDepth, aspect, gradX, gradY);
 	PomHit hit = PomSilhouetteTrace(u_NormalMap, aspect, parallaxDepth, position, rayDir,
 		var_PomTexCoords, var_PomShell.x, var_PomShell.y, PomHeaderTexel(var_PomHeader),
-		T, B, N, gradX, gradY);
+		T, B, N, gradX, gradY, pixelFootprint);
 	if (!hit.hit)
 		discard;
 	gl_FragDepth = PomShellDepth(u_viewProjectionMatrix, hit.position, rayDir, viewDistance + hit.t);

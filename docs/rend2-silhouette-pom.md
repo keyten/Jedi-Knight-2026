@@ -12,9 +12,13 @@ Code: `shared/rd-rend2/tr_pom_silhouette.cpp` (shell builder, front end decision
 (`USE_SILHOUETTE_POM`), surface types `SF_POM_SHELL` / `SF_POM_FADEBASE` (`tr_surface.cpp`), hooks in `tr_bsp.cpp`,
 `tr_world.cpp`, `tr_shade.cpp`, `tr_backend.cpp`, `tr_glsl.cpp`. Test materials: `tools/rend2/make_spom_test.py`.
 
-Off by default. With `r_pomSilhouette 0` no shell is built, no program is compiled, nothing is drawn differently:
+In legacy and POM modes, `r_pomSilhouette 0` keeps the original geometry and shader set:
 the preprocessed lightall / fogpass of every existing permutation are token-identical to the previous ones (checked for
 34 permutations), ordinary POM is exact.
+
+For a standalone selector, use `r_reliefMapping 4` and `vid_restart`. It enables
+shells automatically on eligible materials with height maps. Mode 3 uses the
+same geometry for [adaptive per-pixel displacement tracing](rend2-adaptive-displacement.md).
 
 ## Background: established techniques
 

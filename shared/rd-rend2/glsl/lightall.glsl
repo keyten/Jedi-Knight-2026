@@ -4748,6 +4748,7 @@ void PomSilhouetteFragment(inout vec2 texCoords, inout vec2 lmCoords, out vec3 v
 	hit.depth = 0.0;
 	hit.t = 0.0;
 	hit.samples = 0.0;
+	hit.path = 0;
 
 	bool keep = PomFadeKeep(position, u_ViewOrigin, gl_FragCoord.xy, shell);
 	if (!shell)
@@ -4775,10 +4776,10 @@ void PomSilhouetteFragment(inout vec2 texCoords, inout vec2 lmCoords, out vec3 v
 		parallaxDepth, aspect, g_pomGradX, g_pomGradY);
 
 	hit = PomSilhouetteTrace(u_NormalMap, aspect, parallaxDepth, position, rayDir, texCoords,
-		var_PomShell.x, var_PomShell.y, PomHeaderTexel(var_PomHeader), T, B, N, g_pomGradX, g_pomGradY);
+		var_PomShell.x, var_PomShell.y, PomHeaderTexel(var_PomHeader), T, B, N, g_pomGradX, g_pomGradY, pixelFootprint);
 
 	// the shell hit feeds the same self shadow rays as ordinary POM
-	g_pom.valid = hit.hit;
+	g_pom.valid = hit.hit && hit.path != 2;
 	g_pom.uv = hit.uv;
 	g_pom.depth = hit.depth;
 	g_pom.T = T;
@@ -6653,6 +6654,11 @@ void main()
 			debugColor = pomShell ? PomHeatColor(pomHit.samples / (u_PomParams.y + u_PomParams.z + 1.0)) : vec3(0.3) * shade;
 		else if (pomDebug == 10)	// linear view depth, 2048 units
 			debugColor = vec3(clamp(dot(-viewDir, normalize(u_ViewForward)) / 2048.0, 0.0, 1.0));
+    #if defined(USE_ADAPTIVE_DISPLACEMENT)
+		else if (pomDebug == 12)
+			debugColor = !pomShell || pomHit.path == 2 ? vec3(0.15, 0.4, 1.0) :
+				(pomHit.path == 1 ? vec3(0.2, 0.9, 0.3) : vec3(1.0, 0.35, 0.1));
+    #endif
 		else	// material normal
 			debugColor = N * 0.5 + 0.5;
 		out_Color = vec4(debugColor, 1.0);
