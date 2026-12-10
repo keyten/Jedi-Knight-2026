@@ -469,24 +469,24 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Snow in low sun",
-    "html": "<p>Snow-covered slopes gain a soft directional response when you look toward low sunlight. On Hoth the change is subtle and easiest to see on the illuminated ridges in the snow.</p>\n<ul><li><code>r_snowMaterial 0</code> <em>(restart)</em> — 1 enables snow scattering.</li><li><code>r_sunlightMode 2</code> <em>(restart)</em> — enables direct realtime sunlight for this effect. A map needs a suitably low sun to see the change. Compare <code>r_snowMaterial 0</code> and <code>1</code> with <code>vid_restart</code> after each change.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p>In <code>lightall</code>, an angular lobe redistributes the direct diffuse sunlight already evaluated for an eligible opaque snow surface. It weights forward scattering at low solar elevations and fades out by 30°. The feature uses the snow surface tag or semantic name classification. Map authors can mark a shader with <code>surfaceMaterial snow</code>. Snow classification for this effect works independently of <code>r_materialClassification</code>.</p></div>\n<p><strong>Cost.</strong> The lobe adds a few shader operations without extra texture fetches or render passes. On <code>hoth2</code> at 1600 × 900 on an RTX 2060, the median of the two main-view GPU timings was 1.912 ms off and 2.004 ms on. The enabled runs measured 1.902 and 2.107 ms. The slower run also spent more time in the depth prepass, so the 0.092 ms difference includes run-to-run variation.</p>"
+    "html": "<p>Low sunlight spreads softly across snow-covered slopes. On the sunlit terrain in Hoth, the effect is visible at the same exposure in both frames below.</p>\n<ul><li><code>r_snowMaterial 0</code> <em>(restart)</em> — 1 enables snow scattering.</li><li><code>r_sunlightMode 2</code> <em>(restart)</em> — enables direct realtime sunlight for this effect. Compare <code>r_snowMaterial 0</code> and <code>1</code> under a low sun, with <code>vid_restart</code> after each change.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p><code>lightall</code> redistributes direct diffuse sunlight toward the forward-scattering direction. The response compensates for the extra cosine attenuation on grazing snow and fades out by a solar elevation of 30°. The renderer reads snow tags from both the shader and the BSP, so generated terrain and its lit alpha-blended transitions receive the effect on their existing passes. Map authors can use <code>surfaceMaterial snow</code>. The feature works independently of <code>r_materialClassification</code>.</p></div>\n<p><strong>Cost.</strong> The lobe uses arithmetic in the existing shader, with no extra texture fetches or passes. Four hidden single-player runs on an RTX 2060 at 1600 × 900 measured 1.67 ms off and 1.75 ms on for the main view after subtracting the depth prepass per sample. The full main-view medians were 2.98 ms off and 2.75 ms on, with a faster depth prepass in the enabled runs. The measurement excluding the prepass gives a difference of about 0.08 ms for this view.</p>"
    }
   ],
   "media": [
    {
     "type": "image",
-    "src": "assets/media/gallery/materials/snow-in-low-sun-before.png",
-    "caption": "Before: standard snow shading on hoth2 with a fixed camera, reduced fog and a 10° sun."
+    "src": "assets/media/gallery/materials/snow-scattering-hoth2-before.png",
+    "caption": "Before: standard snow shading on a sunlit hoth2 slope, with fixed camera and exposure, reduced fog and a 10° sun."
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/materials/snow-in-low-sun-after.png",
-    "caption": "After: snow scattering enabled with the same camera, crop, fog and sunlight."
+    "src": "assets/media/gallery/materials/snow-scattering-hoth2-after.png",
+    "caption": "After: stronger snow scattering at the same exposure, on the same slope."
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/materials/snow-in-low-sun-difference.png",
-    "caption": "Absolute RGB difference amplified 24 times to show the subtle change on the snow."
+    "src": "assets/media/gallery/materials/snow-scattering-hoth2-difference.png",
+    "caption": "Absolute RGB difference amplified four times. The slider shows the original captured brightness."
    }
   ]
  },
