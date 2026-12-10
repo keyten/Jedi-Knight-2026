@@ -263,6 +263,8 @@ void R_FoliageDebugColor(int cls, vec4_t out)
 	case FOLIAGE_GRASS: VectorSet4(out, 0.05f, 0.9f, 1.0f, 1.0f); break;
 	case 4: VectorSet4(out, 0.9f, 0.1f, 0.9f, 1.0f); break;
 	}
+    if (r_autoFoliageDebug->integer == 3 && cls >= FOLIAGE_LEAF && cls <= FOLIAGE_GRASS)
+        out[3] = 1.25f;
 }
 
 static void PrintReasons(uint16_t flags, char *out, size_t size)
@@ -319,15 +321,16 @@ void R_PrintAutoFoliage_f(void)
 // Thin-surface transmission is independent of the baked vertex/lightmap colour.
 // Models reuse their sun visibility; sprites bind the existing raw cascade array.
 void RB_SetFoliageTransmission(const shaderStage_t *stage, bool eligible,
-	UniformDataWriter& uniforms, SamplerBindingsWriter& samplers)
+	UniformDataWriter& uniforms, SamplerBindingsWriter& samplers, bool sunlightAllowed)
 {
-	const bool active = r_foliageTransmission->integer && eligible &&
+	const bool eligiblePass = eligible &&
 		stage && stage->skinScatter <= 0.0f && stage->materialType == MATERIAL_TYPE_STANDARD &&
 		!backEnd.depthFill && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW);
-	vec4_t params = { active ? 1.0f : 0.0f,
-		active && stage->foliageTransmissionImage ? 1.0f : 0.0f, 0.65f, 0.0f };
+	const bool active = eligiblePass && (r_foliageTransmission->integer || r_foliageAmbientTransmission->integer);
+	vec4_t params = { eligiblePass && r_foliageTransmission->integer ? 1.0f : 0.0f,
+		active && stage->foliageTransmissionImage ? 1.0f : 0.0f, 0.65f, eligiblePass && r_foliageAmbientTransmission->integer ? 1.0f : 0.0f };
 	vec4_t sun = {};
-	if (active && r_sunlightMode->integer &&
+	if (eligiblePass && sunlightAllowed && r_foliageTransmission->integer && r_sunlightMode->integer &&
 		(backEnd.viewParms.flags & VPF_USESUNLIGHT) && tr.sunShadowArrayImage)
 	{
 		VectorCopy(backEnd.refdef.sunCol, sun);
@@ -339,7 +342,11 @@ void RB_SetFoliageTransmission(const shaderStage_t *stage, bool eligible,
 			VectorScale(sun, tr.world->pbrLegacyCalibration, sun);
 		sun[3] = 1.0f;
 	}
-	uniforms.SetUniformVec4(UNIFORM_FOLIAGETRANSMISSION, params);
+	uniforms.SetUniformFloat(UNIFORM_FOLIAGESHADOWTRANSMISSION,
+        sun[3] > 0.5f && tr.foliageOpaqueShadowImage ? 0.3f : 0.0f);
+    if (sun[3] > 0.5f && tr.foliageOpaqueShadowImage)
+        samplers.AddStaticImage(tr.foliageOpaqueShadowImage, TB_FOLIAGEOPAQUESHADOW);
+    uniforms.SetUniformVec4(UNIFORM_FOLIAGETRANSMISSION, params);
 	uniforms.SetUniformVec4(UNIFORM_FOLIAGETRANSMISSIONSUN, sun);
 	if (active)
 		samplers.AddStaticImage(stage->foliageTransmissionImage ? stage->foliageTransmissionImage : tr.whiteImage, TB_SKINMASK);

@@ -759,7 +759,19 @@ void FBO_Init(void)
 		R_CheckFBO(tr.ltcShadowScratchFbo);
 	}
 
-	if (tr.sunShadowArrayImage != NULL)
+	if (tr.foliageOpaqueShadowImage)
+    {
+        for (i = 0; i < 3; ++i)
+        {
+            image_t *image = tr.foliageOpaqueShadowImage;
+            tr.foliageOpaqueShadowFbo[i] = FBO_Create(va("_foliageOpaqueSun%d", i), image->width, image->height);
+            FBO_Bind(tr.foliageOpaqueShadowFbo[i]);
+            qglFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, image->texnum, 0, i);
+            qglDrawBuffer(GL_NONE); qglReadBuffer(GL_NONE);
+            R_CheckFBO(tr.foliageOpaqueShadowFbo[i]);
+        }
+    }
+    if (tr.sunShadowArrayImage != NULL)
 	{
 		for ( i = 0; i < 3; i++)
 		{

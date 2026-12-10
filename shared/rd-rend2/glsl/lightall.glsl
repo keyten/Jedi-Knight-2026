@@ -5049,6 +5049,8 @@ void main()
 	vec3 vertexNormal = var_Normal.xyz * u_NormalScale.z;
   #else
 	vec3 vertexNormal = mix(var_Normal.xyz, -var_Normal.xyz, float(gl_FrontFacing)) * u_NormalScale.z;
+    if (u_FoliageTransmission.x > 0.5 || u_FoliageTransmission.w > 0.5)
+        vertexNormal = ThinLeafShadingNormal(var_Normal.xyz * u_NormalScale.z, E);
   #endif
 	#if defined(USE_GGX_SPECULAR_AA)
 	float normalMapMipVariance;
@@ -5377,7 +5379,11 @@ void main()
 	#endif
 	#if defined(USE_SHADOWS2)
 	vec3 geometricNormal = normalize(vertexNormal);
-	float geometricNPL = clamp(dot(geometricNormal, primaryLightDir), 0.0, 1.0);
+	// A two-sided leaf receiver must be biased toward the source even when
+    // viewed from its underside. Otherwise its own triangles shadow it.
+    if (u_FoliageTransmission.x > 0.5)
+        geometricNormal *= dot(geometricNormal, primaryLightDir) < 0.0 ? -1.0 : 1.0;
+    float geometricNPL = clamp(dot(geometricNormal, primaryLightDir), 0.0, 1.0);
 	#if defined(USE_RT_SHADOWS)
 	// the traced sun of this view is in contactShadow (screen AO map, g)
 	g_ShadowLayerBase = u_ViewInfo.w > 0.5 ? 3 : 0;
@@ -5391,6 +5397,9 @@ void main()
 	cascadeShadow = sunInfo.visibility;
 	#else
 	vec3 normalBias = vertexNormal * (1.0 - NPL);
+    if (u_FoliageTransmission.x > 0.5)
+        normalBias = normalize(vertexNormal) * (dot(vertexNormal, primaryLightDir) < 0.0 ? -1.0 : 1.0) *
+            (1.0 - abs(dot(normalize(vertexNormal), primaryLightDir)));
 	#if defined(USE_SILHOUETTE_POM)
 	cascadeShadow = sunShadow(u_ViewOrigin, shadowViewDir, normalBias, u_ShadowMap);
 	#else
@@ -5861,6 +5870,28 @@ void main()
 #endif
 	out_Color.rgb += lightColor * attenuation * FoliageScattering(N, E, L, directDiffuse);
 	vec3 ambientDiffuse = diffuseAmbientColor * indirectDiffuse;
+    if (u_FoliageTransmission.w > 0.5)
+    {
+        vec3 leafBackAmbient = ambientColor;
+      #if defined(USE_DIFFUSE_IBL) && defined(USE_LIGHT_VECTOR)
+        if (g_DiffuseIBLParams.w > 0.5)
+        {
+            float leafViewHemisphere = smoothstep(-0.2, 0.2, dot(N, E));
+            vec3 leafBackProbe = mix(probeIrradiance, max(texture(u_DiffuseIrradianceMap, -indirectN).rgb, vec3(0)), leafViewHemisphere);
+            vec3 average = max(texelFetch(u_ProbeAverageMap, ivec2(int(g_DiffuseIBLParams.z), 0), 0).rgb, vec3(0));
+            float luma = dot(average, vec3(0.2126, 0.7152, 0.0722));
+            if (luma > 1e-4)
+                leafBackAmbient *= mix(vec3(1), clamp(leafBackProbe /
+                    max(average, vec3(luma * 0.05)), vec3(0.25), vec3(4)), clamp(g_DiffuseIBLParams.x, 0.0, 1.0));
+        }
+      #endif
+      #if defined(USE_RECON_ENTITY_IRRADIANCE)
+        if (u_GridMinimum.w < 0.0)
+            leafBackAmbient = mix(ReflectedEntityLight(N, (u_ViewOrigin-viewDir).z),
+                ReflectedEntityLight(-N, (u_ViewOrigin-viewDir).z), smoothstep(-0.2, 0.2, dot(N,E))) * var_Color.rgb * AO;
+      #endif
+        ambientDiffuse = ThinLeafAmbient(diffuseAmbientColor, leafBackAmbient, indirectDiffuse, texCoords);
+    }
 	out_Color.rgb += ambientDiffuse;
 	g_energyDiffuse += lightColor * Fd * (attenuation * NL) + ambientDiffuse;
 	g_energySpecular += lightColor * Fs * (attenuation * NL);
@@ -6063,7 +6094,21 @@ void main()
   #if defined(USE_SHADOWMAP)
 	if (u_FoliageTransmission.x > 0.5 && u_FoliageTransmissionSun.a > 0.5)
 	{
-		vec3 transmittedSun = u_FoliageTransmissionSun.rgb * cascadeShadow * contactShadow;
+		float leafSunVisibility = cascadeShadow * contactShadow;
+    #if defined(USE_FOLIAGE_SHADOW_TRANSMISSION) && defined(USE_SHADOWS2)
+        if (u_FoliageShadowTransmission > 0.0)
+        {
+            vec3 leafPosition = u_ViewOrigin - viewDir;
+            float solidVisibility = ThinLeafOpaqueVisibility(leafPosition,
+                dot(leafPosition - u_ViewOrigin, normalize(u_ViewForward)), primaryLightDir,
+                u_ShadowMvp, u_ShadowMvp2, u_ShadowMvp3, u_ShadowSplits, u_ShadowBias.x);
+          #if defined(USE_CLOUD_SHADOWS)
+            solidVisibility *= CloudShadow(leafPosition);
+          #endif
+            leafSunVisibility = max(leafSunVisibility, solidVisibility * u_FoliageShadowTransmission);
+        }
+    #endif
+        vec3 transmittedSun = u_FoliageTransmissionSun.rgb * leafSunVisibility;
     #if defined(USE_PARALLAXMAP)
 		transmittedSun *= pomSunShadow;
     #endif
@@ -6533,6 +6578,8 @@ void main()
 	if (u_MaterialDebug.a > 0.0)
 	{
 		vec3 debugColor = u_MaterialDebug.rgb;
+        bool foliageNormals = abs(u_MaterialDebug.a - 1.25) < 0.01;
+        if (foliageNormals) debugColor = N * 0.5 + 0.5;
 		// r_autoPBRDebug 3: final perceptual roughness (ORMS.y after g_SpecularScale)
 		if (u_MaterialDebug.a > 1.5)
 		#if defined(USE_GGX_SPECULAR_AA)
@@ -6542,7 +6589,7 @@ void main()
 		#endif
 		if (u_LeafFlutterDebug == 8.0)
 			debugColor = mix(vec3(0.05, 0.1, 0.8), vec3(1.0, 0.85, 0.1), var_LeafFlutter);
-		out_Color = vec4(debugColor * (0.35 + 0.65 * NE), diffuse.a);
+		out_Color = vec4(debugColor * (foliageNormals ? 1.0 : (0.35 + 0.65 * NE)), diffuse.a);
 		out_Glow = vec4(0.0, 0.0, 0.0, diffuse.a);
     #if defined(USE_SSR) && defined(USE_SPECULARMAP)
 		out_SSRSpecular = vec4(0.0);

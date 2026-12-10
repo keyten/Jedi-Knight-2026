@@ -705,15 +705,29 @@ void main()
 		vec3 V = var_FoliageViewDir * inversesqrt(max(dot(var_FoliageViewDir, var_FoliageViewDir), 1e-12));
 		vec3 L = var_FoliageLightDir * inversesqrt(max(dot(var_FoliageLightDir, var_FoliageLightDir), 1e-12));
 		normal *= dot(normal, V) < 0.0 ? -1.0 : 1.0;
-		// Front-lit fragments need no transmission shadow lookups.
-		if (dot(normal, L) < 0.0)
+		// The same continuous two-sided lobe as model leaves.
+		if (ThinLeafBacklight(normal, V, L) > 0.0)
 		{
 			float visibility = TransmissionSunVisibility(var_WSPosition, L, normal);
+          #if defined(USE_FOLIAGE_SHADOW_TRANSMISSION)
+            if (u_FoliageShadowTransmission > 0.0)
+                visibility = max(visibility, u_FoliageShadowTransmission * ThinLeafOpaqueVisibility(
+                    var_WSPosition, var_TransmissionDepth, L, u_ShadowMvp, u_ShadowMvp2, u_ShadowMvp3, u_ShadowSplits, u_ShadowBias.x));
+          #endif
 			if (visibility > 0.0)
 				out_Color.rgb += u_FoliageTransmissionSun.rgb * visibility *
 					ThinLeafTransmission(normal, V, L, transmissionAlbedo, var_TexCoords);
 		}
 	}
+#endif
+#if !defined(VELOCITY_PASS) && !defined(FX_SPRITE) && !defined(FACE_UP)
+    if (u_FoliageTransmission.w > 0.5)
+    {
+        // Stock sprites carry baked irradiance, not a separate ambient grid.
+        // Use its isotropic estimate; replace only the ambient diffuse share.
+        vec3 ambientSource = max(var_Color, vec3(0));
+        out_Color.rgb += ThinLeafAmbient(ambientSource, ambientSource, transmissionAlbedo, var_TexCoords) - ambientSource * transmissionAlbedo;
+    }
 #endif
 	out_Color.a *= var_Alpha*(1.0 - alphaTestValue) + alphaTestValue;
 
@@ -768,7 +782,11 @@ void main()
 		return;
 	}
 	if (u_FoliageDebug.a > 0.0)
-		out_Color.rgb = u_FoliageDebug.rgb;
+    {
+        out_Color.rgb = u_FoliageDebug.rgb;
+        if (abs(u_FoliageDebug.a - 1.25) < 0.01)
+            out_Color.rgb = normalize(cross(dFdx(var_WSPosition), dFdy(var_WSPosition))) * 0.5 + 0.5;
+    }
 #endif
 
 #if defined(USE_FOG)

@@ -5427,7 +5427,14 @@ void R_CreateBuiltinImages( void ) {
 			sunShadowFlags,
 			r_sunShadowMode->integer ? GL_DEPTH_COMPONENT24 : GL_DEPTH_COMPONENT16);
 
-		// The working array remains the only texture sampled by lighting.  A
+		if (r_foliageShadowTransmission->integer && r_sunShadowMode->integer == 1)
+        {
+            const int size = Q_max(128, r_shadowMapSize->integer / 2);
+            tr.foliageOpaqueShadowImage = R_Create2DImageArray("*foliageOpaqueSun", NULL,
+                size, size, 3, IMGTYPE_COLORALPHA,
+                IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE | IMGFLAG_MUTABLE, GL_DEPTH_COMPONENT24);
+        }
+        // The working array remains the only texture sampled by lighting.  A
 		// separate raw-depth array holds conservative, time-invariant BSP
 		// casters; each dynamic cascade starts by copying its matching layer.
 		if (r_sunShadowMode->integer && r_sunShadowCache->integer)

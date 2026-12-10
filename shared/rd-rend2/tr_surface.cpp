@@ -2941,7 +2941,7 @@ static void RB_SurfaceSprites( srfSprites_t *surf )
 		samplerBindingsWriter.AddAnimatedImage(&firstStage->bundle[0], TB_COLORMAP);
 		const bool thinFoliage = ss->foliageClass != FOLIAGE_NONE &&
 			!(shaderFlags & (SSDEF_FX_SPRITE | SSDEF_FACE_UP | SSDEF_ADDITIVE | SSDEF_FLATTENED));
-		RB_SetFoliageTransmission(firstStage, thinFoliage && !R_RtShadowsSunEnabled(), uniformDataWriter, samplerBindingsWriter);
+		RB_SetFoliageTransmission(firstStage, thinFoliage, uniformDataWriter, samplerBindingsWriter, !R_RtShadowsSunEnabled());
 		if (r_foliageTransmission->integer && thinFoliage && tr.sunShadowArrayImage)
 			samplerBindingsWriter.AddStaticImage(tr.sunShadowArrayImage, TB_SHADOWMAP);
 

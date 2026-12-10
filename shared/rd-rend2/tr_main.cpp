@@ -2121,7 +2121,7 @@ void R_AddDrawSurf(
 		return;
 	}
 
-	if ((tr.viewParms.flags & VPF_SHADOWCASCADES) && R_SunShadowSplitActive() &&
+	if ((tr.viewParms.flags & VPF_SHADOWCASCADES) && !(tr.viewParms.flags & VPF_FOLIAGE_OPAQUE_SHADOW) && R_SunShadowSplitActive() &&
 		R_IsSunHardShadowSurface(entityNum, drawShader, foliage) !=
 			((tr.viewParms.flags & VPF_SUN_HARD_SHADOW) ? qtrue : qfalse))
 		return;
@@ -2379,7 +2379,7 @@ static void R_AddEntitySurfaces(const trRefdef_t *refdef)
 		trRefEntity_t *ent = refdef->entities + i;
 		// r_sunShadowModelLayer: Ghoul2 bodies are all in the hard layer, skip their
 		// skinning setup here
-		if ((tr.viewParms.flags & VPF_SHADOWCASCADES) && ent->e.ghoul2 &&
+		if ((tr.viewParms.flags & VPF_SHADOWCASCADES) && !(tr.viewParms.flags & VPF_FOLIAGE_OPAQUE_SHADOW) && ent->e.ghoul2 &&
 			R_SunShadowSplitActive() && R_IsSunHardShadowEntity(ent))
 			continue;
 		if (tr.viewParms.flags & VPF_CUBESHADOW)
@@ -5237,6 +5237,17 @@ void R_GatherFrameViews(trRefdef_t *refdef)
 				// r_sunShadowModelLayer: the same cascade camera, models only, into
 				// layer 3 + level; not cached, cleared and redrawn every frame
 				viewParms_t hardParms = tr.viewParms;
+                if (r_foliageTransmission->integer && tr.foliageOpaqueShadowFbo[level])
+                {
+                    viewParms_t solid = tr.viewParms;
+                    solid.flags |= VPF_FOLIAGE_OPAQUE_SHADOW;
+                    solid.targetFbo = tr.foliageOpaqueShadowFbo[level];
+                    solid.targetFboLayer = level;
+                    solid.viewportWidth = solid.targetFbo->width;
+                    solid.viewportHeight = solid.targetFbo->height;
+                    solid.currentViewParm = tr.numCachedViewParms;
+                    Com_Memcpy(&tr.cachedViewParms[tr.numCachedViewParms++], &solid, sizeof(solid));
+                }
 				const qboolean cacheEnabled =
 					(r_sunShadowCache->integer && tr.sunShadowStaticFbo[0][level] != NULL) ? qtrue : qfalse;
 				if (cacheEnabled)

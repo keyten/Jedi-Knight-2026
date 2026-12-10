@@ -553,6 +553,8 @@ cvar_t  *r_grassCardDebug;
 cvar_t  *r_grassCardLodDist;
 cvar_t  *r_grassCardWidth;
 cvar_t  *r_foliageTransmission;
+cvar_t  *r_foliageAmbientTransmission;
+cvar_t  *r_foliageShadowTransmission;
 cvar_t  *r_foliageSSS;
 cvar_t  *r_foliageWind;
 cvar_t  *r_foliageWindStrength;
@@ -2709,8 +2711,8 @@ void R_Register( void )
 		"MD3 foliage semantics: 0 = off, 1 = conservative stock-safe, 2 = broader experimental" );
 	R_CvarRange( r_autoFoliage, 0, 2, qtrue );
 	r_autoFoliageDebug = R_Cvar( "r_autoFoliageDebug", "0", CVAR_CHEAT,
-		"Auto foliage colors: 1 = classified surfaces, 2 = also uncertain candidates" );
-	R_CvarRange( r_autoFoliageDebug, 0, 2, qtrue );
+		"Auto foliage colors: 1 = classified surfaces, 2 = also uncertain candidates, 3 = shading normals" );
+	R_CvarRange( r_autoFoliageDebug, 0, 3, qtrue );
 	r_grassCardMode = R_Cvar( "r_grassCardMode", "0", CVAR_ARCHIVE,
 		"Vegetation surface sprites as world stable cards: 0 = legacy billboards, 1 = two card cross, 2 = three card tuft, 3 = adaptive (three near, two far)" );
 	R_CvarRange( r_grassCardMode, 0, 3, qtrue );
@@ -2726,6 +2728,12 @@ void R_Register( void )
 	r_foliageTransmission = R_Cvar( "r_foliageTransmission", "0", CVAR_ARCHIVE,
 		"Two-sided thin-leaf solar transmission for grass and foliage; 0 off, 1 on (replaces legacy foliage SSS)" );
 	R_CvarRange( r_foliageTransmission, 0, 1, qtrue );
+    r_foliageAmbientTransmission = R_Cvar("r_foliageAmbientTransmission", "0", CVAR_ARCHIVE,
+        "Thin-leaf transmission of ambient scene illumination: 0 off, 1 on");
+    R_CvarRange(r_foliageAmbientTransmission, 0, 1, qtrue);
+    r_foliageShadowTransmission = R_Cvar("r_foliageShadowTransmission", "0", CVAR_ARCHIVE | CVAR_LATCH,
+        "Filtered sun through foliage with opaque-only occlusion cascades (sun shadow mode 1; vid_restart): 0 off, 1 on");
+    R_CvarRange(r_foliageShadowTransmission, 0, 1, qtrue);
 	r_foliageSSS = R_Cvar( "r_foliageSSS", "0", CVAR_ARCHIVE,
 		"Thin-leaf subsurface scattering for classified plants and grass, 0 = off, 1 = on" );
 	R_CvarRange( r_foliageSSS, 0, 1, qtrue );

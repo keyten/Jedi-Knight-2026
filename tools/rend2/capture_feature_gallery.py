@@ -159,7 +159,8 @@ def main():
     log=(home/'qconsole.log').read_text(errors='replace')
     if not args.interactive:
         assert 'GALLERY_CAPTURE_DONE' in log,log[-6000:]
-    assert 'ERROR: SG:' not in log, 'Engine/game save ABI mismatch; captures rejected'
+    assert 'ERROR:' not in log and 'DROPPED' not in log, 'Engine/renderer error; captures rejected'
+    assert 'Surface sprite compute dispatch failed' not in log, 'GL dispatch error; captures rejected'
     print('Capture complete',flush=True)
 
 if __name__=='__main__': main()

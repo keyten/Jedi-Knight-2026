@@ -17,6 +17,7 @@ out float var_TransmissionDepth;
 uniform float testDepth;
 uniform vec3 testLight;
 uniform vec3 testColor;
+uniform vec3 testView;
 void main() {
     vec2 p = vec2((gl_VertexID == 1) ? 3.0 : -1.0, (gl_VertexID == 2) ? 3.0 : -1.0);
     gl_Position = vec4(p, 0.0, 1.0);
@@ -25,7 +26,7 @@ void main() {
     var_Color = testColor;
     var_Alpha = 1.0;
     var_FoliageLightDir = testLight;
-    var_FoliageViewDir = vec3(0,0,1);
+    var_FoliageViewDir = testView;
     var_TransmissionDepth = testDepth;
 }'''
     prog = t.compile_program([(t.GL_VERTEX, vertex), (t.GL_FRAGMENT, fragment)], 'SSS pixels', ('out_Color', 'out_Glow'))
@@ -33,6 +34,9 @@ void main() {
     shadow_loc = t.gl('glGetUniformLocation', t.I, t.U, C.c_char_p)(prog, b'u_TransmissionShadowMap')
     if shadow_loc >= 0:
         t.gl('glUniform1i', None, t.I, t.I)(shadow_loc, 1)
+    view_loc = t.gl('glGetUniformLocation', t.I, t.U, C.c_char_p)(prog, b'testView')
+    if view_loc >= 0:
+        t.gl('glUniform3f', None, t.I, t.F, t.F, t.F)(view_loc, 0, 0, 1)
     for name, values in uniforms.items():
         loc = t.gl('glGetUniformLocation', t.I, t.U, C.c_char_p)(prog, name.encode())
         assert loc >= 0, name
@@ -66,6 +70,8 @@ def main():
             ['USE_LIGHT', 'USE_LIGHT_VECTOR', 'USE_SPECULARMAP', 'USE_PHYSICAL_PBR', 'USE_PRIMARY_LIGHT', 'USE_ENTITY_SUN_SPLIT', 'USE_SHADOWMAP', 'USE_SHADOWS2', 'r_shadowMapSize 512', 'r_shadowCascadeZFar 4096.0'],
             ['USE_LIGHT', 'USE_LIGHTMAP', 'USE_SPECULARMAP', 'USE_PRIMARY_LIGHT', 'USE_SKIN_SSS'],
             ['USE_LIGHT', 'USE_LIGHT_VECTOR', 'USE_SPECULARMAP', 'USE_LIGHTALL_DEBUG'],
+            ['USE_LIGHT', 'USE_LIGHT_VECTOR', 'USE_SPECULARMAP', 'USE_SHADOWMAP', 'USE_SHADOWS2', 'USE_FOLIAGE_SHADOW_TRANSMISSION', 'USE_DIFFUSE_IBL', 'r_shadowMapSize 512', 'r_shadowCascadeZFar 4096.0'],
+            ['USE_LIGHT', 'USE_LIGHT_VERTEX', 'USE_SHADOWMAP', 'USE_SHADOWS2', 'USE_FOLIAGE_SHADOW_TRANSMISSION', 'USE_PHYSICAL_PBR', 'r_shadowMapSize 512', 'r_shadowCascadeZFar 4096.0'],
         ]
         for defines in variants:
             prog = t.build('lightall', defines, t.foliage_vertex_library(), pbr)
@@ -107,6 +113,7 @@ def main():
         model = '#version 150 core\n' + helper + '''
 uniform vec3 testLight;
 uniform vec3 testColor;
+uniform vec3 testView;
 out vec4 out_Color;
 void main() { out_Color = vec4(FoliageScattering(testColor, vec3(0,0,1), testLight, vec3(0.2,0.8,0.1)),1); }
 '''

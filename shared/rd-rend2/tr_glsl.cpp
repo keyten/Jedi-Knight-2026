@@ -261,6 +261,8 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_FoliageSSS",     GLSL_FLOAT, 1 },
 	{ "u_FoliageTransmission", GLSL_VEC4, 1 },
 	{ "u_FoliageTransmissionSun", GLSL_VEC4, 1 },
+	{ "u_FoliageShadowTransmission", GLSL_FLOAT, 1 },
+	{ "u_FoliageOpaqueShadowMap", GLSL_INT, 1 },
 	{ "u_FoliageTransmissionMap", GLSL_INT, 1 },
 	{ "u_TransmissionShadowMap", GLSL_INT, 1 },
 	{ "u_AutoGrass",      GLSL_VEC4, 1 },
@@ -960,6 +962,8 @@ static size_t GLSL_GetShaderHeader(
 	// does not have instead, the models are traced
 	if (R_RtShadowsSunEnabled())
 		GLSL_HeaderCat(dest, size, "#define USE_RT_SHADOWS\n");
+	if (r_foliageShadowTransmission->integer && r_sunShadowMode->integer == 1 && r_sunlightMode->integer)
+		GLSL_HeaderCat(dest, size, "#define USE_FOLIAGE_SHADOW_TRANSMISSION\n");
 	// r_dlightMode 3: traced visibility of up to four dynamic lights
 	if (R_RtShadowsLightsEnabled())
 		GLSL_HeaderCat(dest, size, "#define USE_RT_DSHADOWS\n");
@@ -4755,6 +4759,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_SetUniformInt(program, UNIFORM_LTCSABERSCREENMAP, TB_LTC_SABER_SCREEN);
 			GLSL_SetUniformInt(program, UNIFORM_SKINMASKMAP, TB_SKINMASK);
 			GLSL_SetUniformInt(program, UNIFORM_FOLIAGETRANSMISSIONMAP, TB_SKINMASK);
+		GLSL_SetUniformInt(program, UNIFORM_FOLIAGEOPAQUESHADOWMAP, TB_FOLIAGEOPAQUESHADOW);
 			GLSL_SetUniformInt(program, UNIFORM_LIGHTCOOKIEMAP, TB_LIGHTCOOKIES);
 			GLSL_SetUniformInt(program, UNIFORM_LIQUIDPLANES, TB_LIQUIDPLANES);
 			GLSL_SetUniformInt(program, UNIFORM_LIQUIDCAUSTICMAP, TB_LIQUIDCAUSTICS);
@@ -6359,6 +6364,7 @@ static int GLSL_LoadGPUProgramSurfaceSprites(
 		qglUseProgram(program->program);
 		GLSL_SetUniformInt(program, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
 		GLSL_SetUniformInt(program, UNIFORM_FOLIAGETRANSMISSIONMAP, TB_SKINMASK);
+		GLSL_SetUniformInt(program, UNIFORM_FOLIAGEOPAQUESHADOWMAP, TB_FOLIAGEOPAQUESHADOW);
 		GLSL_SetUniformInt(program, UNIFORM_TRANSMISSIONSHADOWMAP, TB_SHADOWMAP);
 		GLSL_SetUniformInt(program, UNIFORM_VOLUMETRICLIGHTMAP, 2);
 		GLSL_SetUniformInt(program, UNIFORM_SPRITEDATA, TB_FPLUS_LIGHTS);

@@ -687,6 +687,8 @@ extern cvar_t  *r_grassCardDebug;
 extern cvar_t  *r_grassCardLodDist;
 extern cvar_t  *r_grassCardWidth;
 extern cvar_t  *r_foliageTransmission;
+extern cvar_t  *r_foliageAmbientTransmission;
+extern cvar_t  *r_foliageShadowTransmission;
 extern cvar_t  *r_foliageSSS;
 extern cvar_t  *r_foliageWind;
 extern cvar_t  *r_foliageWindStrength;
@@ -2043,8 +2045,9 @@ enum
 	// of the clouds, of lightall and volumetric_inject. Needs
 	// GL_MAX_TEXTURE_IMAGE_UNITS > 31, else r_cloudShadows stays off.
 	TB_CLOUDSHADOW         = 31,
+	TB_FOLIAGEOPAQUESHADOW = 33, // combined unit; independent of weather and plant bones
 	TB_DETAILTEXTURE      = 32, // combined texture unit for the lightall detail array
-	MAX_TEXTURE_UNITS = 33	// glstate_t bookkeeping, GL_SelectTexture limit
+	MAX_TEXTURE_UNITS = 34	// glstate_t bookkeeping, GL_SelectTexture limit
 };
 
 // linear depth mip levels of the GTAO depth chain (tr_ao.cpp)
@@ -2965,6 +2968,8 @@ typedef enum
 	UNIFORM_FOLIAGESSS,
 	UNIFORM_FOLIAGETRANSMISSION,
 	UNIFORM_FOLIAGETRANSMISSIONSUN,
+	UNIFORM_FOLIAGESHADOWTRANSMISSION,
+	UNIFORM_FOLIAGEOPAQUESHADOWMAP,
 	UNIFORM_FOLIAGETRANSMISSIONMAP,
 	UNIFORM_TRANSMISSIONSHADOWMAP,
 	UNIFORM_AUTOGRASS,		// r_grassCardMode: cards, lod distance, debug mode, width scale
@@ -3494,6 +3499,7 @@ enum viewParmFlag_t {
 	VPF_POINT_STATIC_SHADOW = 0x800000, // Point/spot slot: static world casters only (r_shadowStaticCache)
 	VPF_POINT_DYNAMIC_SHADOW = 0x1000000, // Point/spot slot: every other caster over the restored static depth
 	VPF_EMITTER_SHADOW = 0x4000000, // live material source: world and model casters
+	VPF_FOLIAGE_OPAQUE_SHADOW = 0x8000000, // reduced-resolution solid occluders only
 	VPF_SUN_HARD_SHADOW = 0x2000000, // r_sunShadowModelLayer: models (characters, md3) into layer 3 + cascade
 };
 
@@ -4647,7 +4653,7 @@ typedef struct {
 */
 struct weatherSystem_t;
 // r_shadowStaticCache: a static build adds 6 views to the cube of its slot
-#define MAX_CACHED_VIEW_PARMS (3 + 3 /* r_sunShadowModelLayer */ + MAX_DLIGHTS * 6 + POINT_SHADOW_STATIC_MAX_SLOTS * 6 + 13 + MAX_DRAWN_PSHADOWS + LTC_MAX_SHADOW_VIEWS)
+#define MAX_CACHED_VIEW_PARMS (3 + 3 /* foliage solid occlusion */ + 3 /* r_sunShadowModelLayer */ + MAX_DLIGHTS * 6 + POINT_SHADOW_STATIC_MAX_SLOTS * 6 + 13 + MAX_DRAWN_PSHADOWS + LTC_MAX_SHADOW_VIEWS)
 
 typedef struct trGlobals_s {
 	qboolean				registered;		// cleared at shutdown, set at beginRegistration
@@ -4712,6 +4718,7 @@ typedef struct trGlobals_s {
 	char					colorGradingLutName[MAX_QPATH];
 	char					mapColorGradingLut[MAX_QPATH];
 	image_t					*sunShadowArrayImage;
+	image_t *foliageOpaqueShadowImage;
 	image_t					*sunShadowStaticArrayImage[2];
 	image_t					*sunShadowPageImage;
 	image_t					*pointShadowArrayImage;
@@ -4844,6 +4851,7 @@ typedef struct trGlobals_s {
 	FBO_t					*calcLevelsFbo;
 	FBO_t					*targetLevelsFbo;
 	FBO_t					*sunShadowFbo[3];
+	FBO_t *foliageOpaqueShadowFbo[3];
 	FBO_t					*sunShadowStaticFbo[2][3];
 	FBO_t					*sunShadowHardFbo[3];	// r_sunShadowModelLayer: layers 3-5 of sunShadowArrayImage
 	FBO_t					*sunShadowPageFbo;
@@ -6732,7 +6740,7 @@ void R_InitFoliageSurface(mdvSurface_t *surface, int numFrames);
 foliageResult_t R_ResolveAutoFoliage(const mdvModel_t *model,
 	const mdvSurface_t *surface, const shader_t *shader, int mode);
 const char *R_FoliageClassName(int cls);
-void RB_SetFoliageTransmission(const shaderStage_t *stage, bool eligible, UniformDataWriter& uniforms, SamplerBindingsWriter& samplers);
+void RB_SetFoliageTransmission(const shaderStage_t *stage, bool eligible, UniformDataWriter& uniforms, SamplerBindingsWriter& samplers, bool sunlightAllowed = true);
 void R_FoliageDebugColor(int cls, vec4_t out);
 void R_PrintAutoFoliage_f(void);
 

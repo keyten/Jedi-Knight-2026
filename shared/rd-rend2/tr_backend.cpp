@@ -1270,7 +1270,12 @@ static void RB_BindUniformBlocks(
 	for (size_t i = 0; i < numBindings; ++i)
 	{
 		const UniformBlockBinding& binding = bindings[i];
-		if (binding.offset < 0)
+        // Sprite depth/colour permutations do not all use TemporalInfo (and
+        // its offset can be the unsigned -1 sentinel). Do not bind unused
+        // blocks: an invalid offset otherwise poisons the next GL dispatch.
+        if (glState.currentProgram && !(glState.currentProgram->uniformBlocks & (1u << binding.block)))
+            continue;
+		if (binding.offset == (size_t)-1)
 			RB_BindUniformBlock(binding.ubo, binding.block, 0);
 		else
 			RB_BindUniformBlock(binding.ubo, binding.block, binding.offset);
@@ -1683,6 +1688,10 @@ static void RB_SubmitDrawSurfsForDepthFill(
 
 		R_DecomposeSort(drawSurf->sort, &entityNum, &shader, &cubemapIndex, &postRender);
 		assert(shader != nullptr);
+        if ((backEnd.viewParms.flags & VPF_FOLIAGE_OPAQUE_SHADOW) &&
+            (drawSurf->foliage.cls != FOLIAGE_NONE || (shader->foliageHint != FOLIAGE_NONE && shader->alphaShadow && !(shader->foliageSignals & FOLIAGE_NEGATIVE)) ||
+             (*drawSurf->surface == SF_SPRITES && ((srfSprites_t*)drawSurf->surface)->sprite->foliageClass != FOLIAGE_NONE)))
+            continue;
 		// r_leafFlutter / plant bend: depth and shadows move with the lit surface
 		const uint8_t foliageMotion = R_FoliageMotionClass(drawSurf);
 
@@ -1846,6 +1855,10 @@ static void RB_SubmitDrawSurfs(
 
 		R_DecomposeSort(drawSurf->sort, &entityNum, &shader, &cubemapIndex, &postRender);
 		assert(shader != nullptr);
+        if ((backEnd.viewParms.flags & VPF_FOLIAGE_OPAQUE_SHADOW) &&
+            (drawSurf->foliage.cls != FOLIAGE_NONE || (shader->foliageHint != FOLIAGE_NONE && shader->alphaShadow && !(shader->foliageSignals & FOLIAGE_NEGATIVE)) ||
+             (*drawSurf->surface == SF_SPRITES && ((srfSprites_t*)drawSurf->surface)->sprite->foliageClass != FOLIAGE_NONE)))
+            continue;
 		// Isolate only queried surfaces; the ordinary batching path is unchanged.
 		const unsigned modelSlot = RB_ModelOcclusionSlot(drawSurf->surface);
 		if (modelSlot)
@@ -1872,7 +1885,7 @@ static void RB_SubmitDrawSurfs(
 			!shapeChange && entity.shaderTime == backEnd.currentEntity->e.shaderTime;
 		fogNum = drawSurf->fogIndex;
 		dlighted = drawSurf->dlightBits;
-		const bool foliageSSS = (r_foliageSSS->integer || r_foliageTransmission->integer) && drawSurf->foliage.cls != FOLIAGE_NONE;
+		const bool foliageSSS = (r_foliageSSS->integer || r_foliageTransmission->integer || r_foliageAmbientTransmission->integer) && drawSurf->foliage.cls != FOLIAGE_NONE;
 		int foliageDebugClass = 0;
 		if (r_autoFoliageDebug->integer && r_autoFoliage->integer)
 		{
