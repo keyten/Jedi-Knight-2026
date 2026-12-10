@@ -634,6 +634,41 @@ window.FEATURES = {
    }
   ]
  },
+ "materials/glass-optics": {
+  "group": "Materials and surfaces · Surface detail and relief",
+  "title": "Glass optics",
+  "cvar": "r_glassSurface",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Glass optics",
+    "html": "<p>Glass reflects more strongly at grazing angles. Frosted panes blur the room behind them, and curved Hoth glass refracts it. The new optics activate when the projected surface bounds cover at least 25% of the view.</p>\n<ul><li><code>r_glassSurface 0</code> — 0 original stages, 1 modern glass optics. Requires <code>vid_restart</code>.</li><li><code>r_glassMinCoverage 0.25</code> — minimum fraction of the view occupied by projected glass bounds, 0–1.</li></ul>\n<p>On Hoth 3 at 1280×720, RTX 2060, the near bacta tank's full new GPU pass measured 0.101–0.102 ms median, including 0.054 ms for scene copying. The far view submitted no new glass draws and its before/after images matched pixel for pixel. Whole-frame timing drift prevents a reliable net frame-cost estimate from this run.</p>\n<p><a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-glass.md\" target=\"_blank\" rel=\"noopener\">Hoth screenshots, measurement method and limitations</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-hoth3-near-before.png",
+    "caption": "Before: original Hoth 3 bacta tank, close view"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-hoth3-near-after.png",
+    "caption": "After: glass optics, same fixed camera"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-hoth3-far-before.png",
+    "caption": "Before: Hoth 3 bacta tank from farther away"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-hoth3-far-after.png",
+    "caption": "After: default coverage threshold, pixel-identical view"
+   }
+  ]
+ },
  "materials/adaptive-per-pixel-displacement": {
   "group": "Materials and surfaces · Surface detail and relief",
   "title": "Adaptive per-pixel displacement",

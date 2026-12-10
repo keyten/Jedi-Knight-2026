@@ -71,6 +71,7 @@ SECTIONS = [
             ("Stone joints and relief", "Recesses painted stone joints and adds shallow cracks, with optional close-range displacement.", "r_voronoiFracturing"),
             ("Relief detail (POM)", "Cracks, joints and grooves look recessed and shift correctly as you move.", "r_parallaxMapping"),
             ("Screen-space relief (SSDM)", "Height-mapped stone gains real depth and an uneven outer silhouette, with original texture detail.", "r_reliefMapping"),
+            ("Glass optics", "Fresnel reflection, frosted transmission and curved refraction for close-up glass.", "r_glassSurface"),
             ("Adaptive per-pixel displacement", "Smooth relief uses a short solve, with silhouette tracing at edges and difficult angles.", "r_reliefMapping 3"),
             ("Shadows inside relief", "Raised parts of a relief texture cast shadows into its grooves.", "r_pomSelfShadow"),
             ("Relief silhouettes", "Relief that changes the outline of a surface, not only its inside.", "r_pomSilhouette"),
@@ -402,4 +403,11 @@ FORCE = [
 **Commands**
 - `setForceChainLightning 3`
 - `bind J +force_chain_lightning`"""),
+]
+
+MEDIA['materials/glass-optics'] = [
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-near-before.png','caption':'Before: original Hoth 3 bacta tank, close view'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-near-after.png','caption':'After: glass optics, same fixed camera'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-before.png','caption':'Before: Hoth 3 bacta tank from farther away'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-after.png','caption':'After: default coverage threshold, pixel-identical view'},
 ]
