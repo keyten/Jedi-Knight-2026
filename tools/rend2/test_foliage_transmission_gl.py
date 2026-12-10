@@ -110,13 +110,13 @@ def main():
 out vec4 var_Normal;
 void main(){
  vec2 p[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(-1,1),vec2(1,1),vec2(1,-1));
- gl_Position=vec4(p[gl_VertexID],0,1);var_Normal=vec4(0,0,1,0);
+ gl_Position=vec4(p[gl_VertexID],0,1);var_Normal=vec4(p[gl_VertexID].x * 0.0002,0,1,0);
 }'''
         fs=common_header([])+t.stage('foliage_transmission','fragment')+'''
 in vec4 var_Normal;
 uniform vec4 u_NormalScale;
 out vec4 out_Color;
-void main(){vec3 E=vec3(0,0,1);
+void main(){vec3 E=vec3(1,0,0);
 '''+side+'''
 out_Color=vec4(normalize(vertexNormal)*.5+.5,1);
 }'''
@@ -128,17 +128,20 @@ out_Color=vec4(normalize(vertexNormal)*.5+.5,1);
         assert t.gl('glCheckFramebufferStatus',t.U,t.U)(t.FB)==0x8CD5
         for cap in (0x0B44,0x0C11,0x0B71):t.gl('glDisable',None,t.U)(cap)
         t.gl('glViewport',None,t.I,t.I,t.I,t.I)(0,0,2,1)
-        loc=t.gl('glGetUniformLocation',t.I,t.U,C.c_char_p)(prog,b'u_NormalScale')
-        t.gl('glUniform4f',None,t.I,t.F,t.F,t.F,t.F)(loc,1,1,1,0)
+        scale_loc=t.gl('glGetUniformLocation',t.I,t.U,C.c_char_p)(prog,b'u_NormalScale')
         loc=t.gl('glGetUniformLocation',t.I,t.U,C.c_char_p)(prog,b'u_FoliageTransmission')
-        for direct,ambient in [(0,0),(1,0),(0,1)]:
-            t.gl('glUniform4f',None,t.I,t.F,t.F,t.F,t.F)(loc,direct,0,.65,ambient)
-            t.gl('glDrawArrays',None,t.U,t.I,t.I)(4,0,6)
-            pixels=(t.F*8)();t.gl('glReadPixels',None,t.I,t.I,t.I,t.I,t.U,t.U,t.P)(0,0,2,1,t.RGBA,t.FLOAT,pixels)
-            delta=max(abs(pixels[i]-pixels[i+4]) for i in range(3))
-            assert delta<1e-6 if direct or ambient else delta>.99,(direct,ambient,tuple(pixels))
+        for portal in (1,-1):
+            t.gl('glUniform4f',None,t.I,t.F,t.F,t.F,t.F)(scale_loc,1,1,portal,0)
+            for direct,ambient in [(0,0),(1,0),(0,1)]:
+                t.gl('glUniform4f',None,t.I,t.F,t.F,t.F,t.F)(loc,direct,0,.65,ambient)
+                t.gl('glDrawArrays',None,t.U,t.I,t.I)(4,0,6)
+                pixels=(t.F*8)();t.gl('glReadPixels',None,t.I,t.I,t.I,t.I,t.U,t.U,t.P)(0,0,2,1,t.RGBA,t.FLOAT,pixels)
+                delta=max(abs(pixels[i]-pixels[i+4]) for i in range(3))
+                assert delta<.001 if direct or ambient else delta>.99,(portal,direct,ambient,tuple(pixels))
+                if direct or ambient:
+                    assert pixels[2]>.999 and pixels[6]>.999,(portal,direct,ambient,tuple(pixels))
         t.gl('glDeleteProgram',None,t.U)(prog)
-        print('PASS: production model normal path is continuous across reversed-winding triangle pair; disabled path retained')
+        print('PASS: production foliage normals stay continuous across N.V=0 and triangle winding, including portal winding; disabled path retained')
         assert t.gl('glGetError',t.U)()==0
     finally:
         t.SDL.SDL_GL_DeleteContext(ctx);t.SDL.SDL_DestroyWindow(window);t.SDL.SDL_Quit()

@@ -5050,7 +5050,7 @@ void main()
   #else
 	vec3 vertexNormal = mix(var_Normal.xyz, -var_Normal.xyz, float(gl_FrontFacing)) * u_NormalScale.z;
     if (u_FoliageTransmission.x > 0.5 || u_FoliageTransmission.w > 0.5)
-        vertexNormal = ThinLeafShadingNormal(var_Normal.xyz * u_NormalScale.z, E);
+        vertexNormal = ThinLeafShadingNormal(var_Normal.xyz);
   #endif
 	#if defined(USE_GGX_SPECULAR_AA)
 	float normalMapMipVariance;

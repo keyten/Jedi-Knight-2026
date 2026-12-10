@@ -11,12 +11,15 @@ vec4 ThinLeafProperties(vec3 albedo, vec2 uv)
     return leaf;
 }
 
-// Imported leaf cards can mix winding within one smooth lamina. A front-face
-// bit is per triangle; use the continuous authored normal field for its side.
-vec3 ThinLeafShadingNormal(vec3 authoredNormal, vec3 V)
+// Foliage uses an authored, continuous lighting field (often deliberately bent
+// across a whole frond/crown). Neither a triangle-facing bit nor sign(N.V)
+// may reorient it: the former exposes folds, the latter introduces a new
+// discontinuity inside a smooth leaf and flips its normal-map frame as V moves.
+// Transmission below already handles both sides of this field. Keep the frame
+// independent of the camera, including mirrored portal winding.
+vec3 ThinLeafShadingNormal(vec3 authoredNormal)
 {
-    vec3 N = authoredNormal * inversesqrt(max(dot(authoredNormal, authoredNormal), 1e-12));
-    return N * (dot(N, V) < 0.0 ? -1.0 : 1.0);
+    return authoredNormal * inversesqrt(max(dot(authoredNormal, authoredNormal), 1e-12));
 }
 
 float ThinLeafBacklight(vec3 N, vec3 V, vec3 L)
