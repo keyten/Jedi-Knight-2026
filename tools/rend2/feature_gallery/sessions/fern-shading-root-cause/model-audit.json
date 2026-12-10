@@ -1,0 +1,27 @@
+{
+  "asset": "fern3_b.md3",
+  "sha256": "399360c29cc3532cd5e3095c8a35e53a6ec5d32922263c5ece8bc77483a9d4f7",
+  "surfaces": [
+    {
+      "name": "fern_small",
+      "vertices": 95,
+      "triangles": 98,
+      "shared_edges": 104,
+      "inconsistent_winding_edges": 0,
+      "frames": [
+        {
+          "unique_positions": 93,
+          "unique_normals": 88,
+          "duplicated_position_groups": 1,
+          "max_duplicate_normal_delta": 0.0,
+          "triangles_crossing_view_normal_sign": 41,
+          "view_in_model_space": [
+            -148,
+            -96,
+            -24
+          ]
+        }
+      ]
+    }
+  ]
+}

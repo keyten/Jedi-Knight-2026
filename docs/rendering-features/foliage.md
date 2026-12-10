@@ -12,8 +12,8 @@ Grass and plants that look fuller, sway in a shared breeze, bend when you walk t
 Grass blades, fern fronds and tree leaves transmit tinted light from either
 side. Sunlight and the softer light of the surroundings both contribute, so
 leaves inside a crown can receive light without turning into glowing objects.
-Folded leaf cards use consistent shading normals, avoiding triangle-facing
-lighting seams. Bark and ordinary opaque objects keep their own materials.
+Leaf cards keep their authored smooth lighting normals as the camera moves,
+avoiding normal-sign seams at grazing views. This does not alter model geometry. Bark and ordinary opaque objects keep their own materials.
 
 - `r_foliageTransmission 0` - **0** off (default), **1** corrected two-sided sun transmission. Saved; changes immediately.
 - `r_foliageAmbientTransmission 0` - **0** off (default), **1** ambient light through leaves. Saved; changes immediately; independent of the sun mode.
@@ -44,24 +44,25 @@ are hidden in model close-ups. Every repeated off control is pixel exact.
 
 **Grass.** Two-sided leaf lighting and ambient illumination.
 
-![Before: Grass, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v2-grass-before.jpg)
+![Before: Grass, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v3-grass-before.jpg)
 
-![After: Grass, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v2-grass-after.jpg)
+![After: Grass, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v3-grass-after.jpg)
 
-**Fern.** Consistent leaf-side normals, sun transmission and softer ambient light.
+**Fern.** Camera-independent authored normals, sun transmission and softer ambient light.
+Original leaf intersections and texture boundaries remain visible.
 
-![Before: Fern, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v2-ferns-before.jpg)
+![Before: Fern, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v3-ferns-before.jpg)
 
-![After: Fern, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v2-ferns-after.jpg)
+![After: Fern, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v3-ferns-after.jpg)
 
 **Tree leaves.** Ambient light and filtered sun reach the foliage inside the crown.
 
-![Before: Tree leaves, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v2-trees-before.jpg)
+![Before: Tree leaves, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v3-trees-before.jpg)
 
-![After: Tree leaves, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v2-trees-after.jpg)
+![After: Tree leaves, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v3-trees-after.jpg)
 
 Settings, mode controls, normal diagnostics and GPU timings:
-[foliage lighting validation](../../tools/rend2/feature_gallery/sessions/foliage-lighting-v2/README.md).
+[foliage lighting validation](../../tools/rend2/feature_gallery/sessions/fern-shading-root-cause/README.md).
 <!-- /gallery:foliage/sunlight-through-thin-leaves -->
 
 ## Light through leaves and grass

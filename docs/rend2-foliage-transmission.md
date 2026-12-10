@@ -22,9 +22,10 @@ sunlight. Mode 1 uses the legacy unit solar source; forced sun also respects
 once. Use `r_sunlightMode 1` or `2` with an available map sun, or `r_forceSun 1`.
 
 Model leaves reuse their cascade, contact, parallax and liquid sun visibility.
-Their shading side is selected from the interpolated authored normal and view,
-not the triangle front-face bit: a facing change across a fold must not invert
-an otherwise continuous authored normal field.
+Their authored, interpolated shading normal is retained independently of the
+view and triangle-facing bit. Neither a fold nor crossing N.V=0 may invert
+an otherwise continuous authored normal field or its tangent-space normal map.
+The mirror-portal winding correction is unnecessary for this authored frame.
 Their shadow receiver normal is oriented toward the light, including on the
 underside: biasing it away caused false self-shadowing along triangles.
 Surface sprites read the existing sun cascade array, using a receiver bias and
@@ -88,15 +89,36 @@ is not simulated with deep opacity maps or path tracing.
 
 ## Fern normals and per-pixel shading
 
-The stock `fern3_b.md3` has 95 vertices with 88 distinct authored normals;
-`plant_b.md3` has 112 vertices and 110 normals. The lightall fragment shader
-interpolates and normalizes those normals, with the existing PBR response when
-enabled. It does not shade each triangle with a single constant colour.
-`r_autoFoliageDebug 3` shows the shading normals directly (existing modes 1
-and 2 retain their classifier views). Enable `r_autoFoliage 1` for these diagnostics.
-Additional Phong tessellation is not required to correct the transmission
-formula or the direction of the shadow receiver bias. The low-polygon silhouette
-and details painted into the original albedo remain asset properties.
+The stock `fern3_b.md3` has 95 vertices, 98 triangles and 88 distinct authored
+normals. Its 104 shared edges have consistent winding; coincident duplicated
+positions have identical normals. The sampled yavin1b fern is an MD3 entity,
+not a flat-shaded BSP replacement. Lightall interpolates the normals per pixel.
+
+The remaining shader defect was a camera-dependent `sign(dot(N,V))` flip.
+At the close-up camera, 41 of the model's triangles cross that sign boundary:
+the flip creates a hard cut *inside* an otherwise continuous normal field.
+It also reverses part of the normal-map frame. Recalculating/smoothing normals
+at model load would not remove the sign operation and would discard authored
+leaf shaping. Consequently this fix retains the original model and corrects
+the shared foliage normal rule under the existing direct/ambient cvars.
+No smoothing cvar or load-time preprocessing is added.
+
+Enabled foliage keeps its authored normal frame for reflected lighting and
+normal mapping on both visible sides. This is the foliage lighting convention,
+not a replacement for geometric face orientation on ordinary opaque objects.
+The thin-sheet BTDF independently handles light/view hemispheres and remains
+reciprocal. Sun receiver bias still orients toward the light, independently of
+the camera. With both transmission settings off the original rendering path
+remains available. No geometry, shader permutation, pass, buffer or lookup is added;
+the previous per-pixel sign dot/branch is removed.
+
+`r_autoFoliageDebug 3` with `r_autoFoliage 1` displays the actual shading field.
+Separate overlapping leaves, the low-poly outline and bright patches painted
+into the diffuse texture still have edges. Their presence in an unlit material
+control is not evidence of flat lighting. Additional Phong/PBR or blindly
+averaged normals would not remove these asset properties.
+
+[Asset audit, regression and capture receipt](../tools/rend2/feature_gallery/sessions/fern-shading-root-cause/README.md).
 
 ## Optional material map
 
@@ -138,9 +160,11 @@ black baked lighting, front/rear light, blocked sunlight, cascade coverage,
 transmission colour/opaque veins, both depth texture modes and unchanged alpha.
 `test_foliage_sss_gl.py` also checks the existing vegetation permutations and
 legacy scattering. SP and MP Release renderers are built from the same checkout. The model normal
-regression renders adjacent triangles with opposite winding using the production
-normal-side block: enabled direct or ambient leaf lighting removes the sign seam;
-the disabled path retains its original result. Captures use `r_ignoreGLErrors 0`
+regression renders a smooth normal field across N.V=0 on adjacent triangles
+with opposite winding using the production normal block. Direct-only and
+ambient-only modes retain the field, including mirrored portal winding;
+the disabled path retains its original result. Reinstating the previous
+camera-facing rule fails this regression. Captures use `r_ignoreGLErrors 0`
 and reject renderer errors, dispatch fallback and non-exact repeated controls.
 
 The bulk UBO binder now skips blocks absent from the active program and handles
@@ -148,7 +172,7 @@ its unsigned -1 offset sentinel. Binding the unused temporal block of sprite
 colour/depth permutations previously caused a GL error and disabled GPU culling.
 
 See the [controlled comparisons](rendering-features/foliage.md#sunlight-through-thin-leaves)
-and [capture receipt](../tools/rend2/feature_gallery/sessions/foliage-lighting-v2/validation.json).
+and [capture receipt](../tools/rend2/feature_gallery/sessions/fern-shading-root-cause/validation.json).
 
 ## Design references
 
@@ -160,15 +184,25 @@ rather than applying a skin diffusion blur to vegetation. The implementation
 here uses the renderer's existing scene sources and a bounded optional canopy
 visibility approximation, not the paper's precomputed leaf-transfer textures.
 
-## Recorded normal-side diagnostic
+## Recorded normal-field diagnostic
 
-These are the same fern camera with `r_autoFoliageDebug 3`: before uses the
-original triangle-facing rule, after enables corrected direct leaf lighting.
-The colours show the interpolated shading normal, not illumination intensity.
-Separate overlapping cards can have different normals.
+Same camera, direct leaf lighting enabled in both normal views. The previous
+camera-facing rule introduces a yellow/purple sign cut; the fixed view retains
+the smooth authored field. Colours encode the shading normal, not light energy.
 
-![Original normal-side selection](rendering-gallery/foliage/foliage-lighting-v2-ferns-normals-before.jpg)
+![Previous enabled camera-facing normals](rendering-gallery/foliage/foliage-lighting-v2-ferns-normals-after.jpg)
 
-![Corrected leaf-side selection](rendering-gallery/foliage/foliage-lighting-v2-ferns-normals-after.jpg)
+![Fixed enabled authored normals](rendering-gallery/foliage/foliage-lighting-v3-ferns-normals-after.jpg)
 
-Measured GPU scopes and exact controls are in the [v2 capture receipt](../tools/rend2/feature_gallery/sessions/foliage-lighting-v2/README.md).
+The unlit material control below retains the texture, alpha-tested silhouette
+and depth ordering. Edges between intersecting leaves and texture variation
+remain visible even without lighting; these are separate from the sign cut.
+
+![Unlit fern material and card intersections](rendering-gallery/foliage/foliage-lighting-v3-ferns-unlit.jpg)
+
+The standard sun-visibility diagnostic (`r_shadowDebug 8`, canopy mode off)
+shows 86.82% of the classified fern interior at display RGB >=250. Large
+normal-sign cuts occur in lit regions; other leaves can still cast real shadows.
+The normal discontinuity is separate from those visibility boundaries.
+
+![Fern sun visibility control](rendering-gallery/foliage/foliage-lighting-v3-ferns-sun-visibility.jpg)

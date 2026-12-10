@@ -1,0 +1,238 @@
+{
+  "renderer_revision": "1724499d5456e9577a2444606f508ba3c0ccb02f",
+  "date": "2026-12-10",
+  "runtime": "build/feature-gallery/fern-root-fixed-20261210",
+  "capture_status": {
+    "outcome": "clean_exit",
+    "visible_windows": []
+  },
+  "binary_sha256": {
+    "jagamex86_64.dll": "a5ed087f57365036572a004ecc19293e99d7c61dabb2347d982cf898e1fe5362",
+    "openjk_sp.x86_64.exe": "e2c8db775a6fbf2a69986d42489f59ef3ced615e3b6a28e2732272a8c94786c3",
+    "rd-rend2_x86_64.dll": "6d69f5f8bfd710b61136d2e3372a7f6a79cc1dee447385e85de2623f96707200",
+    "rdsp-rend2_x86_64.dll": "6f4fc518f9437e7cac9fd1fbfe807f551f280468621f67d5eddeabc029c01c7e",
+    "rend2_glslc.exe": "d6bf06e1ddfbffaa3089d6c7d244e818e5598baad38b28c7c9c575497693c2d2"
+  },
+  "log_sha256": "e681ba7247a619eca38346386df8bcb3eae18c5ab3d0cb3de857b93ef8792493",
+  "settings": {
+    "cl_renderer": "rdsp-rend2",
+    "r_hiddenWindow": 1,
+    "s_initsound": 0,
+    "helpUsObi": 1,
+    "sv_cheats": 1,
+    "in_mouse": 0,
+    "in_nograb": 1,
+    "r_fullscreen": 0,
+    "r_noborder": 1,
+    "r_mode": -1,
+    "r_customwidth": 1920,
+    "r_customheight": 1080,
+    "r_gl43": 1,
+    "r_offscreenPresent": 1,
+    "r_hdr": 1,
+    "r_picmip": 0,
+    "r_lodbias": 0,
+    "r_subdivisions": 4,
+    "r_ext_texture_filter_anisotropic": 16,
+    "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR",
+    "r_shaderProgramCache": 1,
+    "r_shaderProgramLazy": 1,
+    "r_shaderCompileProcesses": 0,
+    "r_swapInterval": 0,
+    "com_maxfps": 60,
+    "com_maxfpsUnfocused": 60,
+    "com_maxfpsMinimized": 60,
+    "com_bootlogo": 0,
+    "logfile": 2,
+    "developer": 0,
+    "cg_draw2D": 1,
+    "cg_drawGun": 0,
+    "cg_drawStatus": 0,
+    "cg_drawHUD": 0,
+    "cg_drawCrosshair": 0,
+    "cg_drawAmmoWarning": 0,
+    "cg_missionInfoFlashTime": 0,
+    "cg_subtitles": 0,
+    "con_notifytime": -1,
+    "r_autoExposure": 0,
+    "r_toneMap": 1,
+    "r_toneMapMode": 1,
+    "cg_thirdPersonCameraDamp": 1,
+    "cg_thirdPersonTargetDamp": 1,
+    "cg_thirdPersonRange": 0,
+    "cg_thirdPersonVertOffset": 0,
+    "cg_thirdPersonAlpha": 0,
+    "r_autoEmissive": 1,
+    "r_bloom": 0,
+    "r_bloomSceneIntensity": 0.15,
+    "r_smaa": 1,
+    "r_smaaQuality": 3,
+    "r_aoMode": 0,
+    "r_gtaoQuality": 3,
+    "r_ssr": 0,
+    "r_ssrQuality": 3,
+    "r_ssgi": 0,
+    "r_autoPBR": 2,
+    "r_autoPBRConvert": 1,
+    "r_specularAA": 1,
+    "r_diffuseBRDF": 1,
+    "r_colorGrading": 0,
+    "r_colorGradingLUT": "luts/gallery-warm.cube",
+    "r_captureShaderTime": 1300,
+    "r_motionBlur": 0,
+    "r_volumetricFog": 0,
+    "r_foliageSSS": 0,
+    "r_autoFoliage": 1,
+    "r_leafFlutter": 0,
+    "r_plantWind": 0,
+    "r_foliageWind": 0,
+    "r_foliageInteraction": 0,
+    "r_grassCardMode": 1,
+    "r_exposureCompensation": 2.5,
+    "r_sunlightMode": 1,
+    "r_sunShadowMode": 1,
+    "r_sunShadowAlphaCasters": 1,
+    "r_pbrPhysical": 0,
+    "cg_fov": 45,
+    "r_forceSun": 1,
+    "r_entitySunLight": 1,
+    "r_drawSun": 1,
+    "r_foliageTransmission": 0,
+    "r_externalGLSL": 0,
+    "r_noghoul2": 1,
+    "r_foliageShadowTransmission": 1,
+    "r_foliageAmbientTransmission": 0,
+    "r_ignoreGLErrors": 0
+  },
+  "subjects": [
+    {
+      "subject": "grass",
+      "stem": "foliage-v2-grass",
+      "classified_interior_pixels": 1261536,
+      "changed_at_least_3_fraction": 0.9994427428151079,
+      "mean_max_channel_delta": 22.691375732421875,
+      "max_channel_delta": 73.0,
+      "before_repeat_pixel_exact": true,
+      "raw_sha256": {
+        "before": "66a0b4f214e91dc80d75c4ef5e91d93a6def050dce0fbb506534c5d8469d25d2",
+        "direct": "38d5e21eff03a4f3739c647f324a7fcf375b7df90932ba1119fadf08949bf7b1",
+        "ambient": "ab53dcd2ba57819ccc1586d9e3450ab9a86f924095c172ddd6b86c4f70c16071",
+        "after": "3e3d29e947ca9a257e1d59ca3644c1d2701d940760aff688dfded10bc8eebbf0",
+        "repeat": "66a0b4f214e91dc80d75c4ef5e91d93a6def050dce0fbb506534c5d8469d25d2",
+        "classification": "00e021c441fd9637858d25ca3281c0fae0a88c3d6ec9e0fb6223fe01d0d45a56"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v3-grass-before.jpg",
+          "sha256": "f03566a842b6e52bc1ffd65b974514793eb98e46601f74481a398b6d21414679"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v3-grass-after.jpg",
+          "sha256": "b6125a12392dbd0dd5155acc9becf71868418e7f31ffa7e3556c3b344b09ddf7"
+        }
+      },
+      "opaque_control": {
+        "rectangle": [
+          800,
+          0,
+          1000,
+          30
+        ],
+        "pixel_exact": true
+      }
+    },
+    {
+      "subject": "ferns",
+      "stem": "foliage-v2-ferns",
+      "classified_interior_pixels": 707725,
+      "changed_at_least_3_fraction": 0.9999830442615423,
+      "mean_max_channel_delta": 52.3343620300293,
+      "max_channel_delta": 174.0,
+      "before_repeat_pixel_exact": true,
+      "raw_sha256": {
+        "before": "b2239df05027c6445c9cc2dd6eae006a7859963d5176937495a837b0675e123b",
+        "direct": "55c0c45a0bf10e9c0afbfb1889de6516c5d605e3d32354fe2854a809e8f0dabc",
+        "ambient": "364590826aa60d2c8b3eb54d2ac99cce0a573b779cb31dee373a359cad809c85",
+        "after": "2b422240d90e2942e6c7ab44a40c1a6361394be88bc1061810ce75640179b826",
+        "repeat": "b2239df05027c6445c9cc2dd6eae006a7859963d5176937495a837b0675e123b",
+        "classification": "e9e2390482a0fb23a396532fc32393ee46bc78853b0098e4d49c9b0320cab3f1"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v3-ferns-before.jpg",
+          "sha256": "7ab575d1479564e23b0bab0416d5ed7bc234a59ba545c76a4fc82013a956fb42"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v3-ferns-after.jpg",
+          "sha256": "82591f2b45b303c595bd8cc0ab826c16792902541a039270e4253995b09cce48"
+        }
+      },
+      "opaque_control": {
+        "rectangle": [
+          400,
+          700,
+          700,
+          900
+        ],
+        "pixel_exact": true
+      }
+    },
+    {
+      "subject": "trees",
+      "stem": "foliage-v2-trees",
+      "classified_interior_pixels": 865641,
+      "changed_at_least_3_fraction": 0.9991555390745124,
+      "mean_max_channel_delta": 35.083980560302734,
+      "max_channel_delta": 141.0,
+      "before_repeat_pixel_exact": true,
+      "raw_sha256": {
+        "before": "870234a44d2fbbd4b7fce063d699e6c62ba1627bac9090c48656fcc5bf000d3d",
+        "direct": "fd135015effb84b73ea675170b54b5febff640e7875da1a12fcebb7a9b736aa6",
+        "ambient": "b29aefa572821a52e7c463b2537189542aa61663d467a145cc1cede6e8125df3",
+        "after": "ce81e5a0d75c241b016eef194a38cc3a5a7189b0641db03f05484871a0c86d8f",
+        "repeat": "870234a44d2fbbd4b7fce063d699e6c62ba1627bac9090c48656fcc5bf000d3d",
+        "classification": "b2af8fae217b8caa6a5e30092eeb627067427f63e85a91838ae1bc0e6823b860"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v3-trees-before.jpg",
+          "sha256": "1b6919ce5927da7dc5ba8de2fb78524778ea2589d00e9d2fc9c3f94e36b684df"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v3-trees-after.jpg",
+          "sha256": "3226be710481009aa97012cc39b5729915d987ed2d49daba373d7612f46c312c"
+        }
+      },
+      "opaque_control": {
+        "rectangle": [
+          100,
+          900,
+          300,
+          1050
+        ],
+        "pixel_exact": true
+      }
+    }
+  ],
+  "previous_normal_rule_gpu_test": "Intel(R) UHD Graphics / 3.2.0 - Build 27.20.100.8280\nPASS: reciprocal two-sided leaf; continuous grazing response; ambient budget/darkness/opaque veins; filtered canopy with solid blockers; alpha unchanged\nPASS: source independent of baked colour; aligned front light suppressed; blocked sun/zero source/outside coverage zero; mask colour and opaque veins; source scaling; silhouette alpha unchanged\nREPRODUCED: previous camera-facing rule fails the grazing-normal continuity regression: (1, 1, 0, (0.5000500082969666, 0.5, 0.0, 1.0, 0.5000500082969666, 0.5, 1.0, 1.0))\n",
+  "notes": [
+    "This corrects the normal field under existing direct/ambient cvars. No model repair or new setting.",
+    "All within-run disabled repeats and opaque control rectangles are pixel exact.",
+    "Independent old/new runs differ slightly outside the fern fixture; no global pixel identity claim.",
+    "No new passes, allocations, geometry, probes or texture fetches; sign dot and branch removed. No FPS gain claim."
+  ],
+  "sun_visibility_control": {
+    "classified_fern_pixels": 707725,
+    "visibility_all_channels_at_least_250_fraction": 0.8682101098590554,
+    "mean_display_rgb": [
+      222.42915115334347,
+      222.42915115334347,
+      222.42915115334347
+    ],
+    "raw_sha256": "858262bcf6035273975ac198a584b4534ebcd6bdf5909fb839a5a4bb56732650",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    }
+  }
+}
