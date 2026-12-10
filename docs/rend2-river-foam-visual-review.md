@@ -1,5 +1,10 @@
 # River foam visual review
 
+**Review status: rejected.** The captures below record the previous implementation,
+not an accepted visual target. See the updated
+[river reference analysis](rend2-river-foam-references.md) for the diagnosis and
+revised acceptance criteria.
+
 The visual target is the attached fast rocky-stream reference: localized dense
 foam at impacts, broken downstream clumps, fine bubbles, clear gaps and weak
 plant/character disturbance. The comparison concerns foam structure and
@@ -76,11 +81,11 @@ geometry. Detailed source research and routing limits are in the
 The arrows visualize the cached local velocities, not the final foam material.
 They verify that the channel turns and the rock splits the current.
 
-[Waterfall flow arrows](rend2-river-foam-captures/river-flow.jpg) ·
-[Rock flow arrows](rend2-river-foam-captures/middle_bend-flow.jpg) ·
+[Waterfall flow arrows](rend2-river-foam-captures/river-flow.jpg) В·
+[Rock flow arrows](rend2-river-foam-captures/middle_bend-flow.jpg) В·
 [Outlet flow arrows](rend2-river-foam-captures/outlet-flow.jpg)
 
-[Previous waterfall foam](rend2-river-foam-captures/river-before-direction.jpg) ·
+[Previous waterfall foam](rend2-river-foam-captures/river-before-direction.jpg) В·
 [Previous rock foam](rend2-river-foam-captures/middle_bend-before-direction.jpg)
 
 ## Reproduce
@@ -112,7 +117,7 @@ The final run also exercised wading with `r_waterInteraction 0`.
 | upper_stream | 1.2840 | 1.1825 | -0.1015 | 0.0480 |
 | overview | 0.9170 | 0.8455 | -0.0715 | 0.0490 |
 
-The river and middle-bend views show approximately 0.10–0.12 ms additional
+The river and middle-bend views show approximately 0.10вЂ“0.12 ms additional
 water draw time. Negative differences in other views are **not evidence of a
 speedup**: GPU clocks, shader/cache warm-up, fog and shadow work vary across
 separate process runs. This is not a controlled whole-frame FPS guarantee.
