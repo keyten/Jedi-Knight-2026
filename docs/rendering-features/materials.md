@@ -277,7 +277,7 @@ The renderer uses the steepest slope found in each height texture and its mips
 to decide when a local result is safe. On a smooth texture, this lets more
 pixels skip the shell march. In the smooth test panel on an RTX 2060 at
 1600×900, the revised gate cut main-view GPU time by 7.6% near normal and
-3.7% obliquely. The shell still supplies the silhouette and depth-tested visibility. [Implementation and measured timings](../rend2-adaptive-displacement.md).
+3.7% obliquely. The shell still supplies the silhouette and depth-tested visibility.
 
 <!-- gallery:materials/adaptive-per-pixel-displacement -->
 **Silhouette comparison.** Both images use the same oblique camera, lighting
