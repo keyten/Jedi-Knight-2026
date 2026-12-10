@@ -261,6 +261,42 @@ Design notes: [rend2-ssdm.md](../rend2-ssdm.md). [Location analysis and capture 
 ![SSDM with external silhouette expansion disabled](../rendering-gallery/materials/screen-space-relief-ssdm-silhouette-off.jpg)
 <!-- /gallery:materials/screen-space-relief-ssdm -->
 
+## Adaptive per-pixel displacement
+
+Raised detail keeps its cutout edges. Surfaces with smooth height transitions can
+use a short local reconstruction, while hard edges and grazing rays can still
+trace the height map through the shell.
+
+- `r_reliefMapping 3` followed by `vid_restart` enables adaptive displacement.
+- `r_reliefMapping 2` selects SSDM and `r_reliefMapping 4` selects Silhouette POM.
+- `r_pomSilhouetteDebug 12` shows the chosen path in mode 3. Green is local
+  reconstruction, cyan is a hit after one height read, orange is the SPOM trace
+  and blue is the subpixel path or the base of the distance fade.
+
+The renderer uses the steepest slope found in each height texture and its mips
+to decide when a local result is safe. On a smooth texture, this lets more
+pixels skip the shell march. In the smooth test panel on an RTX 2060 at
+1600×900, the revised gate cut main-view GPU time by 7.6% near normal and
+3.7% obliquely. The shell still supplies the silhouette and depth-tested visibility. [Implementation and measured timings](../rend2-adaptive-displacement.md).
+
+<!-- gallery:materials/adaptive-per-pixel-displacement -->
+**Silhouette comparison.** Both images use the same oblique camera, lighting
+and height-mapped panel. Compare the slots along the edge and the joints between tiles.
+
+![SSDM on the edge of the height-mapped panel](../rendering-gallery/materials/adaptive-displacement-before.jpg)
+
+![Adaptive displacement on the same panel](../rendering-gallery/materials/adaptive-displacement-after.jpg)
+
+**Path diagnostic.** The smooth height field uses local reconstruction over much
+of its interior. SPOM traces the edge where the ray can leave the shell.
+
+![Adaptive displacement path diagnostic for smooth relief](../rendering-gallery/materials/adaptive-displacement-paths.jpg)
+**In-game capture.** The temple pier on Yavin2 shows the displaced stone
+contour beside the grass.
+
+![Adaptive displacement on a stone pier in Yavin2](../rendering-gallery/materials/adaptive-displacement-yavin2.jpg)
+<!-- /gallery:materials/adaptive-per-pixel-displacement -->
+
 ## Shadows inside relief
 
 Raised parts of a POM texture cast shadows into its grooves, so brick and carved stone show depth when a light moves across them. Needs `r_parallaxMapping 1` and height-mapped textures, as above.

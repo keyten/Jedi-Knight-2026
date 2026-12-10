@@ -93,14 +93,20 @@ def check(bench):
     block_axis = np.abs((u * 5) % 1 - 0.5)
     blocks = 0.12 + 0.65 * np.clip((np.maximum(block_axis[:, None], block_axis) - 0.38) * 16, 0, 1)
     ridges = np.broadcast_to(np.where(np.arange(256) % 8 == 2, 0.05, 0.7), (256, 256))
+    smooth = 0.52 + 0.04 * np.sin(u * 2 * np.pi)[None, :] * np.cos(u * 2 * np.pi)[:, None]
+    raised_ridges = 0.5 + 0.6 * ridges
     cases = [('near normal', 0.02, 0, 0.06), ('oblique', 0.1, 0, 0.06),
              ('grazing', 0.3, 0, 0.06), ('subpixel', 0.02, 0, 10),
              ('side wall', 0.1, 0.2, 0.06)]
-    for pattern, samples in [('blocks', blocks), ('ridges', ridges)]:
+    for pattern, samples in [('blocks', blocks), ('ridges', ridges),
+                             ('smooth', smooth), ('raised ridges', raised_ridges)]:
+        slope_u = np.max(np.abs(np.roll(samples, 1, axis=1) - samples)) * 256
+        slope_v = np.max(np.abs(np.roll(samples, 1, axis=0) - samples)) * 256
+        actual_slope = (slope_u, slope_v)
         bind(0, 0)
         texture = tex2d(256, 256, data=np.repeat(samples.astype(np.float32)[:, :, None], 4, 2), linear=True)
         for label, span, entry, footprint in cases:
-            def setup(mode, rectangle):
+            def setup(mode, rectangle, measured=True):
                 program = programs[mode]
                 gl('glUseProgram', None, U)(program)
                 for uniform, unit in [('u_Height', 0), ('u_PomGroups', 1)]:
@@ -109,15 +115,18 @@ def check(bench):
                                         ('u_PomParams2', (1, 0, -1.5, 0)),
                                         ('u_Case', (span, entry, footprint, 0))]:
                     gl('glUniform4fv', None, I, I, P)(uloc(program, uniform), 1, (F * 4)(*values))
+                slope = actual_slope if measured else (256, 256)
+                gl('glUniform2fv', None, I, I, P)(uloc(program, 'u_PomHeightSlope'), 1, (F * 2)(*slope))
                 bind(texture, 0)
                 bind(edge_textures[rectangle], 1, 0x8C2A)
 
             results = []
-            for mode, rectangle in [(0, False), (1, False), (1, True)]:
-                setup(mode, rectangle)
+            for mode, rectangle, measured in [(0, False, False), (1, False, True),
+                                                (1, True, True), (1, True, False)]:
+                setup(mode, rectangle, measured)
                 draw(4, 0, 3)
                 results.append(read_color(target, width, height))
-            baseline, adaptive, rectangle = results
+            baseline, adaptive, rectangle, unit_bound = results
             hits = baseline[:, :, 1] == 1
             assert np.all(np.isfinite(rectangle))
             assert np.array_equal(hits, rectangle[:, :, 1] == 1), (pattern, label, 'coverage')
@@ -133,9 +142,12 @@ def check(bench):
             else:
                 assert not np.any(flat)
             if label == 'near normal':
-                assert np.any(local) and np.all(rectangle[local, 3] <= 3)
+                assert np.any(local) and np.all(rectangle[local, 3] <= 4)
             if label == 'side wall':
                 assert not np.any(local)
+            if label == 'oblique' and pattern == 'smooth':
+                assert local.sum() > 3 * np.count_nonzero(unit_bound[:, :, 2] == 1)
+                assert np.mean(rectangle[hits, 3]) < np.mean(unit_bound[hits, 3])
             if bench:
                 measurements = []
                 for mode in [0, 1, 1, 0]:

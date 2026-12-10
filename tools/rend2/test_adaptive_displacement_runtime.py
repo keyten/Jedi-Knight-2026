@@ -7,6 +7,7 @@ import shutil
 from statistics import median
 
 from capture_smoke_volume import run_hidden
+from make_spom_test import height_blocks, height_bumps
 from test_ssdm_runtime import prepare
 
 VIEWS = {'headon': '0 -165 131 90 0', 'oblique': '180 -280 140 125 0',
@@ -92,11 +93,12 @@ def main():
         parser.add_argument('--' + option, type=Path, required=True)
     parser.add_argument('--label', required=True)
     parser.add_argument('--modes', type=int, choices=[2, 3, 4], nargs='+', default=[4, 3, 3, 4, 2])
+    parser.add_argument('--surface', choices=['blocks', 'bumps'], default='blocks')
     parser.add_argument('--effects', action='store_true', help='Run with GTAO, contact shadows, SSR, SSGI and velocity')
     args = parser.parse_args()
     assert re.fullmatch('[A-Za-z0-9_-]+', args.label)
     args.mode = 0
-    root, home, launch = prepare(args)
+    root, home, launch = prepare(args, height={'blocks': height_blocks, 'bumps': height_bumps}[args.surface])
     template = dict(zip(launch[2::3], launch[3::3]))
     results = []
     for i, mode in enumerate(args.modes):

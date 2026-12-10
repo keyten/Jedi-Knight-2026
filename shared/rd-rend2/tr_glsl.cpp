@@ -407,6 +407,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_PomGroups",			GLSL_INT, 1 },
 	{ "u_PomParams",			GLSL_VEC4, 1 },
 	{ "u_PomParams2",			GLSL_VEC4, 1 },
+	{ "u_PomHeightSlope",		GLSL_VEC2, 1 },
 	{ "u_PomFade",				GLSL_VEC4, 1 },
 
 	{ "u_PomShadow",			GLSL_VEC4, 1 },

@@ -18,7 +18,8 @@ per-shader overrides still apply.
 `r_normalMapping` remains the global normal map switch. Shells use the existing
 distance, fade, height, bias, step and shadow settings. Use
 `r_pomSilhouetteDebug 12` in mode 3 to see local reconstruction in green,
-the shell trace in orange, and the subpixel normal-map path or fade base in blue.
+the shell trace in orange, a one-sample cap hit in cyan, and the subpixel
+normal-map path or fade base in blue.
 View 8 shows the height reads issued by a shell fragment.
 
 ## Implementation
@@ -32,14 +33,16 @@ occluders using the resulting intersection depth.
 - **Subpixel.** A cap ray that reaches the floor within the same footprint and
   travels under one eighth of a pixel through the volume uses the base plane
   and normal-map shading. It needs no height lookup or height-field self shadow.
-- **Local displacement.** On short, interior cap rays, the height at the shell
+- **Local displacement.** On interior cap rays, the height at the shell
   entry predicts a source point. A secant update and a fresh height sample
-  check the inverse projection. For a linear-filtered, unit-range height map
-  the depth function is monotonic when total travel is below one texel measured
-  along the two texture axes. The shader uses a tighter bound of 0.75 texels
-  and scales accepted residual by that bound. This avoids accepting a later
-  intersection after a thin, near crest. The material is sampled at the
-  reconstructed UV with explicit gradients.
+  check the inverse projection. A final guarded probe can refine a curved
+  but monotonic ray. The texture's maximum absolute height slope
+  is measured per UV axis across its uploaded mip chain. Multiplying each
+  slope by the ray's travel on that axis bounds how quickly the sampled
+  height can catch up to the ray. The solver accepts a bound up to 0.90 and
+  scales its residual tolerance by the remaining margin. This prevents a
+  later intersection from hiding a thin, nearer crest. The material is
+  sampled at the reconstructed UV with explicit gradients.
 - **Shell trace.** Boundary crossings, walls, long rays and failed checks
   use the ordered SPOM march. Two independent reads are issued per iteration
   and checked in distance order. Rectangular groups can clip against their UV
@@ -54,6 +57,12 @@ fullscreen capture, pyramids and material replay of mode 2. The depth, velocity,
 fog and lightall programs use the same trace. Depth is available to GTAO,
 contact shadows, SSR and SSGI through the existing prepass.
 
+The slope scan runs once per static height texture in adaptive mode and
+accounts for the uploaded mip levels, including compression and quantization.
+An image larger than 1,048,576 base-level texels or an image updated after
+loading uses the conservative full height range per texel. No extra texture
+or fullscreen pass is needed.
+
 The footprint and limits are those of the planar SPOM shell builder. Unsupported
 materials use ordinary POM when available or normal mapping, and nearest-filter
 height textures use the shell trace. At grazing angles and at the edge of a
@@ -67,8 +76,11 @@ planar mapping. [Visibility Buffer](https://www.jcgt.org/published/0002/02/04/) 
 
 ## Validation
 
+The [rendering gallery](rendering-features/materials.md#adaptive-per-pixel-displacement)
+shows the SSDM and adaptive silhouettes and the per-pixel path diagnostic.
+
 On an RTX 2060 at 1600×900, GPU timestamps around the in-game main view gave
-the following medians in the slab fixture. The two adaptive and two SPOM
+the following medians in the slab fixture with the original adaptive gate. The two adaptive and two SPOM
 runs used the same materials and shell settings, with FPS caps disabled.
 Each run contributed 100 steady-state samples per view. The main-view
 timer includes the depth prepass and the SSDM passes when enabled.
@@ -88,6 +100,32 @@ individual pixels. Strong relief sends most pixels to the shell trace in
 these scenes. The local and subpixel paths are exercised independently by
 short-ray and minification cases in the GL test.
 
+### Revised gate compared with the original adaptive mode
+
+The original gate assumed a full depth-unit jump per texel. The slope measured
+from the uploaded texture makes the same first-intersection check less
+restrictive on smooth surfaces. The two builds used identical cameras and
+textures on the RTX 2060 at 1600×900. Each value is the median of two
+100-frame GPU runs of the main view.
+
+| Material and camera | Original adaptive | Revised adaptive | Local reconstruction pixels |
+| --- | ---: | ---: | ---: |
+| Smooth, near normal | 1.169 ms | 1.079 ms | 1,540 → 791,482 |
+| Smooth, oblique | 0.803 ms | 0.774 ms | 0 → 195,184 |
+| Smooth, edge | 0.906 ms | 0.907 ms | 0 → 0 |
+| Blocks, near normal | 0.986 ms | 1.000 ms | 1,245 → 10,760 |
+| Blocks, oblique | 0.640 ms | 0.643 ms | 0 → 0 |
+| Blocks, edge | 0.682 ms | 0.732 ms | 0 → 0 |
+
+The smooth panel cut main-view GPU time by 7.6% near normal and 3.7% obliquely.
+Its grazing view showed no measurable change. On the block material the
+difference ranged from 0.003 to 0.050 ms in favor of the old gate. Around
+809,000 of the 1.38 million block pixels in the head-on shot hit the cap after
+one height read. Their old orange diagnostic looked identical to a full march.
+The new cyan diagnostic distinguishes them. Across all six shaded A/B frames
+the per-channel absolute error averaged under 0.001 on the 0–255 scale.
+The GL regression also checks thin ridges, side walls and a smooth field.
+
 Run the focused GLSL checks, including narrow ridges, material outlines and
 the subpixel path:
 
@@ -100,7 +138,8 @@ python tools/rend2/test_ssdm_gl.py
 Repeat the in-game benchmark with a Release SP build and an existing JA asset
 installation. The script saves timings, captures and the settings for each run
 under `build/ssdm-runtime`. Add `--modes 3 --effects` to exercise GTAO, contact
-shadows, SSR, SSGI and depth velocity with adaptive displacement.
+shadows, SSR, SSGI and depth velocity with adaptive displacement. Use
+`--surface bumps` for the smooth fixture.
 
 ```
 python tools/rend2/test_adaptive_displacement_runtime.py --label relief --installation <GameData> --engine-binaries <bin> --renderer-binaries <bin> --compiler <q3map2.exe>

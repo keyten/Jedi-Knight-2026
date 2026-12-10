@@ -3377,6 +3377,7 @@ image_t *R_CreateImage3D(const char *name, byte *data, int width, int height, in
 
 void R_UpdateSubImage( image_t *image, byte *pic, int x, int y, int width, int height )
 {
+	image->pomHeightSlopeMeasured = false;
 	// lightmap atlases are created empty and filled here: still file data
 	image->hasSourceData = qtrue;
 
@@ -4748,6 +4749,7 @@ static void R_ReuploadImage( image_t *image, byte *pic )
 
 	GL_SelectTexture( image->TMU );
 	GL_Bind( image );
+	image->pomHeightSlopeMeasured = false;
 	Upload32( pic, image->width, image->height, image->type, image->flags, qfalse,
 		image->internalFormat, &image->uploadWidth, &image->uploadHeight );
 

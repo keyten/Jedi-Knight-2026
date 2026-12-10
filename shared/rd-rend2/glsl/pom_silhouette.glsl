@@ -32,6 +32,9 @@
 
 #if defined(USE_SILHOUETTE_POM)
 uniform samplerBuffer u_PomGroups;
+#if defined(USE_ADAPTIVE_DISPLACEMENT)
+uniform vec2 u_PomHeightSlope; // maximum absolute depth slope per UV axis
+#endif
 uniform vec4 u_PomParams;	// linear steps at the normal, at grazing angles, binary steps, view dependence
 uniform vec4 u_PomParams2;	// draw mode (1 shell, 2 crossfade base), depth mode (1 = behind a depth
 							// prepass), orthographic pixel footprint (>0), perspective (0),
@@ -52,7 +55,7 @@ struct PomHit
 	float depth;		// depth s of the hit in the height field volume (POM self shadow)
 	float t;			// world distance from the shell fragment
 	float samples;		// height samples taken
-	int path;			// 0 shell trace, 1 local displacement, 2 normal mapping
+	int path;			// 0 shell trace, 1 local displacement, 2 normal mapping, 3 cap hit
 };
 
 bool PomIsShellDraw()
@@ -200,27 +203,46 @@ float PomLinearSteps(in vec3 Rt)
 // with long UV spans, unstable slopes, or a failed check use the shell march.
 bool PomLocalDisplacement(in sampler2D heightMap, in vec2 uv0, in vec2 uvSpan,
 	in vec2 gradX, in vec2 gradY, in float firstDepth, in float spanInPixels,
-	in float texelTravel, out float depth, inout float samples)
+	in float slopeBound, in float texelTravel, out float depth, inout float samples)
 {
-	// Across a bilinear level, unit-range heights can change by at most
-	// one per texel on each axis. Linear mip blending preserves this bound.
-	// Below this limit s - height(uv(s)) is strictly increasing on the ray.
-	if (texelTravel > 0.75 || firstDepth < 0.015625)
+	// With height changing more slowly than ray depth, their difference
+	// is strictly increasing throughout the interval. The residual then
+	// bounds the error to the first intersection.
+	if (slopeBound > 0.90 || firstDepth < 0.001)
 		return false;
 
 	float h = PomSampleDepth(heightMap, uv0 + uvSpan * firstDepth, gradX, gradY);
 	samples += 1.0;
-	if (abs(h - firstDepth) > firstDepth * 0.4)
+	float denominator = 2.0 * firstDepth - h;
+	if (denominator <= firstDepth * 0.10)
 		return false;
 
-	depth = firstDepth * firstDepth / (2.0 * firstDepth - h);
+	depth = firstDepth * firstDepth / denominator;
 	if (depth > 1.0)
 		return false;
+	float residual = PomSampleDepth(heightMap, uv0 + uvSpan * depth, gradX, gradY) - depth;
+	samples += 1.0;
+	// Bound both depth and source-coordinate error for branch transitions.
+	float minRise = 1.0 - slopeBound;
+	float maxRise = 1.0 + slopeBound;
+	float tolerance = minRise * min(1.0 / 512.0,
+		min(0.04 / max(spanInPixels, 1.0), 0.05 / max(texelTravel, 1.0)));
+	if (abs(residual) <= tolerance)
+		return true;
+
+	// Only monotonic rays reach this point. The previous secant can be
+	// inaccurate on curved relief, so refine it within the interval that
+	// the current residual and slope bound prove contains the first hit.
+	vec2 offsets = residual / vec2(minRise, maxRise);
+	float lower = max(0.0, depth + min(offsets.x, offsets.y));
+	float upper = min(1.0, depth + max(offsets.x, offsets.y));
+	float previousResidual = h - firstDepth;
+	float delta = residual - previousResidual;
+	float next = abs(delta) > 1e-6 ?
+		depth - residual * (depth - firstDepth) / delta : 0.5 * (lower + upper);
+	depth = clamp(next, lower, upper);
 	float check = PomSampleDepth(heightMap, uv0 + uvSpan * depth, gradX, gradY);
 	samples += 1.0;
-	// Check both depth error and projected error. A fast branch boundary should
-	// be much smaller than a pixel even on highly magnified textures.
-	float tolerance = (1.0 - texelTravel) * min(1.0 / 512.0, 0.04 / max(spanInPixels, 1.0));
 	return abs(check - depth) <= tolerance;
 }
 #endif
@@ -266,7 +288,6 @@ PomHit PomSilhouetteTrace(in sampler2D heightMap, in vec2 aspect, in float paral
 #if defined(USE_ADAPTIVE_DISPLACEMENT)
 	bool local = bottomExit && s0 < 1e-5 && u_PomParams2.z < 0.0;
 	float spanInPixels = tMax / max(pixelFootprint, 1e-6);
-	float texelTravel = dot(abs(dir.xy), vec2(textureSize(heightMap, 0))) * tMax;
 	if (local && spanInPixels < 0.125)
 	{
 		result.path = 2;
@@ -293,6 +314,7 @@ PomHit PomSilhouetteTrace(in sampler2D heightMap, in vec2 aspect, in float paral
 		if (s0 < 0.002)
 		{
 			result.hit = true;
+			result.path = 3;
 			result.lmUV = PomLightmapCoords(header, uv0);
 			return result;
 		}
@@ -301,9 +323,11 @@ PomHit PomSilhouetteTrace(in sampler2D heightMap, in vec2 aspect, in float paral
 	}
 
 #if defined(USE_ADAPTIVE_DISPLACEMENT)
+	vec2 uvSpan = dir.xy * tMax;
+	float slopeBound = dot(abs(uvSpan), u_PomHeightSlope);
 	float localDepth;
-	if (local && !inside && PomLocalDisplacement(heightMap, uv0, dir.xy * tMax,
-		gradX, gradY, s0 - dPrev, spanInPixels, texelTravel, localDepth, result.samples))
+	if (local && !inside && PomLocalDisplacement(heightMap, uv0, uvSpan,
+		gradX, gradY, s0 - dPrev, spanInPixels, slopeBound, dot(abs(uvSpan), vec2(textureSize(heightMap, 0))), localDepth, result.samples))
 	{
 		result.path = 1;
 		result.t = tMax * localDepth;
@@ -396,8 +420,9 @@ PomHit PomSilhouetteTrace(in sampler2D heightMap, in vec2 aspect, in float paral
 	// bisection cannot materially improve the final secant interpolation.
 	if (local && binarySteps > 1)
 	{
-		float footprint = max(1.0, min(length(gradX * vec2(textureSize(heightMap, 0))),
-			length(gradY * vec2(textureSize(heightMap, 0)))));
+		vec2 size = vec2(textureSize(heightMap, 0));
+		float texelTravel = dot(abs(uvSpan), size);
+		float footprint = max(1.0, min(length(gradX * size), length(gradY * size)));
 		float error = max(spanInPixels * 16.0, texelTravel * (8.0 / footprint));
 		binarySteps = min(binarySteps, int(ceil(log2(max(error / steps, 2.0)))));
 		// A locally flat bracket can be resolved directly. Confirm the hit

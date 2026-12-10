@@ -6657,7 +6657,8 @@ void main()
     #if defined(USE_ADAPTIVE_DISPLACEMENT)
 		else if (pomDebug == 12)
 			debugColor = !pomShell || pomHit.path == 2 ? vec3(0.15, 0.4, 1.0) :
-				(pomHit.path == 1 ? vec3(0.2, 0.9, 0.3) : vec3(1.0, 0.35, 0.1));
+				(pomHit.path == 1 ? vec3(0.2, 0.9, 0.3) :
+				 (pomHit.path == 3 ? vec3(0.1, 0.85, 0.95) : vec3(1.0, 0.35, 0.1)));
     #endif
 		else	// material normal
 			debugColor = N * 0.5 + 0.5;

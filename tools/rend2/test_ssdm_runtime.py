@@ -14,13 +14,13 @@ from make_spom_test import make_maps, height_blocks, shader_text
 
 ROOT = Path(__file__).resolve().parents[2]
 
-def prepare(args):
+def prepare(args, height=height_blocks):
     runtime = ROOT / 'build/ssdm-runtime' / args.label
     base = runtime / 'authoring/base'
     home = runtime / 'home/ssdm_test'
     for directory in [base/'maps', base/'shaders', base/'textures/ssdm_test', home]:
         directory.mkdir(parents=True, exist_ok=True)
-    make_maps(str(base), 'blocks', height_blocks, 24)
+    make_maps(str(base), 'blocks', height, 24)
     shutil.copy2(base/'textures/spom_test/blocks.tga', base/'textures/ssdm_test/plain.tga')
     shader = shader_text('textures/ssdm_test/relief', 'textures/spom_test/blocks', 'blocks', .10, .5, 0, 0)
     shader = shader.replace('\tpomSilhouette\n', '')

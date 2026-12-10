@@ -1120,6 +1120,9 @@ typedef struct image_s {
 	// 0 = top), the relief the height aware puddles use (tr_weather.cpp);
 	// 0 0 for every other image
 	float		heightRange[2];
+	// Adaptive displacement bounds from the uploaded image and its mip chain.
+	vec2_t		pomHeightSlope; // maximum absolute depth slope per UV axis
+	bool		pomHeightSlopeMeasured;
 
 	// r_autoPBRRoughness map (<diffuse>_aORMS): mean and std-dev of the
 	// roughness multiplier; 0 0 for every other image
@@ -3115,6 +3118,7 @@ typedef enum
 	UNIFORM_POMGROUPS,		// silhouette POM group footprints (buffer texture)
 	UNIFORM_POMPARAMS,		// silhouette POM: min / max linear steps, binary steps, view dependence
 	UNIFORM_POMPARAMS2,		// silhouette POM: draw mode, depth mode, ortho pixel footprint, debug view
+	UNIFORM_POMHEIGHTSLOPE,	// adaptive displacement slope bound per height map
 	UNIFORM_POMFADE,		// silhouette POM: crossfade start, 1 / width, debug split x, unused
 
 	UNIFORM_POMSHADOW,		// POM self shadow (tr_pom.cpp): strength (0 off), steps, bias, softness

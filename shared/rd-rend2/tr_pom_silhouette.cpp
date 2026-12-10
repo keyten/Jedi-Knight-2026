@@ -1056,6 +1056,57 @@ static void R_PomExpandCulling( world_t *world, msurface_t *surf, const srfPomSh
 
 } // namespace
 
+// Measure the texture actually sampled by the shader, including driver-generated
+// mips and block compression. A weighted blend of bilinear slopes is bounded by
+// their maxima. Do this once per static height texture in adaptive mode.
+static void R_PomMeasureHeightSlope( image_t *image )
+{
+	if (image->pomHeightSlopeMeasured)
+		return;
+
+	const int width = image->uploadWidth, height = image->uploadHeight;
+	if (width <= 0 || height <= 0 || width * (int64_t)height > 1024 * 1024)
+		return;
+
+	const bool wrap = !(image->flags & IMGFLAG_CLAMPTOEDGE);
+	const bool mips = (image->flags & IMGFLAG_MIPMAP) != 0;
+	float maxU = 0.0f, maxV = 0.0f;
+	std::vector<byte> pixels((size_t)width * height * 4);
+	const int savedUnit = glState.currenttmu;
+	GL_SelectTexture(TB_NORMALMAP);
+	GL_Bind(image);
+	for (int level = 0, w = width, h = height;; ++level)
+	{
+		qglGetTexImage(GL_TEXTURE_2D, level, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+		int riseU = 0, riseV = 0;
+		for (int y = 0; y < h; ++y)
+		{
+			const int nextY = (y + 1 < h) ? y + 1 : (wrap ? 0 : y);
+			for (int x = 0; x < w; ++x)
+			{
+				const int nextX = (x + 1 < w) ? x + 1 : (wrap ? 0 : x);
+				const int sample = pixels[(y * w + x) * 4];
+				riseU = Q_max(riseU, abs(sample - pixels[(y * w + nextX) * 4]));
+				riseV = Q_max(riseV, abs(sample - pixels[(nextY * w + x) * 4]));
+			}
+		}
+
+		// Include one byte of readback quantization on each difference.
+		if (w > 1)
+			maxU = Q_max(maxU, (riseU + 1) * (w / 255.0f));
+		if (h > 1)
+			maxV = Q_max(maxV, (riseV + 1) * (h / 255.0f));
+		if (!mips || (w == 1 && h == 1))
+			break;
+		w = Q_max(w / 2, 1);
+		h = Q_max(h / 2, 1);
+	}
+	GL_SelectTexture(savedUnit);
+	image->pomHeightSlope[0] = Q_min(maxU, (float)width);
+	image->pomHeightSlope[1] = Q_min(maxV, (float)height);
+	image->pomHeightSlopeMeasured = true;
+}
+
 void R_PomSilhouetteFinishWorld( world_t *world )
 {
 	if ( !R_PomSilhouetteRequested() )
@@ -1094,6 +1145,8 @@ void R_PomSilhouetteFinishWorld( world_t *world )
 			R_PomSilhouetteFallback(c.surf->shader, reason);
 			continue;
 		}
+		if (R_ReliefMapping() == RELIEF_ADAPTIVE)
+			R_PomMeasureHeightSlope(c.stage->bundle[TB_NORMALMAP].image[0]);
 		outputs.push_back(info);
 		surfaces.push_back(c.surf);
 	}
@@ -1545,6 +1598,13 @@ void RB_PomSilhouetteSetupDraw( const shaderStage_t *stage, UniformDataWriter& u
 	uniforms.SetUniformVec4(UNIFORM_POMPARAMS, params);
 	uniforms.SetUniformVec4(UNIFORM_POMPARAMS2, params2);
 	uniforms.SetUniformVec4(UNIFORM_POMFADE, fade);
+	if (R_ReliefMapping() == RELIEF_ADAPTIVE)
+	{
+		const image_t *height = stage->bundle[TB_NORMALMAP].image[0];
+		const vec2_t unitSlope = { (float)height->uploadWidth, (float)height->uploadHeight };
+		uniforms.SetUniformVec2(UNIFORM_POMHEIGHTSLOPE,
+			height->pomHeightSlopeMeasured ? height->pomHeightSlope : unitSlope);
+	}
 	// the stage iterator sets u_NormalScale (with the portal sign), the fog pass does not
 	if ( fogPass )
 		uniforms.SetUniformVec4(UNIFORM_NORMALSCALE, stage->normalScale);
