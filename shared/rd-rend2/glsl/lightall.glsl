@@ -977,6 +977,9 @@ uniform vec4 u_DetailTextureMicroParams; // generator, cells per UV tile, streng
 // x: materialType (0 standard, 1 hair, 2 eye), y: materialMap present,
 // z: hair anisotropy, w: r_materialModelDebug
 uniform vec4 u_MaterialModel;
+#if defined(USE_SNOW_MATERIAL)
+uniform int u_SnowMaterial;
+#endif
 // x: material semantic version, y: legacy roughness migration,
 // z: r_brdfEnergyCompensation, w: r_pbrEnergyDebug
 uniform vec4 u_PBRMaterial;
@@ -5965,32 +5968,29 @@ void main()
 	float VH2  = clamp(dot(E, H2), 0.0, 1.0);
 	vec3 sunSpecular = CalcMaterialSpecular(specular.rgb, energyCompensation, N, materialT, H2, NH2,
 		NL2, NE, L2H2, VH2, roughness, materialMask);
-    #if defined(USE_SKIN_SSS)
-    #if defined(USE_GGX_SPECULAR_AA)
 	vec3 sunAlbedo = diffuse.rgb * GgxDirectDiffuseTransmission(specular.rgb,
 		roughness, NL2, g_PBRMaterial.z, standardEnergyPartition,
 		viewDiffuseTransmission, averageDiffuseTransmission);
+    #if defined(USE_GGX_SPECULAR_AA)
 	vec3 sunDiffuse = CalcDiffuse(sunAlbedo, NE, NL2, L2H2, materialRoughness);
     #else
-	vec3 sunAlbedo = diffuse.rgb * GgxDirectDiffuseTransmission(specular.rgb,
-		roughness, NL2, g_PBRMaterial.z, standardEnergyPartition,
-		viewDiffuseTransmission, averageDiffuseTransmission);
 	vec3 sunDiffuse = CalcDiffuse(sunAlbedo, NE, NL2, L2H2, roughness);
     #endif
+    #if defined(USE_SNOW_MATERIAL)
+	if (u_SnowMaterial != 0)
+	{
+		// L2 points to the sun. The forward lobe follows the incoming ray (-L2).
+		float lowSun = smoothstep(0.0, 0.08, L2.z) * (1.0 - smoothstep(0.18, 0.5, L2.z));
+		float forward = max(dot(-L2, E), 0.0);
+		// The squared lobe averages 1/8 over cosine-weighted views of a flat
+		// surface at grazing incidence. Center it to redistribute diffuse light.
+		sunDiffuse *= 1.0 + lowSun * 0.64 * (forward * forward - 0.125);
+	}
+    #endif
+    #if defined(USE_SKIN_SSS)
 	reflectance = sunSpecular;
     #else
-    #if defined(USE_GGX_SPECULAR_AA)
-	vec3 sunAlbedo = diffuse.rgb * GgxDirectDiffuseTransmission(specular.rgb,
-		roughness, NL2, g_PBRMaterial.z, standardEnergyPartition,
-		viewDiffuseTransmission, averageDiffuseTransmission);
-	reflectance  = CalcDiffuse(sunAlbedo, NE, NL2, L2H2, materialRoughness);
-    #else
-	vec3 sunAlbedo = diffuse.rgb * GgxDirectDiffuseTransmission(specular.rgb,
-		roughness, NL2, g_PBRMaterial.z, standardEnergyPartition,
-		viewDiffuseTransmission, averageDiffuseTransmission);
-	reflectance  = CalcDiffuse(sunAlbedo, NE, NL2, L2H2, roughness);
-    #endif
-	reflectance += sunSpecular;
+	reflectance = sunDiffuse + sunSpecular;
     #endif
 
     #if defined(USE_PHYSICAL_PBR)

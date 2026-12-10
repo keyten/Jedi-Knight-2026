@@ -34,7 +34,9 @@ static Rend2Material::Type JA_SurfaceMaterial(int material)
 void R_ClassifySurfaceMaterial(shader_t *shader, shaderStage_t *stages, int count)
 {
 	using namespace Rend2Material;
-	if (!r_materialClassification->integer) return;
+	const bool classify = r_materialClassification->integer != 0;
+	const bool snow = r_snowMaterial->integer && r_sunlightMode->integer == 2;
+	if (!classify && !snow) return;
 	Input in;
 	in.shaderName = shader->name;
 	in.hasOverride = shader->surfaceMaterialOverrideSet != qfalse;
@@ -95,7 +97,14 @@ void R_ClassifySurfaceMaterial(shader_t *shader, shaderStage_t *stages, int coun
 		if (best == 0 && (!Q_stricmpn(shader->name, "gfx/", 4) || !Q_stricmpn(shader->name, "effects/", 8)))
 			in.keyword = Effect;
 	}
-	shader->surfaceMaterial = Classify(in);
+	const Result material = Classify(in);
+	if (classify)
+		shader->surfaceMaterial = material;
+	if (snow && base && material.type == Snow && !(material.flags & (MixedPBR | ConflictingPBR)) &&
+		base->glslShaderGroup == tr.lightallShader && (base->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) &&
+		!(base->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) &&
+		R_ResolvedMaterialType(base) == MATERIAL_TYPE_STANDARD && !base->cloth)
+		base->snowMaterial = qtrue;
 	if (base && tr.detailTextureArray && base->glslShaderGroup == tr.lightallShader &&
 		(base->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) && base->bundle[0].tcGen == TCGEN_TEXTURE &&
 		!base->bundle[0].numTexMods && !(base->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)))
