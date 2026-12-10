@@ -24,7 +24,7 @@ def main():
             for p in (0x2800,0x2801):t.gl('glTexParameteri',None,t.U,t.U,t.I)(t.TEX2D,p,0x2600)
         texture2d(0,(.2,.8,.1,.75))
         fragment=common_header([])+t.stage('foliage_transmission','fragment')+t.stage('surface_sprites','fragment')
-        def draw(enabled=1,source=1,blocked=False,mask=None,light=(0,0,-1),depth=1,baked=(0,0,0),legacy=False,missing_near=False,before_casters=False,uncovered=False,ambient=0,view=(0,0,1),filtered=False,solid_blocked=False):
+        def draw(enabled=1,source=1,blocked=False,mask=None,light=(0,0,-1),depth=1,baked=(0,0,0),legacy=False,missing_near=False,before_casters=False,uncovered=False,ambient=0,view=(0,0,1),filtered=False,solid_blocked=False,solid_layers=None):
             def configure(prog):
                 # Three identity shadow matrices and the real std140 Lights prefix.
                 data=bytearray(272);eye=[1 if i%5==0 else 0 for i in range(16)]
@@ -49,7 +49,7 @@ def main():
                 if filtered:
                     t.gl('glActiveTexture',None,t.U)(0x84C0+33)
                     solid=t.U();t.gl('glGenTextures',None,t.I,t.P)(1,C.byref(solid));t.gl('glBindTexture',None,t.U,t.U)(0x8C1A,solid)
-                    solid_values=(t.F*12)(*([0 if solid_blocked else 1]*12))
+                    solid_values=(t.F*12)(*([v for v in solid_layers for _ in range(4)] if solid_layers is not None else [0 if solid_blocked else 1]*12))
                     t.gl('glTexImage3D',None,t.U,t.I,t.I,t.I,t.I,t.I,t.I,t.U,t.U,t.P)(0x8C1A,0,0x8CAC,2,2,3,0,0x1902,t.FLOAT,solid_values)
                     for p in (0x2800,0x2801):t.gl('glTexParameteri',None,t.U,t.U,t.I)(0x8C1A,p,0x2600)
                     loc=t.gl('glGetUniformLocation',t.I,t.U,C.c_char_p)(prog,b'u_FoliageOpaqueShadowMap');t.gl('glUniform1i',None,t.I,t.I)(loc,33)
@@ -92,6 +92,11 @@ def main():
         assert 0 < canopy[1] < lit[1]
         assert draw(blocked=True,filtered=True,solid_blocked=True)[:3]==(0,0,0)
         assert draw(source=0,blocked=True,filtered=True)[:3]==(0,0,0)
+        assert draw(blocked=True,filtered=True,depth=1,solid_layers=(0,1,0))[:3]==(0,0,0)
+        assert draw(blocked=True,filtered=True,depth=15,solid_layers=(0,1,0))[1]>0
+        assert draw(blocked=True,filtered=True,depth=30,solid_layers=(0,1,0))[:3]==(0,0,0)
+        assert draw(blocked=True,filtered=True,missing_near=True)[1]>0
+        assert draw(blocked=True,filtered=True,uncovered=True)[:3]==(0,0,0)
         assert ambient[3]==lit[3]==.75
         print('PASS: reciprocal two-sided leaf; continuous grazing response; ambient budget/darkness/opaque veins; filtered canopy with solid blockers; alpha unchanged')
         print('PASS: source independent of baked colour; aligned front light suppressed; blocked sun/zero source/outside coverage zero; mask colour and opaque veins; source scaling; silhouette alpha unchanged')
