@@ -5984,7 +5984,11 @@ void main()
 		float forward = max(dot(-L2, E), 0.0);
 		// The squared lobe averages 1/8 over cosine-weighted views of a flat
 		// surface at grazing incidence. Center it to redistribute diffuse light.
-		sunDiffuse *= 1.0 + lowSun * 0.64 * (forward * forward - 0.125);
+		// The sun path already weights by N.L in shadowValue and again at
+		// accumulation. Relax one factor for the snow lobe and bound the gain
+		// near the light horizon.
+		float snowLobe = (forward * forward - 0.125) / max(NL2, 0.2);
+		sunDiffuse *= 1.0 + 0.52 * lowSun * snowLobe;
 	}
     #endif
     #if defined(USE_SKIN_SSS)

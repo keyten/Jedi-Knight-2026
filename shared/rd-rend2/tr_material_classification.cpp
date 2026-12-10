@@ -42,6 +42,8 @@ void R_ClassifySurfaceMaterial(shader_t *shader, shaderStage_t *stages, int coun
 	in.hasOverride = shader->surfaceMaterialOverrideSet != qfalse;
 	in.overrideType = shader->surfaceMaterialOverride;
 	in.material = JA_SurfaceMaterial(shader->surfaceFlags);
+	if (shader->bspSnow && in.material == Rend2Material::Unknown)
+		in.material = Snow;
 	if (shader->isSky) in.keyword = Sky;
 	else if (shader->contentFlags & CONTENTS_WATER) in.keyword = Water;
 
@@ -100,11 +102,19 @@ void R_ClassifySurfaceMaterial(shader_t *shader, shaderStage_t *stages, int coun
 	const Result material = Classify(in);
 	if (classify)
 		shader->surfaceMaterial = material;
-	if (snow && base && material.type == Snow && !(material.flags & (MixedPBR | ConflictingPBR)) &&
-		base->glslShaderGroup == tr.lightallShader && (base->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) &&
-		!(base->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) &&
-		R_ResolvedMaterialType(base) == MATERIAL_TYPE_STANDARD && !base->cloth)
-		base->snowMaterial = qtrue;
+	if (snow && material.type == Snow && !(material.flags & (MixedPBR | ConflictingPBR))) {
+		for (int i = 0; i < count && stages[i].active; ++i) {
+			shaderStage_t& stage = stages[i];
+			const unsigned blend = stage.stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
+			// A BSP-tagged snow transition composites its lit layers with the
+			// authored alpha. Match the response of adjacent opaque snow tiles.
+			const bool snowBlend = shader->bspSnow && blend == (GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
+			if ((&stage == base || snowBlend) && (!blend || snowBlend) && !stage.glow && !stage.isDetail &&
+				stage.glslShaderGroup == tr.lightallShader && (stage.glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) &&
+				R_ResolvedMaterialType(&stage) == MATERIAL_TYPE_STANDARD && !stage.cloth)
+				stage.snowMaterial = qtrue;
+		}
+	}
 	if (base && tr.detailTextureArray && base->glslShaderGroup == tr.lightallShader &&
 		(base->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) && base->bundle[0].tcGen == TCGEN_TEXTURE &&
 		!base->bundle[0].numTexMods && !(base->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)))

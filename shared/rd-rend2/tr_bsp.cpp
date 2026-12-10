@@ -916,7 +916,10 @@ static shader_t *ShaderForShaderNum( const world_t *worldData, int shaderNum, co
 	const bool profileLookup = s_profileSurfaceShaders;
 	const auto lookupStart = profileLookup ? std::chrono::steady_clock::now() :
 		std::chrono::steady_clock::time_point();
-	shader = R_FindShader( dsh->shader, lightmapNums, styles, qtrue );
+	// Generated terrain shaders can omit the material tag stored in the BSP.
+	const qboolean bspSnow = (qboolean)(r_snowMaterial->integer && r_sunlightMode->integer == 2 &&
+		(dsh->surfaceFlags & MATERIAL_MASK) == MATERIAL_SNOW);
+	shader = R_FindShader( dsh->shader, lightmapNums, styles, qtrue, bspSnow );
 	if (profileLookup)
 	{
 		s_surfaceShaderLookupUsec += std::chrono::duration_cast<std::chrono::microseconds>(

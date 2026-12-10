@@ -5575,7 +5575,7 @@ most world construction surfaces.
 
 ===============
 */
-shader_t *R_FindShader( const char *name, const int *lightmapIndexes, const byte *styles, qboolean mipRawImage ) {
+shader_t *R_FindShader( const char *name, const int *lightmapIndexes, const byte *styles, qboolean mipRawImage, qboolean bspSnow ) {
 	ShaderCallTimer profileCall(name);
 	char		strippedName[MAX_QPATH];
 	int			hash, flags;
@@ -5611,7 +5611,7 @@ shader_t *R_FindShader( const char *name, const int *lightmapIndexes, const byte
 		// then a default shader is created with lightmapIndex == LIGHTMAP_NONE, so we
 		// have to check all default shaders otherwise for every call to R_FindShader
 		// with that same strippedName a new default shader is created.
-		if ( IsShader (sh, strippedName, lightmapIndexes, styles) ) {
+		if ( sh->bspSnow == bspSnow && IsShader (sh, strippedName, lightmapIndexes, styles) ) {
 			// match found
 			if (shaderLoadProfile.active) ++shaderLoadProfile.cacheHits;
 			return sh;
@@ -5621,6 +5621,7 @@ shader_t *R_FindShader( const char *name, const int *lightmapIndexes, const byte
 	// clear the global shader
 	ClearGlobalShader();
 	Q_strncpyz(shader.name, strippedName, sizeof(shader.name));
+	shader.bspSnow = bspSnow;
 	Com_Memcpy (shader.lightmapIndex, lightmapIndexes, sizeof (shader.lightmapIndex));
 	Com_Memcpy (shader.styles, styles, sizeof (shader.styles));
 	switch (lightmapIndexes[0]) {

@@ -2349,6 +2349,7 @@ typedef struct shader_s {
 	stoneReliefProfile_t stoneReliefProfile;
 	Rend2Material::Type surfaceMaterialOverride;
 	qboolean surfaceMaterialOverrideSet;
+	qboolean bspSnow;
 	int			lightmapIndex[MAXLIGHTMAPS];	// for a shader to match, both name and all lightmapIndex must match
 	byte		styles[MAXLIGHTMAPS];
 
@@ -5722,7 +5723,7 @@ extern const int lightmapsVertex[MAXLIGHTMAPS];
 extern const int lightmapsFullBright[MAXLIGHTMAPS];
 extern const byte stylesDefault[MAXLIGHTMAPS];
 
-shader_t	*R_FindShader( const char *name, const int *lightmapIndexes, const byte *styles, qboolean mipRawImage );
+shader_t	*R_FindShader( const char *name, const int *lightmapIndexes, const byte *styles, qboolean mipRawImage, qboolean bspSnow = qfalse );
 void R_ShaderLoadProfileBegin( void );
 void R_ShaderLoadProfileEnd( const char *phase );
 void R_ImageLoadProfileBegin( void );

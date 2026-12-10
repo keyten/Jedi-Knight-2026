@@ -88,23 +88,23 @@ Use a per-pixel-lit surface for the comparison. On stock maps, `r_forceSun 2` wi
 
 ## Snow in low sun
 
-Snow-covered slopes gain a soft directional response when you look toward low sunlight. On Hoth the change is subtle and easiest to see on the illuminated ridges in the snow.
+Low sunlight spreads softly across snow-covered slopes. On the sunlit terrain in Hoth, the effect is visible at the same exposure in both frames below.
 
 - `r_snowMaterial 0` *(restart)* — 1 enables snow scattering.
-- `r_sunlightMode 2` *(restart)* — enables direct realtime sunlight for this effect. A map needs a suitably low sun to see the change. Compare `r_snowMaterial 0` and `1` with `vid_restart` after each change.
+- `r_sunlightMode 2` *(restart)* — enables direct realtime sunlight for this effect. Compare `r_snowMaterial 0` and `1` under a low sun, with `vid_restart` after each change.
 
-**How it works.** In `lightall`, an angular lobe redistributes the direct diffuse sunlight already evaluated for an eligible opaque snow surface. It weights forward scattering at low solar elevations and fades out by 30°. The feature uses the snow surface tag or semantic name classification. Map authors can mark a shader with `surfaceMaterial snow`. Snow classification for this effect works independently of `r_materialClassification`.
+**How it works.** `lightall` redistributes direct diffuse sunlight toward the forward-scattering direction. The response compensates for the extra cosine attenuation on grazing snow and fades out by a solar elevation of 30°. The renderer reads snow tags from both the shader and the BSP, so generated terrain and its lit alpha-blended transitions receive the effect on their existing passes. Map authors can use `surfaceMaterial snow`. The feature works independently of `r_materialClassification`.
 
-**Cost.** The lobe adds a few shader operations without extra texture fetches or render passes. On `hoth2` at 1600 × 900 on an RTX 2060, the median of the two main-view GPU timings was 1.912 ms off and 2.004 ms on. The enabled runs measured 1.902 and 2.107 ms. The slower run also spent more time in the depth prepass, so the 0.092 ms difference includes run-to-run variation.
+**Cost.** The lobe uses arithmetic in the existing shader, with no extra texture fetches or passes. Four hidden single-player runs on an RTX 2060 at 1600 × 900 measured 1.67 ms off and 1.75 ms on for the main view after subtracting the depth prepass per sample. The full main-view medians were 2.98 ms off and 2.75 ms on, with a faster depth prepass in the enabled runs. The measurement excluding the prepass gives a difference of about 0.08 ms for this view.
 
 <!-- gallery:materials/snow-in-low-sun -->
-**Before / after.** Snow foreground on `hoth2`, with a fixed camera, reduced fog and a controlled sun at 10° in both captures. Both images show the same crop of the 1600 × 900 frame.
+**Before / after.** The same sunlit slope on `hoth2`, with fixed camera and exposure, reduced fog and a controlled sun at 10°. Both images show the same foreground crop at the original captured brightness.
 
-![Hoth snow with snow scattering disabled](../rendering-gallery/materials/snow-in-low-sun-before.png)
+![Sunlit Hoth snow with snow scattering off](../rendering-gallery/materials/snow-scattering-hoth2-before.png)
 
-![The same snow with low-sun scattering enabled](../rendering-gallery/materials/snow-in-low-sun-after.png)
+![The same slope with stronger snow scattering](../rendering-gallery/materials/snow-scattering-hoth2-after.png)
 
-![Absolute RGB difference amplified 24 times](../rendering-gallery/materials/snow-in-low-sun-difference.png)
+![Absolute RGB difference amplified four times](../rendering-gallery/materials/snow-scattering-hoth2-difference.png)
 <!-- /gallery:materials/snow-in-low-sun -->
 
 ## Stable highlights
