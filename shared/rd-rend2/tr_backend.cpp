@@ -1199,7 +1199,16 @@ static bool RB_GlassBounds(const surfaceType_t *surface, vec3_t bounds[2])
 {
 	switch (*surface)
 	{
-	case SF_FACE: case SF_GRID: case SF_TRIANGLES: case SF_VBO_MESH:
+	case SF_FACE: case SF_GRID: case SF_TRIANGLES:
+	{
+		const auto *bsp = reinterpret_cast<const srfBspSurface_t *>(surface);
+		if (!bsp->numVerts || !bsp->verts) return false;
+		ClearBounds(bounds[0], bounds[1]);
+		for (int i = 0; i < bsp->numVerts; ++i)
+			AddPointToBounds(bsp->verts[i].xyz, bounds[0], bounds[1]);
+		return true;
+	}
+	case SF_VBO_MESH:
 	{
 		const auto *bsp = reinterpret_cast<const srfBspSurface_t *>(surface);
 		VectorCopy(bsp->cullBounds[0], bounds[0]);
