@@ -2165,39 +2165,39 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Sunlight through thin leaves",
-    "html": "<p>Sunlight passes through the back of grass blades, fern fronds and tree leaves, tinted by their colour. The extra light comes from the sun independently of the original baked lighting. Cutout shapes and opaque depth remain intact.</p>\n<ul><li><code>r_foliageTransmission 0</code> — <strong>0</strong> off (default), <strong>1</strong> on. Saved setting; changes immediately.</li><li>Needs a map sun or <code>r_forceSun 1</code>, and <code>r_sunlightMode 1</code> or <code>2</code>.</li><li>Takes precedence over <code>r_foliageSSS</code>. Works independently of wind and interaction.</li><li>Shadows still block the sun. A leaf under a roof or dense canopy can stay dark.</li></ul>\n<p class=\"cost\"><strong>Cost:</strong> light to moderate with dense grass. Models reuse sun visibility; backlit grass reads up to four existing shadow-map texels. No new rendering or blur pass. Grass transmission uses shadow maps; it is disabled with ray traced sun active. An optional material map controls transmitted colour and opaque veins.</p>\n<p>Details and material authoring: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-transmission.md\" target=\"_blank\" rel=\"noopener\">foliage transmission</a>.</p>"
+    "html": "<p>Grass blades, fern fronds and tree leaves transmit tinted light from either side. Sunlight and the softer light of the surroundings both contribute, so leaves inside a crown can receive light without turning into glowing objects. Folded leaf cards use consistent shading normals, avoiding triangle-facing lighting seams. Bark and ordinary opaque objects keep their own materials.</p>\n<ul><li><code>r_foliageTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> corrected two-sided sun transmission. Saved; changes immediately.</li><li><code>r_foliageAmbientTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> ambient light through leaves. Saved; changes immediately; independent of the sun mode.</li><li><code>r_foliageShadowTransmission 0</code> - <strong>0</strong> off (default), <strong>1</strong> optional filtered sun through the canopy. Saved; needs <code>r_sunShadowMode 1</code> and <strong><code>vid_restart</code></strong>.</li></ul>\n<p><strong>Recommended inexpensive setup:</strong> enable the first two settings. Add the third for filtered sunlight behind other leaves. Solid scenery still blocks it; this is a canopy approximation, not light transport through every individual leaf. Sunlight needs a map sun or <code>r_forceSun 1</code> and <code>r_sunlightMode 1</code> or <code>2</code>. Direct transmission takes precedence over the older <code>r_foliageSSS</code> approximation. Wind and plant interaction are independent.</p>\n<p class=\"cost\"><strong>Cost:</strong> direct and ambient modes add no geometry, render targets or blur passes. Ambient models use their existing grid/probe lighting; stock grass uses its baked irradiance estimate. The optional canopy mode adds three reduced-resolution shadow views and receiver lookups, so it has a higher cost. With ray traced sun, models reuse its visibility and grass retains ambient transmission only.</p>\n<p>Details, material maps and limits: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-foliage-transmission.md\" target=\"_blank\" rel=\"noopener\">foliage lighting</a>.</p>"
    }
   ],
   "media": [
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-transmission-grass-before.jpg",
-    "caption": "Before: grass, sunlight transmission off; same sun and exposure (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-lighting-v2-grass-before.jpg",
+    "caption": "Before: grass, leaf lighting off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-transmission-grass-after.jpg",
-    "caption": "After: grass, sunlight transmission on; same sun and exposure (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-lighting-v2-grass-after.jpg",
+    "caption": "After: grass, two-sided leaf lighting with ambient and filtered sun (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-transmission-ferns-before.jpg",
-    "caption": "Before: ferns, sunlight transmission off; same sun and exposure (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-lighting-v2-ferns-before.jpg",
+    "caption": "Before: ferns, leaf lighting off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-transmission-ferns-after.jpg",
-    "caption": "After: ferns, sunlight transmission on; same sun and exposure (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-lighting-v2-ferns-after.jpg",
+    "caption": "After: ferns, two-sided leaf lighting with ambient and filtered sun (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-transmission-trees-before.jpg",
-    "caption": "Before: trees, sunlight transmission off; same sun and exposure (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-lighting-v2-trees-before.jpg",
+    "caption": "Before: trees, leaf lighting off (yavin1b)"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/foliage/foliage-transmission-trees-after.jpg",
-    "caption": "After: trees, sunlight transmission on; same sun and exposure (yavin1b)"
+    "src": "assets/media/gallery/foliage/foliage-lighting-v2-trees-after.jpg",
+    "caption": "After: trees, two-sided leaf lighting with ambient and filtered sun (yavin1b)"
    }
   ]
  },
@@ -2608,7 +2608,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Recognizing stock plants",
-    "html": "<p>Stock plant models aren't marked as plants, so the renderer guesses from their names and structure which parts are leaves, fronds or stems. On its own this changes nothing visible, but <a href=\"#f/foliage/leaf-flutter\">leaf flutter</a>, <a href=\"#f/foliage/ferns-and-fronds\">frond motion</a>, <a href=\"#f/foliage/walking-through-vegetation\">walking through plants</a> and <a href=\"#f/foliage/cutting-plants-with-a-saber\">saber cuts</a> need it.</p>\n<ul><li><code>r_autoFoliage 0</code> — <strong>0</strong> off, <strong>1</strong> only safe matches, <strong>2</strong> also uncertain ones (experimental; may move things that shouldn't).</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_autoFoliageDebug 1</code>, <code>2</code> — color recognized surfaces; 2 also uncertain candidates.</li><li><code>r_autoFoliageList [filter]</code> — print recognized plants and their frond skeletons.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-auto-grass.md\" target=\"_blank\" rel=\"noopener\">rend2-auto-grass.md</a>.</p>"
+    "html": "<p>Stock plant models aren't marked as plants, so the renderer guesses from their names and structure which parts are leaves, fronds or stems. On its own this changes nothing visible, but <a href=\"#f/foliage/leaf-flutter\">leaf flutter</a>, <a href=\"#f/foliage/ferns-and-fronds\">frond motion</a>, <a href=\"#f/foliage/walking-through-vegetation\">walking through plants</a> and <a href=\"#f/foliage/cutting-plants-with-a-saber\">saber cuts</a> need it.</p>\n<ul><li><code>r_autoFoliage 0</code> — <strong>0</strong> off, <strong>1</strong> only safe matches, <strong>2</strong> also uncertain ones (experimental; may move things that shouldn't).</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_autoFoliageDebug 1</code>, <code>2</code> — color recognized surfaces; 2 also uncertain candidates.</li><li><code>r_autoFoliageDebug 3</code> - show shading normals of recognized foliage (use <code>r_autoFoliage 1</code> or <code>2</code>).</li><li><code>r_autoFoliageList [filter]</code> — print recognized plants and their frond skeletons.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-auto-grass.md\" target=\"_blank\" rel=\"noopener\">rend2-auto-grass.md</a>.</p>"
    }
   ],
   "media": []
