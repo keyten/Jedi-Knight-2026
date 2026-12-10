@@ -317,3 +317,11 @@ Ordinary POM only fakes depth inside a surface; its outline stays flat. This dra
 - `r_autoPOMSilhouette list` — candidates and why others were rejected; `r_autoPOMSilhouette <shader>` — one shader's state.
 
 Design notes: [rend2-silhouette-pom.md](../rend2-silhouette-pom.md).
+
+<!-- gallery:materials/relief-silhouettes -->
+A close view of the tile edge in t3_hevil. The same optional PBR textures and height maps are used in both images. A camera-attached spotlight makes the edge readable. The dark strip stays in place as the tile outline starts to follow the relief.
+
+![Ordinary POM leaves a straight outer edge along the dark strip](../rendering-gallery/materials/relief-silhouettes-before.jpg)
+
+![Silhouette POM breaks the edge along the joints between tiles](../rendering-gallery/materials/relief-silhouettes-after.jpg)
+<!-- /gallery:materials/relief-silhouettes -->

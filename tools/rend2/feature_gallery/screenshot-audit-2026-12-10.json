@@ -1,0 +1,516 @@
+{
+  "sky/volumetric-clouds": {
+    "map": "hoth2",
+    "pose": "-2312 9856 1052 315 -16",
+    "controls": "r_cloudsCompare 2 / 0; r_clouds 1, r_cloudTemporal 0, r_cloudCoverage 0.62, r_cloudDensity 1.6, r_cloudBase 850, r_cloudTop 2400, r_cloudAmbient 1.25, r_cloudSteps 80, r_cloudWindSpeed 0, r_atmosphereSky 2, r_atmosphereAerialScale 16, r_atmosphereSunIntensity 5, r_volumetricFogScale 0.03, r_exposureCompensation 0.6, r_captureShaderTime 100000.",
+    "description": "The Hoth mission entrance offers a clear view of the western ridge. Both frames use the computed sky, clear weather and stock map fog scaled to 0.03. Coverage is 0.62, density 1.6, layer height 850-2400 m and cloud shadows are off.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-world",
+    "source_frames": {
+      "before": {
+        "name": "clouds-1-before.tga",
+        "sha256": "1fa3a8645cd819e93d8ba7d1662d4609be140d5947b7e55f2eae19ec69bd7ce0"
+      },
+      "after": {
+        "name": "clouds-1-after.tga",
+        "sha256": "cfc87c8d51ca1f884c7788300a9c63c7127c1b8af7c62102f55a55f1607bcdce"
+      },
+      "repeat": {
+        "name": "clouds-1-repeat.tga",
+        "sha256": "75643962f03a2c3de976f9ac14ccb208aacea0d3f76aa055c3ce427b3955b3c7"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 27.6636,
+      "changed": 855522,
+      "bounds": [
+        0,
+        0,
+        1920,
+        1000
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0991,
+      "changed": 17,
+      "bounds": [
+        108,
+        198,
+        1872,
+        1000
+      ]
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "shadows/character-sun-shadows": {
+    "map": "hoth2",
+    "pose": "-2440 9800 1052 4 9",
+    "controls": "r_sunShadowModelLayerCompare 2 / 0; r_sunShadowMode 1, r_sunShadowModelLayer 1, r_shadowSunAngularDiameter 8, r_volumetricFogScale 0.03, cg_fov 45.",
+    "description": "Kyle stands on the snow at the Hoth mission entrance. An 8-degree test sun softens the scenery shadow so the difference is readable at the boots. Contact shadows, GTAO and SSGI are bypassed throughout.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-models",
+    "source_frames": {
+      "before": {
+        "name": "hoth-shadow-layer-close-before.tga",
+        "sha256": "ab7b25314018c9f0b75449eff7a425d90760b33167e3b81904b53c1feff74b5a"
+      },
+      "after": {
+        "name": "hoth-shadow-layer-close-after.tga",
+        "sha256": "3eaddc2f43c6b2fa2bbd40f32bfe57647ad881d4e8d2b060af7316d628570c95"
+      },
+      "repeat": {
+        "name": "hoth-shadow-layer-close-repeat.tga",
+        "sha256": "212224728585c3da9fc2a1477fc1204d581583a336f23ecf9c0dbd5e83d5d93e"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 0.0716,
+      "changed": 8737,
+      "bounds": [
+        558,
+        277,
+        1175,
+        1024
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0019,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "shadows/contact-shadows": {
+    "map": "hoth2",
+    "pose": "-2440 9800 1052 4 19",
+    "controls": "r_contactShadowsCompare 2 / 0; r_contactShadows 1, r_contactShadowLength 32, r_contactShadowStrength 1, r_sunShadowModelLayerCompare 2, r_shadowSunAngularDiameter 8, r_volumetricFogScale 0.03, cg_fov 30.",
+    "description": "A close view of Kyle\u2019s boots shows the narrow contact shadow on the snow. Contact length is 32 and strength is 1. The shared soft sun shadow, snow, camera and lighting are held constant.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-models",
+    "source_frames": {
+      "before": {
+        "name": "hoth-feet-contact-before.tga",
+        "sha256": "e5071f7c94d4767679046bdbcef583fcd1b4385155fe15ae9a31b5664e0ae6f9"
+      },
+      "after": {
+        "name": "hoth-feet-contact-after.tga",
+        "sha256": "6b109147a1b0e41bcdf8fdf98da482a258b29db2cad6b04e01f36f3cb02ab6ca"
+      },
+      "repeat": {
+        "name": "hoth-feet-contact-repeat.tga",
+        "sha256": "450f15d1ae23dda5f7c3837bef731d5ef04ad2fffa036905aa0df5fdfc928556"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 0.047,
+      "changed": 4306,
+      "bounds": [
+        805,
+        503,
+        1168,
+        603
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0005,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "shadows/dynamic-light-shadows": {
+    "map": "hoth2",
+    "pose": "-2440 9800 1052 4 9",
+    "controls": "r_forwardPlusMaxShadowLights 0 / 4; r_dlightMode 2, r_forwardPlus 1, r_forwardPlusSpawnTestLights 3 1 from -2267 9750 1112, r_forceSun 0, r_contactShadowsCompare 2, r_volumetricFogScale 0.03, cg_fov 45.",
+    "description": "Three stationary renderer point lights illuminate Kyle from the right. The Forward+ shadow budget switches between 0 and 4 with dynamic-light mode 2 active throughout. Sunlight and screen-space contact shadows are bypassed.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-models",
+    "source_frames": {
+      "before": {
+        "name": "hoth-point-shadow-before.tga",
+        "sha256": "f6fd8943fe9109bfa70f56187cb8ba79578986289380c80eb6ae0f0d67e75737"
+      },
+      "after": {
+        "name": "hoth-point-shadow-after.tga",
+        "sha256": "8924d30fa16fb2883665513b2445535c6e646fb476d8ea457737c13c4e3e09c1"
+      },
+      "repeat": {
+        "name": "hoth-point-shadow-repeat.tga",
+        "sha256": "17d3607b3b6a6af76bb837266806a9124af87ac08fe56d12c863ae9a851ab2f5"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 1.3168,
+      "changed": 75612,
+      "bounds": [
+        54,
+        47,
+        1192,
+        1036
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0423,
+      "changed": 13,
+      "bounds": [
+        687,
+        86,
+        960,
+        343
+      ]
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "weather/rain-streaks": {
+    "map": "vjun1",
+    "pose": "-7000 6500 880 270 -7",
+    "controls": "r_rainStreaksCompare 2 / 0; r_rainStreaks 1, r_rainStreakOpacity 4, r_rainStreakWidth 3, r_rainStreakLength 2, r_rainStreakLighting 0, r_drawfog 0, r_exposureCompensation 0.65, cg_fov 70; r_we heavyrain and freeze.",
+    "description": "The Vjun landing pad railing frames the same frozen heavy-rain particles in both images. Stock map fog is bypassed. The streak settings are exaggerated for inspection: opacity 4, width 3, length 2.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
+    "source_frames": {
+      "before": {
+        "name": "rain-clear-0-before.tga",
+        "sha256": "1f9bdfc8ffced8152bcc431e7ab6a703797bc29e8d9d49d28535fecfa590d349"
+      },
+      "after": {
+        "name": "rain-clear-0-after.tga",
+        "sha256": "f4c57cc2f1cc7498f2e73d6e57321ed73b40faa1e836c84935a9c057ccf6a432"
+      },
+      "repeat": {
+        "name": "rain-clear-0-repeat.tga",
+        "sha256": "1f9bdfc8ffced8152bcc431e7ab6a703797bc29e8d9d49d28535fecfa590d349"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 5.8156,
+      "changed": 305265,
+      "bounds": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "weather/water-running-down-walls": {
+    "map": "vjun1",
+    "pose": "-7000 6500 880 270 6",
+    "controls": "r_weatherRunoffCompare 2 / 0; r_weatherWetness 1, r_weatherWetnessPersistence 0, r_weatherRunoff 1, r_weatherRunoffStrength 3, r_weatherRunoffScale 28, r_weatherRunoffProbe 2, r_exposureCompensation 0.65, cg_fov 54.",
+    "description": "Across the Vjun landing pad, animated water trails brighten the metal railing and the exposed vertical trim. The underlying wetness and heavy rain are identical. Runoff strength is 3 and streak scale is 28.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
+    "source_frames": {
+      "before": {
+        "name": "runoff-close-before.tga",
+        "sha256": "3ea567c1aedb3f463f369ddd190a0cb8b360a410fe953336205341f76ec190aa"
+      },
+      "after": {
+        "name": "runoff-close-after.tga",
+        "sha256": "75efba3d4439e8bec5bf05162ea3157dd3b6abf99119e3d973a758952e065db6"
+      },
+      "repeat": {
+        "name": "runoff-close-repeat.tga",
+        "sha256": "3ea567c1aedb3f463f369ddd190a0cb8b360a410fe953336205341f76ec190aa"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 2.3314,
+      "changed": 134833,
+      "bounds": [
+        40,
+        0,
+        1920,
+        707
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "water/flowing-water": {
+    "map": "t3_hevil",
+    "pose": "384 200 -60 180 13",
+    "controls": "r_waterFlowCompare 2 / 0; r_waterSurface 1, r_waterFlow 1, r_waterFlowField 1, r_waterFlowImpact 1, r_waterWaves 1, r_waterFlowSpeed 2, r_waterFlowDetail 2, r_captureShaderTime 8300, r_exposureCompensation 1.25, cg_fov 61.",
+    "description": "The stone-lined pool in t3_hevil places the near bank and moving water in the same view. Waves remain enabled. The flow field, wall interaction and directional detail are active in the second frame. The animation compares equal shader-time steps.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
+    "source_frames": {
+      "before": {
+        "name": "flow-close-before.tga",
+        "sha256": "301aaf3ede2fcb44908a057aeffa7aa4dcc87e763b05780aae8432f37354e537"
+      },
+      "after": {
+        "name": "flow-close-after.tga",
+        "sha256": "92d82a28b68d0a1d933f40e330b1e87f98799493cdeceabcddd7d3851b58271f"
+      },
+      "repeat": {
+        "name": "flow-close-repeat.tga",
+        "sha256": "301aaf3ede2fcb44908a057aeffa7aa4dcc87e763b05780aae8432f37354e537"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 2.5862,
+      "changed": 204212,
+      "bounds": [
+        0,
+        254,
+        1920,
+        1033
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "post-processing/bloom": {
+    "map": "t3_stamp",
+    "pose": "1038 700 112 180 2",
+    "controls": "r_bloomCompare 2 / 0; r_bloom 1, r_bloomIntensity 0.32, r_bloomSceneIntensity 0, r_hdr 1, r_exposureCompensation 0.25, cg_fov 62.",
+    "description": "A row of purple strips in the t3_stamp corridor gives the halo a dark, stationary background. Bloom intensity is 0.32 and scene-wide bloom is zero, so the halo follows the lit strips.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
+    "source_frames": {
+      "before": {
+        "name": "bloom-panels-0-before.tga",
+        "sha256": "37460a9f6d5a726aac831e65e2b3f40c0c2075aa1800a2706e2f40099248774b"
+      },
+      "after": {
+        "name": "bloom-panels-0-after.tga",
+        "sha256": "e684601b326beb0e006fe31f89dd92d96e6827449f681622e99254b63473a8f6"
+      },
+      "repeat": {
+        "name": "bloom-panels-0-repeat.tga",
+        "sha256": "37460a9f6d5a726aac831e65e2b3f40c0c2075aa1800a2706e2f40099248774b"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 1.4189,
+      "changed": 118596,
+      "bounds": [
+        970,
+        0,
+        1501,
+        728
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "materials/relief-silhouettes": {
+    "map": "t3_hevil",
+    "pose": "944 -728 2480 110 35",
+    "controls": "r_pomSilhouetteCompare 2 / 0; r_pomSilhouette 1, r_reliefMapping 1, r_autoPOMSilhouette 1, r_pomSelfShadowCompare 2, r_drawentities 0, r_spot attach 420 66 50 2.3 2.3 2.3, cg_fov 52. Local height-map overrides from assets8_pbr1.pk3.",
+    "description": "A close view of the tile edge in t3_hevil. The same optional PBR textures and height maps are used in both images. A camera-attached spotlight makes the edge readable. The dark strip stays in place as the tile outline starts to follow the relief.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-closeup",
+    "source_frames": {
+      "before": {
+        "name": "clean-silhouette-0-before.tga",
+        "sha256": "309b353f9567dc2154f621090259aedbe525b10c9bd6890a124da104664b0e69"
+      },
+      "after": {
+        "name": "clean-silhouette-0-after.tga",
+        "sha256": "5ab9be4621d13be9558b7f15748e77b12c8b335933e5286a90dd0a6752349860"
+      },
+      "repeat": {
+        "name": "clean-silhouette-0-repeat.tga",
+        "sha256": "309b353f9567dc2154f621090259aedbe525b10c9bd6890a124da104664b0e69"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 1.1004,
+      "changed": 33438,
+      "bounds": [
+        0,
+        0,
+        1920,
+        1080
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  }
+}

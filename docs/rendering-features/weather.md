@@ -25,6 +25,14 @@ Original rain is thin bright lines that look the same in a lit street and a dark
 - `r_rainStreakDebug 1..5` — coverage, distance fade, lighting, roof contact, variation.
 - `r_rainDynamicDebug 1..3` — static light only, dynamic light only, number of lights used.
 
+<!-- gallery:weather/rain-streaks -->
+The Vjun landing pad railing frames the same frozen heavy-rain particles in both images. Stock map fog is bypassed. The streak settings are exaggerated for inspection: opacity 4, width 3, length 2.
+
+![Original thin rain lines against the Vjun skyline](../rendering-gallery/weather/rain-streaks-before.jpg)
+
+![Long streaks with visible width and soft edges](../rendering-gallery/weather/rain-streaks-after.jpg)
+<!-- /gallery:weather/rain-streaks -->
+
 ## Rain haze
 
 Heavy rain hides the distance: courtyards fade into grey, and lamps glow through the downpour. This adds that haze where rain falls; covered interiors stay clear instead of getting a screen-wide grey tint. Needs `r_volumetricFog 2`.
@@ -352,6 +360,16 @@ Thin streams of water run down exposed slopes and walls in the direction of grav
 - `r_weatherRunoffTrailDebug 1..2` — stored trails, final trail mask.
 
 Design notes: [rend2-weather-runoff.md](../rend2-weather-runoff.md).
+
+<!-- gallery:weather/water-running-down-walls -->
+Across the Vjun landing pad, animated water trails brighten the metal railing and the exposed vertical trim. The underlying wetness and heavy rain are identical. Runoff strength is 3 and streak scale is 28.
+
+![Wet railing with runoff bypassed](../rendering-gallery/weather/water-running-down-walls-before.jpg)
+
+![Water trails brighten the metal facing](../rendering-gallery/weather/water-running-down-walls-after.jpg)
+
+![Animated comparison. Before on the left, after on the right.](../rendering-gallery/weather/water-running-down-walls-comparison.gif)
+<!-- /gallery:weather/water-running-down-walls -->
 
 ## Weather on specific materials (mod authors)
 

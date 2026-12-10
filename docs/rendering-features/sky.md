@@ -86,3 +86,11 @@ Real 3D clouds above the map, with shaded undersides and bright edges toward the
 - `r_cloudLayerTest` — test cloud-layer entity handling.
 
 Design notes: [rend2-volumetric-clouds.md](../rend2-volumetric-clouds.md).
+
+<!-- gallery:sky/volumetric-clouds -->
+The Hoth mission entrance offers a clear view of the western ridge. Both frames use the computed sky, clear weather and stock map fog scaled to 0.03. Coverage is 0.62, density 1.6, layer height 850-2400 m and cloud shadows are off.
+
+![Computed sky over the Hoth ridgeline with clouds bypassed](../rendering-gallery/sky/volumetric-clouds-before.jpg)
+
+![A broken cloud layer above the same ridge](../rendering-gallery/sky/volumetric-clouds-after.jpg)
+<!-- /gallery:sky/volumetric-clouds -->

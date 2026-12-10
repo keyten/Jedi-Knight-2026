@@ -109,12 +109,12 @@
       {
         "type": "image",
         "src": "assets/media/gallery/post-processing/bloom-before.jpg",
-        "caption": "Before: Original dynamic glow (yavin1b)"
+        "caption": "Before: Bright panel edges with HDR bloom bypassed. "
       },
       {
         "type": "image",
         "src": "assets/media/gallery/post-processing/bloom-after.jpg",
-        "caption": "After: HDR bloom (yavin1b)"
+        "caption": "After: A soft halo around the lit panel edges. Compare the halo immediately outside the purple strips. HDR bloom intensity is 0.32."
       }
     ],
     "location_search": {
@@ -122,22 +122,18 @@
         "t2_rogue"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
+      "status": "reviewed-grounded"
     },
     "location": {
-      "map": "yavin1b",
-      "pose": "690 -4303 188 349",
-      "description": "Fire beside the crashed ship, seen from the shallow stream reached on foot from the start."
+      "map": "t3_stamp",
+      "pose": "1038 700 112 180 2",
+      "description": "Compare the halo immediately outside the purple strips. HDR bloom intensity is 0.32."
     },
-    "batch": "02",
-    "runtime": "build/feature-gallery/grounded-02",
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
     "retake_required": false,
     "grounded": true,
-    "route_steps": [
-      "yavin-walk-01",
-      "yavin-east2",
-      "yavin-ship-pairs"
-    ]
+    "route_steps": []
   },
   {
     "id": "post-processing/color-grading",
@@ -716,16 +712,37 @@
   {
     "id": "materials/relief-silhouettes",
     "title": "Relief silhouettes",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/relief-silhouettes-before.jpg",
+        "caption": "Before: Ordinary POM leaves a straight outer edge along the dark strip. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/materials/relief-silhouettes-after.jpg",
+        "caption": "After: Silhouette POM breaks the edge along the joints between tiles. Inspect the diagonal edge between the lit tiles and dark trim. Demonstration uses height maps from the optional PBR texture pack."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "t3_hevil",
+      "pose": "944 -728 2480 110 35",
+      "description": "Inspect the diagonal edge between the lit tiles and dark trim. Demonstration uses height maps from the optional PBR texture pack."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-closeup",
+    "route_steps": []
   },
   {
     "id": "lighting/ambient-occlusion-gtao",
@@ -1043,44 +1060,107 @@
   {
     "id": "shadows/character-sun-shadows",
     "title": "Character sun shadows",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/character-sun-shadows-before.jpg",
+        "caption": "Before: Kyle and the scenery share a soft sun shadow map. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/character-sun-shadows-after.jpg",
+        "caption": "After: Kyle casts a sharper shadow in the separate model layer. Follow the shadow directly below the boots. The demonstration uses an 8-degree test sun and FOV 45."
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "hoth2",
+      "pose": "-2440 9800 1052 4 9",
+      "description": "Follow the shadow directly below the boots. The demonstration uses an 8-degree test sun and FOV 45."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-models",
+    "route_steps": []
   },
   {
     "id": "shadows/contact-shadows",
     "title": "Contact shadows",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/contact-shadows-before.jpg",
+        "caption": "Before: Soft shadow map around Kyle\u2019s boots. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/contact-shadows-after.jpg",
+        "caption": "After: Screen-space contact darkens the boot-to-snow junction. Look along the edges of both soles. Contact length 32, strength 1, FOV 30."
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "hoth2",
+      "pose": "-2440 9800 1052 4 19",
+      "description": "Look along the edges of both soles. Contact length 32, strength 1, FOV 30."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-models",
+    "route_steps": []
   },
   {
     "id": "shadows/dynamic-light-shadows",
     "title": "Dynamic light shadows",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/dynamic-light-shadows-before.jpg",
+        "caption": "Before: Three fixed test point lights cast light across the snow with a shadow budget of zero. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/shadows/dynamic-light-shadows-after.jpg",
+        "caption": "After: The same lights cast Kyle\u2019s shadow across the snow. The point lights stay fixed. Forward+ shadow budget 0 and 4, with dynamic-light mode 2 in both frames."
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "hoth2",
+      "pose": "-2440 9800 1052 4 9",
+      "description": "The point lights stay fixed. Forward+ shadow budget 0 and 4, with dynamic-light mode 2 in both frames."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-models",
+    "route_steps": []
   },
   {
     "id": "under-the-hood/distant-offscreen-bodies",
@@ -2038,17 +2118,38 @@
   {
     "id": "sky/volumetric-clouds",
     "title": "Volumetric clouds",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/sky/volumetric-clouds-before.jpg",
+        "caption": "Before: Computed sky over the Hoth ridgeline with clouds bypassed. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/sky/volumetric-clouds-after.jpg",
+        "caption": "After: A broken cloud layer above the same ridge. Hoth mission entrance, FOV 82. Computed sky and scaled map fog are held constant."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_stamp",
         "yavin1b"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "hoth2",
+      "pose": "-2312 9856 1052 315 -16",
+      "description": "Hoth mission entrance, FOV 82. Computed sky and scaled map fog are held constant."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-world",
+    "route_steps": []
   },
   {
     "id": "under-the-hood/sky-portal-speed-up",
@@ -2060,16 +2161,37 @@
   {
     "id": "weather/rain-streaks",
     "title": "Rain streaks",
-    "status": "pending",
-    "reason": "Vjun1 and t1_rail candidates remain too faint, including the live-clock rail-rain-motion sequence; not approved for publication. Prefer a brighter background or dynamic lighting, and keep the live clock.",
-    "media": [],
+    "status": "published",
+    "reason": "",
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-streaks-before.jpg",
+        "caption": "Before: Original thin rain lines against the Vjun skyline. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/rain-streaks-after.jpg",
+        "caption": "After: Long streaks with visible width and soft edges. Heavy rain, stock map fog disabled. Opacity 4, width 3 and length 2 make the particle shapes easy to compare."
+      }
+    ],
     "location_search": {
       "maps": [
         "t1_rail"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "vjun1",
+      "pose": "-7000 6500 880 270 -7",
+      "description": "Heavy rain, stock map fog disabled. Opacity 4, width 3 and length 2 make the particle shapes easy to compare."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
+    "route_steps": []
   },
   {
     "id": "weather/rain-haze",
@@ -2308,16 +2430,42 @@
   {
     "id": "weather/water-running-down-walls",
     "title": "Water running down walls",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/water-running-down-walls-before.jpg",
+        "caption": "Before: Wet railing with runoff bypassed. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/water-running-down-walls-after.jpg",
+        "caption": "After: Water trails brighten the metal facing. Follow the foreground railing and the vertical trim across the gap. Runoff strength 3, scale 28."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/weather/water-running-down-walls-comparison.gif",
+        "caption": "Runoff with equal shader-time steps. Before at left, after at right."
+      }
+    ],
     "location_search": {
       "maps": [
         "t1_rail"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "vjun1",
+      "pose": "-7000 6500 880 270 6",
+      "description": "Follow the foreground railing and the vertical trim across the gap. Runoff strength 3, scale 28."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
+    "route_steps": []
   },
   {
     "id": "weather/rain-splashes",
@@ -2827,17 +2975,43 @@
   {
     "id": "water/flowing-water",
     "title": "Flowing water",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/flowing-water-before.jpg",
+        "caption": "Before: Water waves with directional flow bypassed. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/flowing-water-after.jpg",
+        "caption": "After: Directional flow carries surface detail along the channel. Look along the stone bank and the small bright patches on the surface. Flow speed and detail are both 2."
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/water/flowing-water-comparison.gif",
+        "caption": "Water at equal shader-time steps. Before at left, after at right."
+      }
+    ],
     "location_search": {
       "maps": [
         "t3_hevil",
         "yavin1b"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "t3_hevil",
+      "pose": "384 200 -60 180 13",
+      "description": "Look along the stone bank and the small bright patches on the surface. Flow speed and detail are both 2."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-motion",
+    "route_steps": []
   },
   {
     "id": "water/foam",

@@ -93,11 +93,11 @@ Original glow (`r_bloom -1`):
 Design notes: [rend2-bloom.md](../rend2-bloom.md).
 
 <!-- gallery:post-processing/bloom -->
-**Before / after:** yavin1b, Fire beside the crashed ship, seen from the shallow stream reached on foot from the start. Ordinary first-person player view; no noclip, teleport or free camera. Exposure compensation +1.
+A row of purple strips in the t3_stamp corridor gives the halo a dark, stationary background. Bloom intensity is 0.32 and scene-wide bloom is zero, so the halo follows the lit strips.
 
-![Original dynamic glow](../rendering-gallery/post-processing/bloom-before.jpg)
+![Bright panel edges with HDR bloom bypassed](../rendering-gallery/post-processing/bloom-before.jpg)
 
-![HDR bloom](../rendering-gallery/post-processing/bloom-after.jpg)
+![A soft halo around the lit panel edges](../rendering-gallery/post-processing/bloom-after.jpg)
 <!-- /gallery:post-processing/bloom -->
 
 ## Color grading

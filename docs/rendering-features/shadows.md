@@ -70,6 +70,14 @@ A soft shadow that suits a building makes a character's shadow look blurry and d
 
 Design notes: [rend2-character-shadows.md](../rend2-character-shadows.md).
 
+<!-- gallery:shadows/character-sun-shadows -->
+Kyle stands on the snow at the Hoth mission entrance. An 8-degree test sun softens the scenery shadow so the difference is readable at the boots. Contact shadows, GTAO and SSGI are bypassed throughout.
+
+![Kyle and the scenery share a soft sun shadow map](../rendering-gallery/shadows/character-sun-shadows-before.jpg)
+
+![Kyle casts a sharper shadow in the separate model layer](../rendering-gallery/shadows/character-sun-shadows-after.jpg)
+<!-- /gallery:shadows/character-sun-shadows -->
+
 ## Contact shadows
 
 Adds small sun shadows where the shadow maps are too coarse: under feet, behind small props, in carved detail. Needs realtime sun (see above).
@@ -91,6 +99,14 @@ Adds small sun shadows where the shadow maps are too coarse: under feet, behind 
 **Debug**
 
 - `r_aoDebug 6` — contact shadows only.
+
+<!-- gallery:shadows/contact-shadows -->
+A close view of Kyle’s boots shows the narrow contact shadow on the snow. Contact length is 32 and strength is 1. The shared soft sun shadow, snow, camera and lighting are held constant.
+
+![Soft shadow map around Kyle’s boots](../rendering-gallery/shadows/contact-shadows-before.jpg)
+
+![Screen-space contact darkens the boot-to-snow junction](../rendering-gallery/shadows/contact-shadows-after.jpg)
+<!-- /gallery:shadows/contact-shadows -->
 
 ## Dynamic light shadows
 
@@ -118,6 +134,14 @@ The scene-walk and layered-submission optimizations below are enabled by default
 - `r_shadowCache 2`, `r_shadowStaticCache 2` — compare full-slot reuse or static-world split with a full redraw in the same scene (slow). Both reset to 1 after the check; set them back to 0 to return to the default.
 - `r_shadowVerify 1` — draw every cube both ways on the next frame and print differences.
 - `r_shadowStats 1` — CPU cost of shadow and camera views, once per second.
+
+<!-- gallery:shadows/dynamic-light-shadows -->
+Three stationary renderer point lights illuminate Kyle from the right. The Forward+ shadow budget switches between 0 and 4 with dynamic-light mode 2 active throughout. Sunlight and screen-space contact shadows are bypassed.
+
+![Three fixed test point lights cast light across the snow with a shadow budget of zero](../rendering-gallery/shadows/dynamic-light-shadows-before.jpg)
+
+![The same lights cast Kyle’s shadow across the snow](../rendering-gallery/shadows/dynamic-light-shadows-after.jpg)
+<!-- /gallery:shadows/dynamic-light-shadows -->
 
 ## Ray traced shadows
 
