@@ -1985,15 +1985,25 @@ void main()
 		// The persistent field is coarse (tens of units per texel); warp its lookup
 		// by about two texels of low-frequency noise so iso-lines of a bilinear
 		// patch never show the grid as square foam edges.
-		vec2 foamWarp = texture(u_WaterFoamPattern, var_BasePosition.xy * (1.0 / 384.0)).ba - 0.5;
+		vec2 foamWorldFlow = u_Water[WATER_U_FLOW].w > 0.5 ?
+			u_Water[WATER_U_FLOW].xy * u_Water[WATER_U_FRAME].z : vec2(0.0);
+		vec2 foamWarpUV = var_BasePosition.xy * (1.0 / 384.0);
+		if (u_WaterFlowParams[1].w > 0.5)
+		{
+			// Stretch the clumps, not each bubble. This existing low-frequency
+			// lookup supplies advected strand coverage independently of the lace.
+			vec2 along = normalize(u_Water[WATER_U_FLOW].xy + vec2(1e-6));
+			vec2 across = vec2(-along.y, along.x);
+			vec2 advected = var_BasePosition.xy - foamWorldFlow;
+			foamWarpUV = vec2(dot(advected, along) / 320.0, dot(advected, across) / 80.0);
+		}
+		vec2 foamWarp = texture(u_WaterFoamPattern, foamWarpUV).ba - 0.5;
 		float foamWarpScale = mix(4.0, 0.8, smoothstep(700.0, 1800.0, cameraDistance));
 		foamWarpScale = mix(foamWarpScale, 0.35, riverNear);
 		vec2 foamUV = bodyUV + foamWarp * foamWarpScale * u_Water[WATER_U_FOAM].zw * u_Water[WATER_U_BODY_MAPPING].zw;
 		foamSample = texture(u_WaterFoamMap, clamp(foamUV, vec2(0.0), vec2(1.0)));
 		// Foam pattern coordinates travel with the water: the same two phases as
 		// the normal bands under a flow field, a plain scroll under uniform flow.
-		vec2 foamWorldFlow = u_Water[WATER_U_FLOW].w > 0.5 ?
-			u_Water[WATER_U_FLOW].xy * u_Water[WATER_U_FRAME].z : vec2(0.0);
 		float foamScale = u_WaterFlowParams[1].y > 0.0 ? u_WaterFlowParams[1].y : 1.0 / 96.0;
 		if (flowField)
 		{
@@ -2009,16 +2019,12 @@ void main()
 			// still water: a slow independent drift keeps the bubbles alive
 			foamUV1 = foamUV0 * 1.13 + vec2(0.013, -0.009) * u_Water[WATER_U_FRAME].z + 0.5;
 		}
-		// Fine river streams: stretch along the resolved body direction, squeeze
-		// across it. Phase advection still follows local flow around obstacles.
-		// Reuse the two existing pattern reads, with no new screen-space sample.
+		// Two small, nearly isotropic bubble layers. Unequal scales and a mild
+		// clump-driven offset suppress the shared lattice without folding UVs.
 		if (u_WaterFlowParams[1].w > 0.5)
 		{
-			vec2 along = normalize(u_Water[WATER_U_FLOW].xy + vec2(1e-6));
-			vec2 across = vec2(-along.y, along.x);
-			vec2 stretch = vec2(1.4, 5.0); // fixed world scale: no camera-driven texture swimming
-			foamUV0 = vec2(dot(foamUV0, along), dot(foamUV0, across)) * stretch;
-			foamUV1 = vec2(dot(foamUV1, along), dot(foamUV1, across)) * stretch;
+			foamUV0 = foamUV0 * 2.0 + foamWarp * 0.08;
+			foamUV1 = foamUV1 * 2.226 + vec2(-foamWarp.y, foamWarp.x) * 0.07 + vec2(0.173, 0.619);
 		}
 		// Both sides of the contact use these world-space foam coordinates.
 		// Larger resolved clusters and two unaligned phases avoid distant moire.
@@ -2030,8 +2036,14 @@ void main()
 		vec4 foamPattern1 = texture(u_WaterFoamPattern, foamUV1);
 		foamStructure0 = WaterFoamStructure(foamPattern0);
 		foamStructure1 = WaterFoamStructure(foamPattern1);
-		riverStreak = mix(0.16, 1.0, smoothstep(0.22, 0.68,
-			mix(foamPattern1.b, foamPattern0.b, foamPhaseWeight)));
+		if (u_WaterFlowParams[1].w > 0.5)
+		{
+			// Fine individual bubbles dominate river foam. The coarse Worley
+			// membranes otherwise read as a connected fishing net in close views.
+			foamStructure0 = dot(foamPattern0.rgb, vec3(0.12, 0.60, 0.28));
+			foamStructure1 = dot(foamPattern1.rgb, vec3(0.12, 0.60, 0.28));
+		}
+		riverStreak = mix(0.18, 1.0, smoothstep(0.28, 0.64, foamWarp.x + 0.5));
 		spillwayMottle = WaterSpillwayFoamMottle(foamPattern0, foamPattern1);
 		foamSharp0 = clamp(0.35 / max(fwidth(foamStructure0), 1e-3), 1.5, 8.0);
 		foamSharp1 = clamp(0.35 / max(fwidth(foamStructure1), 1e-3), 1.5, 8.0);
@@ -2047,7 +2059,8 @@ void main()
 	// Low concentrations represent sparse bubbles, not a faint transparent film.
 	// Resolve them before pattern thresholding; modulate coverage afterwards so
 	// thin advected tails survive instead of falling below the texture threshold.
-	persistentFoam = mix(persistentFoam, 0.9 * sqrt(persistentFoam), riverNear);
+	float thinLift = riverNear * (1.0 - smoothstep(0.12, 0.45, persistentFoam));
+	persistentFoam = mix(persistentFoam, 0.9 * sqrt(persistentFoam), thinLift);
 	whitewater *= clamp(1.0 - var_GeometrySkirt, 0.0, 1.0);
 	float waterfallTurbulence = 0.0, waterfallThickness = 0.0, waterfallAeration = 0.0;
 	float waterfallFoamSource = 0.0, waterfallSpraySource = 0.0, waterfallImpact = 0.0;

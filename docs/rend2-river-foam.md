@@ -27,13 +27,23 @@ A permanent white outline at every shore would suggest surf or detergent.
   airborne or fully submerged character produces no continuous wake. Existing
   splash events remain independent and can briefly foam on entry.
 
-Close to the camera, the existing two pattern samples form fine filaments
-aligned with flow, squeezed fivefold across it. Their world scale stays fixed
-when the camera moves. The coarse concentration lookup uses much less warp
-nearby, and its low-density regions break into transported strands. Dense
-waterfall boils keep broad coverage; distant coverage uses the existing
-filtered representation to avoid shimmering. No extra surface texture reads
-are needed for this refinement.
+Close to the camera, large advected clumps and small bubbles use separate
+scales. The existing low-frequency lookup drives elongated clump coverage;
+the two fine samples keep nearly round bubbles, use unequal world scales and
+a mild offset to avoid a shared tiling lattice. Coarse membranes have less
+weight, so they do not form a stretched net. World scale stays fixed when the
+camera moves. No additional surface texture reads are needed.
+
+River contact emission is modulated by smooth, slowly moving 96-unit source
+patches on the small field. This breaks a constant white bank strip into local
+surges. Thin remnants decay more slowly than dense foam and survive as sparse
+downstream flecks. Energetic contacts also feed the existing aeration channel
+at half optical strength, without enabling profile-wide whitewater. Weak stems
+and quiet contacts do not generate that aeration.
+
+The falling-column footprint reaches back to its landing point. Its broad
+river injection is weaker than the original generic impact source, preserving
+clear gaps outside the dense boil. Distant coverage stays filtered.
 
 Existing procedural bubble coverage, water lighting, advection, diffusion and
 nonlinear decay draw the result. Foam is not emissive. No new asset is needed.
@@ -42,8 +52,10 @@ nonlinear decay draw the result. Foam is not emissive. No new asset is needed.
 
 At map load, world-only point contents carve the exposed water mask out of
 buried brush faces. Opaque solid world triangles are also sliced at the
-water plane, so curved BSP patches and terrain contribute their real contact
-lines. This accounts for banks and rocks without baking a
+water plane for the flow cache, so curved BSP patches and terrain contribute
+their real contact lines. The visible foam mask keeps the wet footprint,
+rather than clearing an entire coarse cell around that line. This prevents
+an artificial dry gap at the shore. This accounts for banks and rocks without baking a
 player or another dynamic entity into the river. The existing bounded flow
 field turns near these solid boundaries. The mask and distance field are
 cached for this map load; no disk cache or offline fluid simulation is used.
@@ -80,7 +92,7 @@ water, solid-contact and bend sources, submerged vegetation, dry-cell rejection,
 downstream transport and decay. Existing whitewater, flow and intersection
 contract checks cover the shared paths.
 
-`tools/rend2/capture_river_foam.py` captures three yavin1b views, GPU timers
+`tools/rend2/capture_river_foam.py` captures selected yavin1b views, GPU timers
 and logs in a private runtime. It requires matching Release binaries and an
 installed GameData directory. It enforces hidden windows and disabled sound,
 keeps strict GL error checking, and does not modify the game installation.
@@ -107,3 +119,6 @@ The original river's whitewater is authored scrolling texture detail. The
 new version deliberately leaves clear gaps, keeps the strongest boil near
 the waterfall, and adds weak local sources near obstacles rather than copying
 the stock texture over the entire river.
+
+The expanded visual review, seven views and paired later frames are in
+[river foam visual review](rend2-river-foam-visual-review.md).

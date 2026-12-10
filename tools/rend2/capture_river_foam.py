@@ -8,6 +8,19 @@ import statistics
 from capture_smoke_volume import run_hidden
 
 
+VIEWS = {
+    'river': '160 -4400 340 180 28',
+    'rock': '550 -4100 360 0 35',
+    'downstream': '1550 -3650 420 180 38',
+    'middle_bend': '960 -3900 350 25 45',
+    'middle_reverse': '960 -3900 350 205 45',
+    'outlet': '300 -2700 300 180 45',
+    'upper_stream': '-1200 2200 500 270 40',
+    'waterline': '550 -4220 200 15 15',
+    'overview': '1450 -3650 1600 0 90',
+}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--binaries', type=Path, required=True)
@@ -15,6 +28,7 @@ def main():
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--variant', choices=['off', 'on', 'legacy'], required=True)
     ap.add_argument('--movement', action='store_true', help='Capture a wading path without the interaction solver')
+    ap.add_argument('--views', nargs='+', choices=tuple(VIEWS), default=['river', 'rock', 'downstream'])
     args = ap.parse_args()
     root = args.output.resolve() / args.variant
     home = root / 'home/OpenJK'
@@ -41,12 +55,11 @@ def main():
         cg_draw2D=0, cg_drawGun=0, cg_thirdPerson=0, con_notifytime=-1)
     commands = ['wait 30', 'devmap yavin1b', 'wait 180', 'exitview', 'cam_disable', 'lock_disable',
                 'god', 'notarget', 'noclip', 'cg_thirdPerson 0', 'r_drawentities 0', 'cg_draw2D 0', 'cg_drawGun 0', 'wait 30']
-    for label, camera in [('river', '160 -4400 340 180 28'),
-                          ('rock', '550 -4100 360 0 35'),
-                          ('downstream', '1550 -3650 420 180 38')]:
+    for label in args.views:
+        camera = VIEWS[label]
         commands += [f'setviewpos {camera}', 'wait 180', f'screenshot_tga {label}',
                      f'echo RIVER_BEGIN_{label}', 'r_speeds 100', 'wait 80', 'r_speeds 0',
-                     f'echo RIVER_END_{label}', 'r_waterFoamDebug 1', 'wait 2', f'screenshot_tga {label}-foam', 'r_waterFoamDebug 0']
+                     f'echo RIVER_END_{label}', f'screenshot_tga {label}-later', 'wait 2', 'r_waterFoamDebug 1', 'wait 2', f'screenshot_tga {label}-foam', 'r_waterFoamDebug 0']
     if args.movement:
         commands += ['setviewpos 160 -4400 160 30', 'noclip', 'wait 20', '+forward', 'wait 45',
                      '-forward', 'noclip', 'setviewpos 160 -4400 300 30 60', 'wait 2',
@@ -68,7 +81,7 @@ def main():
     assert not re.search(r'needs a number|out of range|kept \"', log), 'runtime cvar settings rejected'
     assert not re.search(r'GL_INVALID|GLSL shader compile error|Shader compile failed|Could not load watersurface',log)
     result = {}
-    for label in ['river','rock','downstream']:
+    for label in args.views:
         section = log.split('RIVER_BEGIN_'+label)[1].split('RIVER_END_'+label)[0]
         result[label] = {}
         for timer in ['Main View', 'Water surface', 'Water foam fields']:
@@ -77,6 +90,7 @@ def main():
                 result[label][timer] = dict(median_ms=statistics.median(samples), samples=len(samples))
         from PIL import Image
         Image.open(home/'screenshots'/f'{label}.tga').save(root/f'{label}.png')
+        Image.open(home/'screenshots'/f'{label}-later.tga').save(root/f'{label}-later.png')
     (root/'results.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
 

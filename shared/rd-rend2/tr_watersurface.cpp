@@ -761,7 +761,7 @@ static bool R_WaterInteractionPointInTriangle(float px, float py,
 }
 
 static void R_WaterRasterBodyMask(const waterBody_t& body, int w, int h,
-	float texelX, float texelY, std::vector<byte>& mask, bool solidMask = false)
+	float texelX, float texelY, std::vector<byte>& mask, bool solidMask = false, bool meshContacts = false)
 {
 	mask.assign((size_t)w * h, 0);
 	for (int surfaceNum : body.surfaces)
@@ -808,8 +808,9 @@ static void R_WaterRasterBodyMask(const waterBody_t& body, int w, int h,
 		// Point contents cannot see collision patches: stock river rocks and
 		// terrain often use curved meshes. Slice opaque solid world triangles
 		// at the water plane and rasterize their contact lines into this cache.
-		// This is load-time work, shared by the foam and flow masks.
-		for (int si = 0; si < s_water.world->numWorldSurfaces; ++si)
+		// The flow cache needs a conservative barrier; the visible foam mask
+		// keeps its exact wet footprint instead of clearing a full contact cell.
+		if (meshContacts) for (int si = 0; si < s_water.world->numWorldSurfaces; ++si)
 		{
 			const msurface_t& ms = s_water.world->surfaces[si];
 			if (!ms.shader || !(ms.shader->contentFlags & CONTENTS_SOLID) ||
@@ -1574,7 +1575,7 @@ static void R_WaterfallFoamInject(waterBody_t& body, const waterfallImpactSource
 	const float cellSize = MAX(foam.texelX, foam.texelY);
 	const float reach = Com_Clamp(160.0f, 900.0f,
 		source.radius * (1.0f + 0.60f * source.foamEnergy) + source.dropHeight * 0.18f) * scale;
-	const float back = MAX(1.6f * cellSize, source.radius * 0.32f * scale);
+	const float back = MAX(1.6f * cellSize, source.radius * (r_waterRiverFoam->integer ? 0.70f : 0.32f) * scale);
 	const float width = MAX(1.5f * cellSize,
 		(source.halfWidth + MIN(160.0f, source.dropHeight * 0.055f)) * scale);
 	const float halfLength = 0.5f * (reach + back);
@@ -1897,7 +1898,7 @@ static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 	field.width = w; field.height = h;
 	field.texelX = extentX / w; field.texelY = extentY / h;
 	std::vector<byte> mask;
-	R_WaterRasterBodyMask(body, w, h, field.texelX, field.texelY, mask, r_waterRiverFoam->integer != 0);
+	R_WaterRasterBodyMask(body, w, h, field.texelX, field.texelY, mask, r_waterRiverFoam->integer != 0, r_waterRiverFoam->integer != 0);
 
 	auto wet = [&](int x, int y) -> bool {
 		return x >= 0 && y >= 0 && x < w && y < h && mask[(size_t)y * w + x];
@@ -7297,8 +7298,10 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 		(float)r_waterFoamDebug->integer, foam ? foam->texelX : 1.0f, foam ? foam->texelY : 1.0f);
 	const bool waterfallImpact = foam && R_WaterfallImpactTargetsBody(body);
 	const bool impactTurbulence = waterfallImpact && r_waterfallImpactTurbulence->value > 0.0f;
-	const qboolean whitewaterOn = (qboolean)(r_waterWhitewater->integer && !R_CompareOff(RC_WHITEWATER));
-	const float whitewaterStrength = whitewaterOn ? r_waterWhitewaterStrength->value : 0.0f;
+	const bool riverAeration = r_waterRiverFoam->integer && !R_CompareOff(RC_WATERFOAM) &&
+		!R_CompareOff(RC_WHITEWATER);
+	const qboolean whitewaterOn = (qboolean)((r_waterWhitewater->integer || riverAeration) && !R_CompareOff(RC_WHITEWATER));
+	const float whitewaterStrength = whitewaterOn ? (r_waterWhitewater->integer ? r_waterWhitewaterStrength->value : 0.5f) : 0.0f;
 	VectorSet4(water[WATER_U_WHITEWATER], foam && (whitewaterOn || impactTurbulence) ? 1.0f : 0.0f,
 		Com_Clamp(0.0f, 4.0f, impactTurbulence ? MAX(whitewaterStrength,
 			r_waterfallImpactTurbulence->value) : whitewaterStrength),

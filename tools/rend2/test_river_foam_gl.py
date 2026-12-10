@@ -51,7 +51,9 @@ def main():
             assert np.isfinite(result).all()
             assert result[:3, :, 0].max() == 0, "dry cells received foam"
             return result
-        assert draw(state, flow)[:, :, 0].max() == 0, "parallel quiet bank became a white rim"
+        quiet = draw(state, flow)
+        assert quiet[:, :, 0].max() == 0, "parallel quiet bank became a white rim"
+        assert quiet[:, :, 2].max() == 0, "quiet banks became a milky haze"
         rock = flow.copy()
         rock[20:44, 20:24, 3] = .85
         uniform("u_WaterFoamIntersectionParams", 0, 0, 0, 0)
@@ -62,6 +64,7 @@ def main():
         uniform("u_WaterFlowFieldParams", 1, 64, 1/640, 1/640)
         foam = draw(state, rock)
         assert foam[:, :, 0].max() > .1, "energetic rock contact did not emit"
+        assert foam[:, :, 2].max() > .01, "energetic river impact did not entrain local air"
         initial_mass = foam[:, :, 0].sum()
         xs = np.arange(n)[None, :]
         initial_center = (foam[:, :, 0] * xs).sum() / initial_mass
@@ -74,7 +77,9 @@ def main():
         plants[20:44, 20:24, 0] = .1
         plant_tex = g.tex2d(n, n, data=plants)
         uniform("u_WaterFoamIntersectionParams", 0, 1, 1, 0)
-        assert draw(state, flow, plant_tex)[:, :, 0].max() > .005, "submerged vegetation did not emit"
+        vegetation = draw(state, flow, plant_tex)
+        assert vegetation[:, :, 0].max() > .005, "submerged vegetation did not emit"
+        assert vegetation[:, :, 2].max() == 0, "weak vegetation created a dense aerated cloud"
         uniform("u_WaterFlowFieldParams", 1, 0, 1/640, 1/640)
         assert draw(state, flow, plant_tex)[:, :, 0].max() == 0, "vegetation foamed in still water"
         uniform("u_WaterFlowFieldParams", 1, 64, 1/640, 1/640)
