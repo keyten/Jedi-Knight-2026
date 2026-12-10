@@ -258,6 +258,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_DetailTextureMicroParams", GLSL_VEC4, 1 },
 	{ "u_MaterialModel",  GLSL_VEC4, 1 },
 	{ "u_FoliageDebug",   GLSL_VEC4, 1 },
+	{ "u_SnowMaterial",   GLSL_INT, 1 },
 	{ "u_FoliageSSS",     GLSL_FLOAT, 1 },
 	{ "u_FoliageTransmission", GLSL_VEC4, 1 },
 	{ "u_FoliageTransmissionSun", GLSL_VEC4, 1 },
@@ -4599,7 +4600,14 @@ static int GLSL_LoadGPUProgramLightAll(
 			if (r_sunlightMode->integer == 1)
 				Q_strcat(extradefines, sizeof(extradefines), "#define SHADOWMAP_MODULATE\n");
 			else if (r_sunlightMode->integer == 2)
+			{
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_PRIMARY_LIGHT\n");
+				if (r_snowMaterial->integer)
+				{
+					Q_strcat(name, sizeof(name), "_SNOW");
+					Q_strcat(extradefines, sizeof(extradefines), "#define USE_SNOW_MATERIAL\n");
+				}
+			}
 
 			// r_entitySunLight: models light the sun apart from the grid (tr_light.cpp)
 			if (lightType == LIGHTDEF_USE_LIGHT_VECTOR && R_EntitySunSplitWanted())

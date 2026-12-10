@@ -543,6 +543,7 @@ cvar_t  *r_skinSSSFollowSurface;
 cvar_t  *r_skinSSSTransmission;
 cvar_t  *r_skinSSSDebug;
 
+cvar_t  *r_snowMaterial;
 cvar_t  *r_materialClassification;
 cvar_t  *r_materialClassificationDebug;
 cvar_t  *r_detailTextureSynthesis;
@@ -2730,6 +2731,9 @@ void R_Register( void )
 	R_CvarRange( r_skinSSSTransmission, 0.0f, 2.0f, qfalse );
 	r_skinSSSDebug = R_Cvar( "r_skinSSSDebug", "0", CVAR_CHEAT, "Skin scattering debug view: 1 = classification, 2 = skin mask, 3 = raw skin diffuse, 4 = horizontal blur, 5 = vertical blur, 6 = final delta, 7 = all but the skin diffuse, 8 = kernel radius (pixels)" );
 	R_CvarRange( r_skinSSSDebug, 0, 8, qtrue );
+	r_snowMaterial = R_Cvar("r_snowMaterial", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"Snow surface scattering in direct sun (requires r_sunlightMode 2 and vid_restart)");
+	R_CvarRange(r_snowMaterial, 0, 1, qtrue);
 	r_materialClassification = R_Cvar("r_materialClassification", "0", CVAR_ARCHIVE | CVAR_LATCH, "Classify shader surface materials for procedural effects (metadata only; needs vid_restart)");
 	R_CvarRange(r_materialClassification, 0, 1, qtrue);
 	r_materialClassificationDebug = R_Cvar("r_materialClassificationDebug", "0", CVAR_CHEAT, "Flat surface material colors; requires r_materialClassification 1");
