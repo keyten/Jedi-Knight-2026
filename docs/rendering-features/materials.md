@@ -384,4 +384,6 @@ Glass reflects more strongly at grazing angles. Frosted panes blur the room behi
 
 On Hoth 3 at 1280×720, RTX 2060, the near bacta tank's full new GPU pass measured 0.101–0.102 ms median, including 0.054 ms for scene copying. The far view submitted no new glass draws and its before/after images matched pixel for pixel. Whole-frame timing drift prevents a reliable net frame-cost estimate from this run.
 
+The gallery includes the existing flat medical-room window and curved bacta tank on Hoth 3, captured in hidden single-player runs.
+
 [Hoth screenshots, measurement method and limitations](../rend2-glass.md).

@@ -6,6 +6,18 @@ Set `r_glassSurface 1`, then `vid_restart`. Default is 0. `r_glassMinCoverage 0.
 
 The threshold uses projected bounds, clipped against the near plane and viewport. It is an estimate of screen coverage. Clear glass needs no scene copy. Frosted and curved surfaces allocate copy targets on demand and copy only their projected rectangle plus a 16-pixel sampling margin, immediately before the sorted transparent draw. Off-screen probe captures and portal views use the original materials.
 
+## Flat window on Hoth 3
+
+The existing flat medical-room window uses `textures/common/env_glass`. The fixed camera is `fxcam 4180 -2272 542 180`, captured at 1280x720 in hidden single-player runs. Before and after use separate renderer launches with `r_glassSurface 0` and 1 respectively. Both use the default `r_glassMinCoverage 0.25`, fixed shader time and exposure, and `r_cubeMapping 0` to show the authored environment-map fallback.
+
+![Before, Hoth 3 flat window](rendering-gallery/materials/glass-hoth3-window-before.png)
+
+![After, Hoth 3 flat window](rendering-gallery/materials/glass-hoth3-window-after.png)
+
+The new glass reduces the broad bright environment-map overlay while retaining the view of the room and its frame. The difference is confined to x=101..1177, y=141..578 of the 1280x720 frame. This comparison exercises clear-glass blending, which requires no scene-color copy.
+
+The capture exposed a bounds issue on ordinary unmerged BSP faces. Their populated vertex positions now supply the coverage bounds. Merged VBO surfaces continue to use their existing culling bounds. This makes the coverage threshold work for both map windows and model glass.
+
 ## Hoth 3 comparison
 
 Captured on the map's existing bacta tank, without adding geometry. Both images use the same fixed camera, exposure and shader time. Game simulation and FX are paused. The existing liquid and bubbles remain part of the map.
