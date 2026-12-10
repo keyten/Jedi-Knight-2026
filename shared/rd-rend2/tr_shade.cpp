@@ -2915,6 +2915,50 @@ static void RB_IterateStagesWater( shaderCommands_t *input, const VertexArraysPr
 	RB_AddDrawItem(backEndData->currentPass, key, item);
 }
 
+
+static image_t *RB_GlassDetailImage()
+{
+	if (tr.glassDetailImage) return tr.glassDetailImage;
+	const int size = 256;
+	byte pixels[size * size * 4];
+	uint32_t seed = 0x479a312du;
+	auto noise = [&]() {
+		seed = seed * 1664525u + 1013904223u;
+		return (float)(seed >> 8) / 16777215.0f;
+	};
+	for (int y = 0; y < size; ++y)
+		for (int x = 0; x < size; ++x)
+		{
+			const float u = (float)x / size * 2.0f * M_PI;
+			const float v = (float)y / size * 2.0f * M_PI;
+			const float wipe = .5f + .25f*sinf(2*u + sinf(3*v)) + .25f*sinf(5*v - u);
+			byte *p = &pixels[(y*size + x)*4];
+			p[0] = (byte)(128 + 38*sinf(3*u + 2*v) + 20*(noise()-.5f));
+			p[1] = (byte)(128 + 38*cosf(2*u - 3*v) + 20*(noise()-.5f));
+			p[2] = (byte)(255*Com_Clamp(0,1,wipe));
+			p[3] = 0;
+		}
+	// Short, sparse abrasions. They broaden highlights and perturb the normal
+	// slightly, while mipmapping averages them away when they become subpixel.
+	for (int line = 0; line < 32; ++line)
+	{
+		const int startX = (int)(noise()*size), startY = (int)(noise()*size);
+		const int length = 5 + (int)(noise()*19);
+		const float slope = (noise()-.5f)*0.6f;
+		for (int step = 0; step < length; ++step)
+		{
+			const int x = (startX+step) % size;
+			const int y = (startY+(int)(slope*step)+size) % size;
+			byte *p = &pixels[(y*size+x)*4];
+			p[3] = (byte)(80.0f*sinf(M_PI*(step+1)/(length+1)));
+			p[1] = (byte)MIN(255, p[1]+12);
+		}
+	}
+	tr.glassDetailImage = R_CreateImage("*glassMicroDetail", pixels, size, size, IMGTYPE_COLORALPHA,
+		IMGFLAG_MIPMAP | IMGFLAG_NO_COMPRESSION | IMGFLAG_NOLIGHTSCALE, GL_RGBA8);
+	return tr.glassDetailImage;
+}
+
 static void RB_IterateStagesGlass(shaderCommands_t *input, const VertexArraysProperties *vertexArrays)
 {
 	Allocator& frameAllocator = *backEndData->perFrameMemory;
@@ -2928,7 +2972,19 @@ static void RB_IterateStagesGlass(shaderCommands_t *input, const VertexArraysPro
 	int probe = input->cubemapIndex;
 	if (!probe && r_cubeMapping->integer && tr.numCubemaps)
 		probe = R_CubemapForPoint(backEnd.viewParms.ori.origin);
-	const bool hasProbe = r_cubeMapping->integer && !(backEnd.viewParms.flags & VPF_NOCUBEMAPS) &&
+	float closest = 768.0f * 768.0f;
+	for (int i = tr.glassFirstProbe; i < tr.glassFirstProbe + tr.glassProbeCount; ++i)
+	{
+		vec3_t delta;
+		VectorSubtract(tr.cubemaps[i].origin, backEnd.viewParms.ori.origin, delta);
+		const float distance = VectorLengthSquared(delta);
+		if (tr.cubemaps[i].image && distance < closest)
+		{
+			closest = distance;
+			probe = i + 1;
+		}
+	}
+	const bool hasProbe = !(backEnd.viewParms.flags & VPF_NOCUBEMAPS) &&
 		probe > 0 && probe <= tr.numCubemaps && tr.cubemaps[probe - 1].image &&
 		tr.cubemaps[probe - 1].parallaxRadius > 0.0f;
 	if (hasProbe)
@@ -2947,6 +3003,28 @@ static void RB_IterateStagesGlass(shaderCommands_t *input, const VertexArraysPro
 		tr.linearLight ? 1.0f : 0.0f, input->glassPoly ? 1.0f : 0.0f };
 	uniforms.SetUniformVec4(UNIFORM_GLASSPARAMS, params);
 	samplers.AddAnimatedImage(&environment, TB_COLORMAP);
+	samplers.AddStaticImage(RB_GlassDetailImage(), TB_SPECULARMAP);
+	vec4_t lightOrigins[4] = {}, lightColors[4] = {};
+	float scores[4] = {};
+	for (int i = 0; i < backEnd.refdef.num_dlights; ++i)
+	{
+		const dlight_t& light = backEnd.refdef.dlights[i];
+		if (light.areaType || light.spot || light.radius <= 0) continue;
+		vec3_t offset;
+		VectorSubtract(light.origin, backEnd.viewParms.ori.origin, offset);
+		const float distance = VectorLengthSquared(offset);
+		if (distance > (light.radius+256)*(light.radius+256)) continue;
+		const float score = MAX(light.color[0],MAX(light.color[1],light.color[2])) *
+			light.radius*light.radius / MAX(distance,256.0f);
+		int slot = 0;
+		for (int j = 1; j < 4; ++j) if (scores[j] < scores[slot]) slot = j;
+		if (score <= scores[slot]) continue;
+		scores[slot] = score;
+		VectorCopy(light.origin, lightOrigins[slot]); lightOrigins[slot][3] = light.radius;
+		VectorCopy(light.color, lightColors[slot]); lightColors[slot][3] = light.physicalIntensity ? 1.0f : 0.0f;
+	}
+	uniforms.SetUniformVec4(UNIFORM_GLASSLIGHTORIGINS, &lightOrigins[0][0], 4);
+	uniforms.SetUniformVec4(UNIFORM_GLASSLIGHTCOLORS, &lightColors[0][0], 4);
 
 	DrawItem item = {};
 	if (transmission)
@@ -3026,8 +3104,7 @@ void RB_StageIteratorGeneric( void )
 	{
 		if (!input->glassPoly)
 			vertexAttribs |= ATTR_NORMAL;
-		if (input->shader->glassProfile != GLASS_CLEAR)
-			vertexAttribs |= ATTR_TEXCOORD0;
+		vertexAttribs |= ATTR_TEXCOORD0;
 	}
 	if (tess.useInternalVBO)
 	{

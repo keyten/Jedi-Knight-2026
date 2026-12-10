@@ -3590,6 +3590,82 @@ static void R_AssignCubemapsToWorldSurfaces(world_t *worldData)
 }
 
 
+
+static bool R_GlassProbeVisible(const vec3_t start, const vec3_t end)
+{
+	trace_t trace = {};
+#ifdef REND2_SP
+	ri.SV_Trace(&trace, start, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+#else
+	ri.CM_BoxTrace(&trace, start, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
+#endif
+	return !trace.startsolid && !trace.allsolid && trace.fraction >= .99f;
+}
+
+static void R_CreateGlassReflectionProbes(world_t *world)
+{
+	tr.glassFirstProbe = tr.numCubemaps;
+	tr.glassProbeCount = 0;
+	if (!r_glassSurface->integer) return;
+	struct Candidate { vec3_t origin; };
+	std::vector<Candidate> candidates;
+	const int limit = MIN(8, MAX_RUNTIME_CUBEMAPS - tr.numCubemaps);
+	for (int i = 0; i < world->numWorldSurfaces && (int)candidates.size() < limit; ++i)
+	{
+		const msurface_t& surface = world->surfaces[i];
+		if (!surface.shader->glassProfile || !(surface.cullinfo.type & CULLINFO_BOX) ||
+			!surface.data || (*surface.data != SF_FACE && *surface.data != SF_TRIANGLES))
+			continue;
+		const auto& mesh = *(const srfBspSurface_t *)surface.data;
+		if (!mesh.numVerts) continue;
+		vec3_t center, size, normal;
+		VectorAdd(surface.cullinfo.bounds[0], surface.cullinfo.bounds[1], center);
+		VectorScale(center, .5f, center);
+		VectorSubtract(surface.cullinfo.bounds[1], surface.cullinfo.bounds[0], size);
+		// Ignore small decorative pieces at map load as well as at draw time.
+		if (size[0]*size[1] + size[1]*size[2] + size[0]*size[2] < 4096.0f) continue;
+		VectorCopy(mesh.verts[0].normal, normal);
+		if (VectorNormalize(normal) < .5f) continue;
+		for (float side : { 1.0f, -1.0f })
+		{
+			if ((int)candidates.size() >= limit) break;
+			vec3_t start, end;
+			VectorMA(center, 2.0f * side, normal, start);
+			VectorMA(center, 48.0f * side, normal, end);
+			if (!R_GlassProbeVisible(start,end)) continue;
+			bool covered = false;
+			for (const Candidate& other : candidates)
+			{
+				vec3_t delta;
+				VectorSubtract(end, other.origin, delta);
+				if (VectorLengthSquared(delta) > 192.0f*192.0f) continue;
+				if (R_GlassProbeVisible(end,other.origin)) { covered = true; break; }
+			}
+			if (covered) continue;
+			Candidate candidate;
+			VectorCopy(end, candidate.origin);
+			candidates.push_back(candidate);
+		}
+	}
+	if (candidates.empty()) return;
+	cubemap_t *probes = (cubemap_t *)Hunk_Alloc((tr.numCubemaps + candidates.size()) * sizeof(cubemap_t), h_low);
+	if (tr.numCubemaps) memcpy(probes, tr.cubemaps, tr.numCubemaps * sizeof(cubemap_t));
+	for (size_t i = 0; i < candidates.size(); ++i)
+	{
+		cubemap_t& probe = probes[tr.numCubemaps + i];
+		Com_Memset(&probe, 0, sizeof(probe));
+		Com_sprintf(probe.name, sizeof(probe.name), "Glass %d", (int)i);
+		VectorCopy(candidates[i].origin, probe.origin);
+		probe.parallaxRadius = 384.0f;
+		probe.glassOnly = true;
+		ri.Printf(PRINT_ALL, "Glass reflection probe %d at %.0f %.0f %.0f\n",
+			tr.numCubemaps + (int)i + 1, probe.origin[0], probe.origin[1], probe.origin[2]);
+	}
+	tr.cubemaps = probes;
+	tr.glassProbeCount = (int)candidates.size();
+	tr.numCubemaps += tr.glassProbeCount;
+}
+
 static void R_RenderAllCubemaps()
 {
 	const bool profile = R_LoadProfileEnabled();
@@ -3608,6 +3684,7 @@ static void R_RenderAllCubemaps()
 		{
 			const bool waterfallOnly = tr.cubemaps[i].waterfallOnly;
 			const bool waterOnly = tr.cubemaps[i].waterSurfaceOnly;
+			if (tr.cubemaps[i].glassOnly && bounce) continue;
 			if (waterOnly && (!r_waterBodyOptics->integer || !r_waterSurface->integer || !r_cubeMapping->integer || bounce))
 				continue;
 			if (waterfallOnly && (!r_waterfall->integer || !r_waterfallEnvironmentReflection->integer ||
@@ -3623,8 +3700,8 @@ static void R_RenderAllCubemaps()
 
 			const auto convolveStart = std::chrono::steady_clock::now();
 			R_AddConvolveCubemapCmd(&tr.cubemaps[i], i,
-				r_cubeMapping->integer ? qtrue : qfalse,
-				(!waterfallOnly && !waterOnly && r_diffuseIBL->integer && k == lastBounce) ? qtrue : qfalse);
+				(r_cubeMapping->integer || tr.cubemaps[i].glassOnly) ? qtrue : qfalse,
+				(!tr.cubemaps[i].glassOnly && !waterfallOnly && !waterOnly && r_diffuseIBL->integer && k == lastBounce) ? qtrue : qfalse);
 			R_IssuePendingRenderCommands();
 			if (profile) {
 				convolveUs += std::chrono::duration_cast<std::chrono::microseconds>(
@@ -5150,6 +5227,8 @@ world_t *R_LoadBSP(const char *name, int *bspIndex)
 			R_AssignCubemapsToWorldSurfaces(worldData);
 		}
 	}
+	if (bspIndex == nullptr)
+		R_CreateGlassReflectionProbes(worldData);
 	R_LoadProfilePrint("BSP environment/material setup", stageStart);
 	stageStart = ri.Milliseconds();
 
@@ -5313,7 +5392,7 @@ void RE_LoadWorldMap( const char *name ) {
 
 	// Render all cubemaps
 	const int cubemapStart = ri.Milliseconds();
-	if ((r_cubeMapping->integer || r_diffuseIBL->integer) && tr.numCubemaps)
+	if ((r_cubeMapping->integer || r_diffuseIBL->integer || r_glassSurface->integer) && tr.numCubemaps)
 	{
 		R_RenderAllCubemaps();
 	}

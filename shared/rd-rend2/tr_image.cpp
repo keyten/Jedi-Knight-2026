@@ -5476,7 +5476,7 @@ void R_CreateBuiltinImages( void ) {
 		}
 	}
 
-	if (r_cubeMapping->integer || r_diffuseIBL->integer)
+	if (r_cubeMapping->integer || r_diffuseIBL->integer || r_glassSurface->integer)
 	{
 		tr.renderCubeImage = R_CreateImage(
 			"*renderCube", NULL, CUBE_MAP_SIZE, CUBE_MAP_SIZE,
