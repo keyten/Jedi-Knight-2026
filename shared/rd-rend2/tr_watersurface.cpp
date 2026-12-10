@@ -330,6 +330,8 @@ struct waterFoamState_t
 	float texelX = 0.0f, texelY = 0.0f;
 	std::vector<byte> mask;
 	std::vector<byte> source;
+	std::vector<byte> plantSource; // optional cached, weak submerged-stem source
+	image_t *plantImage = nullptr;
 	std::vector<float> initial;
 	image_t *image[2] = { nullptr, nullptr };
 	image_t *sourceImage = nullptr;
@@ -715,7 +717,8 @@ qboolean R_WaterFoamResourcesEnabled( void )
 {
 	return (r_waterSurface && r_waterSurface->integer &&
 		((r_waterFoamField && r_waterFoamField->integer) ||
-		 (r_waterWhitewater && r_waterWhitewater->integer))) ? qtrue : qfalse;
+		 (r_waterWhitewater && r_waterWhitewater->integer) ||
+		 (r_waterRiverFoam && r_waterRiverFoam->integer))) ? qtrue : qfalse;
 }
 
 static bool R_WaterInteractionGpuEnabled(void)
@@ -758,7 +761,7 @@ static bool R_WaterInteractionPointInTriangle(float px, float py,
 }
 
 static void R_WaterRasterBodyMask(const waterBody_t& body, int w, int h,
-	float texelX, float texelY, std::vector<byte>& mask)
+	float texelX, float texelY, std::vector<byte>& mask, bool solidMask = false)
 {
 	mask.assign((size_t)w * h, 0);
 	for (int surfaceNum : body.surfaces)
@@ -784,6 +787,82 @@ static void R_WaterRasterBodyMask(const waterBody_t& body, int w, int h,
 					const float px = body.bounds[0][0] + (x + offsets[sample][0]) * texelX;
 					const float py = body.bounds[0][1] + (y + offsets[sample][1]) * texelY;
 					if (R_WaterInteractionPointInTriangle(px, py, a, b, c)) { mask[(size_t)y * w + x] = 255; break; }
+				}
+			}
+		}
+	}
+	// The brush face can continue underneath rocks/terrain. World-only contents
+	// carve those obstacles once at load, without baking characters into it.
+	if (solidMask && fabsf(body.planeNormal[2]) >= 0.9f)
+	{
+		for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x)
+		{
+			const size_t i = (size_t)y * w + x;
+			if (!mask[i]) continue;
+			vec3_t p = { body.bounds[0][0] + (x + 0.5f) * texelX,
+				body.bounds[0][1] + (y + 0.5f) * texelY, 0.0f };
+			p[2] = (body.planeDist - body.planeNormal[0] * p[0] -
+				body.planeNormal[1] * p[1]) / body.planeNormal[2] - 0.5f;
+			if (ri.CM_PointContents(p, 0) & CONTENTS_SOLID) mask[i] = 0;
+		}
+		// Point contents cannot see collision patches: stock river rocks and
+		// terrain often use curved meshes. Slice opaque solid world triangles
+		// at the water plane and rasterize their contact lines into this cache.
+		// This is load-time work, shared by the foam and flow masks.
+		for (int si = 0; si < s_water.world->numWorldSurfaces; ++si)
+		{
+			const msurface_t& ms = s_water.world->surfaces[si];
+			if (!ms.shader || !(ms.shader->contentFlags & CONTENTS_SOLID) ||
+				(ms.shader->surfaceFlags & SURF_SKY) ||
+				(ms.waterKey & WATERKEY_INTERFACE) || !ms.data ||
+				!(*ms.data == SF_FACE || *ms.data == SF_GRID || *ms.data == SF_TRIANGLES)) continue;
+			const srfBspSurface_t *surface = (const srfBspSurface_t *)ms.data;
+			for (int ti = 0; ti + 2 < surface->numIndexes; ti += 3)
+			{
+				const vec3_t *points[3]; float d[3];
+				bool positive = false, negative = false, valid = true;
+				float minX = 1e30f, minY = 1e30f, maxX = -1e30f, maxY = -1e30f;
+				for (int k = 0; k < 3; ++k)
+				{
+					const int index = surface->indexes[ti + k];
+					if (index < 0 || index >= surface->numVerts) { valid = false; break; }
+					points[k] = &surface->verts[index].xyz;
+					d[k] = DotProduct(body.planeNormal, *points[k]) - body.planeDist + 0.5f;
+					positive |= d[k] >= 0.0f; negative |= d[k] <= 0.0f;
+					minX = MIN(minX, (*points[k])[0]); maxX = MAX(maxX, (*points[k])[0]);
+					minY = MIN(minY, (*points[k])[1]); maxY = MAX(maxY, (*points[k])[1]);
+				}
+				if (!valid || !positive || !negative || maxX < body.bounds[0][0] ||
+					minX > body.bounds[1][0] || maxY < body.bounds[0][1] || minY > body.bounds[1][1]) continue;
+				vec2_t line[2]; int count = 0;
+				for (int k = 0; k < 3 && count < 2; ++k)
+				{
+					const int j = (k + 1) % 3;
+					if (d[k] * d[j] > 0.0f || fabsf(d[k] - d[j]) < 1e-6f) continue;
+					const float t = d[k] / (d[k] - d[j]);
+					line[count][0] = ((*points[k])[0] + t * ((*points[j])[0] - (*points[k])[0]) - body.bounds[0][0]) / texelX;
+					line[count][1] = ((*points[k])[1] + t * ((*points[j])[1] - (*points[k])[1]) - body.bounds[0][1]) / texelY;
+					++count;
+				}
+				if (count != 2) continue;
+				float lo = 0.0f, hi = 1.0f;
+				vec2_t delta = { line[1][0] - line[0][0], line[1][1] - line[0][1] };
+				for (int axis = 0; axis < 2; ++axis)
+				{
+					const float limit = (float)(axis ? h : w);
+					if (fabsf(delta[axis]) < 1e-6f)
+					{ if (line[0][axis] < 0.0f || line[0][axis] >= limit) hi = -1.0f; continue; }
+					const float t0 = -line[0][axis] / delta[axis], t1 = (limit - line[0][axis]) / delta[axis];
+					lo = MAX(lo, MIN(t0, t1)); hi = MIN(hi, MAX(t0, t1));
+				}
+				if (lo > hi) continue;
+				const int steps = MAX(1, (int)ceilf(MAX(fabsf(delta[0]), fabsf(delta[1])) * (hi - lo) * 2.0f));
+				for (int step = 0; step <= steps; ++step)
+				{
+					const float t = lo + (hi - lo) * step / steps;
+					const int x = Com_Clampi(0, w - 1, (int)floorf(line[0][0] + t * delta[0]));
+					const int y = Com_Clampi(0, h - 1, (int)floorf(line[0][1] + t * delta[1]));
+					mask[(size_t)y * w + x] = 0;
 				}
 			}
 		}
@@ -897,7 +976,7 @@ static bool R_WaterFoamAllocate(waterBody_t& body)
 	if (extentX >= extentY) { foam.width = longest; foam.height = MAX(16, (int)ceilf(longest * extentY / extentX)); }
 	else { foam.height = longest; foam.width = MAX(16, (int)ceilf(longest * extentX / extentY)); }
 	foam.texelX = extentX / foam.width; foam.texelY = extentY / foam.height;
-	R_WaterRasterBodyMask(body, foam.width, foam.height, foam.texelX, foam.texelY, foam.mask);
+	R_WaterRasterBodyMask(body, foam.width, foam.height, foam.texelX, foam.texelY, foam.mask, r_waterRiverFoam->integer != 0);
 	foam.source.assign((size_t)foam.width * foam.height * 4, 0);
 	foam.initial.assign((size_t)foam.width * foam.height * 4, 0.0f);
 	for (size_t i = 0; i < foam.mask.size(); ++i) foam.initial[i * 4 + 1] = foam.mask[i] ? 1.0f : 0.0f;
@@ -912,6 +991,7 @@ static bool R_WaterFoamAllocate(waterBody_t& body)
 	foam.sourceImage = R_CreateImage(va("*waterFoamSource%d", body.id), NULL,
 		foam.width, foam.height, IMGTYPE_COLORALPHA,
 		IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE | IMGFLAG_MUTABLE, GL_RGBA8);
+	foam.sourceDirty = true; // initialize the source texture before its first sample
 	foam.active = true;
 	s_water.foamGpuBytes += (size_t)foam.width * foam.height * 20;
 	return true;
@@ -935,7 +1015,8 @@ static void R_WaterFoamBuild(void)
 			(r_waterFoamImpact->value > 0.0f || r_waterFoamIntersection->value > 0.0f);
 		const bool needed = (turbulent && (r_waterFoamWaterfall->value > 0.0f || r_waterWhitewater->integer)) || interactionSource ||
 			(r_waterShoreline->integer && r_waterFoamShoreline->value > 0.0f) ||
-			r_waterFoamSteepness->value > 0.0f || (r_waterWhitewater->integer && body.interaction.image);
+			r_waterFoamSteepness->value > 0.0f || (r_waterWhitewater->integer && body.interaction.image) ||
+			(r_waterRiverFoam->integer && body.flowSpeed > 0.0f);
 		if (!modern || !needed || body.liquidClass == LIQUID_LAVA)
 			continue;
 		if (R_WaterFoamAllocate(body)) ++allocated;
@@ -1365,6 +1446,43 @@ static void R_WaterFoamInject(waterBody_t& body, const vec3_t position,
 	}
 }
 
+
+// Called while BSP foliage anchors are still available on the CPU. Only stems
+// crossing the waterline qualify; dry overhanging leaves and underwater plants
+// do not. The sparse stamps are cached, with no plant work during rendering.
+void R_WaterRiverPlant(const world_t *world, const vec3_t position, float width, float height)
+{
+	if (!r_waterRiverFoam->integer || !r_waterFlow->integer || world != s_water.world || height <= 0.0f) return;
+	for (waterBody_t& body : s_water.bodies)
+	{
+		waterFoamState_t& foam = body.foam;
+		if (!foam.active || body.flowSpeed <= 8.0f || fabsf(body.planeNormal[2]) < 0.9f ||
+			position[0] < body.bounds[0][0] || position[0] > body.bounds[1][0] ||
+			position[1] < body.bounds[0][1] || position[1] > body.bounds[1][1]) continue;
+		const float surface = (body.planeDist - body.planeNormal[0] * position[0] -
+			body.planeNormal[1] * position[1]) / body.planeNormal[2];
+		const float submerged = surface - position[2];
+		if (submerged < 0.5f || submerged > height * 0.8f) continue;
+		const float radius = MAX(width * 0.15f, MAX(foam.texelX, foam.texelY));
+		const float strength = 0.10f * Com_Clamp(0.0f, 1.0f, body.flowSpeed / 64.0f);
+		if (foam.plantSource.empty()) foam.plantSource.assign(foam.mask.size(), 0);
+		const int cx = (int)((position[0] - body.bounds[0][0]) / foam.texelX);
+		const int cy = (int)((position[1] - body.bounds[0][1]) / foam.texelY);
+		// Small stems stay small even on very wide foliage cards.
+		for (int y = MAX(0, cy - 1); y <= MIN(foam.height - 1, cy + 1); ++y)
+		for (int x = MAX(0, cx - 1); x <= MIN(foam.width - 1, cx + 1); ++x)
+		{
+			const size_t i = (size_t)y * foam.width + x;
+			if (!foam.mask[i]) continue;
+			const float dx = body.bounds[0][0] + (x + 0.5f) * foam.texelX - position[0];
+			const float dy = body.bounds[0][1] + (y + 0.5f) * foam.texelY - position[1];
+			const float weight = MAX(0.0f, 1.0f - (dx * dx + dy * dy) / (radius * radius));
+			const byte value = (byte)(255.0f * Com_Clamp(0.0f, 1.0f, strength * weight * weight));
+			foam.plantSource[i] = MAX(foam.plantSource[i], value);
+		}
+	}
+}
+
 // Entrained air resurfaces downstream of the falling column. The drop and
 // sheet width set the extent of that broad source; the existing field then
 // transports and decays the bubbles without allocating extra geometry.
@@ -1706,7 +1824,7 @@ R_WaterFlowAtWorldPosition.  Uniform bodies without the field are unchanged.
 
 static bool R_WaterFlowFieldEligible(const waterBody_t& body)
 {
-	if (!r_waterFlowField || !r_waterFlowField->integer || !r_waterFlow || !r_waterFlow->integer ||
+	if ((!r_waterFlowField->integer && !r_waterRiverFoam->integer) || !r_waterFlow || !r_waterFlow->integer ||
 		!r_waterSurface || !r_waterSurface->integer || !s_water.world)
 		return false;
 	if (body.waterfall || body.liquidClass == LIQUID_LAVA || body.flowSpeed <= 0.0f ||
@@ -1779,7 +1897,7 @@ static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 	field.width = w; field.height = h;
 	field.texelX = extentX / w; field.texelY = extentY / h;
 	std::vector<byte> mask;
-	R_WaterRasterBodyMask(body, w, h, field.texelX, field.texelY, mask);
+	R_WaterRasterBodyMask(body, w, h, field.texelX, field.texelY, mask, r_waterRiverFoam->integer != 0);
 
 	auto wet = [&](int x, int y) -> bool {
 		return x >= 0 && y >= 0 && x < w && y < h && mask[(size_t)y * w + x];
@@ -1960,7 +2078,7 @@ static void R_WaterFlowFieldBuild(void)
 		R_WaterFlowFieldBuildBody(body);
 		if (body.flowField.valid) ++built;
 	}
-	if (r_waterFlowField && r_waterFlowField->integer)
+	if (r_waterFlowField->integer || r_waterRiverFoam->integer)
 		ri.Printf(PRINT_DEVELOPER, "water flow field: %d bodies, %.2f MiB GPU, %d ms\n",
 			built, s_water.flowFieldGpuBytes / (1024.0f * 1024.0f), ri.Milliseconds() - start);
 }
@@ -2216,9 +2334,10 @@ static void R_WaterInteractionWakes(int now)
 				const float f = Com_Clamp(0.0f, 1.0f, travelled / distance);
 				vec3_t position;
 				VectorMA(track.position, f, delta, position);
-				waterBody_t *body = R_WaterInteractionBodyAt(position);
+				waterBody_t *body = r_waterInteraction->integer ? R_WaterInteractionBodyAt(position) : R_WaterFoamBodyAt(position);
 				if (!body) continue;
-				const float surface = R_WaterInteractionSurfaceHeight(*body, position);
+				const float surface = r_waterInteraction->integer ? R_WaterInteractionSurfaceHeight(*body, position) :
+					(body->planeDist - body->planeNormal[0] * position[0] - body->planeNormal[1] * position[1]) / body->planeNormal[2];
 				const float bottom = position[2] + source.boundsMinZ;
 				const float top = position[2] + source.boundsMaxZ;
 				// Only a body crossing the displaced waterline makes a surface wake:
@@ -2232,6 +2351,12 @@ static void R_WaterInteractionWakes(int now)
 				// wake response (still pools damp, fast streams carry more).
 				const float overlap = Com_Clamp(0.15f, 1.0f, spacing / (2.0f * radius));
 				position[2] = surface;
+				if (!r_waterInteraction->integer)
+				{
+					R_WaterFoamInject(*body, position, radius, source.foam * immersion * overlap * r_waterFoamImpact->value *
+						Com_Clamp(0.0f, 1.0f, speed / 160.0f), WATERFOAMSOURCE_WAKE, true);
+					continue;
+				}
 				R_WaterInteractionStamp(*body, position, radius,
 					source.strength * (0.35f + 0.65f * sqrtf(immersion)) * speedScale *
 					overlap * 1.4f * s_dynamics[body->dynamics].wake,
@@ -2681,9 +2806,10 @@ static void RB_WaterFoamUpdate(void)
 				impulse.foam * r_waterFoamImpact->value, WATERFOAMSOURCE_IMPACT_POOL, true);
 		}
 		s_water.pendingImpulses.clear();
+		if (r_waterRiverFoam->integer) R_WaterInteractionWakes(now);
 	}
 	if (r_waterfall->integer && !R_CompareOff(RC_WATERFALL) &&
-		r_waterfallImpact && r_waterfallImpact->integer && r_waterfallImpactFoam->value > 0.0f)
+		((r_waterfallImpact && r_waterfallImpact->integer) || r_waterRiverFoam->integer) && r_waterfallImpactFoam->value > 0.0f)
 	{
 		for (const waterfallImpactSource_t& source : s_water.waterfallImpacts)
 		{
@@ -2727,11 +2853,22 @@ static void RB_WaterFoamUpdate(void)
 			const bool enabledSource = (turbulentCandidate && (r_waterFoamWaterfall->value > 0.0f || r_waterWhitewater->integer)) ||
 				interactionCandidate || (r_waterShoreline->integer && r_waterFoamShoreline->value > 0.0f) ||
 				r_waterFoamSteepness->value > 0.0f || (r_waterWhitewater->integer && body.interaction.image) ||
-				(r_waterFlowImpact->integer && body.flowField.valid);
+				((r_waterFlowImpact->integer || r_waterRiverFoam->integer) && body.flowField.valid);
 			if (enabledSource) R_WaterFoamAllocate(body);
 		}
 		if (!foam.active) continue;
 		const int w = foam.width, h = foam.height;
+		if (!foam.plantImage && !foam.plantSource.empty())
+		{
+			foam.plantImage = R_CreateImage(va("*waterRiverPlants%d", body.id), NULL, w, h,
+				IMGTYPE_COLORALPHA, IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_R8);
+			GL_Bind(foam.plantImage);
+			qglPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+			qglTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, w, h, GL_RED, GL_UNSIGNED_BYTE, foam.plantSource.data());
+			qglPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+			s_water.foamGpuBytes += foam.plantSource.size();
+		}
+		GL_BindToTMU(foam.plantImage ? foam.plantImage : tr.whiteImage, 23);
 		waterInteractionState_t& interaction = body.interaction;
 		// Depth-projected object intersections are resampled only on frames that
 		// produced any (the CPU fallback keeps its decaying tracer every frame).
@@ -2794,7 +2931,8 @@ static void RB_WaterFoamUpdate(void)
 		const bool contacts = interaction.gpuIntersection && interaction.intersectionFoamFresh &&
 			r_waterFoamIntersection->value > 0.0f;
 		GL_BindToTMU(contacts ? interaction.gpuIntersection : tr.whiteImage, 22);	// unread at scale 0
-		const vec4_t contactParams = { contacts ? r_waterFoamIntersection->value : 0.0f, 0.0f, 0.0f, 0.0f };
+		const vec4_t contactParams = { contacts ? r_waterFoamIntersection->value : 0.0f,
+			r_waterRiverFoam->integer && flowField ? body.foamMultiplier : 0.0f, foam.plantImage ? 1.0f : 0.0f, 0.0f };
 		GLSL_SetUniformVec4(&tr.waterFoamFieldShader, UNIFORM_WATERFOAMINTERSECTIONPARAMS, contactParams);
 		interaction.intersectionFoamFresh = false;
 		const int target = foam.current ^ 1;
@@ -7154,7 +7292,8 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 		Com_Clamp(0.0f, 4.0f, r_waterIntersectionFoamStrength->value),
 		(float)r_waterIntersectionFoamDebug->integer);
 	const waterFoamState_t *foam = body && body->foam.active ? &body->foam : nullptr;
-	VectorSet4(water[WATER_U_FOAM], foam && r_waterFoamField->integer && !R_CompareOff(RC_WATERFOAM) ? 1.0f : 0.0f,
+
+	VectorSet4(water[WATER_U_FOAM], foam && (r_waterFoamField->integer || r_waterRiverFoam->integer) && !R_CompareOff(RC_WATERFOAM) ? 1.0f : 0.0f,
 		(float)r_waterFoamDebug->integer, foam ? foam->texelX : 1.0f, foam ? foam->texelY : 1.0f);
 	const bool waterfallImpact = foam && R_WaterfallImpactTargetsBody(body);
 	const bool impactTurbulence = waterfallImpact && r_waterfallImpactTurbulence->value > 0.0f;
@@ -7403,13 +7542,13 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 	vec4_t flowParams[2];
 	{
 		// [0] field enabled, body flow speed (u/s), wall impact enabled, stagnation head (world units)
-		// [1] two-phase period (s), foam pattern world scale, flow debug, unused
+		// [1] two-phase period (s), foam pattern world scale, flow debug, fine river foam
 		const float speed = flowField ? body->flowSpeed * Com_Clamp(0.0f, 4.0f, r_waterFlowSpeed->value) : 0.0f;
 		const bool impact = flowField && r_waterFlowImpact->integer;
 		VectorSet4(flowParams[0], flowField ? 1.0f : 0.0f, speed, impact ? 1.0f : 0.0f,
 			impact ? R_WaterFlowImpactHead(*body) : 0.0f);
 		VectorSet4(flowParams[1], Com_Clamp(0.6f, 2.0f, 64.0f / MAX(speed, 1.0f)), 1.0f / 96.0f,
-			(float)r_waterFlowDebug->integer, 0.0f);
+			(float)r_waterFlowDebug->integer, r_waterRiverFoam->integer && !waterfall ? 1.0f : 0.0f);
 		uniforms.SetUniformVec4(UNIFORM_WATERFLOWPARAMS, flowParams[0], 2);
 	}
 	samplers.AddStaticImage(interaction ? s_water.interactionAtlas : tr.whiteImage, 19);

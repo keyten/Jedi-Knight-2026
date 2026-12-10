@@ -27,7 +27,8 @@ uniform vec4 u_WaterFlowFieldParams; // field enabled, body flow speed (world un
 // GL 4.3: depth contacts of the interaction body (glsl/water_intersection.glsl), resampled here
 // instead of into the source green channel on the CPU; x = r_waterFoamIntersection (0 = none)
 uniform sampler2D u_WaterFoamIntersectionMap;
-uniform vec4 u_WaterFoamIntersectionParams;
+uniform sampler2D u_WaterFoamPlantMap; // map-load submerged-stem source, R8
+uniform vec4 u_WaterFoamIntersectionParams; // x depth contact scale, y river strength, z plant map present
 out vec4 out_Color;
 
 float Hash(vec2 p)
@@ -115,6 +116,25 @@ void main()
 	}
 	// flow running into a wall (r_waterFlowImpact)
 	breaking += u_WaterFoamSources.w * field.a * field.a * 6.0;
+
+	// Cached bank impingement and turning along a streamline, evaluated only
+	// on the small foam grid. Straight parallel banks remain clear.
+	if (u_WaterFoamIntersectionParams.y > 0.0 && u_WaterFlowFieldParams.x > 0.5)
+	{
+		float speed = length(field.rg);
+		vec2 direction = field.rg / max(speed, 1e-4);
+		vec2 stepUV = direction * 24.0 * u_WaterFlowFieldParams.zw;
+		vec2 before = texture(u_WaterFlowField, clamp(uv - stepUV, vec2(0.0), vec2(1.0))).rg;
+		vec2 after = texture(u_WaterFlowField, clamp(uv + stepUV, vec2(0.0), vec2(1.0))).rg;
+		float bend = 1.0 - clamp(dot(normalize(before + vec2(1e-6)),
+			normalize(after + vec2(1e-6))), -1.0, 1.0);
+		float activity = smoothstep(8.0, 48.0, u_WaterFlowFieldParams.y);
+		float bank = 1.0 - smoothstep(0.25, 0.9, field.b);
+		float plants = u_WaterFoamIntersectionParams.z > 0.5 ? texture(u_WaterFoamPlantMap, uv).r : 0.0;
+		breaking += u_WaterFoamIntersectionParams.y * activity *
+			(plants + 5.0 * field.a * field.a + 1.8 * bank * smoothstep(0.025, 0.3, bend)) *
+			smoothstep(0.02, 0.25, speed);
+	}
 
 	// The falling column entrains enough bubbles to form a dense boil. The
 	// bounded source image stores the drop-dependent footprint, not coverage.

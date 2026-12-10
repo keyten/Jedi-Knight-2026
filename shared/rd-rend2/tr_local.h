@@ -368,7 +368,7 @@ extern cvar_t *r_waterWaves, *r_waterWaveAmplitude, *r_waterWaveLength, *r_water
 extern cvar_t *r_waterWaveDispersion, *r_waterWaveGravity;
 extern cvar_t *r_waterWind, *r_waterWindScale, *r_waterWindTransition, *r_waterWindDebug;
 extern cvar_t *r_waterFlow, *r_waterFlowSpeed, *r_waterFlowDetail, *r_waterFlowDebug;
-extern cvar_t *r_waterFlowField, *r_waterFlowImpact;
+extern cvar_t *r_waterFlowField, *r_waterFlowImpact, *r_waterRiverFoam;
 extern cvar_t *r_waterInteraction, *r_waterInteractionQuality, *r_waterInteractionStrength;
 extern cvar_t *r_waterInteractionDamping, *r_waterInteractionSpeed, *r_waterInteractionMaxBodies;
 extern cvar_t *r_waterInteractionMaxTexels, *r_waterInteractionMemoryMB, *r_waterInteractionDebug;
@@ -3238,8 +3238,9 @@ typedef enum
 
 	UNIFORM_WATERINTERSECTION,	// vec4[11] GL 4.3 depth contact kernel, see water_intersection.glsl
 	UNIFORM_WATERINTERSECTIONMAP,	// interaction step: GL 4.3 depth contacts (R16F), black otherwise
-	UNIFORM_WATERFOAMINTERSECTIONMAP,	// foam update: GL 4.3 depth contacts of the interaction body
-	UNIFORM_WATERFOAMINTERSECTIONPARAMS,	// foam update: r_waterFoamIntersection scale (0 = no map)
+	UNIFORM_WATERFOAMINTERSECTIONMAP, // foam update: GL 4.3 depth contacts
+	UNIFORM_WATERFOAMPLANTMAP, // cached submerged vegetation, R8
+	UNIFORM_WATERFOAMINTERSECTIONPARAMS,	// foam update: depth contact scale, river foam strength
 	UNIFORM_FPLUSCLUSTER,		// vec4[8] GL 4.3 Forward+ cluster build, see fplus_cluster.glsl
 
 	UNIFORM_CUBEFACEVIEWPROJ,	// mat4[6] r_shadowLayered: view projection of each point light cube face
@@ -7181,6 +7182,7 @@ qboolean R_WaterSurfaceResourcesEnabled(void);	// latched r_waterSurface: copy t
 qboolean R_WaterTessellationAvailable(void);	// latched r_waterTessellation + r_waterGeometry on a GL 4.3 context
 int R_WaterTessMaxLevel(void);					// r_waterTessMax within the driver limit
 void RB_WaterTessQuery(qboolean begin);			// primitive count of the main water pass (r_waterGeometryInfo)
+void R_WaterRiverPlant(const world_t *world, const vec3_t position, float width, float height);
 qboolean R_WaterFoamResourcesEnabled(void);	// latched body-local persistent foam field
 void R_CreateWaterSurfaceImages(int width, int height, int hdrFormat);
 void R_CreateWaterSurfaceFBOs(void);

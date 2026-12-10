@@ -4508,6 +4508,10 @@ static void R_GenerateSurfaceSprites( const world_t *world, int worldIndex )
 					}
 
 					R_GenerateSurfaceSprites(bspSurf, shader, stage, surf->fogIndex, sprite, &sprites_data);
+					if (r_waterRiverFoam->integer && stage->ss->foliageClass != FOLIAGE_NONE)
+						for (size_t plant = sprite->baseVertex; plant < sprites_data.size(); ++plant)
+							R_WaterRiverPlant(world, sprites_data[plant].position,
+								sprites_data[plant].widthHeight[0], sprites_data[plant].widthHeight[1]);
 					currentBatch.push_back(sprite);
 
 					++surfaceSpriteNum;
