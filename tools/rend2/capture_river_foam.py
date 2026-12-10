@@ -27,6 +27,7 @@ def main():
     ap.add_argument('--installation', type=Path, required=True)
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--variant', choices=['off', 'on', 'legacy'], required=True)
+    ap.add_argument('--flow-arrows', action='store_true', help='Also capture the cached local velocity arrows')
     ap.add_argument('--movement', action='store_true', help='Capture a wading path without the interaction solver')
     ap.add_argument('--views', nargs='+', choices=tuple(VIEWS), default=['river', 'rock', 'downstream'])
     args = ap.parse_args()
@@ -60,12 +61,14 @@ def main():
         commands += [f'setviewpos {camera}', 'wait 180', f'screenshot_tga {label}',
                      f'echo RIVER_BEGIN_{label}', 'r_speeds 100', 'wait 80', 'r_speeds 0',
                      f'echo RIVER_END_{label}', f'screenshot_tga {label}-later', 'wait 2', 'r_waterFoamDebug 1', 'wait 2', f'screenshot_tga {label}-foam', 'r_waterFoamDebug 0']
+        if args.flow_arrows:
+            commands += ['r_waterFlowDebug 8', 'wait 2', f'screenshot_tga {label}-flow', 'r_waterFlowDebug 0']
     if args.movement:
         commands += ['setviewpos 160 -4400 160 30', 'noclip', 'wait 20', '+forward', 'wait 45',
                      '-forward', 'noclip', 'setviewpos 160 -4400 300 30 60', 'wait 2',
                      'screenshot_tga wake', 'r_waterFoamDebug 1', 'wait 2', 'screenshot_tga wake-foam',
                      'r_waterFoamDebug 0', 'wait 120', 'screenshot_tga wake-decay']
-    commands += ['wait 2', 'r_waterBodies', 'r_waterfalls', 'r_waterInteractionInfo', 'echo RIVER_DONE', 'quit']
+    commands += ['wait 30', 'r_waterBodies', 'r_waterfalls', 'r_waterInteractionInfo', 'echo RIVER_DONE', 'wait 30', 'quit']
     (home/'openjk_sp.cfg').write_text(''.join(f'set {k} \"{v}\"\n' for k,v in settings.items()))
     (home/'autoexec_sp.cfg').write_text(''.join(f'set {k} \"{v}\"\n' for k,v in settings.items()) + '\n'.join(commands)+'\n')
     command = [str(root/'openjk_sp.x86_64.exe')]
@@ -91,6 +94,8 @@ def main():
         from PIL import Image
         Image.open(home/'screenshots'/f'{label}.tga').save(root/f'{label}.png')
         Image.open(home/'screenshots'/f'{label}-later.tga').save(root/f'{label}-later.png')
+        if args.flow_arrows:
+            Image.open(home/'screenshots'/f'{label}-flow.tga').save(root/f'{label}-flow.png')
     (root/'results.json').write_text(json.dumps(result,indent=2))
     print(json.dumps(result,indent=2))
 

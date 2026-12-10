@@ -1759,6 +1759,48 @@ float WaterFoamStructure(vec4 pattern)
 	return 0.32 * pattern.r + 0.18 * pattern.g + 0.5 * pattern.b * (0.6 + 0.4 * pattern.a);
 }
 
+// One fixed orientation per overlapping world-space cell. Rotating UV by a
+// per-fragment flow direction folds the texture at bends (especially far from
+// world origin). Blend sampled patterns instead, with a constant cell phase.
+vec2 WaterRiverFoamCell(vec2 position, vec2 cell, vec2 fallbackFlow)
+{
+	vec2 center = (cell + 0.5) * 64.0;
+	vec2 uv = (center - u_Water[WATER_U_BODY_MAPPING].xy) * u_Water[WATER_U_BODY_MAPPING].zw;
+	vec2 velocity = textureLod(u_WaterFlowField, clamp(uv, vec2(0.0), vec2(1.0)), 0.0).rg * u_WaterFlowParams[0].y;
+	if (dot(velocity, velocity) < 0.01) velocity = fallbackFlow;
+	float speed = length(velocity);
+	vec2 along = speed > 0.001 ? velocity / speed : vec2(1.0, 0.0);
+	vec2 across = vec2(-along.y, along.x);
+	vec2 relative = position - center - velocity * u_Water[WATER_U_FRAME].z;
+	vec2 phase = fract(cell * vec2(0.75487766, 0.56984029));
+	vec2 patternUV = vec2(dot(relative, along) / 192.0, dot(relative, across) / 48.0) + phase;
+	vec2 px = dFdx(position), py = dFdy(position);
+	return textureGrad(u_WaterFoamPattern, patternUV,
+		vec2(dot(px, along) / 192.0, dot(px, across) / 48.0),
+		vec2(dot(py, along) / 192.0, dot(py, across) / 48.0)).ba;
+}
+
+vec2 WaterRiverFoamPattern(vec2 position, vec2 fallbackFlow)
+{
+	vec2 q = position / 64.0 - 0.5;
+	vec2 cell = floor(q), f = fract(q);
+	f = f * f * (3.0 - 2.0 * f);
+	vec2 a = WaterRiverFoamCell(position, cell, fallbackFlow);
+	vec2 b = WaterRiverFoamCell(position, cell + vec2(1.0, 0.0), fallbackFlow);
+	vec2 c = WaterRiverFoamCell(position, cell + vec2(0.0, 1.0), fallbackFlow);
+	vec2 d = WaterRiverFoamCell(position, cell + vec2(1.0), fallbackFlow);
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float WaterRiverFoamCoverage(float streak, float micro, float concentration, float fineCoverage)
+{
+	float clumps = clamp((streak + 0.12 * (micro - 0.5) + concentration * 0.90 - 0.92) * 10.0, 0.0, 1.0);
+	float pores = smoothstep(0.22, 0.48, micro);
+	pores = mix(pores, 1.0, smoothstep(0.65, 0.95, concentration));
+	// No texture value, including a white mip, can create foam without a source.
+	return max(clumps * pores, fineCoverage * 0.15) * smoothstep(0.002, 0.02, concentration);
+}
+
 float WaterFoamCoverage(float structure, float concentration, float sharpness)
 {
 	return clamp((structure + concentration * 1.35 - 1.0) * sharpness + 0.5 * step(0.002, concentration) *
@@ -1987,17 +2029,11 @@ void main()
 		// patch never show the grid as square foam edges.
 		vec2 foamWorldFlow = u_Water[WATER_U_FLOW].w > 0.5 ?
 			u_Water[WATER_U_FLOW].xy * u_Water[WATER_U_FRAME].z : vec2(0.0);
-		vec2 foamWarpUV = var_BasePosition.xy * (1.0 / 384.0);
-		if (u_WaterFlowParams[1].w > 0.5)
-		{
-			// Stretch the clumps, not each bubble. This existing low-frequency
-			// lookup supplies advected strand coverage independently of the lace.
-			vec2 along = normalize(u_Water[WATER_U_FLOW].xy + vec2(1e-6));
-			vec2 across = vec2(-along.y, along.x);
-			vec2 advected = var_BasePosition.xy - foamWorldFlow;
-			foamWarpUV = vec2(dot(advected, along) / 320.0, dot(advected, across) / 80.0);
-		}
-		vec2 foamWarp = texture(u_WaterFoamPattern, foamWarpUV).ba - 0.5;
+		vec2 foamWarp;
+		if (u_WaterFlowParams[1].w > 0.5 && flowField)
+			foamWarp = WaterRiverFoamPattern(var_BasePosition.xy, flowWorld) - 0.5;
+		else
+			foamWarp = texture(u_WaterFoamPattern, var_BasePosition.xy * (1.0 / 384.0)).ba - 0.5;
 		float foamWarpScale = mix(4.0, 0.8, smoothstep(700.0, 1800.0, cameraDistance));
 		foamWarpScale = mix(foamWarpScale, 0.35, riverNear);
 		vec2 foamUV = bodyUV + foamWarp * foamWarpScale * u_Water[WATER_U_FOAM].zw * u_Water[WATER_U_BODY_MAPPING].zw;
@@ -2043,7 +2079,7 @@ void main()
 			foamStructure0 = dot(foamPattern0.rgb, vec3(0.12, 0.60, 0.28));
 			foamStructure1 = dot(foamPattern1.rgb, vec3(0.12, 0.60, 0.28));
 		}
-		riverStreak = mix(0.18, 1.0, smoothstep(0.28, 0.64, foamWarp.x + 0.5));
+		riverStreak = foamWarp.x + 0.5;
 		spillwayMottle = WaterSpillwayFoamMottle(foamPattern0, foamPattern1);
 		foamSharp0 = clamp(0.35 / max(fwidth(foamStructure0), 1e-3), 1.5, 8.0);
 		foamSharp1 = clamp(0.35 / max(fwidth(foamStructure1), 1e-3), 1.5, 8.0);
@@ -2115,7 +2151,15 @@ void main()
 	{
 		float detailedFoam = mix(WaterFoamCoverage(foamStructure1, persistentFoam, foamSharp1),
 			WaterFoamCoverage(foamStructure0, persistentFoam, foamSharp0), foamPhaseWeight);
-		detailedFoam *= mix(1.0, riverStreak, riverNear * (1.0 - smoothstep(0.65, 0.9, foamSample.r)));
+		if (u_WaterFlowParams[1].w > 0.5)
+		{
+			// Concentration controls the area of opaque, flow-aligned clumps.
+			// Bubble rims only cut small pores inside them; thresholding dilute
+			// concentration against Worley rims alone makes a connected white net.
+			float micro = mix(foamStructure1, foamStructure0, foamPhaseWeight);
+			float riverFoam = WaterRiverFoamCoverage(riverStreak, micro, persistentFoam, detailedFoam);
+			detailedFoam = mix(detailedFoam, riverFoam, riverNear);
+		}
 		// Distant bubbles become a broad coverage signal instead of a fine net.
 		float distantCoverage = smoothstep(700.0, 1800.0, cameraDistance);
 		distantCoverage *= mix(1.0, 0.20, spillwayPool);
@@ -2198,6 +2242,22 @@ void main()
 			if (flowFieldDebug == 5) debugColor = vec3(clamp(length(flowSample.rg), 0.0, 1.4) / 1.4) * vec3(0.3, 0.8, 1.0) +
 				vec3(0.5 + 0.5 * normalize(flowSample.rg + 1e-5) * step(0.02, length(flowSample.rg)), 0.0) * 0.3;
 			else if (flowFieldDebug == 6) debugColor = vec3(flowSample.a, 0.25 * flowSample.a, 0.0);
+			else if (flowFieldDebug == 8)
+			{
+				vec2 cell = floor(var_BasePosition.xy / 64.0);
+				vec2 center = (cell + 0.5) * 64.0;
+				vec2 uv = (center - u_Water[WATER_U_BODY_MAPPING].xy) * u_Water[WATER_U_BODY_MAPPING].zw;
+				vec2 v = textureLod(u_WaterFlowField, uv, 0.0).rg;
+				vec2 dir = normalize(v + vec2(1e-6));
+				vec2 p = var_BasePosition.xy - center;
+				p = vec2(dot(p, dir), dot(p, vec2(-dir.y, dir.x))) / 64.0;
+				float shaft = length(p - vec2(clamp(p.x, -0.28, 0.27), 0.0));
+				vec2 h = p - vec2(0.27, 0.0), edge = vec2(-0.17, 0.15);
+				h.y = abs(h.y);
+				float head = length(h - edge * clamp(dot(h, edge) / dot(edge, edge), 0.0, 1.0));
+				float line = 1.0 - smoothstep(0.014, 0.014 + max(length(dFdx(var_BasePosition.xy)), length(dFdy(var_BasePosition.xy))) / 64.0, min(shaft, head));
+				debugColor = mix(vec3(0.025, 0.10, 0.15), vec3(1.0, 0.75, 0.08), line * step(0.02, length(v)));
+			}
 			else debugColor = vec3(flowSample.b);
 		}
 		out_Color = vec4(LinearToScene(debugColor), sceneHere.a);

@@ -58,6 +58,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "tr_local.h"
 #include "tr_weather.h"
+#include "tr_waterflow.h"
 
 #include <algorithm>
 #include <array>
@@ -1811,6 +1812,8 @@ load each flowing body gets a small field built from
   - an exact Euclidean distance transform to the solid boundary;
   - an open-channel lateral speed profile pow(d / delta, 0.35), rescaled
     so the mean speed over the wet area keeps the resolved body speed;
+  - with river foam, a bounded harmonic travel-coordinate bake routes the
+    whole wet channel; otherwise the original uniform direction is retained;
   - the approach component removed near walls (the flow turns along them)
     and a few masked smoothing passes;
   - a wall impingement term: how directly and how close the stream meets a
@@ -1976,6 +1979,9 @@ static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 	auto distanceAt = [&](int x, int y) -> float {
 		return wet(x, y) ? distance[(size_t)y * w + x] : 0.0f;
 	};
+	std::vector<float> guide;
+	if (r_waterRiverFoam->integer)
+		R_WaterChannelGuide(mask, w, h, field.texelX, field.texelY, flowDir, guide);
 	std::vector<float> velocity((size_t)w * h * 2, 0.0f), impingement((size_t)w * h, 0.0f);
 	for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x)
 	{
@@ -1987,15 +1993,25 @@ static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 			(distanceAt(x, y + 1) - distanceAt(x, y - 1)) / (2.0f * field.texelY) };
 		const float nl = sqrtf(n[0] * n[0] + n[1] * n[1]);
 		if (nl > 1.0e-4f) { n[0] /= nl; n[1] /= nl; } else { n[0] = n[1] = 0.0f; }
-		const float approach = MIN(flowDir[0] * n[0] + flowDir[1] * n[1], 0.0f); // < 0 runs into the boundary
+		const float gx = guide.empty() ? flowDir[0] : guide[i * 2];
+		const float gy = guide.empty() ? flowDir[1] : guide[i * 2 + 1];
+		const float approach = MIN(gx * n[0] + gy * n[1], 0.0f); // < 0 runs into the boundary
 		const float x01 = Com_Clamp(0.0f, 1.0f, d / turn);
 		const float nearWall = 1.0f - x01 * x01 * (3.0f - 2.0f * x01);
-		vec2_t dir = { flowDir[0] - nearWall * approach * n[0], flowDir[1] - nearWall * approach * n[1] };
+		vec2_t dir = { gx - nearWall * approach * n[0], gy - nearWall * approach * n[1] };
 		const float profile = MAX(powf(Com_Clamp(0.0f, 1.0f, d / delta), 0.35f), 0.05f);
 		velocity[i * 2] = dir[0] * profile;
 		velocity[i * 2 + 1] = dir[1] * profile;
 		const float i01 = Com_Clamp(0.0f, 1.0f, d / 48.0f);
-		impingement[i] = Com_Clamp(0.0f, 1.0f, -approach) * (1.0f - i01 * i01 * (3.0f - 2.0f * i01));
+		float incomingX = gx, incomingY = gy;
+		if (!guide.empty())
+		{
+			const int ux = Com_Clampi(0, w - 1, (int)floorf(x + 0.5f - gx * 48.0f / field.texelX));
+			const int uy = Com_Clampi(0, h - 1, (int)floorf(y + 0.5f - gy * 48.0f / field.texelY));
+			if (wet(ux, uy)) { incomingX = guide[((size_t)uy * w + ux) * 2]; incomingY = guide[((size_t)uy * w + ux) * 2 + 1]; }
+		}
+		const float incomingApproach = MIN(incomingX * n[0] + incomingY * n[1], 0.0f);
+		impingement[i] = Com_Clamp(0.0f, 1.0f, -incomingApproach) * (1.0f - i01 * i01 * (3.0f - 2.0f * i01));
 	}
 	// masked 3x3 smoothing so the turn along a wall is gradual
 	std::vector<float> smooth(velocity.size());
@@ -5392,7 +5408,7 @@ static void R_WaterBodyDigit( const refdef_t *fd, qhandle_t shader, const vec3_t
 
 void R_WaterBodiesDebugDraw( const refdef_t *fd )
 {
-	const qboolean bodyDebug = (qboolean)(s_water.bodyDebug || r_waterFlowDebug->integer ||
+	const qboolean bodyDebug = (qboolean)(s_water.bodyDebug || (r_waterFlowDebug->integer > 0 && r_waterFlowDebug->integer < 5) ||
 		(r_waterGeometry->integer && r_waterGeometryDebug->integer == 5));
 	if ( !(bodyDebug || r_waterfallMistDebug->integer || r_waterfallImpactDebug->integer) ||
 		!tr.world || s_water.world != tr.world || (fd->rdflags & RDF_NOWORLDMODEL) ) return;

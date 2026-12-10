@@ -1,0 +1,219 @@
+{
+  "previous_commit": "600a2c896",
+  "gpu": "NVIDIA RTX 2060",
+  "resolution": [
+    1280,
+    720
+  ],
+  "gl": "4.3",
+  "samples_per_view": 30,
+  "discarded_warmup": 10,
+  "previous": {
+    "river": {
+      "Main View": {
+        "median_ms": 7.834,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 1.8805,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.049,
+        "samples": 30
+      }
+    },
+    "middle_bend": {
+      "Main View": {
+        "median_ms": 8.08,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 2.3155,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.049,
+        "samples": 30
+      }
+    },
+    "middle_reverse": {
+      "Main View": {
+        "median_ms": 8.5425,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 2.4015,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.051,
+        "samples": 30
+      }
+    },
+    "waterline": {
+      "Main View": {
+        "median_ms": 9.6305,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 2.0625,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.0525,
+        "samples": 30
+      }
+    },
+    "outlet": {
+      "Main View": {
+        "median_ms": 10.7405,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 1.685,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.055,
+        "samples": 30
+      }
+    },
+    "upper_stream": {
+      "Main View": {
+        "median_ms": 8.402,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 1.284,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.055,
+        "samples": 30
+      }
+    },
+    "overview": {
+      "Main View": {
+        "median_ms": 8.175,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 0.917,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.055,
+        "samples": 30
+      }
+    }
+  },
+  "current": {
+    "river": {
+      "Main View": {
+        "median_ms": 8.347000000000001,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 2.004,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.048,
+        "samples": 30
+      }
+    },
+    "middle_bend": {
+      "Main View": {
+        "median_ms": 8.265,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 2.4195,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.049,
+        "samples": 30
+      }
+    },
+    "middle_reverse": {
+      "Main View": {
+        "median_ms": 8.3025,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 2.394,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.049,
+        "samples": 30
+      }
+    },
+    "waterline": {
+      "Main View": {
+        "median_ms": 8.5215,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 2.0324999999999998,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.049,
+        "samples": 30
+      }
+    },
+    "outlet": {
+      "Main View": {
+        "median_ms": 9.401,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 1.5445,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.049,
+        "samples": 30
+      }
+    },
+    "upper_stream": {
+      "Main View": {
+        "median_ms": 6.9695,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 1.1825,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.048,
+        "samples": 30
+      }
+    },
+    "overview": {
+      "Main View": {
+        "median_ms": 6.9335,
+        "samples": 30
+      },
+      "Water surface": {
+        "median_ms": 0.8454999999999999,
+        "samples": 30
+      },
+      "Water foam fields": {
+        "median_ms": 0.049,
+        "samples": 30
+      }
+    }
+  },
+  "previous_status": {
+    "outcome": "clean_exit",
+    "visible_windows": []
+  },
+  "current_status": {
+    "outcome": "clean_exit",
+    "visible_windows": []
+  }
+}

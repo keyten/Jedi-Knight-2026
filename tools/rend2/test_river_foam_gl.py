@@ -4,6 +4,62 @@ import numpy as np
 import test_watersurface_gl as g
 
 
+def check_directional_pattern():
+    # Run the actual surface helper, not a Python copy of its UV math.
+    surface = g.read("watersurface")
+    helpers = surface[surface.index("vec2 WaterRiverFoamCell("):surface.index("float WaterFoamCoverage(")]
+    vertex = """#version 150
+out vec2 uv;
+void main() { uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+ gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0); }
+"""
+    fragment = """#version 150
+#define WATER_U_BODY_MAPPING 0
+#define WATER_U_FRAME 1
+uniform vec4 u_Water[2];
+uniform vec4 u_WaterFlowParams[2];
+uniform sampler2D u_WaterFlowField, u_WaterFoamPattern;
+in vec2 uv; out vec4 out_Color;
+""" + helpers + """
+void main() { vec2 v = WaterRiverFoamPattern(uv * 768.0, vec2(0.0));
+ out_Color = vec4(v, WaterRiverFoamCoverage(1.0, 1.0, 0.0, 1.0), 1.0); }
+"""
+    prog = g.compile_program([(g.GL_VERTEX, vertex), (g.GL_FRAGMENT, fragment)],
+                             "local directional foam", outputs=("out_Color",))
+    g.gl("glUseProgram", None, g.U)(prog)
+    def uniform(name, *values):
+        g.gl("glUniform4f", None, g.I, g.F, g.F, g.F, g.F)(g.uloc(prog, name), *values)
+    uniform("u_Water[0]", 0, 0, 1/768, 1/768)
+    uniform("u_Water[1]", 0, 0, 1.7, 0)
+    uniform("u_WaterFlowParams[0]", 1, 32, 0, 0)
+    for unit, name in enumerate(("u_WaterFlowField", "u_WaterFoamPattern")):
+        g.gl("glUniform1i", None, g.I, g.I)(g.uloc(prog, name), unit)
+    n = 256
+    texel = (np.arange(n) + .5) / n
+    pattern = np.ones((n,n,4), dtype=np.float32) * .5
+    pattern[:,:,2] += .3 * np.cos(texel[:,None]*8*np.pi) + .1*np.cos(texel[None,:]*4*np.pi)
+    pattern[:,:,3] = pattern[:,:,2]
+    g.bind(1, g.tex2d(n,n,data=pattern,linear=True,repeat=True))
+    framebuffer = g.fbo([g.tex2d(n,n)])
+    g.gl("glBindFramebuffer", None, g.U, g.U)(g.FB, framebuffer)
+    g.gl("glViewport", None, g.I, g.I, g.I, g.I)(0,0,n,n)
+    def draw(x,y):
+        flow = np.zeros((8,8,4),dtype=np.float32)
+        flow[:,:,0] = x; flow[:,:,1] = y
+        g.bind(0,g.tex2d(8,8,data=flow,linear=True))
+        g.gl("glDrawArrays", None, g.U, g.I, g.I)(4,0,3)
+        result = g.read_color(framebuffer,n,n)
+        assert np.isfinite(result).all()
+        assert result[:,:,2].max() == 0, "white pattern created foam with zero concentration"
+        return result[:,:,0]
+    east, north = draw(1,0), draw(0,1)
+    ex, ey = np.abs(np.diff(east,axis=1)).mean(), np.abs(np.diff(east,axis=0)).mean()
+    nx, ny = np.abs(np.diff(north,axis=1)).mean(), np.abs(np.diff(north,axis=0)).mean()
+    assert ey > 3*ex and nx > 3*ny, (ex,ey,nx,ny)
+    draw(0,0) # Dry tile centers and zero fallback must also be finite.
+    print("PASS: production foam streaks rotate with local flow; zero velocity remains finite")
+
+
 def main():
     window, ctx = g.context(b"River foam regression")
     try:
@@ -92,6 +148,7 @@ def main():
         for options in ({}, dict(ssr=True, hiz=True, snell=True), dict(froxel=2),
                         dict(physical=True, shadows2=True)):
             g.water_program(**options)
+        check_directional_pattern()
         print("PASS: fine river surface compiles with baseline, SSR/Snell, RGB fog and physical/shadow paths")
         assert g.gl("glGetError", g.U)() == 0
         print("PASS: shader compilation, opt-out, quiet bank, still water, rock contact, bend, vegetation, dry mask, downstream transport and decay")

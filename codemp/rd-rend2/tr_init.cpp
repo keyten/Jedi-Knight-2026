@@ -3270,8 +3270,8 @@ void R_Register( void )
 	R_CvarRange(r_waterFlowSpeed, 0.0f, 4.0f, qfalse);
 	r_waterFlowDetail = R_Cvar("r_waterFlowDetail", "1", CVAR_ARCHIVE, "Directional advection scale for medium and micro water detail");
 	R_CvarRange(r_waterFlowDetail, 0.0f, 4.0f, qfalse);
-	r_waterFlowDebug = R_Cvar("r_waterFlowDebug", "0", CVAR_CHEAT, "Water flow debug: 1 direction, 2 magnitude, 3 confidence/source, 4 advected detail, 5 field speed, 6 wall impingement, 7 field shore distance");
-	R_CvarRange(r_waterFlowDebug, 0, 7, qtrue);
+	r_waterFlowDebug = R_Cvar("r_waterFlowDebug", "0", CVAR_CHEAT, "Water flow debug: 1 direction, 2 magnitude, 3 confidence/source, 4 advected detail, 5 field speed, 6 wall impingement, 7 field shore distance, 8 local field arrows");
+	R_CvarRange(r_waterFlowDebug, 0, 8, qtrue);
 	r_waterRiverFoam = R_Cvar("r_waterRiverFoam", "0", CVAR_ARCHIVE | CVAR_LATCH, "Advected river foam at solid obstacles, bends and waterfall outlets; requires r_waterSurface 1, r_waterFlow 1 and vid_restart");
 	R_CvarRange(r_waterRiverFoam, 0, 1, qtrue);
 	r_waterFlowField = R_Cvar("r_waterFlowField", "0", CVAR_ARCHIVE | CVAR_LATCH, "Spatial per-body flow field baked at map load: slower water at banks, flow turning along walls (requires r_waterFlow 1)");

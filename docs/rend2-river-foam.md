@@ -28,11 +28,12 @@ A permanent white outline at every shore would suggest surf or detergent.
   splash events remain independent and can briefly foam on entry.
 
 Close to the camera, large advected clumps and small bubbles use separate
-scales. The existing low-frequency lookup drives elongated clump coverage;
-the two fine samples keep nearly round bubbles, use unequal world scales and
-a mild offset to avoid a shared tiling lattice. Coarse membranes have less
-weight, so they do not form a stretched net. World scale stays fixed when the
-camera moves. No additional surface texture reads are needed.
+scales. Clump coverage follows the **local** cached velocity, using four
+blended fixed-direction cells. Concentration controls porous white clumps;
+fine nearly isotropic detail adds small pores and sparse remnants. World
+scale stays fixed when the camera moves. The directional lookup adds seven
+surface texture reads when enabled. Research, implementation and limits are
+recorded in [river direction analysis](rend2-river-foam-direction.md).
 
 River contact emission is modulated by smooth, slowly moving 96-unit source
 patches on the small field. This breaks a constant white bank strip into local
@@ -56,8 +57,10 @@ water plane for the flow cache, so curved BSP patches and terrain contribute
 their real contact lines. The visible foam mask keeps the wet footprint,
 rather than clearing an entire coarse cell around that line. This prevents
 an artificial dry gap at the shore. This accounts for banks and rocks without baking a
-player or another dynamic entity into the river. The existing bounded flow
-field turns near these solid boundaries. The mask and distance field are
+player or another dynamic entity into the river. A bounded geometric routing bake guides the whole channel around these
+boundaries, followed by the existing bank speed profile and local deflection.
+It runs once when constructing the cache, using the original material direction
+to infer upstream/downstream terminals. The mask and distance field are
 cached for this map load; no disk cache or offline fluid simulation is used.
 
 While foliage anchors are available during BSP generation, submerged stems
@@ -113,7 +116,8 @@ The off pass was 0.001 ms in each view. Water surface medians were 1.852 /
 1.6465 / 1.639 ms on and 1.883 / 1.650 / 1.651 ms off. These are separate
 scene runs, not a controlled whole-frame performance guarantee: GPU clocks,
 shadow visibility and fog vary. The reliably isolated cost is the small
-foam-field pass; the close-detail refinement reuses existing texture reads.
+foam-field pass. These historical measurements predate the directional
+cell refinement; its additional surface cost is measured in the visual review.
 
 The original river's whitewater is authored scrolling texture detail. The
 new version deliberately leaves clear gaps, keeps the strongest boil near
