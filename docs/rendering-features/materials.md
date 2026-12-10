@@ -374,3 +374,14 @@ Ordinary POM only fakes depth inside a surface; its outline stays flat. This dra
 - `r_autoPOMSilhouette list` — candidates and why others were rejected; `r_autoPOMSilhouette <shader>` — one shader's state.
 
 Design notes: [rend2-silhouette-pom.md](../rend2-silhouette-pom.md).
+
+## Glass optics
+
+Glass reflects more strongly at grazing angles. Frosted panes blur the room behind them, and curved Hoth glass refracts it. The new optics activate when the projected surface bounds cover at least 25% of the view.
+
+- `r_glassSurface 0` — 0 original stages, 1 modern glass optics. Requires `vid_restart`.
+- `r_glassMinCoverage 0.25` — minimum fraction of the view occupied by projected glass bounds, 0–1.
+
+On Hoth 3 at 1280×720, RTX 2060, the near bacta tank's full new GPU pass measured 0.101–0.102 ms median, including 0.054 ms for scene copying. The far view submitted no new glass draws and its before/after images matched pixel for pixel. Whole-frame timing drift prevents a reliable net frame-cost estimate from this run.
+
+[Hoth screenshots, measurement method and limitations](../rend2-glass.md).

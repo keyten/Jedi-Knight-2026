@@ -1,0 +1,138 @@
+{
+  "far_before": {
+    "Main View 0": {
+      "n": 90,
+      "median": 2.6245000000000003,
+      "p95": 3.134
+    },
+    "Glass optics": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "Glass scene copy": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    }
+  },
+  "far_after": {
+    "Main View 0": {
+      "n": 90,
+      "median": 2.633,
+      "p95": 3.945
+    },
+    "Glass optics": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "Glass scene copy": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    }
+  },
+  "far_repeat": {
+    "Main View 0": {
+      "n": 90,
+      "median": 2.7545,
+      "p95": 3.505
+    },
+    "Glass optics": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "Glass scene copy": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    }
+  },
+  "far_after2": {
+    "Main View 0": {
+      "n": 90,
+      "median": 3.284,
+      "p95": 4.078
+    },
+    "Glass optics": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "Glass scene copy": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    }
+  },
+  "near_before": {
+    "Main View 0": {
+      "n": 90,
+      "median": 2.642,
+      "p95": 2.922
+    },
+    "Glass optics": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "Glass scene copy": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    }
+  },
+  "near_after": {
+    "Main View 0": {
+      "n": 90,
+      "median": 4.795999999999999,
+      "p95": 6.052
+    },
+    "Glass optics": {
+      "n": 90,
+      "median": 0.101,
+      "p95": 0.104
+    },
+    "Glass scene copy": {
+      "n": 90,
+      "median": 0.054,
+      "p95": 0.055
+    }
+  },
+  "near_repeat": {
+    "Main View 0": {
+      "n": 90,
+      "median": 5.4190000000000005,
+      "p95": 6.837
+    },
+    "Glass optics": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    },
+    "Glass scene copy": {
+      "n": 0,
+      "median": 0,
+      "p95": 0
+    }
+  },
+  "near_after2": {
+    "Main View 0": {
+      "n": 90,
+      "median": 4.823,
+      "p95": 6.962
+    },
+    "Glass optics": {
+      "n": 90,
+      "median": 0.102,
+      "p95": 0.104
+    },
+    "Glass scene copy": {
+      "n": 90,
+      "median": 0.054,
+      "p95": 0.055
+    }
+  }
+}
