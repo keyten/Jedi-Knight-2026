@@ -306,6 +306,11 @@ void R_AddPolygonSurfaces( const trRefdef_t *refdef ) {
 	int i;
 	for ( i = 0, poly = refdef->polys; i < refdef->numPolys ; i++, poly++ ) {
 		shader_t *sh = R_GetShaderByHandle( poly->hShader );
+		const shader_t *drawShader = sh->remappedShader ? sh->remappedShader : sh;
+		// Forward+ resolves local lights per fragment. The legacy path keeps
+		// its existing light count bound and the shader rejects out-of-radius lights.
+		const int lightCount = drawShader->decalLit ? refdef->num_dlights : 0;
+		const int lights = lightCount >= LEGACY_DLIGHT_LIMIT ? -1 : static_cast<int>((1u << lightCount) - 1u);
 		R_AddDrawSurf(
 			(surfaceType_t *)poly,
 			REFENTITYNUM_WORLD,
@@ -315,7 +320,7 @@ void R_AddPolygonSurfaces( const trRefdef_t *refdef ) {
 #else
 			poly->fogIndex,
 #endif
-			qfalse,
+			lights,
 			qfalse,
 			0 /* cubemapIndex */ );
 	}

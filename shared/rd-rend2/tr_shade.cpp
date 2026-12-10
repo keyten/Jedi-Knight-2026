@@ -2001,6 +2001,11 @@ static void BindEmissiveStage( shaderStage_t *stage, UniformDataWriter& uniforms
 		params[3] = tr.linearLight ? 1.0f : -1.0f;
 		samplers.AddAnimatedImage(&stage->bundle[TB_EMISSIVEMAP], TB_EMISSIVEMAP);
 	}
+	else if (stage->decalSourceGain > 0.0f && !backEnd.projection2D)
+	{
+		const float gain = stage->decalSourceGain - 1.0f;
+		VectorSet4(params, gain, gain, gain, tr.linearLight ? 3.0f : -3.0f);
+	}
 	else if (IsAutoEmissiveStage(stage))
 	{
 		// Magnitude 2 selects the source-only compatibility path in GLSL. The
@@ -2057,6 +2062,19 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		if ( pStage->ss )
 		{
 			continue;
+		}
+
+		// Legacy translucent fog is applied by the generic program. In those
+		// volumes, keep its alpha attenuation for projected and BSP decals.
+		shaderStage_t fogStage;
+		if (pStage->decalLit && pStage->adjustColorsForFog != ACFF_NONE &&
+			!input->shader->fogPass && !backEnd.depthFill &&
+			(input->fogNum || RB_VolumetricHeightFogSurface(input->shader->sort)))
+		{
+			fogStage = *pStage;
+			fogStage.glslShaderGroup = nullptr;
+			fogStage.glslShaderIndex = 0;
+			pStage = &fogStage;
 		}
 
 		if (RB_SSDMCapturing() && (input->fogNum || !RB_SSDMEligible(input->shader, pStage)))
@@ -2419,6 +2437,8 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		}
 		const qboolean energyCompensation = (qboolean)(r_brdfEnergyCompensation->integer &&
 			!R_CompareOff(RC_ENERGYCOMPENSATION));
+		if (r_pbrDecals->integer && pStage->glslShaderGroup == tr.lightallShader)
+			uniformDataWriter.SetUniformFloat(UNIFORM_DECALFILTER, pStage->decalFilter);
 		uniformDataWriter.SetUniformVec4(UNIFORM_PBRMATERIAL,
 			(float)pStage->pbrMaterialVersion, (float)r_pbrLegacyRoughness->integer,
 			energyCompensation ? 1.0f : 0.0f, (float)r_pbrEnergyDebug->integer);

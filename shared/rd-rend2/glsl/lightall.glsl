@@ -983,6 +983,9 @@ uniform int u_SnowMaterial;
 // x: material semantic version, y: legacy roughness migration,
 // z: r_brdfEnergyCompensation, w: r_pbrEnergyDebug
 uniform vec4 u_PBRMaterial;
+#if defined(USE_PBR_DECALS)
+uniform float u_DecalFilter;
+#endif
 uniform float u_LeafFlutterDebug;	// r_leafFlutterDebug 8: color by var_LeafFlutter
 #if defined(USE_SPECULAR_AA) && defined(USE_SPECULARMAP) && !defined(USE_CLOTH_BRDF)
 #define USE_GGX_SPECULAR_AA
@@ -5532,6 +5535,14 @@ void main()
 	// So we just skip this. Reconsider this again when more BRDFS are added
 
 	vec3 materialDiffuse = diffuse.rgb;
+#if defined(USE_PBR_DECALS)
+	// Keep the authored framebuffer multiplier as the base. Only the
+	// reflected specular term colors the filter itself.
+	vec3 decalFilterColor = diffuse.rgb * var_Color.rgb;
+#if defined(USE_LIGHTMAP)
+	decalFilterColor *= lightmapColor.rgb;
+#endif
+#endif
 	vec4 specular = vec4(1.0);
 	// Material-facing roughness is perceptual. Legacy sources are converted
 	// immediately after decode; only named BRDF helpers produce GGX alpha.
@@ -6700,6 +6711,13 @@ void main()
 		return;
 	}
   #endif
+#if defined(USE_PBR_DECALS)
+	if (u_DecalFilter > 0.0)
+	{
+		float coverage = clamp(length(decalFilterColor - vec3(u_DecalFilter)) / u_DecalFilter, 0.0, 1.0);
+		out_Color.rgb = decalFilterColor + g_energySpecular * coverage;
+	}
+#endif
 #else
 	lightColor = var_Color.rgb;
   #if defined(USE_RECON_ENTITY_IRRADIANCE)
