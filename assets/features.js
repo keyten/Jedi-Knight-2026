@@ -643,39 +643,59 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Glass optics",
-    "html": "<p>Glass reflects more strongly at grazing angles. Frosted panes blur the room behind them, and curved Hoth glass refracts it. The new optics activate when the projected surface bounds cover at least 25% of the view.</p>\n<ul><li><code>r_glassSurface 0</code> — 0 original stages, 1 modern glass optics. Requires <code>vid_restart</code>.</li><li><code>r_glassMinCoverage 0.25</code> — minimum fraction of the view occupied by projected glass bounds, 0–1.</li></ul>\n<p>On Hoth 3 at 1280×720, RTX 2060, the near bacta tank's full new GPU pass measured 0.101–0.102 ms median, including 0.054 ms for scene copying. The far view submitted no new glass draws and its before/after images matched pixel for pixel. Whole-frame timing drift prevents a reliable net frame-cost estimate from this run.</p>\n<p>The gallery includes the existing flat medical-room window and curved bacta tank on Hoth 3, captured in hidden single-player runs.</p>\n<p><a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-glass.md\" target=\"_blank\" rel=\"noopener\">Hoth screenshots, measurement method and limitations</a>.</p>"
+    "html": "<p>Close-up glass reflects its room with angle-dependent Fresnel, local prefiltered cubemaps and subtle surface detail: micro roughness, wipe marks and sparse abrasions. Frosted panes blur the background; curved Hoth glass refracts it. The new shader activates when projected surface bounds cover at least 25% of the view.</p>\n<ul><li><code>r_glassSurface 0</code> — default off; 1 enables glass optics. Requires <code>vid_restart</code>.</li><li><code>r_glassMinCoverage 0.25</code> — minimum fraction of the view occupied by projected glass bounds, 0–1.</li></ul>\n<p>On RTX 2060 at 1280×720, an intact Byss window costs <strong>0.027–0.031 ms</strong> for the full glass pass (0.027–0.032 ms with 4× MSAA). The near Hoth bacta tank costs <strong>0.117 ms</strong>, including its scene copy. Distant views submit no new glass draws; the Byss far pair is pixel-identical. These are direct pass timings, not controlled net frame-cost deltas.</p>\n<p>Reflections reuse Rend2's capture/prefilter path: up to eight 256×256 static probes captured once at map load, including with <code>r_cubeMapping 0</code>. This adds loading work and up to approximately 32 MiB HDR probe storage. Clear panes need no scene copy or per-frame captures. Moving objects are not refreshed in static reflections.</p>\n<p>The gallery shows intact stock Byss windows from two angles and the curved Hoth tank, all captured in hidden single-player. The earlier Hoth medical window contains a large authored broken opening and has been replaced as the main flat-glass example.</p>\n<p><a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-glass.md\" target=\"_blank\" rel=\"noopener\">Screenshots, architecture, GPU samples and limitations</a>.</p>"
    }
   ],
   "media": [
    {
     "type": "image",
-    "src": "assets/media/gallery/materials/glass-hoth3-window-before.png",
-    "caption": "Before: flat medical-room window on Hoth 3, original glass"
+    "src": "assets/media/gallery/materials/glass-byss-window-before.png",
+    "caption": "Before: intact stock Byss window, original material"
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/materials/glass-hoth3-window-after.png",
-    "caption": "After: clear glass optics, same fixed single-player camera"
+    "src": "assets/media/gallery/materials/glass-byss-window-after.png",
+    "caption": "After: local room reflections and subtle micro roughness"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-byss-grazing-before.png",
+    "caption": "Before: the same Byss window at an angle"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-byss-grazing-after.png",
+    "caption": "After: reflected ceiling and fixtures at a grazing angle"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-byss-far-before.png",
+    "caption": "Before: the Byss window from farther away"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/glass-byss-far-after.png",
+    "caption": "After: below coverage threshold, pixel-identical view"
    },
    {
     "type": "image",
     "src": "assets/media/gallery/materials/glass-hoth3-near-before.png",
-    "caption": "Before: original Hoth 3 bacta tank, close view"
+    "caption": "Before: stock Hoth bacta tank, frozen simulation and FX"
    },
    {
     "type": "image",
     "src": "assets/media/gallery/materials/glass-hoth3-near-after.png",
-    "caption": "After: glass optics, same fixed camera"
+    "caption": "After: curved glass, same frozen scene"
    },
    {
     "type": "image",
     "src": "assets/media/gallery/materials/glass-hoth3-far-before.png",
-    "caption": "Before: Hoth 3 bacta tank from farther away"
+    "caption": "Before: Hoth bacta tank from farther away"
    },
    {
     "type": "image",
     "src": "assets/media/gallery/materials/glass-hoth3-far-after.png",
-    "caption": "After: default coverage threshold, pixel-identical view"
+    "caption": "After: below coverage threshold, pixel-identical view"
    }
   ]
  },

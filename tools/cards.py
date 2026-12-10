@@ -71,7 +71,7 @@ SECTIONS = [
             ("Stone joints and relief", "Recesses painted stone joints and adds shallow cracks, with optional close-range displacement.", "r_voronoiFracturing"),
             ("Relief detail (POM)", "Cracks, joints and grooves look recessed and shift correctly as you move.", "r_parallaxMapping"),
             ("Screen-space relief (SSDM)", "Height-mapped stone gains real depth and an uneven outer silhouette, with original texture detail.", "r_reliefMapping"),
-            ("Glass optics", "Fresnel reflection, frosted transmission and curved refraction for close-up glass.", "r_glassSurface"),
+            ("Glass optics", "Local room reflections, micro roughness and subtle defects for close-up glass.", "r_glassSurface"),
             ("Adaptive per-pixel displacement", "Smooth relief uses a short solve, with silhouette tracing at edges and difficult angles.", "r_reliefMapping 3"),
             ("Shadows inside relief", "Raised parts of a relief texture cast shadows into its grooves.", "r_pomSelfShadow"),
             ("Relief silhouettes", "Relief that changes the outline of a surface, not only its inside.", "r_pomSilhouette"),
@@ -406,13 +406,14 @@ FORCE = [
 ]
 
 MEDIA['materials/glass-optics'] = [
- {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-near-before.png','caption':'Before: original Hoth 3 bacta tank, close view'},
- {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-near-after.png','caption':'After: glass optics, same fixed camera'},
- {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-before.png','caption':'Before: Hoth 3 bacta tank from farther away'},
- {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-after.png','caption':'After: default coverage threshold, pixel-identical view'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-byss-window-before.png','caption':'Before: intact stock Byss window, original material'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-byss-window-after.png','caption':'After: local room reflections and subtle micro roughness'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-byss-grazing-before.png','caption':'Before: the same Byss window at an angle'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-byss-grazing-after.png','caption':'After: reflected ceiling and fixtures at a grazing angle'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-byss-far-before.png','caption':'Before: the Byss window from farther away'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-byss-far-after.png','caption':'After: below coverage threshold, pixel-identical view'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-near-before.png','caption':'Before: stock Hoth bacta tank, frozen simulation and FX'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-near-after.png','caption':'After: curved glass, same frozen scene'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-before.png','caption':'Before: Hoth bacta tank from farther away'},
+ {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-far-after.png','caption':'After: below coverage threshold, pixel-identical view'},
 ]
-
-MEDIA['materials/glass-optics'] = [
- {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-window-before.png','caption':'Before: flat medical-room window on Hoth 3, original glass'},
- {'type':'image','src':'assets/media/gallery/materials/glass-hoth3-window-after.png','caption':'After: clear glass optics, same fixed single-player camera'},
-] + MEDIA['materials/glass-optics']
