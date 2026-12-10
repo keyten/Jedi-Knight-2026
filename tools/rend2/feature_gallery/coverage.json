@@ -1211,16 +1211,37 @@
   {
     "id": "characters/light-across-the-body",
     "title": "Light across the body",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/light-across-the-body-before.jpg",
+        "caption": "Before: Single light-grid sample for the whole character. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/light-across-the-body-after.jpg",
+        "caption": "After: Light-grid shading varies across the torso, sleeves and boots. Look at the Jedi in the doorway and the foreground prop. FOV 26, frozen pose."
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "t3_stamp",
+      "pose": "916 700 112 349 5",
+      "description": "Look at the Jedi in the doorway and the foreground prop. FOV 26, frozen pose."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-portrait",
+    "route_steps": []
   },
   {
     "id": "characters/sun-on-characters",
@@ -1263,16 +1284,37 @@
   {
     "id": "characters/ambient-light-from-the-surroundings",
     "title": "Ambient light from the surroundings",
-    "status": "pending",
+    "status": "published",
     "reason": "",
-    "media": [],
+    "media": [
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/ambient-light-from-the-surroundings-before.jpg",
+        "caption": "Before: Flat ambient from the light grid. "
+      },
+      {
+        "type": "image",
+        "src": "assets/media/gallery/characters/ambient-light-from-the-surroundings-after.jpg",
+        "caption": "After: Directional ambient softens the transition across the lit shoulder and prop. Compare the near prop and the upper body at the doorway. Per-pixel light grid stays enabled throughout."
+      }
+    ],
     "location_search": {
       "maps": [
         "academy1"
       ],
       "policy": "Scout by asset analysis and teleport or noclip; freeze NPCs and enable god 1 after each map load. For final captures, turn noclip off, land at a reachable playable position, and verify supported stationary feet. Group capture work by map.",
-      "status": "pending-grounded-scout"
-    }
+      "status": "reviewed-grounded"
+    },
+    "retake_required": false,
+    "grounded": true,
+    "location": {
+      "map": "t3_stamp",
+      "pose": "916 700 112 349 5",
+      "description": "Compare the near prop and the upper body at the doorway. Per-pixel light grid stays enabled throughout."
+    },
+    "batch": "screenshot-audit-2026-12-10",
+    "runtime": "build/feature-gallery/screenshot-audit-portrait",
+    "route_steps": []
   },
   {
     "id": "characters/skin-subsurface-scattering",

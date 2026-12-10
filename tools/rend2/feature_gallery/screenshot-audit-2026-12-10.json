@@ -512,5 +512,117 @@
       "in_nograb": 1,
       "r_offscreenPresent": 1
     }
+  },
+  "characters/light-across-the-body": {
+    "map": "t3_stamp",
+    "pose": "916 700 112 349 5",
+    "controls": "r_entityLightGridCompare 2 / 0; r_entityLightGrid 2, r_entityLightProbes 1, r_diffuseIBL 1, r_captureShaderTime 1300, r_exposureCompensation 0.9, r_spot attach 280 45 35 0.5 0.5 0.5, cg_fov 26.",
+    "description": "A stock Jedi stands in the doorway of t3_stamp. The fixed pose and doorway lighting make it possible to compare the shoulders, sleeves and boots. The prop in the foreground also responds to the per-entity light grid.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-portrait",
+    "source_frames": {
+      "before": {
+        "name": "body-lit-0-before.tga",
+        "sha256": "dfca3970bab651d872616f1d2aef51df310b9094d827d5e50d1564dab645c9f7"
+      },
+      "after": {
+        "name": "body-lit-0-after.tga",
+        "sha256": "68fd79c0e654c06dfcd4e1d80d88903e196020577723fe9daf76fb077437ea8d"
+      },
+      "repeat": {
+        "name": "body-lit-0-repeat.tga",
+        "sha256": "dfca3970bab651d872616f1d2aef51df310b9094d827d5e50d1564dab645c9f7"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 0.9324,
+      "changed": 79581,
+      "bounds": [
+        91,
+        133,
+        1160,
+        1080
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
+  },
+  "characters/ambient-light-from-the-surroundings": {
+    "map": "t3_stamp",
+    "pose": "916 700 112 349 5",
+    "controls": "r_diffuseIBLCompare 2 / 0; r_diffuseIBL 1, r_entityLightGrid 2, r_entityLightProbes 1, r_captureShaderTime 1300, r_exposureCompensation 0.9, r_spot attach 280 45 35 0.5 0.5 0.5, cg_fov 26.",
+    "description": "In the same t3_stamp doorway, ambient light changes the upper body and the top of the foreground prop. Per-pixel light-grid shading, the camera spotlight and exposure stay constant.",
+    "capture_status": {
+      "outcome": "clean_exit",
+      "visible_windows": []
+    },
+    "screen_size": [
+      1920,
+      1080
+    ],
+    "runtime": "build/feature-gallery/screenshot-audit-portrait",
+    "source_frames": {
+      "before": {
+        "name": "body-ambient-0-before.tga",
+        "sha256": "668aee004fd1489880336987ccc20fa42df2a78dd2b66c70a574520559ec6a9f"
+      },
+      "after": {
+        "name": "body-ambient-0-after.tga",
+        "sha256": "68fd79c0e654c06dfcd4e1d80d88903e196020577723fe9daf76fb077437ea8d"
+      },
+      "repeat": {
+        "name": "body-ambient-0-repeat.tga",
+        "sha256": "668aee004fd1489880336987ccc20fa42df2a78dd2b66c70a574520559ec6a9f"
+      }
+    },
+    "binaries": {
+      "jagamex86_64.dll": "16414eb926ba93eebb314f20b97f4988d9b0f71b0a8c5aafc81e72e2cf469064",
+      "rdsp-rend2_x86_64.dll": "ad26148673bdd0cf7ec62a6e76cc4ebc3b6ffe49f4cbe54439b5778bd3efa6d3",
+      "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+    },
+    "off_on": {
+      "mean": 0.6519,
+      "changed": 67655,
+      "bounds": [
+        120,
+        133,
+        1156,
+        1043
+      ]
+    },
+    "off_repeat": {
+      "mean": 0.0,
+      "changed": 0,
+      "bounds": null
+    },
+    "launch_settings": {
+      "r_hiddenWindow": 1,
+      "s_initsound": 0,
+      "in_mouse": 0,
+      "in_nograb": 1,
+      "r_offscreenPresent": 1
+    }
   }
 }
