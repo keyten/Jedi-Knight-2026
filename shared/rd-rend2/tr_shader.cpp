@@ -22,10 +22,118 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #include "tr_loadprofile.h"
 #include <chrono>
+#include <sstream>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 // tr_shader.c -- this file deals with the parsing and definition of shaders
 
 static char *s_shaderText;
+
+namespace
+{
+enum class DecalMaterialOp { PBR, Source, Emission };
+
+struct DecalMaterial
+{
+	std::string image;
+	std::string map;
+	DecalMaterialOp op;
+	float roughness = 0.0f;
+	float metalness = 0.0f;
+	float f0 = 0.0f;
+	float scale = 0.0f;
+};
+
+std::unordered_map<std::string, std::vector<DecalMaterial>> decalMaterials;
+
+static std::string DecalMaterialKey(const char *name)
+{
+	char key[MAX_QPATH];
+	COM_StripExtension(name, key, sizeof(key));
+	Q_strlwr(key);
+	return key;
+}
+
+static bool ParseDecalMaterial(std::istringstream &line, DecalMaterial &material)
+{
+	std::string operation;
+	if (!(line >> material.image >> operation) || material.image.size() >= MAX_QPATH)
+		return false;
+	material.image = DecalMaterialKey(material.image.c_str());
+
+	if (operation == "pbr")
+	{
+		material.op = DecalMaterialOp::PBR;
+		if (!(line >> material.roughness >> material.metalness >> material.f0 >> material.map >> material.scale) ||
+			!(material.roughness >= 0.01f && material.roughness <= 1.0f &&
+			  material.metalness >= 0.0f && material.metalness <= 1.0f &&
+			  material.f0 >= 0.0f && material.f0 <= 0.08f))
+			return false;
+	}
+	else if (operation == "source")
+	{
+		material.op = DecalMaterialOp::Source;
+		if (!(line >> material.scale))
+			return false;
+	}
+	else if (operation == "emission")
+	{
+		material.op = DecalMaterialOp::Emission;
+		if (!(line >> material.map >> material.scale) || material.map == "-")
+			return false;
+	}
+	else
+		return false;
+
+	std::string trailing;
+	return material.scale >= 0.0f && material.scale <= 64.0f &&
+		material.map.size() < MAX_QPATH && !(line >> trailing);
+}
+
+static void LoadDecalMaterials()
+{
+	decalMaterials.clear();
+	if (!r_pbrDecals->integer)
+		return;
+
+	int count = 0;
+	char **files = ri.FS_ListFiles("shaders", ".decal", &count);
+	for (int i = 0; i < count; ++i)
+	{
+		const char *path = va("shaders/%s", files[i]);
+		void *data = nullptr;
+		const long length = ri.FS_ReadFile(path, &data);
+		if (!data)
+			continue;
+
+		std::istringstream input(std::string(static_cast<const char *>(data), length));
+		ri.FS_FreeFile(data);
+		std::string line;
+		for (int lineNumber = 1; std::getline(input, line); ++lineNumber)
+		{
+			const auto comment = line.find("//");
+			if (comment != std::string::npos)
+				line.resize(comment);
+			std::istringstream fields(line);
+			std::string name;
+			if (!(fields >> name))
+				continue;
+
+			DecalMaterial material{};
+			if (name.size() >= MAX_QPATH || !ParseDecalMaterial(fields, material))
+			{
+				ri.Printf(PRINT_WARNING, "Invalid decal material in %s:%d\n", files[i], lineNumber);
+				continue;
+			}
+			decalMaterials[DecalMaterialKey(name.c_str())].push_back(material);
+		}
+	}
+	if (files)
+		ri.FS_FreeFileList(files);
+}
+}
 
 namespace {
 using ShaderProfileClock = std::chrono::steady_clock;
@@ -4620,6 +4728,19 @@ static void SortNewShader( void ) {
 }
 
 
+static shaderStage_t *CopyPermanentShaderStage(const shaderStage_t &source)
+{
+	shaderStage_t *copy = (shaderStage_t *)Hunk_Alloc(sizeof(source), h_low);
+	*copy = source;
+	for (int b = 0; b < NUM_TEXTURE_BUNDLES; ++b)
+	{
+		const size_t size = source.bundle[b].numTexMods * sizeof(texModInfo_t);
+		copy->bundle[b].texMods = (texModInfo_t *)Hunk_Alloc(size, h_low);
+		Com_Memcpy(copy->bundle[b].texMods, source.bundle[b].texMods, size);
+	}
+	return copy;
+}
+
 /*
 ====================
 GeneratePermanentShader
@@ -4628,8 +4749,7 @@ GeneratePermanentShader
 static shader_t *GeneratePermanentShader( void ) {
 	ShaderNestedTimer profilePermanent(shaderLoadProfile.permanentUs);
 	shader_t	*newShader;
-	int			i, b;
-	int			size, hash;
+	int			i, hash;
 
 	if ( tr.numShaders == MAX_SHADERS ) {
 		ri.Printf( PRINT_WARNING, "WARNING: GeneratePermanentShader - MAX_SHADERS hit\n");
@@ -4688,14 +4808,7 @@ static shader_t *GeneratePermanentShader( void ) {
 		if ( !stages[i].active ) {
 			break;
 		}
-		newShader->stages[i] = (shaderStage_t *)Hunk_Alloc( sizeof( stages[i] ), h_low );
-		*newShader->stages[i] = stages[i];
-
-		for ( b = 0 ; b < NUM_TEXTURE_BUNDLES ; b++ ) {
-			size = newShader->stages[i]->bundle[b].numTexMods * sizeof( texModInfo_t );
-			newShader->stages[i]->bundle[b].texMods = (texModInfo_t *)Hunk_Alloc( size, h_low );
-			Com_Memcpy( newShader->stages[i]->bundle[b].texMods, stages[i].bundle[b].texMods, size );
-		}
+		newShader->stages[i] = CopyPermanentShaderStage(stages[i]);
 	}
 
 	RB_AddShaderToShaderInstanceUBO(newShader);
@@ -4869,6 +4982,104 @@ static void ClassifyStockGlass(shader_t& material, const shaderStage_t *shaderSt
 			material.glassEnvStage = environment;
 		}
 		return;
+	}
+}
+
+static void ApplyDecalMaterials()
+{
+	if (decalMaterials.empty() || shader.isSky || shader.isPortal || shader.useDistortion)
+		return;
+
+	const auto found = decalMaterials.find(DecalMaterialKey(shader.name));
+	if (found == decalMaterials.end())
+		return;
+
+	for (const DecalMaterial &material : found->second)
+	{
+		for (int i = 0; i < MAX_SHADER_STAGES && stages[i].active; ++i)
+		{
+			shaderStage_t &stage = stages[i];
+			const textureBundle_t &diffuse = stage.bundle[TB_DIFFUSEMAP];
+			if (stage.ss || !diffuse.image[0] || diffuse.isLightmap ||
+				material.image != DecalMaterialKey(diffuse.image[0]->imgName))
+				continue;
+
+			const int blend = stage.stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
+			const bool alphaBlend = blend == (GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
+			const bool replace = blend == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO);
+			const bool doubleFilter = blend == (GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR);
+			const bool additive = blend == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE) ||
+				blend == (GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE);
+			const int flags = diffuse.image[0]->flags &
+				(IMGFLAG_CLAMPTOEDGE | IMGFLAG_MIPMAP | IMGFLAG_PICMIP);
+			// RegisterShader uses LIGHTMAP_2D for impact marks as well as for HUD
+			// materials. Keep the original stage available for real 2D draws.
+			if (shader.lightmapIndex[0] == LIGHTMAP_2D && !stage.decalOriginal)
+				stage.decalOriginal = CopyPermanentShaderStage(stage);
+
+			switch (material.op)
+			{
+			case DecalMaterialOp::PBR:
+				if ((blend && !alphaBlend && !replace && !doubleFilter) || stage.glow || shader.numDeforms ||
+					diffuse.tcGen != TCGEN_TEXTURE || stage.alphaGen == AGEN_PORTAL ||
+					stage.alphaGen == AGEN_LIGHTING_SPECULAR)
+					continue;
+				if (stage.glslShaderGroup != tr.lightallShader)
+					stage.glslShaderIndex = 0;
+				stage.glslShaderGroup = tr.lightallShader;
+				stage.glslShaderIndex &= ~LIGHTDEF_USE_SPEC_GLOSS;
+				if (!(stage.glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK))
+					stage.glslShaderIndex |= LIGHTDEF_USE_LIGHT_VERTEX;
+				if (diffuse.numTexMods)
+					stage.glslShaderIndex |= LIGHTDEF_USE_TCGEN_AND_TCMOD;
+				stage.decalLit = shader.decalLit = true;
+				stage.decalFilter = doubleFilter ? 0.5f : 0.0f;
+				ri.Printf(PRINT_DEVELOPER, "decal material: %s PBR %s\n", shader.name, material.image.c_str());
+				stage.specularType = SPEC_ORMS;
+				stage.pbrMaterialVersion = 2;
+				stage.pbrSource = PBR_SOURCE_EXPLICIT;
+				stage.autoRoughnessImage = nullptr;
+				VectorSet4(stage.specularScale, material.metalness, material.f0 / 0.08f, 1.0f,
+					(material.roughness - 0.01f) / 0.99f);
+				stage.bundle[TB_SPECULARMAP] = {};
+				if (r_normalMapping->integer && material.map != "-")
+				{
+					image_t *normal = R_FindImageFile(material.map.c_str(), IMGTYPE_NORMAL,
+						flags | IMGFLAG_NOLIGHTSCALE);
+					if (normal)
+					{
+						normal->usedByLitStage = qtrue;
+						stage.bundle[TB_NORMALMAP] = {};
+						stage.bundle[TB_NORMALMAP].image[0] = normal;
+						stage.glslShaderIndex &= ~LIGHTDEF_USE_PARALLAXMAP;
+						VectorSet4(stage.normalScale, material.scale, material.scale, 1.0f, 0.0f);
+					}
+				}
+				break;
+			case DecalMaterialOp::Source:
+				if (additive && !stage.emissive)
+				{
+					stage.decalSourceGain = 1.0f + material.scale;
+					ri.Printf(PRINT_DEVELOPER, "decal material: %s emissive source %s\n", shader.name, material.image.c_str());
+				}
+				break;
+			case DecalMaterialOp::Emission:
+				if (blend && !alphaBlend && !replace)
+					continue;
+				if (image_t *emission = R_FindImageFile(material.map.c_str(), IMGTYPE_COLORALPHA,
+					flags | IMGFLAG_SRGB | IMGFLAG_NOLIGHTSCALE))
+				{
+					stage.emissive = qtrue;
+					stage.emissivePhysical = qfalse;
+					VectorSet(stage.emissiveColor, 1.0f, 1.0f, 1.0f);
+					stage.emissiveIntensity = material.scale;
+					stage.bundle[TB_EMISSIVEMAP] = {};
+					stage.bundle[TB_EMISSIVEMAP].image[0] = emission;
+					ri.Printf(PRINT_DEVELOPER, "decal material: %s emissive map %s\n", shader.name, material.map.c_str());
+				}
+				break;
+			}
+		}
 	}
 }
 
@@ -5183,6 +5394,7 @@ static shader_t *FinishShader( void ) {
 		ShaderNestedTimer profileCollapse(shaderLoadProfile.collapseUs);
 		stage = CollapseStagesToGLSL();
 	}
+	ApplyDecalMaterials();
 	for (int es = 0; es < MAX_SHADER_STAGES && stages[es].active; ++es)
 	{
 		R_ClassifyEmissiveStage(&shader, &stages[es]);
@@ -6437,6 +6649,7 @@ void R_InitShaders( qboolean server ) {
 	{
 		CreateInternalShaders();
 
+		LoadDecalMaterials();
 		ScanAndLoadShaderFiles();
 
 		CreateExternalShaders();

@@ -1,0 +1,153 @@
+shader_or_image	status	profile	bsp_maps	efx_references	notes
+footstep_heavy_l	material	footprint		0	-
+footstep_heavy_r	material	footprint		0	-
+footstep_l	material	footprint		0	-
+footstep_r	material	footprint		0	-
+gfx/damage/bodybigburnmark1	material	soot		0	-
+gfx/damage/bodyburnmark1	material	soot		0	-
+gfx/damage/bodyburnmark2	layer	texture layer		0	used by a named shader
+gfx/damage/bodyburnmark_glow	layer	texture layer		0	used by a named shader
+gfx/damage/burnmark1	material	soot		7	-
+gfx/damage/burnmark3	material	soot		0	-
+gfx/damage/burnmark4	material	soot		29	-
+gfx/damage/rivetmark	material	rivet		0	-
+gfx/damage/saberburnmark	unavailable	soot		0	stock shader references image(s) absent from assets0–3.pk3
+gfx/damage/saberburnmark2	layer	texture layer		0	used by a named shader
+gfx/damage/saberglowmark	material	soot		0	-
+gfx/damage/saberglowmark2	material	scored stone		0	-
+gfx/damage/shadow	legacy	texture layer		0	image used by markShadow
+gfx/decals/steps/footstep_heavy_r	layer	texture layer		0	used by a named shader
+gfx/decals/steps/footstep_r	layer	texture layer		0	used by a named shader
+gfx/decals/vjun_scorch1	unavailable	soot		0	stock shader references image(s) absent from assets0–3.pk3
+gfx/decals/vjun_scorch2	unavailable	soot		0	stock shader references image(s) absent from assets0–3.pk3
+gfx/decals/vjun_scorch3	unavailable	soot		0	stock shader references image(s) absent from assets0–3.pk3
+gfx/effects/embers	material	paint		0	-
+gfx/effects/meltmark	material	paint		0	-
+gfx/effects/saberdamageglow	material	paint		0	-
+gfx/effects/scorch	material	soot		0	-
+gfx/effects/scorch_mp	material	soot		2	-
+gfx/effects/waterpuddle	unavailable	wet residue		0	stock shader references image(s) absent from assets0–3.pk3
+gfx/effects/wookie2	legacy	FX		0	standalone effect; image absent
+halfshieldshell	legacy	shield FX		0	animated model shell
+halfshieldzapshell	legacy	shield FX		0	animated model shell
+markshadow	legacy	shadow mask		0	runtime blob shadow
+projectionshadow	legacy	shadow mask		0	projects the entity shadow
+textures/bespin/n_light01	unavailable	paint		0	stock shader references image(s) absent from assets0–3.pk3
+textures/bespin/n_win01	material	paint		0	one or more optional stage images absent
+textures/bespin/n_win02	material	paint		0	one or more optional stage images absent
+textures/bespin/n_win03	unavailable	paint		0	stock shader references image(s) absent from assets0–3.pk3
+textures/byss/isd_decal1	material	painted metal		0	-
+textures/byss/isd_decal2	material	painted metal		0	-
+textures/byss/isd_decal3	material	lamp lens		0	-
+textures/byss/isd_decal4	unavailable	painted metal		0	stock shader references image(s) absent from assets0–3.pk3
+textures/cairn/dec_oil01	unavailable	oil film		0	stock shader references image(s) absent from assets0–3.pk3
+textures/cairn/dec_oil02	unavailable	oil film		0	stock shader references image(s) absent from assets0–3.pk3
+textures/cairn/dec_oil03	unavailable	oil film		0	stock shader references image(s) absent from assets0–3.pk3
+textures/common/black_trans_blend	legacy	blend utility		0	black compositing helper; image absent
+textures/common/water2_water1_vjun1	legacy	water	vjun1	0	water surface sorted with decals
+textures/danger/light_navigation	material	lamp housing	t1_danger	0	-
+textures/danger/light_navigation_blink	material	lamp housing	t1_danger	0	-
+textures/danger/numbers	material	paint	t1_danger	0	-
+textures/danger/sand_decal	material	dust		0	-
+textures/danger/sand_decal1	layer	texture layer		0	used by a named shader
+textures/danger/scorch	material	soot	t1_danger	0	-
+textures/danger/seam_horiz	material	painted metal	t1_danger	0	-
+textures/danger/seam_vert	unavailable	painted metal		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/arrow_decal	material	paint	ffa3,t1_fatal	0	-
+textures/decals/barsign	unavailable	paint		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/burnmark1	material	soot	hoth3,t1_fatal,t2_wedge,t3_bounty	0	-
+textures/decals/burnmark2	material	soot	hoth3,t1_fatal,t2_wedge,t3_bounty,vjun3	0	-
+textures/decals/burnmark3	material	soot	hoth3,t1_fatal,t2_rancor,t3_bounty,vjun3	0	-
+textures/decals/burnmark4	material	soot	t2_wedge,t3_bounty	0	-
+textures/decals/burnmark5	material	soot	t1_fatal,t2_wedge,t3_bounty	0	-
+textures/decals/caution_strip	unavailable	warning tape		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/dirt1	material	dust	t2_rancor,t3_stamp	0	-
+textures/decals/floor_scrapes	material	bare scratch	t2_rancor,t3_rift	0	-
+textures/decals/mp_b_lstrip	material	lamp housing	ctf5	0	-
+textures/decals/mp_b_lstripcap	unavailable	lamp housing		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/mp_b_lstripglow	layer	texture layer		0	used by a named shader
+textures/decals/mp_b_stripe	unavailable	paint		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/mp_imperial_symbol	material	paint	ctf4,ctf5	0	-
+textures/decals/mp_r_lstrip	material	lamp housing	ctf5	0	-
+textures/decals/mp_r_lstripcap	unavailable	lamp housing		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/mp_r_lstripglow	layer	texture layer		0	used by a named shader
+textures/decals/mp_r_stripe	unavailable	paint		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/mp_rebel_symbol	material	paint	ctf4,ctf5	0	-
+textures/decals/scratch1	material	bare scratch	t1_fatal,t2_rancor,t2_wedge,t3_stamp	0	-
+textures/decals/scratch2	material	bare scratch	t2_rancor,t3_stamp	0	-
+textures/decals/screen1	material	paint		0	one or more optional stage images absent
+textures/decals/sign_decal1	material	paint	siege_desert,t1_fatal	0	-
+textures/decals/sign_decal2	unavailable	paint		0	stock shader references image(s) absent from assets0–3.pk3
+textures/decals/sign_decal3	material	paint	t1_fatal	0	-
+textures/decals/slashmark1	material	scored stone	t2_rancor,yavin1,yavin1b	0	-
+textures/desert/bloch1	material	dust	vjun3	0	-
+textures/desert/bloch2	material	dust	vjun3	0	-
+textures/desert/blotch_rust	material	corrosion	vjun3	0	-
+textures/desert/decal_cracks1	material	scored stone	siege_desert	0	-
+textures/desert/decal_cracks2	material	scored stone	siege_desert	0	-
+textures/desert/decal_psky_detail1	layer	texture layer		0	used by a named shader
+textures/desert/decal_psky_detail1_lightmapped	material	cut stone	t1_sour	0	-
+textures/desert/decal_psky_groove	layer	texture layer		0	used by a named shader
+textures/desert/decal_psky_groove_lightmapped	material	cut stone	t1_sour	0	-
+textures/desert/decal_psky_vent	layer	texture layer		0	used by a named shader
+textures/desert/decal_psky_vent2	layer	texture layer		0	used by a named shader
+textures/desert/decal_psky_vent2_lightmapped	material	metal vent	siege_desert,t1_sour	0	-
+textures/desert/decal_psky_vent_lightmapped	material	metal vent	t1_sour	0	-
+textures/desert/decal_rancor	material	scored stone	siege_desert	0	-
+textures/desert/decal_s_detail1	material	cut stone		0	-
+textures/desert/decal_s_detail1_lightmapped	material	cut stone	t1_surprise	0	-
+textures/desert/decal_stucco_detail1	material	cut stone		0	-
+textures/desert/decal_stucco_detail1_lightmapped	material	cut stone	t1_surprise	0	-
+textures/desert/decal_stucco_groove	layer	texture layer		0	used by a named shader
+textures/desert/decal_stucco_groove_lightmapped	material	cut stone	siege_desert,t1_surprise	0	-
+textures/desert/decal_stucco_vent	material	metal vent	siege_desert,t1_surprise	0	-
+textures/desert/decal_stucco_vent2	material	metal vent		0	-
+textures/desert/decal_stucco_vent2_lightmapped	material	metal vent	t1_surprise	0	-
+textures/desert/door_switch_blue_decal	unavailable	lamp housing		0	stock shader references image(s) absent from assets0–3.pk3
+textures/desert/door_switch_red_decal	material	lamp housing	ffa3	0	-
+textures/desert/door_switch_stucco_decal	unavailable	lamp housing		0	stock shader references image(s) absent from assets0–3.pk3
+textures/desert/moltenmetal	legacy	liquid		0	animated molten surface; images absent
+textures/desert/mp_1_circle_decal	material	paint	siege_desert	0	-
+textures/desert/mp_2_circle_decal	material	paint	siege_desert	0	-
+textures/desert/mp_3_circle_decal	material	paint	siege_desert	0	-
+textures/desert/mp_security_station_decal	material	paint	siege_desert	0	-
+textures/desert/overhead_door	material	painted metal	siege_desert,t1_sour	0	-
+textures/desert/s_windowfront_decal	material	window trim	t1_surprise	0	-
+textures/desert/s_windowside_decal	material	window trim	t1_surprise	0	-
+textures/desert/sandfloor2old_tread2	material	painted metal	t1_surprise	0	-
+textures/factory/env_offset	legacy	reflection	t3_stamp	0	environment-map overlay
+textures/korriban/cracktext	unavailable	scored stone		0	stock shader references image(s) absent from assets0–3.pk3
+textures/korriban/cracktext2	material	scored stone	t2_trip	0	-
+textures/korriban/cracktext3	unavailable	scored stone		0	stock shader references image(s) absent from assets0–3.pk3
+textures/quicktrip/decal_grime_bttm	unavailable	dust		0	stock shader references image(s) absent from assets0–3.pk3
+textures/quicktrip/decal_grime_top	unavailable	dust		0	stock shader references image(s) absent from assets0–3.pk3
+textures/rift/carved_symbol	material	cut stone	t3_rift	0	-
+textures/rift/symbol1	material	cut stone	kor1	0	-
+textures/rift/symbol10	unavailable	cut stone		0	stock shader references image(s) absent from assets0–3.pk3
+textures/rift/symbol11	unavailable	cut stone		0	stock shader references image(s) absent from assets0–3.pk3
+textures/rift/symbol12	unavailable	cut stone		0	stock shader references image(s) absent from assets0–3.pk3
+textures/rift/symbol2	material	cut stone	kor1,t3_rift	0	-
+textures/rift/symbol3	material	cut stone	kor1	0	-
+textures/rift/symbol4	material	cut stone	kor1,t3_rift	0	-
+textures/rift/symbol5	material	cut stone	kor1,kor2,t3_rift	0	-
+textures/rift/symbol6	material	cut stone	kor1	0	-
+textures/rift/symbol7	material	cut stone	kor1	0	-
+textures/rift/symbol8	material	cut stone	kor1,t3_rift,yavin2	0	-
+textures/rift/symbol9	material	cut stone	kor1	0	-
+textures/rocky_ruins/arrow1	material	paint	siege_hoth,t2_rancor,t2_wedge	0	-
+textures/rocky_ruins/arrow1_b	material	paint	t2_rancor,t3_bounty	0	-
+textures/rocky_ruins/arrow2	material	paint	t2_rancor,t2_wedge	0	-
+textures/rocky_ruins/arrow2_b	material	paint	t2_rancor	0	-
+textures/rocky_ruins/arrow3	material	paint	t2_rancor	0	-
+textures/rocky_ruins/arrow3_b	material	paint	t2_rancor	0	-
+textures/rocky_ruins/arrow4	material	paint	t2_rancor	0	-
+textures/rocky_ruins/arrow4_b	material	paint	t2_rancor	0	-
+textures/rocky_ruins/exit_arrows	material	paint	t2_rancor	0	-
+textures/rocky_ruins/poster	material	printed paper	siege_desert,t2_rancor	0	-
+textures/rocky_ruins/ticket_stubs	material	printed paper	siege_desert,t2_rancor	0	-
+textures/shadow/fan	legacy	shadow mask		0	rotating shadow filter; image absent
+textures/shadow/grate	legacy	shadow mask		0	grate shadow filter; image absent
+textures/vjun/explosive_decal	material	paint	t3_bounty,vjun3	0	-
+textures/vjun/explosive_decal_glow	layer	texture layer		0	used by a named shader
+textures/yavin/ground_plants	material	plants	ctf3,duel6	0	-
+wake	legacy	water FX		0	animated wake

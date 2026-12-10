@@ -374,6 +374,46 @@ static void RB_SurfaceOrientedQuad( void )
 	RB_AddQuadStamp( backEnd.currentEntity->e.origin, left, up, color);
 }
 
+// Projected marks and cgame polys only supply positions, UVs and color.
+static void RB_DecalPolyBasis(const srfPoly_t &poly, vec3_t normal, vec4_t tangent)
+{
+	VectorSet(normal, 0.0f, 0.0f, 1.0f);
+	VectorSet4(tangent, 1.0f, 0.0f, 0.0f, 1.0f);
+	const polyVert_t &base = poly.verts[0];
+	for (int i = 1; i + 1 < poly.numVerts; ++i)
+	{
+		const polyVert_t &a = poly.verts[i];
+		const polyVert_t &b = poly.verts[i + 1];
+		vec3_t edgeA, edgeB, faceNormal;
+		VectorSubtract(a.xyz, base.xyz, edgeA);
+		VectorSubtract(b.xyz, base.xyz, edgeB);
+		// Match the engine's clockwise face convention.
+		CrossProduct(edgeB, edgeA, faceNormal);
+		if (VectorNormalize(faceNormal) == 0.0f)
+			continue;
+
+		VectorCopy(faceNormal, normal);
+		const float dsA = a.st[0] - base.st[0], dtA = a.st[1] - base.st[1];
+		const float dsB = b.st[0] - base.st[0], dtB = b.st[1] - base.st[1];
+		const float determinant = dsA * dtB - dsB * dtA;
+		if (fabsf(determinant) > 1e-8f)
+		{
+			vec3_t bitangent, cross;
+			const float sign = determinant > 0.0f ? 1.0f : -1.0f;
+			VectorScale(edgeA, dtB * sign, tangent);
+			VectorMA(tangent, -dtA * sign, edgeB, tangent);
+			VectorNormalize(tangent);
+			VectorScale(edgeB, dsA * sign, bitangent);
+			VectorMA(bitangent, -dsB * sign, edgeA, bitangent);
+			CrossProduct(normal, tangent, cross);
+			tangent[3] = DotProduct(cross, bitangent) < 0.0f ? -1.0f : 1.0f;
+		}
+		else
+			PerpendicularVector(tangent, normal);
+		return;
+	}
+}
+
 /*
 =============
 RB_SurfacePolychain
@@ -384,6 +424,21 @@ static void RB_SurfacePolychain( srfPoly_t *p ) {
 	int		numv;
 
 	RB_CHECKOVERFLOW( p->numVerts, 3*(p->numVerts - 2) );
+
+	if (tess.shader->decalLit && p->numVerts >= 3)
+	{
+		vec3_t normal;
+		vec4_t tangent;
+		RB_DecalPolyBasis(*p, normal, tangent);
+		const uint32_t packedNormal = R_VboPackNormal(normal);
+		const uint32_t packedTangent = R_VboPackTangent(tangent);
+		for (int v = tess.numVertexes; v < tess.numVertexes + p->numVerts; ++v)
+		{
+			tess.normal[v] = packedNormal;
+			tess.tangent[v] = packedTangent;
+			tess.lightdir[v] = packedNormal;
+		}
+	}
 
 	// fan triangles into the tess array
 	numv = tess.numVertexes;

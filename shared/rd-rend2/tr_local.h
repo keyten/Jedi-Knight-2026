@@ -672,6 +672,7 @@ extern cvar_t  *r_skinSSSTransmission;
 extern cvar_t  *r_skinSSSDebug;
 
 extern cvar_t  *r_snowMaterial;
+extern cvar_t  *r_pbrDecals;
 extern cvar_t  *r_materialClassification;
 extern cvar_t  *r_materialClassificationDebug;
 extern cvar_t  *r_detailTextureSynthesis;
@@ -2188,7 +2189,7 @@ enum AlphaTestType
 #define LIGHTMAP_WHITEIMAGE -2
 #define LIGHTMAP_NONE       -1
 
-typedef struct {
+typedef struct shaderStage_s {
 	qboolean		active;
 	qboolean		isDetail;
 	qboolean		snowMaterial; // opaque lit base selected by semantic classification
@@ -2245,6 +2246,10 @@ typedef struct {
 	vec4_t specularScale;
 	vec3_t emissiveColor;
 	float  emissiveIntensity;
+	float  decalSourceGain; // Existing additive layer, stored as gain + 1 (zero means unset).
+	bool   decalLit;
+	float  decalFilter; // Neutral value of a multiplicative blend, zero for lit albedo.
+	struct shaderStage_s *decalOriginal; // The same handle can also be drawn in 2D.
 	float  parallaxBias;
 	// pomSelfShadow <0..1> keyword (tr_pom.cpp), 1 when not given
 	float  pomSelfShadowStrength;
@@ -2395,6 +2400,7 @@ typedef struct shader_s {
 
 	cullType_t	cullType;				// CT_FRONT_SIDED, CT_BACK_SIDED, or CT_TWO_SIDED
 	qboolean	polygonOffset;			// set for decals and other items that must be offset
+	bool		decalLit;
 	qboolean	noMipMaps;				// for console fonts, 2D elements, etc.
 	qboolean	noPicMip;				// for images that must always be full resolution
 	qboolean	noTC;					// for images that don't want to be texture compressed (eg skies)
@@ -2932,6 +2938,7 @@ typedef enum
 
 	UNIFORM_ENABLETEXTURES,
 	UNIFORM_EMISSIVEPARAMS, // rgb = scale; |w| = 0 off, 1 explicit, 2 auto source; sign = legacy/linear scene
+	UNIFORM_DECALMATERIAL,
 	UNIFORM_PBRMATERIAL, // x = semantic version, y = migrate legacy roughness, z = GGX energy compensation
 
 	UNIFORM_DIFFUSETEXMATRIX,

@@ -215,6 +215,7 @@ static uniformInfo_t uniformsInfo[] =
 
 	{ "u_EnableTextures", GLSL_VEC4, 1 },
 	{ "u_EmissiveParams", GLSL_VEC4, 1 },
+	{ "u_DecalMaterial", GLSL_VEC2, 1 },
 	{ "u_PBRMaterial", GLSL_VEC4, 1 },
 
 	{ "u_DiffuseTexMatrix",  GLSL_VEC4, 1 },
@@ -4455,6 +4456,8 @@ static int GLSL_LoadGPUProgramLightAll(
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_FPLUS_DEBUG\n");
 		if (s_lightallDebug)
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHTALL_DEBUG\n");
+		if (r_pbrDecals->integer && lightType && !useFastLight)
+			Q_strcat(extradefines, sizeof(extradefines), "#define USE_PBR_DECALS\n");
 
 		// Normal-variance specular AA is a latched toggle. With it off the
 		// derivative/mip-variance path and its uniform are absent.
