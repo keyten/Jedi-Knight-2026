@@ -540,3 +540,32 @@ MEDIA.update({
         }
     ]
 })
+
+
+# In-game character lighting comparisons reviewed on 10 December 2026.
+MEDIA.update({
+    "characters/light-across-the-body": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/characters/light-across-the-body-before.jpg",
+            "caption": "Before: Single light-grid sample for the whole character. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/characters/light-across-the-body-after.jpg",
+            "caption": "After: Light-grid shading varies across the torso, sleeves and boots. Look at the Jedi in the doorway and the foreground prop. FOV 26, frozen pose."
+        }
+    ],
+    "characters/ambient-light-from-the-surroundings": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/characters/ambient-light-from-the-surroundings-before.jpg",
+            "caption": "Before: Flat ambient from the light grid. "
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/characters/ambient-light-from-the-surroundings-after.jpg",
+            "caption": "After: Directional ambient softens the transition across the lit shoulder and prop. Compare the near prop and the upper body at the doorway. Per-pixel light grid stays enabled throughout."
+        }
+    ]
+})

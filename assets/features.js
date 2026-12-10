@@ -818,7 +818,18 @@ window.FEATURES = {
     "html": "<p>Characters aren't lit by the map's lightmaps. Instead the map stores a 3D grid of light samples (the light grid), each with an ambient color, a main light color and that light's direction. The original game picks <strong>one</strong> sample at the character's position and lights the whole body with it, so a character walking through a doorway changes brightness all at once, and an arm in a beam of light is no brighter than the rest.</p>\n<p class=\"cost\"><strong>Cost:</strong> light for mode 1, medium for mode 2.</p>\n<ul><li><code>r_entityLightGrid 0</code> <em>(restart)</em> — <strong>0</strong> one sample per character (original). <strong>1</strong> three samples at feet, waist and head height, blended up the body: a character standing in a shaft of light gets a lit head and dark legs. <strong>2</strong> every pixel takes its own smoothly interpolated grid sample: light changes across the body and along outstretched limbs.</li><li><code>r_entityLightProbes 1</code> <em>(restart)</em> — mode 2 only. The grid stores one main light direction plus flat ambient; this turns each sample into a smooth directional light, so the lit side wraps naturally around the body and the shadowed side isn't uniformly flat.</li></ul>\n<p><strong>Compare:</strong> <code>r_entityLightGridCompare 2</code> — one sample per model. No split screen: a model takes its light one way for the whole body.</p>\n<h4>Debug</h4>\n<ul><li><code>r_entityLightGridDebug 1..11</code> <em>(restart)</em> — ambient, main light, direction, validity, grid cell, the three modes, the difference between them, probe brightness and direction.</li></ul>\n<p>To add current shader and area-light emission, see <a href=\"#f/lighting/material-lights-on-characters-and-moving-objects\">Material lights on characters and moving objects</a>. Its separate live SH probes work with any grid mode or the prepared reflected-light path. They do not replace the baked grid or require recompiling the map.</p>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-grid-reconstruction-removal.md\" target=\"_blank\" rel=\"noopener\">rend2-grid-reconstruction-removal.md</a>.</p>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/light-across-the-body-before.jpg",
+    "caption": "Before: Single light-grid sample for the whole character. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/light-across-the-body-after.jpg",
+    "caption": "After: Light-grid shading varies across the torso, sleeves and boots. Look at the Jedi in the doorway and the foreground prop. FOV 26, frozen pose."
+   }
+  ]
  },
  "characters/sun-on-characters": {
   "group": "Characters · Look",
@@ -857,7 +868,18 @@ window.FEATURES = {
     "html": "<p>A character's ambient light from the grid is one color from every side. With this, the side facing a bright wall or an open door gets more light and the side facing a dark corridor less. Uses the map's cubemaps, which are built at map load.</p>\n<p class=\"cost\"><strong>Cost:</strong> light; longer map loading.</p>\n<ul><li><code>r_diffuseIBL 0</code> <em>(restart)</em> — 1 on.</li><li><code>r_diffuseIBLStrength 1</code> — how strongly the direction modulates the ambient.</li></ul>\n<p><strong>Compare:</strong> <code>r_diffuseIBLCompare</code> — 1 split screen (flat grid ambient left), 2 off.</p>\n<div class=\"how\"><h3>How it works</h3><p>For each cubemap the renderer computes how much light arrives from each direction. Models use that to vary the original grid ambient around the body; it modulates, rather than replaces, the map's lighting.</p></div>\n<h4>Debug</h4>\n<ul><li><code>r_diffuseIBLDebug 1..5</code> — incoming light, modulation, old and new ambient, selected cubemap.</li></ul>"
    }
   ],
-  "media": []
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/ambient-light-from-the-surroundings-before.jpg",
+    "caption": "Before: Flat ambient from the light grid. "
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/ambient-light-from-the-surroundings-after.jpg",
+    "caption": "After: Directional ambient softens the transition across the lit shoulder and prop. Compare the near prop and the upper body at the doorway. Per-pixel light grid stays enabled throughout."
+   }
+  ]
  },
  "characters/skin-subsurface-scattering": {
   "group": "Characters · Look",
