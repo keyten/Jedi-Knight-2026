@@ -1,0 +1,36 @@
+{
+  "core": {
+    "grass": {
+      "samples": 57,
+      "main_view_gpu_ms_median": 9.243,
+      "solid_shadow_views_gpu_ms_median": null
+    },
+    "ferns": {
+      "samples": 57,
+      "main_view_gpu_ms_median": 6.119,
+      "solid_shadow_views_gpu_ms_median": null
+    },
+    "trees": {
+      "samples": 57,
+      "main_view_gpu_ms_median": 7.641,
+      "solid_shadow_views_gpu_ms_median": null
+    }
+  },
+  "full": {
+    "grass": {
+      "samples": 57,
+      "main_view_gpu_ms_median": 8.726,
+      "solid_shadow_views_gpu_ms_median": 0.14
+    },
+    "ferns": {
+      "samples": 57,
+      "main_view_gpu_ms_median": 6.242,
+      "solid_shadow_views_gpu_ms_median": 0.098
+    },
+    "trees": {
+      "samples": 57,
+      "main_view_gpu_ms_median": 5.129,
+      "solid_shadow_views_gpu_ms_median": 0.11699999999999999
+    }
+  }
+}

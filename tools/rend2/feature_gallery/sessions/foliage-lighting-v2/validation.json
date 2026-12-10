@@ -1,0 +1,426 @@
+{
+  "date": "2026-12-10",
+  "renderer_revision": "98ed2459d0fb17bd05af08fd47102af7cd530b3f",
+  "map": "yavin1b",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "binary_sha256": {
+    "jagamex86_64.dll": "d86ec0dc3568c8fb1247de871d441cf0cdd3208b6b74743868d299fc78a0c4e1",
+    "openjk_sp.x86_64.exe": "692e1e14ca47fb0e9842411a59014152223eb951ac9f5bafaba12a096f52593c",
+    "rd-rend2_x86_64.dll": "d93a5664879da8c058aa00e30625caa94c04881f4f608790e1b08d55f554a74f",
+    "rdsp-rend2_x86_64.dll": "557e7072a4696475288e2bf35515f8d4a99bd19624f8b3bdb8e280df3f323502",
+    "rend2_glslc.exe": "5a097c7ca635174150953db4a2468d6473a4accecf5f4fd821cb5c800fad2987"
+  },
+  "runs": {
+    "core": {
+      "runtime": "build/feature-gallery/foliage-v2-core-20261210",
+      "capture_status": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "log_sha256": "d22425e05c5abf8deb15358d55a908a118a0ca6a84565ab1ec21bdb4f86060ab",
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "s_initsound": 0,
+        "helpUsObi": 1,
+        "sv_cheats": 1,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_noborder": 1,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_offscreenPresent": 1,
+        "r_hdr": 1,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR",
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_swapInterval": 0,
+        "com_maxfps": 60,
+        "com_maxfpsUnfocused": 60,
+        "com_maxfpsMinimized": 60,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "cg_draw2D": 1,
+        "cg_drawGun": 0,
+        "cg_drawStatus": 0,
+        "cg_drawHUD": 0,
+        "cg_drawCrosshair": 0,
+        "cg_drawAmmoWarning": 0,
+        "cg_missionInfoFlashTime": 0,
+        "cg_subtitles": 0,
+        "con_notifytime": -1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_toneMapMode": 1,
+        "cg_thirdPersonCameraDamp": 1,
+        "cg_thirdPersonTargetDamp": 1,
+        "cg_thirdPersonRange": 0,
+        "cg_thirdPersonVertOffset": 0,
+        "cg_thirdPersonAlpha": 0,
+        "r_autoEmissive": 1,
+        "r_bloom": 0,
+        "r_bloomSceneIntensity": 0.15,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_aoMode": 0,
+        "r_gtaoQuality": 3,
+        "r_ssr": 0,
+        "r_ssrQuality": 3,
+        "r_ssgi": 0,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_diffuseBRDF": 1,
+        "r_colorGrading": 0,
+        "r_colorGradingLUT": "luts/gallery-warm.cube",
+        "r_captureShaderTime": 1300,
+        "r_motionBlur": 0,
+        "r_volumetricFog": 0,
+        "r_foliageSSS": 0,
+        "r_autoFoliage": 1,
+        "r_leafFlutter": 0,
+        "r_plantWind": 0,
+        "r_foliageWind": 0,
+        "r_foliageInteraction": 0,
+        "r_grassCardMode": 1,
+        "r_exposureCompensation": 2.5,
+        "r_sunlightMode": 1,
+        "r_sunShadowMode": 1,
+        "r_sunShadowAlphaCasters": 1,
+        "r_pbrPhysical": 0,
+        "cg_fov": 45,
+        "r_forceSun": 1,
+        "r_entitySunLight": 1,
+        "r_drawSun": 1,
+        "r_foliageTransmission": 0,
+        "r_externalGLSL": 0,
+        "r_noghoul2": 1,
+        "r_foliageShadowTransmission": 0,
+        "r_foliageAmbientTransmission": 0,
+        "r_ignoreGLErrors": 0
+      },
+      "strict_gl_errors": true,
+      "gpu_sprite_culling": true
+    },
+    "full": {
+      "runtime": "build/feature-gallery/foliage-v2-release-20261210",
+      "capture_status": {
+        "outcome": "clean_exit",
+        "visible_windows": []
+      },
+      "log_sha256": "5b2de395697ffc4f044175e287af6ebc5339f7da8a5dc15b86e81997388aa8de",
+      "settings": {
+        "cl_renderer": "rdsp-rend2",
+        "r_hiddenWindow": 1,
+        "s_initsound": 0,
+        "helpUsObi": 1,
+        "sv_cheats": 1,
+        "in_mouse": 0,
+        "in_nograb": 1,
+        "r_fullscreen": 0,
+        "r_noborder": 1,
+        "r_mode": -1,
+        "r_customwidth": 1920,
+        "r_customheight": 1080,
+        "r_gl43": 1,
+        "r_offscreenPresent": 1,
+        "r_hdr": 1,
+        "r_picmip": 0,
+        "r_lodbias": 0,
+        "r_subdivisions": 4,
+        "r_ext_texture_filter_anisotropic": 16,
+        "r_textureMode": "GL_LINEAR_MIPMAP_LINEAR",
+        "r_shaderProgramCache": 1,
+        "r_shaderProgramLazy": 1,
+        "r_shaderCompileProcesses": 0,
+        "r_swapInterval": 0,
+        "com_maxfps": 60,
+        "com_maxfpsUnfocused": 60,
+        "com_maxfpsMinimized": 60,
+        "com_bootlogo": 0,
+        "logfile": 2,
+        "developer": 0,
+        "cg_draw2D": 1,
+        "cg_drawGun": 0,
+        "cg_drawStatus": 0,
+        "cg_drawHUD": 0,
+        "cg_drawCrosshair": 0,
+        "cg_drawAmmoWarning": 0,
+        "cg_missionInfoFlashTime": 0,
+        "cg_subtitles": 0,
+        "con_notifytime": -1,
+        "r_autoExposure": 0,
+        "r_toneMap": 1,
+        "r_toneMapMode": 1,
+        "cg_thirdPersonCameraDamp": 1,
+        "cg_thirdPersonTargetDamp": 1,
+        "cg_thirdPersonRange": 0,
+        "cg_thirdPersonVertOffset": 0,
+        "cg_thirdPersonAlpha": 0,
+        "r_autoEmissive": 1,
+        "r_bloom": 0,
+        "r_bloomSceneIntensity": 0.15,
+        "r_smaa": 1,
+        "r_smaaQuality": 3,
+        "r_aoMode": 0,
+        "r_gtaoQuality": 3,
+        "r_ssr": 0,
+        "r_ssrQuality": 3,
+        "r_ssgi": 0,
+        "r_autoPBR": 2,
+        "r_autoPBRConvert": 1,
+        "r_specularAA": 1,
+        "r_diffuseBRDF": 1,
+        "r_colorGrading": 0,
+        "r_colorGradingLUT": "luts/gallery-warm.cube",
+        "r_captureShaderTime": 1300,
+        "r_motionBlur": 0,
+        "r_volumetricFog": 0,
+        "r_foliageSSS": 0,
+        "r_autoFoliage": 1,
+        "r_leafFlutter": 0,
+        "r_plantWind": 0,
+        "r_foliageWind": 0,
+        "r_foliageInteraction": 0,
+        "r_grassCardMode": 1,
+        "r_exposureCompensation": 2.5,
+        "r_sunlightMode": 1,
+        "r_sunShadowMode": 1,
+        "r_sunShadowAlphaCasters": 1,
+        "r_pbrPhysical": 0,
+        "cg_fov": 45,
+        "r_forceSun": 1,
+        "r_entitySunLight": 1,
+        "r_drawSun": 1,
+        "r_foliageTransmission": 0,
+        "r_externalGLSL": 0,
+        "r_noghoul2": 1,
+        "r_foliageShadowTransmission": 1,
+        "r_foliageAmbientTransmission": 0,
+        "r_ignoreGLErrors": 0
+      },
+      "strict_gl_errors": true,
+      "gpu_sprite_culling": true
+    }
+  },
+  "subjects": [
+    {
+      "subject": "grass",
+      "stem": "foliage-v2-grass",
+      "mask_validation": {
+        "subject": "grass",
+        "stem": "foliage-v2-grass",
+        "classified_interior_pixels": 1261637,
+        "changed_at_least_3_fraction": 0.9994427874261773,
+        "mean_max_channel_delta": 22.691600799560547,
+        "max_channel_delta": 73.0,
+        "before_repeat_pixel_exact": true
+      },
+      "raw_sha256": {
+        "before": "c503ab004324e6081bc6dcd48577a17ce6e32e1f9909c384040c3b3bb385b621",
+        "direct": "d57dc3d5ff340d12aef58441730ad7f4e85555ca0f52255fbde8fd5b81e87a02",
+        "ambient": "24964dfa320c1ddfac80f89bbbf51de4b289925f79b9f75bdf2ef16ae56cf02c",
+        "after": "6f966aaf09065d622d1b55dfdd4e7a09dcf623c2e86dd490d95f3a37ed9729a5",
+        "repeat": "c503ab004324e6081bc6dcd48577a17ce6e32e1f9909c384040c3b3bb385b621",
+        "classification": "9674f7e5979d65fbc2a8240f010d56d062236bead5f26de8985670be9da02fd7"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v2-grass-before.jpg",
+          "sha256": "2536e9136829ad2a07fb30d3f3710aa044fbfdb36df1273cd54abced2d450d1a"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v2-grass-after.jpg",
+          "sha256": "b0f544661bd830b40b80b506c5be2b441ee25bc55ca95470f2555ad2c3f3b0ed"
+        }
+      },
+      "mode_controls": {
+        "direct": {
+          "changed_at_least_3_fraction": 0.0,
+          "mean_max_channel_delta": 0.0
+        },
+        "ambient": {
+          "changed_at_least_3_fraction": 0.9994427874261773,
+          "mean_max_channel_delta": 22.691600799560547
+        }
+      },
+      "opaque_control": {
+        "rectangle": [
+          800,
+          0,
+          1000,
+          30
+        ],
+        "before_after_pixel_exact": true
+      }
+    },
+    {
+      "subject": "ferns",
+      "stem": "foliage-v2-ferns",
+      "mask_validation": {
+        "subject": "ferns",
+        "stem": "foliage-v2-ferns",
+        "classified_interior_pixels": 707725,
+        "changed_at_least_3_fraction": 0.996796778409693,
+        "mean_max_channel_delta": 29.980775833129883,
+        "max_channel_delta": 119.0,
+        "before_repeat_pixel_exact": true
+      },
+      "raw_sha256": {
+        "before": "b2239df05027c6445c9cc2dd6eae006a7859963d5176937495a837b0675e123b",
+        "direct": "88ad498b6e3dcbc7f41a2a9bc2c7fd37f6697541860a1674994035f1dc9e0b57",
+        "ambient": "f38de07b465c5f3438387212b2bc5ee4e8db18838c3ef1769846e1225e1933c5",
+        "after": "2735b4ecc409f4bb9826ca5f3d7ccfa5bfcf0357da60a63655ae86f0ddf1bd66",
+        "repeat": "b2239df05027c6445c9cc2dd6eae006a7859963d5176937495a837b0675e123b",
+        "classification": "e9e2390482a0fb23a396532fc32393ee46bc78853b0098e4d49c9b0320cab3f1"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v2-ferns-before.jpg",
+          "sha256": "7ab575d1479564e23b0bab0416d5ed7bc234a59ba545c76a4fc82013a956fb42"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v2-ferns-after.jpg",
+          "sha256": "d76239e575907d966a265e70ce55aeb28a3273f03d532f5a6f9b19c1a642562d"
+        }
+      },
+      "mode_controls": {
+        "direct": {
+          "changed_at_least_3_fraction": 0.9859917340775018,
+          "mean_max_channel_delta": 22.4947452545166
+        },
+        "ambient": {
+          "changed_at_least_3_fraction": 0.9978240135645907,
+          "mean_max_channel_delta": 9.964465141296387
+        }
+      },
+      "opaque_control": {
+        "rectangle": [
+          400,
+          700,
+          700,
+          900
+        ],
+        "before_after_pixel_exact": true
+      }
+    },
+    {
+      "subject": "trees",
+      "stem": "foliage-v2-trees",
+      "mask_validation": {
+        "subject": "trees",
+        "stem": "foliage-v2-trees",
+        "classified_interior_pixels": 865704,
+        "changed_at_least_3_fraction": 0.9986531193109885,
+        "mean_max_channel_delta": 34.224178314208984,
+        "max_channel_delta": 141.0,
+        "before_repeat_pixel_exact": true
+      },
+      "raw_sha256": {
+        "before": "b554aaf71e34e8f6f5b903daf284d7053bf54234cb8e5947641e1a9657ad116c",
+        "direct": "4c76c52dd26b54d5c83dc41349f3ddc799d00298f3b5cd7e48f9c9fe33bf6b74",
+        "ambient": "1865e77fb1918cc42eb0a5ddd45191fbdd7d69ebf878a91c497897910723c685",
+        "after": "16cd002a7aaccfe6ec67a8ae3d4a2a91c7297d6978a08d6a45e62d54557fc432",
+        "repeat": "b554aaf71e34e8f6f5b903daf284d7053bf54234cb8e5947641e1a9657ad116c",
+        "classification": "ec15d678f73b99d367337352eeeefa14500890eb54dbd56e1f88634792363e92"
+      },
+      "published": {
+        "before": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v2-trees-before.jpg",
+          "sha256": "371e1b9cbe2df03be18173850cb01e1646ef4897863256b708ef25cc7e44d5c7"
+        },
+        "after": {
+          "path": "docs/rendering-gallery/foliage/foliage-lighting-v2-trees-after.jpg",
+          "sha256": "0edc8fd8e2139d5e08cb64ed3a95bcc21067b9ccdc7bdc3e6a9071f2c4e14b0e"
+        }
+      },
+      "mode_controls": {
+        "direct": {
+          "changed_at_least_3_fraction": 0.8352982081635293,
+          "mean_max_channel_delta": 20.08742332458496
+        },
+        "ambient": {
+          "changed_at_least_3_fraction": 0.9954453254230083,
+          "mean_max_channel_delta": 12.222550392150879
+        }
+      },
+      "opaque_control": {
+        "rectangle": [
+          100,
+          900,
+          300,
+          1050
+        ],
+        "before_after_pixel_exact": true
+      }
+    }
+  ],
+  "normal_diagnostics": {
+    "before": {
+      "raw_sha256": "e676b5e93b4da556c4d6e5036b9080aea4f3434a997436cab479053b8c70a986",
+      "published_path": "docs/rendering-gallery/foliage/foliage-lighting-v2-ferns-normals-before.jpg",
+      "published_sha256": "243ef53096acd208dbd17180eb2b3352282fbe29ca7e997590861bd3a6ae1abe"
+    },
+    "after": {
+      "raw_sha256": "948b5d12b02b50c39abdd7af749cadc8eeb53f0512d8171c7b6083dd73a25e38",
+      "published_path": "docs/rendering-gallery/foliage/foliage-lighting-v2-ferns-normals-after.jpg",
+      "published_sha256": "9d467103d4c47831e872c0773897b0f910670f6cb7edf689dddcc63f177c9fc6"
+    }
+  },
+  "performance": {
+    "core": {
+      "grass": {
+        "samples": 57,
+        "main_view_gpu_ms_median": 9.243,
+        "solid_shadow_views_gpu_ms_median": null
+      },
+      "ferns": {
+        "samples": 57,
+        "main_view_gpu_ms_median": 6.119,
+        "solid_shadow_views_gpu_ms_median": null
+      },
+      "trees": {
+        "samples": 57,
+        "main_view_gpu_ms_median": 7.641,
+        "solid_shadow_views_gpu_ms_median": null
+      }
+    },
+    "full": {
+      "grass": {
+        "samples": 57,
+        "main_view_gpu_ms_median": 8.726,
+        "solid_shadow_views_gpu_ms_median": 0.14
+      },
+      "ferns": {
+        "samples": 57,
+        "main_view_gpu_ms_median": 6.242,
+        "solid_shadow_views_gpu_ms_median": 0.098
+      },
+      "trees": {
+        "samples": 57,
+        "main_view_gpu_ms_median": 5.129,
+        "solid_shadow_views_gpu_ms_median": 0.11699999999999999
+      }
+    }
+  },
+  "performance_scope": "57 GPU timestamp samples per view after discarding first 3; no locked GPU clocks; independent sessions; solid shadow views only excludes sampling and CPU traversal; main-view deltas are not an overhead/FPS claim.",
+  "tests": [
+    "Release SP/MP renderer, SP engine and game builds",
+    "Intel UHD real GL: 91 vegetation and 7 extra model permutations",
+    "Real GL reciprocal leaf, grazing continuity, ambient budget, zero source, opaque veins, coverage/fade, solid blockers, preserved alpha",
+    "Production model normal-side block: two reversed-winding triangles, enabled direct/ambient removes sign seam; disabled path retained",
+    "Hidden NVIDIA RTX 2060 GL4.3, r_ignoreGLErrors 0; no renderer errors or compute fallback; pixel-exact before/repeat; opaque control rectangles unchanged"
+  ]
+}

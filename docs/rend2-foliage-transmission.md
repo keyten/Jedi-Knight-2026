@@ -93,7 +93,8 @@ The stock `fern3_b.md3` has 95 vertices with 88 distinct authored normals;
 interpolates and normalizes those normals, with the existing PBR response when
 enabled. It does not shade each triangle with a single constant colour.
 `r_autoFoliageDebug 3` shows the shading normals directly (existing modes 1
-and 2 retain their classifier views). Additional Phong tessellation is not required to correct the transmission
+and 2 retain their classifier views). Enable `r_autoFoliage 1` for these diagnostics.
+Additional Phong tessellation is not required to correct the transmission
 formula or the direction of the shadow receiver bias. The low-polygon silhouette
 and details painted into the original albedo remain asset properties.
 
@@ -121,7 +122,8 @@ The map keyword does not bypass vegetation classification.
 The corrected direct mode and ambient mode add no geometry, render targets or
 blur passes. Direct models reuse already computed visibility. Backlit grass fragments use
 up to four raw depth fetches (or one hardware comparison lookup in legacy mode).
-An authored transmission map adds one texture lookup. Disabled mode skips these
+An authored map adds one texture lookup per evaluated direct/ambient lobe
+(up to two when both run; stock fallback needs none). Disabled mode skips these
 lookups; the programs retain a uniform branch and a few sprite varyings.
 Ambient transmission adds local arithmetic; directional diffuse IBL adds a
 back-hemisphere irradiance lookup. The optional canopy mode adds three reduced
@@ -157,3 +159,16 @@ These motivate a thin-leaf material with direct and indirect transmission,
 rather than applying a skin diffusion blur to vegetation. The implementation
 here uses the renderer's existing scene sources and a bounded optional canopy
 visibility approximation, not the paper's precomputed leaf-transfer textures.
+
+## Recorded normal-side diagnostic
+
+These are the same fern camera with `r_autoFoliageDebug 3`: before uses the
+original triangle-facing rule, after enables corrected direct leaf lighting.
+The colours show the interpolated shading normal, not illumination intensity.
+Separate overlapping cards can have different normals.
+
+![Original normal-side selection](rendering-gallery/foliage/foliage-lighting-v2-ferns-normals-before.jpg)
+
+![Corrected leaf-side selection](rendering-gallery/foliage/foliage-lighting-v2-ferns-normals-after.jpg)
+
+Measured GPU scopes and exact controls are in the [v2 capture receipt](../tools/rend2/feature_gallery/sessions/foliage-lighting-v2/README.md).

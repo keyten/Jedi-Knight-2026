@@ -43,6 +43,7 @@ Stock plant models aren't marked as plants, so the renderer guesses from their n
 **Debug**
 
 - `r_autoFoliageDebug 1`, `2` — color recognized surfaces; 2 also uncertain candidates.
+- `r_autoFoliageDebug 3` - show shading normals of recognized foliage (use `r_autoFoliage 1` or `2`).
 - `r_autoFoliageList [filter]` — print recognized plants and their frond skeletons.
 
 Design notes: [rend2-auto-grass.md](../rend2-auto-grass.md).

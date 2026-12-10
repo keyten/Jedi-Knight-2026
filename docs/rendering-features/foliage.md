@@ -9,50 +9,59 @@ Grass and plants that look fuller, sway in a shared breeze, bend when you walk t
 
 ## Sunlight through thin leaves
 
-Sunlight passes through the back of grass blades, fern fronds and tree leaves,
-tinted by their colour. The extra light comes from the sun independently of the
-original baked lighting. Cutout shapes and opaque depth remain intact.
+Grass blades, fern fronds and tree leaves transmit tinted light from either
+side. Sunlight and the softer light of the surroundings both contribute, so
+leaves inside a crown can receive light without turning into glowing objects.
+Folded leaf cards use consistent shading normals, avoiding triangle-facing
+lighting seams. Bark and ordinary opaque objects keep their own materials.
 
-- `r_foliageTransmission 0` — **0** off (default), **1** on. Saved setting; changes immediately.
-- Needs a map sun or `r_forceSun 1`, and `r_sunlightMode 1` or `2`.
-- Takes precedence over `r_foliageSSS`. Works independently of wind and interaction.
-- Shadows still block the sun. A leaf under a roof or dense canopy can stay dark.
+- `r_foliageTransmission 0` - **0** off (default), **1** corrected two-sided sun transmission. Saved; changes immediately.
+- `r_foliageAmbientTransmission 0` - **0** off (default), **1** ambient light through leaves. Saved; changes immediately; independent of the sun mode.
+- `r_foliageShadowTransmission 0` - **0** off (default), **1** optional filtered sun through the canopy. Saved; needs `r_sunShadowMode 1` and **`vid_restart`**.
 
-**Cost:** light to moderate with dense grass. Models reuse sun visibility; backlit
-grass reads up to four existing shadow-map texels. No new rendering or blur pass.
-Grass transmission uses shadow maps; it is disabled with ray traced sun active.
-An optional material map controls transmitted colour and opaque veins.
+**Recommended inexpensive setup:** enable the first two settings. Add the third
+for filtered sunlight behind other leaves. Solid scenery still blocks it; this
+is a canopy approximation, not light transport through every individual leaf.
+Sunlight needs a map sun or `r_forceSun 1` and `r_sunlightMode 1` or `2`.
+Direct transmission takes precedence over the older `r_foliageSSS` approximation.
+Wind and plant interaction are independent.
 
-Details and material authoring: [foliage transmission](../rend2-foliage-transmission.md).
+**Cost:** direct and ambient modes add no geometry, render targets or blur passes.
+Ambient models use their existing grid/probe lighting; stock grass uses its baked
+irradiance estimate. The optional canopy mode adds three reduced-resolution
+shadow views and receiver lookups, so it has a higher cost. With ray traced sun,
+models reuse its visibility and grass retains ambient transmission only.
+
+Details, material maps and limits: [foliage lighting](../rend2-foliage-transmission.md).
 
 <!-- gallery:foliage/sunlight-through-thin-leaves -->
-**In-game before / after:** stock yavin1b, native 1920 x 1080, hidden game window.
-`r_forceSun 1`, sunlight mode 1 and fixed +2.5 EV remain identical in each pair.
-Only `r_foliageTransmission 0` / `1` changes; legacy SSS, wind and interaction are off.
-Cameras and shader time are frozen, with 20 degree FOV for grass/tree close-ups
-and 30 degrees for the fern. Ghoul2 characters are hidden in both controls;
-surface-sprite grass is hidden in the model close-ups. All off/repeat controls
-are pixel exact. Subject masks check the vegetation itself, excluding background.
+**Controlled in-game before / after:** stock yavin1b, native 1920 x 1080, hidden
+window and strict OpenGL error checking. Sun, +2.5 EV and frozen scene stay the
+same. Before: direct and ambient transmission off. After: both on, with the
+optional canopy mode enabled. FOV: grass 45, fern 30, tree 20 degrees. No wind,
+interaction, legacy SSS, bloom or grading. Characters are hidden; grass sprites
+are hidden in model close-ups. Every repeated off control is pixel exact.
 
-**Grass beside the river.** Sunlight through the blades; water and rocks retain their shading.
+**Grass.** Two-sided leaf lighting and ambient illumination.
 
-![Before: Grass, sunlight transmission off](../rendering-gallery/foliage/foliage-transmission-grass-before.jpg)
+![Before: Grass, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v2-grass-before.jpg)
 
-![After: Grass, sunlight transmission on](../rendering-gallery/foliage/foliage-transmission-grass-after.jpg)
+![After: Grass, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v2-grass-after.jpg)
 
-**Fern fronds.** Light enters the opposite side of the thin leaves.
+**Fern.** Consistent leaf-side normals, sun transmission and softer ambient light.
 
-![Before: Fern, sunlight transmission off](../rendering-gallery/foliage/foliage-transmission-ferns-before.jpg)
+![Before: Fern, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v2-ferns-before.jpg)
 
-![After: Fern, sunlight transmission on](../rendering-gallery/foliage/foliage-transmission-ferns-after.jpg)
+![After: Fern, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v2-ferns-after.jpg)
 
-**Tree leaves.** Backlit parts brighten; shaded leaves and bark retain their shading.
+**Tree leaves.** Ambient light and filtered sun reach the foliage inside the crown.
 
-![Before: Tree leaves, sunlight transmission off](../rendering-gallery/foliage/foliage-transmission-trees-before.jpg)
+![Before: Tree leaves, leaf lighting off](../rendering-gallery/foliage/foliage-lighting-v2-trees-before.jpg)
 
-![After: Tree leaves, sunlight transmission on](../rendering-gallery/foliage/foliage-transmission-trees-after.jpg)
+![After: Tree leaves, two-sided leaf lighting on](../rendering-gallery/foliage/foliage-lighting-v2-trees-after.jpg)
 
-Capture settings and checks: [transmission validation](../../tools/rend2/feature_gallery/sessions/foliage-transmission/README.md).
+Settings, mode controls, normal diagnostics and GPU timings:
+[foliage lighting validation](../../tools/rend2/feature_gallery/sessions/foliage-lighting-v2/README.md).
 <!-- /gallery:foliage/sunlight-through-thin-leaves -->
 
 ## Light through leaves and grass
