@@ -2064,6 +2064,9 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			continue;
 		}
 
+		if (backEnd.projection2D && pStage->decalOriginal)
+			pStage = pStage->decalOriginal;
+
 		// Legacy translucent fog is applied by the generic program. In those
 		// volumes, keep its alpha attenuation for projected and BSP decals.
 		shaderStage_t fogStage;
@@ -2438,7 +2441,8 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		const qboolean energyCompensation = (qboolean)(r_brdfEnergyCompensation->integer &&
 			!R_CompareOff(RC_ENERGYCOMPENSATION));
 		if (r_pbrDecals->integer && pStage->glslShaderGroup == tr.lightallShader)
-			uniformDataWriter.SetUniformFloat(UNIFORM_DECALFILTER, pStage->decalFilter);
+			uniformDataWriter.SetUniformVec2(UNIFORM_DECALMATERIAL, pStage->decalFilter,
+				pStage->decalLit && pStage->decalOriginal ? 1.0f : 0.0f);
 		uniformDataWriter.SetUniformVec4(UNIFORM_PBRMATERIAL,
 			(float)pStage->pbrMaterialVersion, (float)r_pbrLegacyRoughness->integer,
 			energyCompensation ? 1.0f : 0.0f, (float)r_pbrEnergyDebug->integer);

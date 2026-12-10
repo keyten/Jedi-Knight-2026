@@ -2189,7 +2189,7 @@ enum AlphaTestType
 #define LIGHTMAP_WHITEIMAGE -2
 #define LIGHTMAP_NONE       -1
 
-typedef struct {
+typedef struct shaderStage_s {
 	qboolean		active;
 	qboolean		isDetail;
 	qboolean		snowMaterial; // opaque lit base selected by semantic classification
@@ -2249,6 +2249,7 @@ typedef struct {
 	float  decalSourceGain; // Existing additive layer, stored as gain + 1 (zero means unset).
 	bool   decalLit;
 	float  decalFilter; // Neutral value of a multiplicative blend, zero for lit albedo.
+	struct shaderStage_s *decalOriginal; // The same handle can also be drawn in 2D.
 	float  parallaxBias;
 	// pomSelfShadow <0..1> keyword (tr_pom.cpp), 1 when not given
 	float  pomSelfShadowStrength;
@@ -2937,7 +2938,7 @@ typedef enum
 
 	UNIFORM_ENABLETEXTURES,
 	UNIFORM_EMISSIVEPARAMS, // rgb = scale; |w| = 0 off, 1 explicit, 2 auto source; sign = legacy/linear scene
-	UNIFORM_DECALFILTER,
+	UNIFORM_DECALMATERIAL,
 	UNIFORM_PBRMATERIAL, // x = semantic version, y = migrate legacy roughness, z = GGX energy compensation
 
 	UNIFORM_DIFFUSETEXMATRIX,

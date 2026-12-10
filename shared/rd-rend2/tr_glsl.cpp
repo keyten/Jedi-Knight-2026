@@ -215,7 +215,7 @@ static uniformInfo_t uniformsInfo[] =
 
 	{ "u_EnableTextures", GLSL_VEC4, 1 },
 	{ "u_EmissiveParams", GLSL_VEC4, 1 },
-	{ "u_DecalFilter", GLSL_FLOAT, 1 },
+	{ "u_DecalMaterial", GLSL_VEC2, 1 },
 	{ "u_PBRMaterial", GLSL_VEC4, 1 },
 
 	{ "u_DiffuseTexMatrix",  GLSL_VEC4, 1 },

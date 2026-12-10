@@ -4728,6 +4728,19 @@ static void SortNewShader( void ) {
 }
 
 
+static shaderStage_t *CopyPermanentShaderStage(const shaderStage_t &source)
+{
+	shaderStage_t *copy = (shaderStage_t *)Hunk_Alloc(sizeof(source), h_low);
+	*copy = source;
+	for (int b = 0; b < NUM_TEXTURE_BUNDLES; ++b)
+	{
+		const size_t size = source.bundle[b].numTexMods * sizeof(texModInfo_t);
+		copy->bundle[b].texMods = (texModInfo_t *)Hunk_Alloc(size, h_low);
+		Com_Memcpy(copy->bundle[b].texMods, source.bundle[b].texMods, size);
+	}
+	return copy;
+}
+
 /*
 ====================
 GeneratePermanentShader
@@ -4736,8 +4749,7 @@ GeneratePermanentShader
 static shader_t *GeneratePermanentShader( void ) {
 	ShaderNestedTimer profilePermanent(shaderLoadProfile.permanentUs);
 	shader_t	*newShader;
-	int			i, b;
-	int			size, hash;
+	int			i, hash;
 
 	if ( tr.numShaders == MAX_SHADERS ) {
 		ri.Printf( PRINT_WARNING, "WARNING: GeneratePermanentShader - MAX_SHADERS hit\n");
@@ -4796,14 +4808,7 @@ static shader_t *GeneratePermanentShader( void ) {
 		if ( !stages[i].active ) {
 			break;
 		}
-		newShader->stages[i] = (shaderStage_t *)Hunk_Alloc( sizeof( stages[i] ), h_low );
-		*newShader->stages[i] = stages[i];
-
-		for ( b = 0 ; b < NUM_TEXTURE_BUNDLES ; b++ ) {
-			size = newShader->stages[i]->bundle[b].numTexMods * sizeof( texModInfo_t );
-			newShader->stages[i]->bundle[b].texMods = (texModInfo_t *)Hunk_Alloc( size, h_low );
-			Com_Memcpy( newShader->stages[i]->bundle[b].texMods, stages[i].bundle[b].texMods, size );
-		}
+		newShader->stages[i] = CopyPermanentShaderStage(stages[i]);
 	}
 
 	RB_AddShaderToShaderInstanceUBO(newShader);
@@ -4982,8 +4987,7 @@ static void ClassifyStockGlass(shader_t& material, const shaderStage_t *shaderSt
 
 static void ApplyDecalMaterials()
 {
-	if (decalMaterials.empty() || shader.isSky || shader.isPortal || shader.useDistortion ||
-		shader.lightmapIndex[0] == LIGHTMAP_2D)
+	if (decalMaterials.empty() || shader.isSky || shader.isPortal || shader.useDistortion)
 		return;
 
 	const auto found = decalMaterials.find(DecalMaterialKey(shader.name));
@@ -5008,6 +5012,10 @@ static void ApplyDecalMaterials()
 				blend == (GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE);
 			const int flags = diffuse.image[0]->flags &
 				(IMGFLAG_CLAMPTOEDGE | IMGFLAG_MIPMAP | IMGFLAG_PICMIP);
+			// RegisterShader uses LIGHTMAP_2D for impact marks as well as for HUD
+			// materials. Keep the original stage available for real 2D draws.
+			if (shader.lightmapIndex[0] == LIGHTMAP_2D && !stage.decalOriginal)
+				stage.decalOriginal = CopyPermanentShaderStage(stage);
 
 			switch (material.op)
 			{

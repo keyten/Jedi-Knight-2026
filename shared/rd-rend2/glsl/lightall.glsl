@@ -29,6 +29,9 @@ in vec4 attr_BoneWeights;
 #if defined(USE_LIGHT) && !defined(USE_LIGHT_VECTOR)
 in vec3 attr_LightDirection;
 #endif
+#if defined(USE_PBR_DECALS)
+uniform vec2 u_DecalMaterial;
+#endif
 
 #if defined(USE_SILHOUETTE_POM)
 in vec3 attr_Position2;	// silhouette POM shell data, see pom_silhouette.glsl
@@ -400,6 +403,11 @@ void main()
 #elif defined(PER_PIXEL_LIGHTING)
 	vec3 L = attr_LightDirection * 2.0 - vec3(1.0);
 	L = (u_ModelMatrix * vec4(L, 0.0)).xyz;
+#if defined(USE_PBR_DECALS) && defined(USE_LIGHT_VERTEX)
+	// Runtime marks (including skinned marks) carry no baked light vector.
+	if (u_DecalMaterial.y > 0.5)
+		L = normal;
+#endif
 #endif
 
 #if defined(USE_LIGHTMAP)
@@ -984,7 +992,7 @@ uniform int u_SnowMaterial;
 // z: r_brdfEnergyCompensation, w: r_pbrEnergyDebug
 uniform vec4 u_PBRMaterial;
 #if defined(USE_PBR_DECALS)
-uniform float u_DecalFilter;
+uniform vec2 u_DecalMaterial;
 #endif
 uniform float u_LeafFlutterDebug;	// r_leafFlutterDebug 8: color by var_LeafFlutter
 #if defined(USE_SPECULAR_AA) && defined(USE_SPECULARMAP) && !defined(USE_CLOTH_BRDF)
@@ -6712,9 +6720,9 @@ void main()
 	}
   #endif
 #if defined(USE_PBR_DECALS)
-	if (u_DecalFilter > 0.0)
+	if (u_DecalMaterial.x > 0.0)
 	{
-		float coverage = clamp(length(decalFilterColor - vec3(u_DecalFilter)) / u_DecalFilter, 0.0, 1.0);
+		float coverage = clamp(length(decalFilterColor - vec3(u_DecalMaterial.x)) / u_DecalMaterial.x, 0.0, 1.0);
 		out_Color.rgb = decalFilterColor + g_energySpecular * coverage;
 	}
 #endif
