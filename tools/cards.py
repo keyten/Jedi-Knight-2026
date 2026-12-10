@@ -62,6 +62,7 @@ SECTIONS = [
             ("Shiny stock models (troopers, droids, weapons)", "Moves the old shiny effect of about 130 stock shaders to per-pixel lighting.", "r_autoPBRConvert"),
             ("Roughness variation", "Glossiness that varies across a texture instead of one value per surface.", "r_autoPBRRoughness"),
             ("Matte surfaces", "How rough matte surfaces such as cloth, plaster and stone catch light.", "r_diffuseBRDF"),
+            ("Snow in low sun", "Soft directional scattering on snowy slopes when the sun is low.", "r_snowMaterial"),
             ("Stable highlights", "Less sparkle and crawling of highlights on fine normal-map detail.", "r_specularAA"),
         ]),
         ("Surface detail and relief", "materials", [
@@ -335,6 +336,14 @@ MEDIA = {
     'effects/smoke-and-glass-ordering': [{'type': 'image', 'src': 'assets/media/particles/glass-before.png', 'caption': 'Before: late glass reflection over smoke (controlled fixture)'}, {'type': 'image', 'src': 'assets/media/particles/glass-after.png', 'caption': 'After: glass passes kept in their depth-ordered packet'}],
     'materials/rounded-map-edges': [{'type': 'image', 'src': 'assets/media/gallery/materials/rounded-map-edges-before.jpg', 'caption': 'Before: Sharp original shading (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting.'}, {'type': 'image', 'src': 'assets/media/gallery/materials/rounded-map-edges-after.jpg', 'caption': 'After: Cached rounded-edge normals, radius 4 and atlas scale 4 (t1_fatal). Stock textures, Auto PBR 2, fixed white camera spotlight, Forward+; identical camera and lighting.'}],
     'fog/lamps-lighting-the-fog': [{'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-before.jpg', 'caption': 'Before: Extracted ceiling lamps do not light the fog (hoth3). Showcase: uniform haze opaque distance 3000, lamp intensity scale 16, baked fog light scale 0.25; exposure +1. Identical settings in both images.'}, {'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-after.jpg', 'caption': 'After: The same stock glow lamps illuminate the air below them (hoth3). Only r_volumetricAreaLightsCompare changes from 2 to 0; supported player camera, stock textures, cached lamp shadows.'}, {'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-stock-before.jpg', 'caption': 'Stock settings, before: Area-light scattering disabled (hoth3). Original map fog; no added haze, lamp scale 1 and baked fog light scale 1; exposure +1.'}, {'type': 'image', 'src': 'assets/media/gallery/fog/lamps-lighting-the-fog-stock-after.jpg', 'caption': 'Stock settings, after: Area-light scattering enabled (hoth3). The same lamps add a subtler glow to the original map fog; identical camera, surfaces and exposure.'}],
+    'materials/snow-in-low-sun': [
+        {'type': 'image', 'src': 'assets/media/gallery/materials/snow-in-low-sun-before.png',
+         'caption': 'Before: standard snow shading on hoth2 with a fixed camera, reduced fog and a 10° sun.'},
+        {'type': 'image', 'src': 'assets/media/gallery/materials/snow-in-low-sun-after.png',
+         'caption': 'After: snow scattering enabled with the same camera, crop, fog and sunlight.'},
+        {'type': 'image', 'src': 'assets/media/gallery/materials/snow-in-low-sun-difference.png',
+         'caption': 'Absolute RGB difference amplified 24 times to show the subtle change on the snow.'},
+    ],
     'materials/adaptive-per-pixel-displacement': [
         {'type': 'image', 'src': 'assets/media/gallery/materials/adaptive-displacement-before.jpg',
          'caption': 'SSDM on a height-mapped panel at a grazing angle.'},

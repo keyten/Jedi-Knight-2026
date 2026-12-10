@@ -460,6 +460,36 @@ window.FEATURES = {
    }
   ]
  },
+ "materials/snow-in-low-sun": {
+  "group": "Materials and surfaces · Materials",
+  "title": "Snow in low sun",
+  "cvar": "r_snowMaterial",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Snow in low sun",
+    "html": "<p>Snow-covered slopes gain a soft directional response when you look toward low sunlight. On Hoth the change is subtle and easiest to see on the illuminated ridges in the snow.</p>\n<ul><li><code>r_snowMaterial 0</code> <em>(restart)</em> — 1 enables snow scattering.</li><li><code>r_sunlightMode 2</code> <em>(restart)</em> — enables direct realtime sunlight for this effect. A map needs a suitably low sun to see the change. Compare <code>r_snowMaterial 0</code> and <code>1</code> with <code>vid_restart</code> after each change.</li></ul>\n<div class=\"how\"><h3>How it works</h3><p>In <code>lightall</code>, an angular lobe redistributes the direct diffuse sunlight already evaluated for an eligible opaque snow surface. It weights forward scattering at low solar elevations and fades out by 30°. The feature uses the snow surface tag or semantic name classification. Map authors can mark a shader with <code>surfaceMaterial snow</code>. Snow classification for this effect works independently of <code>r_materialClassification</code>.</p></div>\n<p><strong>Cost.</strong> The lobe adds a few shader operations without extra texture fetches or render passes. On <code>hoth2</code> at 1600 × 900 on an RTX 2060, the median of the two main-view GPU timings was 1.912 ms off and 2.004 ms on. The enabled runs measured 1.902 and 2.107 ms. The slower run also spent more time in the depth prepass, so the 0.092 ms difference includes run-to-run variation.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/snow-in-low-sun-before.png",
+    "caption": "Before: standard snow shading on hoth2 with a fixed camera, reduced fog and a 10° sun."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/snow-in-low-sun-after.png",
+    "caption": "After: snow scattering enabled with the same camera, crop, fog and sunlight."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/materials/snow-in-low-sun-difference.png",
+    "caption": "Absolute RGB difference amplified 24 times to show the subtle change on the snow."
+   }
+  ]
+ },
  "materials/stable-highlights": {
   "group": "Materials and surfaces · Materials",
   "title": "Stable highlights",
