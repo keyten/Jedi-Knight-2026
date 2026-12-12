@@ -7491,7 +7491,6 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 }
 
 void RB_BindFroxelInjectionImages(int current);
-void RB_BindFroxelLightLists(int slot);
 
 // Linking or loading a program binary does not guarantee the driver has built
 // its compute pipeline. Prime both injection paths before gameplay can select
@@ -7519,7 +7518,6 @@ static void GLSL_PrewarmFogCompute()
 
 	// Match the compute image formats and sampler targets used during play.
 	RB_BindFroxelInjectionImages(0);
-	RB_BindFroxelLightLists(0);
 	GL_BindToTMU(tr.froxelInjectImage[1], TB_COLORMAP);
 	GL_BindToTMU(tr.froxelNoiseImage, TB_DELUXEMAP);
 	GL_BindToTMU(tr.whiteImage3D, TB_LIGHTMAP);
