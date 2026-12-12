@@ -153,6 +153,7 @@ void WP_SaberInFlightReflectCheck( gentity_t *self, usercmd_t *ucmd  );
 void WP_SaberDrop( gentity_t *self, gentity_t *saber );
 qboolean WP_SaberLose( gentity_t *self, vec3_t throwDir );
 void WP_SaberReturn( gentity_t *self, gentity_t *saber );
+void WP_SaberCatch( gentity_t *self, gentity_t *saber, qboolean switchToSaber );
 void WP_SaberBlockNonRandom( gentity_t *self, vec3_t hitloc, qboolean missileBlock );
 qboolean WP_ForcePowerAvailable( gentity_t *self, forcePowers_t forcePower, int overrideAmt );
 void WP_ForcePowerDrain( gentity_t *self, forcePowers_t forcePower, int overrideAmt );
@@ -6414,6 +6415,22 @@ gentity_t *WP_SaberFindEnemy( gentity_t *self, gentity_t *saber )
 	return bestEnt;
 }
 
+static constexpr float SABER_CATCH_RADIUS_SQUARED = 16.0f * 16.0f;
+
+static void WP_SaberCatchAtHand( gentity_t *self, gentity_t *saber )
+{
+	vec3_t axisPoint;
+	trace_t trace;
+	const vec3_t &hand = self->client->renderInfo.handRPoint;
+	VectorCopy( self->currentOrigin, axisPoint );
+	axisPoint[2] = hand[2];
+	gi.trace( &trace, axisPoint, vec3_origin, vec3_origin, hand, self->s.number, MASK_SOLID, (EG2_Collision)0, 0 );
+	if ( !trace.startsolid && trace.fraction >= 1.0f )
+	{
+		WP_SaberCatch( self, saber, qtrue );
+	}
+}
+
 void WP_RunSaber( gentity_t *self, gentity_t *saber )
 {
 	vec3_t		origin, oldOrg;
@@ -6436,6 +6453,33 @@ void WP_RunSaber( gentity_t *self, gentity_t *saber )
 		saber->owner ? saber->owner->s.number : ENTITYNUM_NONE, clipmask, (EG2_Collision)0, 0 );
 
 	VectorCopy( tr.endpos, saber->currentOrigin );
+
+	if ( saber->s.pos.trType == TR_LINEAR && self->client->ps.saberEntityState == SES_RETURNING )
+	{
+		const vec3_t &hand = self->client->renderInfo.handRPoint;
+		// A long frame can carry the saber completely through the catch radius.
+		vec3_t movement, toHand, closest;
+		VectorSubtract( tr.endpos, oldOrg, movement );
+		VectorSubtract( hand, oldOrg, toHand );
+		const float moveDistSquared = VectorLengthSquared( movement );
+		const float fraction = moveDistSquared > 0.0f
+			? Com_Clamp( 0.0f, 1.0f, DotProduct( toHand, movement ) / moveDistSquared )
+			: 0.0f;
+		VectorMA( oldOrg, fraction, movement, closest );
+		if ( !tr.startsolid && DistanceSquared( hand, closest ) <= SABER_CATCH_RADIUS_SQUARED )
+		{
+			WP_SaberCatchAtHand( self, saber );
+			if ( !self->client->ps.saberInFlight )
+			{
+				return;
+			}
+		}
+
+		// Retract the aim point at the old 60 FPS rate (25 units per frame).
+		const int elapsed = Q_max( 0, level.time - saber->s.pos.trTime );
+		float &returnDist = self->client->ps.saberEntityDist;
+		returnDist = Q_min( Q_max( 0.0f, returnDist - 1.5f * elapsed ), Distance( hand, tr.endpos ) );
+	}
 
 	if ( self->client->ps.SaberActive() )
 	{
@@ -7065,18 +7109,9 @@ void WP_SaberThrow( gentity_t *self, usercmd_t *ucmd )
 		//is our saber currently on it's way back to us?
 		if ( self->client->ps.saberEntityState == SES_RETURNING )
 		{//see if we're close enough to pick it up
-			if ( VectorLengthSquared( saberDiff ) <= 256 )//16 squared//G_BoundsOverlap( self->absmin, self->absmax, saberent->absmin, saberent->absmax ) )//
+			if ( VectorLengthSquared( saberDiff ) <= SABER_CATCH_RADIUS_SQUARED )
 			{//caught it
-				vec3_t	axisPoint;
-				trace_t	trace;
-				VectorCopy( self->currentOrigin, axisPoint );
-				axisPoint[2] = self->client->renderInfo.handRPoint[2];
-				gi.trace( &trace, axisPoint, vec3_origin, vec3_origin, self->client->renderInfo.handRPoint, self->s.number, MASK_SOLID, (EG2_Collision)0, 0 );
-				if ( !trace.startsolid && trace.fraction >= 1.0f )
-				{//our hand isn't through a wall
-					WP_SaberCatch( self, saberent, qtrue );
-					//NPC_SetAnim( self, SETANIM_TORSO, TORSO_HANDRETRACT1, SETANIM_FLAG_OVERRIDE );
-				}
+				WP_SaberCatchAtHand( self, saberent );
 				return;
 			}
 		}
@@ -7096,6 +7131,10 @@ void WP_SaberThrow( gentity_t *self, usercmd_t *ucmd )
 				}
 			}
 			WP_RunSaber( self, saberent );
+			if ( !self->client->ps.saberInFlight )
+			{
+				return;
+			}
 		}
 		else
 		{//it fell on the ground
@@ -7224,21 +7263,6 @@ void WP_SaberThrow( gentity_t *self, usercmd_t *ucmd )
 					WP_SaberReturn( self, saberent );
 				}
 			}
-		}
-	}
-	if ( self->client->ps.saberEntityState == SES_RETURNING )
-	{
-		if ( self->client->ps.saberEntityDist > 0 )
-		{
-			self->client->ps.saberEntityDist -= 25;
-		}
-		if ( self->client->ps.saberEntityDist < 0 )
-		{
-			self->client->ps.saberEntityDist = 0;
-		}
-		else if ( saberDist < self->client->ps.saberEntityDist )
-		{//if it's coming back to me, never push it away
-			self->client->ps.saberEntityDist = saberDist;
 		}
 	}
 }
