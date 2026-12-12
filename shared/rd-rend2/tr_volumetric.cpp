@@ -3114,28 +3114,6 @@ static void RB_VolumetricBindBlocks( void )
 	}
 }
 
-void RB_BindFroxelLightLists( int slot )
-{
-	if ( !s_vfl.lightBuffers[slot] )
-		return;
-	GL_BindToTMU(&s_vfl.lightImages[slot], TB_FPLUS_LIGHTS);
-	GL_BindToTMU(&s_vfl.listImages[slot], TB_FPLUS_GRID);
-}
-
-void RB_BindFroxelInjectionImages( int current )
-{
-	image_t *const images[] = {
-		tr.froxelInjectImage[current], tr.froxelDynamicImage,
-		tr.froxelParticleLightImage, tr.froxelExtinctionImage[current], tr.froxelTailImage
-	};
-	const GLenum formats[] = { GL_RGBA16F, GL_R11F_G11F_B10F, GL_R11F_G11F_B10F, GL_RGBA16F, GL_RGBA16F };
-	for ( GLuint unit = 0; unit < ARRAY_LEN(images); ++unit )
-	{
-		qglBindImageTexture(unit, images[unit] ? images[unit]->texnum : 0, 0,
-			unit < 4 ? GL_TRUE : GL_FALSE, 0, GL_WRITE_ONLY, formats[unit]);
-	}
-}
-
 /*
 =================
 RB_VolumetricBuild
@@ -3267,7 +3245,10 @@ void RB_VolumetricBuild( void )
 		if ( tr.ltcShadowArrayImage )
 			GL_BindToTMU(tr.ltcShadowArrayImage, TB_FROXELAREASHADOW);
 		if ( s_vfl.hasLights )
-			RB_BindFroxelLightLists(s_vfl.lightSlot);
+		{
+			GL_BindToTMU(&s_vfl.lightImages[s_vfl.lightSlot], TB_FPLUS_LIGHTS);
+			GL_BindToTMU(&s_vfl.listImages[s_vfl.lightSlot], TB_FPLUS_GRID);
+		}
 		if ( tr.froxelMediaImage )
 			GL_BindToTMU(tr.froxelMediaImage, TB_FROXELMEDIA);
 		// RGB extinction: the history of sigma_t.rgb
@@ -3315,7 +3296,11 @@ void RB_VolumetricBuild( void )
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELSLICE, 0);
 		if ( compute )
 		{
-			RB_BindFroxelInjectionImages(current);
+			bindOutput(0, tr.froxelInjectImage[current], GL_RGBA16F, true);
+			bindOutput(1, tr.froxelDynamicImage, GL_R11F_G11F_B10F, true);
+			bindOutput(2, tr.froxelParticleLightImage, GL_R11F_G11F_B10F, true);
+			bindOutput(3, tr.froxelExtinctionImage[current], GL_RGBA16F, true);
+			bindOutput(4, tr.froxelTailImage, GL_RGBA16F, false);
 			dispatchInject();
 		}
 		else

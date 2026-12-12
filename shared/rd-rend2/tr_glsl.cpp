@@ -7490,9 +7490,6 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 
 }
 
-void RB_BindFroxelInjectionImages(int current);
-void RB_BindFroxelLightLists(int slot);
-
 // Linking or loading a program binary does not guarantee the driver has built
 // its compute pipeline. Prime both injection paths before gameplay can select
 // them. A zero-sized froxel grid exits before reading media or writing images.
@@ -7517,25 +7514,6 @@ static void GLSL_PrewarmFogCompute()
 	qglBufferData(GL_UNIFORM_BUFFER, sizeof(empty), &empty, GL_STATIC_DRAW);
 	qglBindBufferBase(GL_UNIFORM_BUFFER, slot, buffer);
 
-	// Match the compute image formats and sampler targets used during play.
-	RB_BindFroxelInjectionImages(0);
-	RB_BindFroxelLightLists(0);
-	GL_BindToTMU(tr.froxelInjectImage[1], TB_COLORMAP);
-	GL_BindToTMU(tr.froxelNoiseImage, TB_DELUXEMAP);
-	GL_BindToTMU(tr.whiteImage3D, TB_LIGHTMAP);
-	GL_BindToTMU(tr.whiteImage3D, TB_NORMALMAP);
-	GL_BindToTMU(tr.blackImage3D, TB_EMISSIVEMAP);
-	if ( tr.sunShadowArrayImage )
-		GL_BindToTMU(tr.sunShadowArrayImage, TB_SHADOWMAP);
-	if ( tr.pointShadowArrayImage )
-		GL_BindToTMU(tr.pointShadowArrayImage, TB_SHADOWMAPARRAY);
-	if ( tr.ltcShadowArrayImage )
-		GL_BindToTMU(tr.ltcShadowArrayImage, TB_FROXELAREASHADOW);
-	if ( tr.froxelMediaImage )
-		GL_BindToTMU(tr.froxelMediaImage, TB_FROXELMEDIA);
-	if ( tr.froxelExtinctionImage[1] )
-		GL_BindToTMU(tr.froxelExtinctionImage[1], TB_FROXELEXTINCTION);
-
 	const GLuint programs[] = {
 		tr.volumetricInjectComputeShader.program,
 		tr.volumetricInjectSmallComputeShader.program
@@ -7550,8 +7528,6 @@ static void GLSL_PrewarmFogCompute()
 	}
 	qglFinish();
 
-	for ( GLuint unit = 0; unit < 5; ++unit )
-		qglBindImageTexture(unit, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F);
 	qglUseProgram(previousProgram);
 	qglBindBufferBase(GL_UNIFORM_BUFFER, slot, 0);
 	qglBindBuffer(GL_UNIFORM_BUFFER, glState.currentGlobalUBO);
