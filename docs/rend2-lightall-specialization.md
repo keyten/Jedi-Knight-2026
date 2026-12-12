@@ -1,7 +1,8 @@
 # Exact lightall specialization for draws without local light
 
-`r_lightallSpecialize 1` (SP and MP default) lazily removes the local-light loop
-from an ordinary lightall draw whose final recorded `u_LightMask` is zero.
+`r_lightallSpecialize 1` (SP and MP default) uses a program without the local-light loop
+for an ordinary lightall draw whose final recorded `u_LightMask` is zero. The renderer
+prepares the registered materials during level loading.
 `r_lightallSpecialize 0` immediately selects the original program, without a
 renderer restart. It is an A/B and fallback switch, not a lighting-quality mode.
 
@@ -28,9 +29,9 @@ material terms, emission, debug overlays and SSR/SSGI receivers/sources remain i
 the production material shader. The vertex source preprocesses identically.
 
 The `_NO_LOCAL_LIGHTS` name and `USE_NO_LOCAL_LIGHTS` source definition produce
-separate existing program-cache keys. Only a requested draw variant compiles;
-there is no additional eager family or Cartesian startup matrix. A failed variant
-compile falls back to the full program. Debug rebuilds and renderer shutdown use
+separate existing program-cache keys. The level registration batch reuses those binaries from disk and builds missing
+variants for the registered materials. A draw with no prepared variant uses the
+full program and its zero-mask early exit. Debug rebuilds and renderer shutdown use
 the existing draw-variant invalidation path. The code uses the existing GL 3.2
 shader/UBO path and adds no modern-context requirement.
 
@@ -89,8 +90,8 @@ retained rather than hiding the clock transition.
 The ordinary shader is unchanged when local lights are enabled. Actual scene
 gain depends on eligible zero-mask coverage and the program mix; existing
 MD3/Phong/silhouette-POM variants deliberately keep their current implementation.
-First use can compile one additional variant of a material program; subsequent
-use loads the existing program/binary cache.
+A cold level load can compile additional variants. Later loads reuse the
+program binary cache.
 
 Raw samples, source/DLL hashes, driver versions and compile/image/ABI evidence
 are in [the numerical receipt](../tools/rend2/lightall_specialization/validation-2026-11-26.json).

@@ -25,6 +25,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_allocator.h"
 #include "glsl_shaders.h"
 #include "tr_glslhelper.h"
+#include "tr_loadprofile.h"
 
 #include <algorithm>
 #include <chrono>
@@ -7146,6 +7147,47 @@ static void GLSL_WantLightall( std::vector<uint8_t>& wanted, int index, bool mod
 	}
 }
 
+// Phong characters use the same tessellation in depth and color. Prepare the
+// skeletal programs together before the level can submit either pass.
+static void GLSL_PrewarmPhongCharacters( const std::vector<uint8_t>& lightall )
+{
+	for ( int i = 0; i < LIGHTDEF_COUNT; ++i )
+	{
+		if ( lightall[i] && (i & LIGHTDEF_USE_SKELETAL_ANIMATION) )
+			GLSL_GetDrawVariant(&tr.lightallShader[i], GLSLV_PHONG);
+	}
+
+	const struct
+	{
+		int family;
+		int skeletal;
+		int optional;
+	} families[] = {
+		{ LAZY_GENERIC, GENERICDEF_USE_SKELETAL_ANIMATION,
+		  GENERICDEF_USE_TCGEN_AND_TCMOD | GENERICDEF_USE_FOG | GENERICDEF_USE_RGBAGEN },
+		{ LAZY_FOG, FOGDEF_USE_SKELETAL_ANIMATION, FOGDEF_USE_FALLBACK_GLOBAL_FOG },
+		{ LAZY_VELOCITY, VELOCITYDEF_USE_SKELETAL_ANIMATION,
+		  VELOCITYDEF_USE_TCGEN_AND_TCMOD | VELOCITYDEF_USE_RGBAGEN |
+		  VELOCITYDEF_USE_PARALLAXMAP | VELOCITYDEF_DEPTH_ONLY },
+		{ LAZY_REFRACTION, REFRACTIONDEF_USE_SKELETAL_ANIMATION |
+		  (tr.linearLight ? REFRACTIONDEF_USE_SRGB_TRANSFORM : 0), REFRACTIONDEF_USE_TCGEN_AND_TCMOD },
+	};
+	for ( const auto& entry : families )
+	{
+		const lazyFamily_t& family = GLSL_LazyFamily(entry.family);
+		std::vector<uint8_t> wanted(family.count, 0);
+		for ( int i = 0; i < family.count; ++i )
+			wanted[i] = (i & ~entry.optional) == entry.skeletal && family.valid(i);
+		if ( s_glslLazy )
+			GLSL_BuildLazy(entry.family, wanted.data());
+		for ( int i = 0; i < family.count; ++i )
+		{
+			if ( wanted[i] )
+				GLSL_GetDrawVariant(&family.programs[i], GLSLV_PHONG);
+		}
+	}
+}
+
 /*
 End of a level load: builds the lightall permutations the registered shader
 stages can select (SelectShaderProgram), so they are not built while
@@ -7153,7 +7195,10 @@ playing, and saves what was built since the last save.
 */
 void GLSL_EndRegistration( void )
 {
-	if ( !s_glslLazy )
+	const bool specialize = tr.world && r_lightallSpecialize->integer;
+	const bool phong = tr.world && r_phongTessellation->integer &&
+		r_phongTessMaxCharacters->integer > 0 && R_HasModernFeatures(MODERN_TESSELLATION);
+	if ( !s_glslLazy && !specialize && !phong )
 		return;
 
 	const int start = ri.Milliseconds();
@@ -7190,11 +7235,37 @@ void GLSL_EndRegistration( void )
 	for ( int i = 0; i < family.count; ++i )
 		numWanted += wanted[i];
 	const int hitsBefore = s_glslCache.hits;
-	const int built = GLSL_BuildLazy(LAZY_LIGHTALL, wanted.data());
-	const int buildTime = ri.Milliseconds() - start;
-	GLSL_LazyFlush();
-	ri.Printf(PRINT_ALL, "GLSL: %d lightall permutations for this level, %d built (%d from cache) in %d ms\n",
-		numWanted, built, s_glslCache.hits - hitsBefore, buildTime);
+	if ( s_glslLazy )
+	{
+		const int built = GLSL_BuildLazy(LAZY_LIGHTALL, wanted.data());
+		ri.Printf(PRINT_ALL, "GLSL: %d lightall permutations for this level, %d built (%d from cache) in %d ms\n",
+			numWanted, built, s_glslCache.hits - hitsBefore, ri.Milliseconds() - start);
+	}
+
+	if ( specialize || phong )
+	{
+		const int variantStart = ri.Milliseconds();
+		// The startup cache discards binaries outside the base lazy families.
+		// Rehydrate once for the batch so a warm load can reuse draw variants.
+		if ( s_glslCache.enabled )
+			GLSL_CacheReadFile(true);
+		if ( phong )
+			GLSL_PrewarmPhongCharacters(wanted);
+		if ( specialize )
+		{
+			for ( int i = 0; i < family.count; ++i )
+			{
+				shaderProgram_t& base = family.programs[i];
+				if ( wanted[i] && base.program && base.uniforms[UNIFORM_LIGHTMASK] != -1 )
+					GLSL_GetDrawVariant(&base, GLSLV_NO_LOCAL_LIGHTS);
+			}
+		}
+		R_LoadProfilePrint("renderer draw variants", variantStart);
+	}
+	if ( s_glslLazy )
+		GLSL_WriteProfile();
+	GLSL_CacheFlush();
+	GLSL_CacheKeepLazyEntries();
 }
 
 static int GLSL_CountStartupPrograms()
@@ -7419,6 +7490,51 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 
 }
 
+// Linking or loading a program binary does not guarantee the driver has built
+// its compute pipeline. Prime both injection paths before gameplay can select
+// them. A zero-sized froxel grid exits before reading media or writing images.
+static void GLSL_PrewarmFogCompute()
+{
+	if ( !tr.volumetricInjectComputeShader.program )
+		return;
+
+	const GLuint slot = uniformBlocksInfo[UNIFORM_BLOCK_VOLUMETRIC_FOG].slot;
+	GLint previousBuffer = 0;
+	qglGetIntegeri_v(GL_UNIFORM_BUFFER_BINDING, slot, &previousBuffer);
+	if ( previousBuffer )
+		return;
+
+	const int start = ri.Milliseconds();
+	GLint previousProgram = 0;
+	qglGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+	const VolumetricFogBlock empty = {};
+	GLuint buffer = 0;
+	qglGenBuffers(1, &buffer);
+	qglBindBuffer(GL_UNIFORM_BUFFER, buffer);
+	qglBufferData(GL_UNIFORM_BUFFER, sizeof(empty), &empty, GL_STATIC_DRAW);
+	qglBindBufferBase(GL_UNIFORM_BUFFER, slot, buffer);
+
+	const GLuint programs[] = {
+		tr.volumetricInjectComputeShader.program,
+		tr.volumetricInjectSmallComputeShader.program
+	};
+	for ( GLuint program : programs )
+	{
+		if ( !program )
+			continue;
+		qglUseProgram(program);
+		qglDispatchCompute(1, 1, 1);
+		GLSL_PresentStartupIfDue();
+	}
+	qglFinish();
+
+	qglUseProgram(previousProgram);
+	qglBindBufferBase(GL_UNIFORM_BUFFER, slot, 0);
+	qglBindBuffer(GL_UNIFORM_BUFFER, glState.currentGlobalUBO);
+	qglDeleteBuffers(1, &buffer);
+	R_LoadProfilePrint("renderer froxel warm-up", start);
+}
+
 void GLSL_LoadGPUShaders()
 {
 	// liquid media (r_volumetricWater): fixed for the lifetime of these programs
@@ -7520,6 +7636,7 @@ void GLSL_LoadGPUShaders()
 	GLSL_LazyCollectKeys(builder, allocator);
 	const int keysTime = ri.Milliseconds() - keysStart;
 	GLSL_CacheEnd();
+	GLSL_PrewarmFogCompute();
 	if (s_startupProgramsDone != s_startupProgramsTotal)
 		ri.Printf(PRINT_WARNING, "GLSL startup progress: expected %d programs, loaded %d\n",
 			s_startupProgramsTotal, s_startupProgramsDone);
