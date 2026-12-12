@@ -2173,8 +2173,10 @@ void R_AddDrawSurf(
 	surf->waterKey = waterKey;
 	surf->cubeFaceMask = cubeFaceMask;
 
+	// Silhouette POM needs the caster's height map in the shadow pass too.
 	if (tr.viewParms.flags & VPF_DEPTHSHADOW &&
-		drawShader->depthPrepass == DEPTHPREPASS_SIMPLE)
+		drawShader->depthPrepass == DEPTHPREPASS_SIMPLE &&
+		*surface != SF_POM_SHELL && *surface != SF_POM_FADEBASE)
 	{
 		surf->sort = R_CreateSortKey(entityNum, tr.defaultShader->sortedIndex, 0, 0);
 		surf->dlightBits = 0;

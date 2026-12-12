@@ -1410,7 +1410,9 @@ static void R_PomWorldPointToLocal( const vec3_t in, vec3_t out )
 int R_PomSilhouetteSurfaceMode( msurface_t *surf )
 {
 	const srfPomShell_t *shell = surf->pomShell;
-	if ( !shell || !R_PomSilhouetteActive() || !R_PomSilhouetteShaderEnabled(surf->shader) )
+	// Shell bounds and geometry were built for the original material's relief.
+	if ( !shell || surf->shader->remappedShader || !R_PomSilhouetteActive() ||
+		 !R_PomSilhouetteShaderEnabled(surf->shader) )
 		return POM_SURF_ORDINARY;
 
 	const int flags = tr.viewParms.flags;
