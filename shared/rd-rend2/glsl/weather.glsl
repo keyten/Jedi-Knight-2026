@@ -7,7 +7,7 @@ uniform vec4 u_ViewInfo;
 
 // 0 legacy particle (snow, spacedust, sand, fog), 1 rain streak (r_rainStreaks)
 uniform int u_WeatherType;
-uniform vec4 u_RainStreak;	// width scale, length scale, weather depth range, sRGB coverage
+uniform vec4 u_RainStreak;	// width scale, length scale, weather depth range
 uniform vec3 u_CameraVelocity;
 
 in vec3 attr_Position;
@@ -15,7 +15,6 @@ in vec3 attr_Color;  // velocity
 
 out vec3 var_Velocity;
 out int var_Culled;
-out float var_DepthSample;
 out vec4 var_Rand;
 
 #if defined(USE_LIQUIDS)
@@ -102,19 +101,13 @@ void main()
 		if (tiltLength > 3.0)
 			tilt *= 3.0 / tiltLength;
 
-		// exposure time model: the vertical extent follows the fall speed,
-		// the tilt then makes the whole streak follow |v|
-		float halfLength = u_ViewInfo.y * u_RainStreak.y * mix(0.85, 1.15, var_Rand.y) *
-			clamp(-velocity.z / 1.4, 0.6, 2.0);
+		// The trail represents a short exposure of the moving drop. Smaller
+		// drops tend to have shorter traces, with overlap between sizes.
+		float exposure = mix(0.28, 0.74, var_Rand.y) * mix(0.8, 1.2, var_Rand.x);
+		float halfLength = u_ViewInfo.y * u_RainStreak.y * exposure *
+			clamp(-velocity.z / 1.4, 0.12, 2.0);
 		var_Velocity = vec3(tilt, halfLength);
-
-		// one weather depth sample under the streak's lower end
-		vec3 bottom = gl_Position.xyz + vec3(-halfLength * tilt, -halfLength);
-		vec3 top = gl_Position.xyz + vec3(halfLength * tilt, halfLength);
-		vec4 depthPosition = u_ShadowMvp * vec4(bottom, 1.0);
-		var_DepthSample = texture(u_ShadowMap, depthPosition.xy / depthPosition.w * 0.5 + 0.5).r;
-		depthPosition = u_ShadowMvp * vec4(top, 1.0);
-		var_Culled = int((depthPosition.z / depthPosition.w * 0.5 + 0.5) > var_DepthSample);
+		var_Culled = 0;
 #if defined(USE_LIQUIDS)
 		// the streak's center under a liquid surface: under water, not drawn
 		if (WeatherInLiquid(gl_Position.xyz))
@@ -124,7 +117,6 @@ void main()
 	}
 
 	var_Rand = vec4(0.0);
-	var_DepthSample = 0.0;
 
 	var_Velocity = attr_Color;
 	var_Velocity.z = min(-0.00001, var_Velocity.z);
@@ -167,9 +159,10 @@ layout(std140) uniform Scene
 uniform vec4 u_ViewInfo;
 uniform vec4 u_Color;
 uniform mat4 u_ShadowMvp;
+uniform sampler2D u_ShadowMap;
 
 uniform int u_WeatherType;
-uniform vec4 u_RainStreak;	// width scale, length scale, weather depth range, sRGB coverage
+uniform vec4 u_RainStreak;	// width scale, length scale, weather depth range
 uniform vec4 u_RainShade;	// opacity, lighting mix, world size of a pixel at distance 1, debug
 uniform vec4 u_RainLod;		// near distance, mid/far distance, density floor, active/debug
 uniform vec4 u_RainLight;	// light without a grid, light grid valid
@@ -179,12 +172,11 @@ uniform vec3 u_LightGridCellInverseSize;
 
 in vec3 var_Velocity[];
 in int  var_Culled[];
-in float var_DepthSample[];
 in vec4 var_Rand[];
 
 out vec3 var_TexCoordAlpha;
 out vec3 var_RainContact;		// clearance above the rain occluder (world units), near fade, far fade
-flat out vec4 var_RainColor;	// premultiplied tint * light, contact fade length
+flat out vec4 var_RainColor;	// tint * light, contact fade length
 flat out vec4 var_RainDebug;
 
 float Luminance(vec3 color)
@@ -204,15 +196,16 @@ vec3 RainLight(vec3 position)
 		light = texture(u_VolumetricLightMap, (cell + 0.5) / gridSize).rgb;
 	}
 
-	// forward scattering toward the primary light. The light grid says how
-	// lit the air around the drop is; use it as the sun visibility.
+	// Droplets transmit light strongly when viewed toward the source. Use
+	// the grid irradiance to limit the forward lobe in shaded areas.
 	float sunLuminance = Luminance(u_PrimaryLightAmbient + u_PrimaryLightColor);
 	if (sunLuminance > 1e-4)
 	{
 		float sunVisibility = clamp(Luminance(light) / sunLuminance, 0.0, 1.0);
 		vec3 viewDir = normalize(position - u_ViewOrigin);
-		float forward = pow(max(dot(viewDir, u_PrimaryLightOrigin.xyz), 0.0), 8.0);
-		light += u_PrimaryLightColor * (0.6 * sunVisibility * forward);
+		float forward = max(dot(viewDir, u_PrimaryLightOrigin.xyz), 0.0);
+		light += u_PrimaryLightColor * sunVisibility *
+			(0.24 * pow(forward, 4.0) + 0.76 * pow(forward, 24.0));
 	}
 	light = mix(vec3(1.0), light, u_RainShade.y);
 	return WeatherApplyDynamicLight(light, position, vec3(0.0, 0.0, 1.0), 0.0);
@@ -232,17 +225,12 @@ void EmitRain()
 		vec2(-1.0,  1.0),
 		vec2( 1.0,  1.0)
 	);
-	const vec2 texcoords[] = vec2[](
-		vec2(1.0, 1.0),
-		vec2(0.0, 1.0),
-		vec2(1.0, 0.0),
-		vec2(0.0, 0.0)
-	);
-
 	vec3 P = gl_in[0].gl_Position.xyz;
 	vec3 V = u_ViewOrigin - P;
-	vec2 toCamera = normalize(vec2(V.y, -V.x));
 	float viewDistance = length(V);
+	float fadeDistance = u_ViewInfo.w;
+	if (viewDistance < 16.0 || viewDistance >= fadeDistance)
+		return;
 	vec4 rand = var_Rand[0];
 	float lodAlpha = 1.0;
 	bool lodDebug = u_RainLod.w > 1.5;
@@ -260,55 +248,68 @@ void EmitRain()
 		lodAlpha = handoff * min(4.0, 1.0 / max(density, 1e-4));
 	}
 
-	// drops next to the camera must not become screen tall bars
-	vec2 tilt = var_Velocity[0].xy;
-	float halfLength = min(var_Velocity[0].z, 2.0 + 0.35 * viewDistance);
+	vec3 axis = vec3(var_Velocity[0].xy, 1.0);
+	vec3 across = cross(V, axis);
+	float acrossSquared = dot(across, across);
+	if (acrossSquared < 1e-5)
+		return;
+	vec3 side = across * inversesqrt(acrossSquared);
+	// Limit angular length in the foreground, including strongly slanted rain.
+	float verticalExtent = min(var_Velocity[0].z, 0.045 * viewDistance / length(axis));
+	vec3 halfTrail = axis * verticalExtent;
+	vec4 depthPosition = u_ShadowMvp * vec4(P - halfTrail, 1.0);
+	float depthSample = textureLod(u_ShadowMap, depthPosition.xy / depthPosition.w * 0.5 + 0.5, 0.0).r;
+	if (WeatherDepth(P + halfTrail) > depthSample)
+		return;
 
-	// at least a pixel wide: thinner far streaks trade width for opacity
-	// instead of sparkling
-	float halfWidth = u_ViewInfo.x * u_RainStreak.x * mix(0.85, 1.15, rand.x);
-	float minHalfWidth = 0.5 * viewDistance * u_RainShade.z;
-	float subPixel = 1.0;
-	if (halfWidth < minHalfWidth)
-	{
-		subPixel = halfWidth / minHalfWidth;
-		halfWidth = minHalfWidth;
-	}
+	float presetWidth = u_ViewInfo.x * u_RainStreak.x;
+	float radius = presetWidth * mix(0.07, 0.32, rand.x * rand.x);
+	// Camera block basis vectors are scaled to the far plane.
+	float viewDepth = dot(-V, u_ViewForward) / _u_ViewInfo.y;
+	float pixelSize = max(viewDepth, 1.0) * u_RainShade.z;
+	// Broaden the profile by the pixel filter and a little foreground defocus.
+	// Reduce its peak by the same ratio to preserve integrated coverage.
+	float filterWidth = pixelSize * mix(0.90, 0.62, smoothstep(25.0, 110.0, viewDistance));
+	float profileWidth = length(vec2(radius, filterWidth));
+	// Keep the ribbon inside the CPU chunk bounds, including at low resolutions.
+	float halfWidth = min(2.4 * profileWidth, max(1.15 * presetWidth, 0.5 * pixelSize) + 4.0);
+	float subPixel = radius / profileWidth;
 
-	float brightness = mix(0.85, 1.05, rand.z);
-	float opacity = u_Color.a * u_RainShade.x * mix(0.8, 1.0, rand.w) * subPixel * lodAlpha;
+	float brightness = mix(0.52, 1.48, rand.z * rand.z);
+	float projectedLength = 2.0 * verticalExtent * sqrt(acrossSquared) / viewDistance;
+	float motionFade = smoothstep(0.0, 1.25 * pixelSize, projectedLength);
+	float opacity = u_Color.a * u_RainShade.x * mix(0.72, 1.0, rand.w) * subPixel * lodAlpha * motionFade;
 	vec3 light = RainLight(P);
 	vec3 tint = u_Color.rgb / max(u_Color.a, 1e-4);
-	var_RainColor = vec4(tint * light * brightness, min(8.0, halfLength));
-	var_RainDebug = vec4(light, subPixel);
+	vec3 scatter = tint * light * brightness / (1.0 + 0.35 * Luminance(light));
+	vec4 rainColor = vec4(scatter, clamp(halfTrail.z * 0.4, 1.0, 5.0));
+	vec4 debugColor = vec4(light, subPixel);
 	if (u_RainShade.w == 5.0)
-		var_RainDebug = vec4(rand.xyz, 1.0);
+		debugColor = vec4(rand.xyz, 1.0);
 	else if (lodDebug)
 	{
 		float middle = smoothstep(u_RainLod.x, u_RainLod.y, viewDistance);
 		vec3 band = viewDistance <= u_RainLod.x ? vec3(0.1, 1.0, 0.2) :
 			viewDistance < u_RainLod.y ? mix(vec3(1.0, 0.8, 0.05), vec3(0.2, 0.5, 1.0), middle) :
 			vec3(0.1, 0.35, 1.0);
-		var_RainDebug = vec4(band, 1.0);
+		debugColor = vec4(band, 1.0);
 	}
 
-	float fadeDistance = u_ViewInfo.w;
 	for (int i = 0; i < 4; ++i)
 	{
-		vec3 offset = vec3(corners[i].x * halfWidth * toCamera, corners[i].y * halfLength);
-		offset.xy += offset.z * tilt;
-		vec3 worldPos = P + offset;
+		vec3 worldPos = P + corners[i].x * halfWidth * side + corners[i].y * halfTrail;
 		gl_Position = u_viewProjectionMatrix * vec4(worldPos, 1.0);
 
 		float vertexDistance = distance(u_ViewOrigin, worldPos);
-		float nearFade = smoothstep(12.0, 48.0, vertexDistance);
-		// the legacy linear fade reshaped: full near, about as dim as before
-		// in the far half (0.61 vs 0.5 at half the fade distance)
+		float nearFade = smoothstep(20.0, 64.0, vertexDistance);
 		float farFade = 1.0 - smoothstep(0.15 * fadeDistance, fadeDistance, vertexDistance);
-		float clearance = (var_DepthSample[0] - WeatherDepth(worldPos)) * u_RainStreak.z;
+		float clearance = (depthSample - WeatherDepth(worldPos)) * u_RainStreak.z;
 
-		var_TexCoordAlpha = vec3(texcoords[i], opacity * nearFade * farFade);
+		var_TexCoordAlpha = vec3(corners[i].x * halfWidth / profileWidth,
+			0.5 - 0.5 * corners[i].y, opacity * nearFade * farFade);
 		var_RainContact = vec3(clearance, nearFade, farFade);
+		var_RainColor = rainColor;
+		var_RainDebug = debugColor;
 		EmitVertex();
 	}
 	EndPrimitive();
@@ -370,7 +371,6 @@ uniform vec4 u_Color;
 uniform sampler2D u_DiffuseMap;
 
 uniform int u_WeatherType;
-uniform vec4 u_RainStreak;	// width scale, length scale, weather depth range, sRGB coverage
 uniform vec4 u_RainShade;	// opacity, lighting mix, world size of a pixel at distance 1, debug
 
 in vec3 var_TexCoordAlpha;
@@ -383,25 +383,23 @@ out vec4 out_Glow;
 
 void main()
 {
-	vec4 textureColor = texture(u_DiffuseMap, var_TexCoordAlpha.xy);
-
 	if (u_WeatherType == 1)
 	{
-		// rain.jpg has no alpha: a gray streak on black. Its brightness is
-		// the drop coverage, measured on the stored (sRGB) values.
-		float coverage = max(textureColor.r, max(textureColor.g, textureColor.b));
-		if (u_RainStreak.w > 0.5)
-			coverage = pow(coverage, 1.0 / 2.2);
+		// A narrow optical profile with a soft shutter envelope. The falling
+		// end is a little sharper, without giving the trace a solid head.
+		float x = var_TexCoordAlpha.x;
+		float along = var_TexCoordAlpha.y;
+		float coverage = exp2(-1.442695 * x * x) * (1.0 - smoothstep(1.6, 2.4, abs(x)));
+		coverage *= smoothstep(0.0, 0.46, along) * (1.0 - smoothstep(0.82, 1.0, along));
 
 		// fade out over the last units above the rain occluder
 		float clearance = var_RainContact.x;
 		float contact = smoothstep(0.0, var_RainColor.w, clearance);
-		float alpha = coverage * var_TexCoordAlpha.z * contact;
+		float exposure = coverage * var_TexCoordAlpha.z * contact;
 
-		// premultiplied over (ONE, ONE_MINUS_SRC_ALPHA): black texels are
-		// fully transparent, lit texels add light and hide a little of the
-		// background
-		out_Color = vec4(var_RainColor.rgb * alpha, alpha);
+		// A blurred drop primarily scatters light. Keep extinction small so
+		// unlit drops do not paint dark lines across the sky.
+		out_Color = vec4(var_RainColor.rgb * exposure, min(0.045 * exposure, 1.0));
 		// glow alpha 0 keeps the bloom buffer behind the rain untouched
 		out_Glow = vec4(0.0);
 
@@ -427,7 +425,7 @@ void main()
 		return;
 	}
 
-	out_Color = textureColor * u_Color * var_TexCoordAlpha.z;
+	out_Color = texture(u_DiffuseMap, var_TexCoordAlpha.xy) * u_Color * var_TexCoordAlpha.z;
 
 	out_Glow.rgb = vec3(0.0);
 	out_Glow.a = out_Color.a;
