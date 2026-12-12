@@ -1600,11 +1600,14 @@ static void RB_DrawItems(
 		// the reflection prepass may have a program of its own (r_waterSSROptimize)
 		shaderProgram_t *program = waterReflection ?
 			RB_WaterSurfaceReflectionProgram(drawItem.program) : drawItem.program;
-        // Keep recording, sorting and MD3 eligibility on the original program.
-        // Existing geometry/instancing/POM variants retain their exact fallback.
-        if (drawItem.noLocalLights && r_lightallSpecialize->integer && !waterReflection &&
-            program->program && program->uniforms[UNIFORM_LIGHTMASK] != -1)
-            program = GLSL_GetDrawVariant(program, GLSLV_NO_LOCAL_LIGHTS);
+		// Registration prepares these optional programs. A late shader or a
+		// debug rebuild can use the original program's zero-light fast path.
+		if (drawItem.noLocalLights && r_lightallSpecialize->integer && !waterReflection)
+		{
+			shaderProgram_t *specialized = program->variants[GLSLV_NO_LOCAL_LIGHTS];
+			if (specialized && specialized->program)
+				program = specialized;
+		}
 		GLSL_BindProgram(program);
 
 		GL_VertexAttribPointers(drawItem.numAttributes, drawItem.attributes);
