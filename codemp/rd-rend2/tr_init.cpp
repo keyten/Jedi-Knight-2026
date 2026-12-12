@@ -540,6 +540,7 @@ cvar_t  *r_skinSSSDebug;
 cvar_t  *r_snowMaterial;
 cvar_t  *r_pbrDecals;
 cvar_t  *r_materialClassification;
+cvar_t  *r_rockGeometry;
 cvar_t  *r_materialClassificationDebug;
 cvar_t  *r_detailTextureSynthesis;
 cvar_t  *r_detailTextureMicro;
@@ -2698,6 +2699,9 @@ void R_Register( void )
 	R_CvarRange(r_snowMaterial, 0, 1, qtrue);
 	r_materialClassification = R_Cvar("r_materialClassification", "0", CVAR_ARCHIVE | CVAR_LATCH, "Classify shader surface materials for procedural effects (metadata only; needs vid_restart)");
 	R_CvarRange(r_materialClassification, 0, 1, qtrue);
+	r_rockGeometry = R_Cvar("r_rockGeometry", "1", CVAR_ARCHIVE | CVAR_LATCH,
+		"Refine world rock creases listed in render/rock_geometry.txt (requires vid_restart)");
+	R_CvarRange(r_rockGeometry, 0, 1, qtrue);
 	r_materialClassificationDebug = R_Cvar("r_materialClassificationDebug", "0", CVAR_CHEAT, "Flat surface material colors; requires r_materialClassification 1");
 	R_CvarRange(r_materialClassificationDebug, 0, 1, qtrue);
 	r_detailTextureSynthesis = R_Cvar("r_detailTextureSynthesis", "0", CVAR_ARCHIVE | CVAR_LATCH,

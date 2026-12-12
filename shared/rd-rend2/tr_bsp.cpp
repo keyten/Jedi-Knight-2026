@@ -35,6 +35,11 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_weather.h"
 #include <chrono>
 #include <vector>
+#include <array>
+#include <map>
+#include <set>
+#include <string>
+#include <sstream>
 
 #include <cmath>
 
@@ -2811,6 +2816,8 @@ static void R_ExpandLeafBoundsToSurfaces(world_t *worldData)
 	}
 }
 
+#include "tr_rock_geometry.inc"
+
 /*
 =================
 R_LoadMarksurfaces
@@ -5236,6 +5243,8 @@ world_t *R_LoadBSP(const char *name, int *bspIndex)
 	stageStart = ri.Milliseconds();
 
 	// create static VBOS from the world
+	if (bspIndex == nullptr)
+		R_RefineRockGeometry(worldData);
 	R_CreateWorldVBOs(worldData);
 	if (bspIndex == nullptr)
 		R_WaterBuildGeometry(worldData);

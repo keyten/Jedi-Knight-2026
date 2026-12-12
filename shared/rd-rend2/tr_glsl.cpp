@@ -4445,7 +4445,8 @@ static int GLSL_LoadGPUProgramLightAll(
 		if (R_HasModernFeatures(MODERN_VS_LAYER))
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_VS_LAYER\n");
 
-		if (R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) && lightType == LIGHTDEF_USE_LIGHTMAP)
+		if (R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) &&
+			(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX))
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_SSDM\n");
 
 		if (r_hdr->integer && !glRefConfig.floatLightmap)
@@ -4694,7 +4695,8 @@ static int GLSL_LoadGPUProgramLightAll(
 
   GPUProgramDesc ssdmDesc=*programDesc;
   GPUShaderDesc ssdmStages[3];
-  if(R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) && lightType==LIGHTDEF_USE_LIGHTMAP)
+  if(R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) &&
+     (lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX))
   {
    const GPUProgramDesc *geometry=ssdmGeometry;
    for(size_t j=0;j<programDesc->numShaders;++j) ssdmStages[j]=programDesc->shaders[j];

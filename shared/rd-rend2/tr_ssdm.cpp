@@ -80,11 +80,12 @@ qboolean RB_SSDMWantsView(void)
 void RB_SSDMBeginView(void) { s_capture = s_ready = false; }
 qboolean RB_SSDMEligible(const shader_t *shader, const shaderStage_t *stage)
 {
+	const int lightType = stage ? stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK : 0;
 	return (qboolean)(s_resources && shader && stage && shader->sort==SS_OPAQUE &&
 		shader->numUnfoggedPasses==1 && !shader->numDeforms && !shader->useDistortion &&
 		!shader->voronoiRelief &&
 		stage->glslShaderGroup==tr.lightallShader &&
-		(stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK)==LIGHTDEF_USE_LIGHTMAP &&
+		(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX) &&
 		(stage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP) &&
 		stage->alphaTestType==ALPHA_TEST_NONE &&
 		!(stage->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS | GLS_DEPTHTEST_DISABLE)) &&

@@ -674,6 +674,7 @@ extern cvar_t  *r_skinSSSDebug;
 extern cvar_t  *r_snowMaterial;
 extern cvar_t  *r_pbrDecals;
 extern cvar_t  *r_materialClassification;
+extern cvar_t  *r_rockGeometry;
 extern cvar_t  *r_materialClassificationDebug;
 extern cvar_t  *r_detailTextureSynthesis;
 extern cvar_t  *r_detailTextureMicro;
