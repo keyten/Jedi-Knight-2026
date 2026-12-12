@@ -653,6 +653,12 @@ CElectricity *FX_AddElectricity( int clientID, vec3_t start, vec3_t end, float s
 		}
 
 		fx->SetShader( shader );
+		// A growing bolt starts at zero length. If a frame spans its entire
+		// lifetime, draw the full bolt on the frame that creates it.
+		if ( theFxHelper.mFrameTime >= killTime )
+		{
+			flags &= ~FX_GROW;
+		}
 		fx->SetFlags( flags );
 		fx->SetChaos( chaos );
 
