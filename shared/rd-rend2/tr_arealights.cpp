@@ -45,10 +45,12 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 #include "json.h"
 #include "lightrecon/emission_geometry.h"
 #include "tr_ltc_data.h"
+#include "tr_ltc_culling.h"
 #include "tr_pbr_contract.h"
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <map>
 #include <string>
 #include <unordered_map>
@@ -73,7 +75,6 @@ struct mapAreaLight_t
 	qboolean physical;			// luminance keyword, cd/m^2 converted at load
 	float range;
 	float halfDiagonal;			// cached geometry for scene selection
-	float power;				// cached radiance * emitting area
 	qboolean twoSided;
 	int mode;					// AREAMODE_*
 	qboolean automatic;			// r_ltcAutoAreaLights, not from a file
@@ -107,6 +108,30 @@ static struct
 
 // Keep near-equal map lights from trading the global budget every frame.
 static std::vector<unsigned char> s_previousMapSelection;
+static std::vector<int> s_previousMapLights;
+static std::vector<Rend2Ltc::Influence> s_mapInfluences;
+static Rend2Ltc::LightTree s_mapLightTree;
+static cvar_t *r_ltcCull;
+static cvar_t *r_ltcMaxDistance;
+
+static struct
+{
+	int views, nodes, tested, eligible, selected, dynamicCulled;
+	double milliseconds;
+} s_selectionStats;
+
+static Rend2Ltc::Vec3 R_LtcVector(const vec3_t v)
+{
+	return {v[0], v[1], v[2]};
+}
+
+static Rend2Ltc::Influence R_LtcInfluence(int type, const vec3_t center,
+	const vec3_t right, const vec3_t up, float halfWidth, float halfHeight, float range)
+{
+	const bool line = type == DLIGHT_LINE;
+	return {R_LtcVector(center), R_LtcVector(right), R_LtcVector(up), halfWidth,
+		line ? 0.0f : halfHeight, range + (line ? halfHeight : 0.0f), 0.0f, 0.0f};
+}
 
 qboolean R_AreaLightsActive( void )
 {
@@ -380,15 +405,24 @@ static void R_ClearFogEmitterCache( void );
 
 static void R_CacheMapAreaLightMetrics( void )
 {
+	s_mapInfluences.clear();
+	s_mapInfluences.reserve(s_al.lights.size());
 	for ( mapAreaLight_t& l : s_al.lights )
 	{
 		l.halfDiagonal = sqrtf(l.halfWidth * l.halfWidth + l.halfHeight * l.halfHeight);
-		const float emittingArea = l.type == DLIGHT_LINE ?
+		const float area = l.type == DLIGHT_LINE ?
 			4.0f * (float)M_PI * l.halfWidth * l.halfHeight :
 			4.0f * l.halfWidth * l.halfHeight;
-		l.power = emittingArea * l.intensity *
+		const float power = area * l.intensity *
 			(0.2126f * l.color[0] + 0.7152f * l.color[1] + 0.0722f * l.color[2]);
+		auto influence = R_LtcInfluence(l.type, l.center, l.right, l.up, l.halfWidth, l.halfHeight, l.range);
+		influence.area = area;
+		influence.power = power;
+		s_mapInfluences.push_back(influence);
 	}
+	s_mapLightTree.Build(s_mapInfluences);
+	s_previousMapSelection.assign(s_al.lights.size(), 0);
+	s_previousMapLights.clear();
 }
 
 // the map file when there is one, else r_ltcAutoAreaLights candidates
@@ -439,7 +473,13 @@ static void R_LoadAreaLightFile( void )
 
 void R_LoadAreaLights( const char *mapName )
 {
+	r_ltcCull = R_CvarInt("r_ltcCull", "1", CVAR_ARCHIVE, 0, 1,
+		"LTC distance and camera-frustum culling before scene light and shadow selection");
+	r_ltcMaxDistance = R_Cvar("r_ltcMaxDistance", "0", CVAR_ARCHIVE,
+		"LTC: maximum distance from each camera to the light's influence, 0 uses the view range");
+	R_CvarRange(r_ltcMaxDistance, 0, 65536, qfalse);
 	const int loadStart = ri.Milliseconds();
+	s_selectionStats = {};
 	R_LtcShadowInvalidate();
 	Q_strncpyz(s_al.mapName, mapName ? mapName : "", sizeof(s_al.mapName));
 	R_ClearAreaCandidates();
@@ -458,6 +498,11 @@ void R_ClearAreaLights( void )
 	R_EmitterProbeClear();
 	R_LtcShadowInvalidate();
 	s_al.lights.clear();
+	s_mapInfluences.clear();
+	s_mapLightTree.Clear();
+	s_previousMapSelection.clear();
+	s_previousMapLights.clear();
+	s_selectionStats = {};
 	R_ClearAreaCandidates();
 	R_ClearFogEmitterCache();
 	s_al.mapName[0] = '\0';
@@ -546,13 +591,104 @@ static int R_NearestMapLight( const vec3_t point )
 
 static void R_AreaLightsDebugPolys( const refdef_t *fd );
 
-// map lights of a world scene, nearest r_ltcMaxLights first (their spheres
-// decide which surfaces they reach; mirrors and portals see the rest of the
-// map, so no view frustum cut here: Forward+ culls per view)
-void R_AddAreaLightsToScene( const refdef_t *fd )
+static Rend2Ltc::View R_LtcSelectionView(const viewParms_t& view)
 {
+	Rend2Ltc::View result = {};
+	result.origin = R_LtcVector(view.ori.origin);
+	float depth = view.zFar;
+	if (view.viewParmType == VPT_MAIN && r_volumetricFog->integer == 2)
+	{
+		// The froxel grid and its final slice can reach past the opaque depth.
+		const float fogDepth = R_VolumetricConfiguredFarZ();
+		depth = Q_max(depth, fogDepth * 1.1f);
+	}
+
+	const float slopeX = tanf(DEG2RAD(view.fovX * 0.5f));
+	const float slopeY = tanf(DEG2RAD(view.fovY * 0.5f));
+	// Keep the entire frustum, including its far corners, with room for
+	// projection jitter and the sampling around the edge of the fog grid.
+	const float guard = Q_max(32.0f, depth * Q_max(slopeX, slopeY) * 0.016f);
+	result.distance = depth * sqrtf(1.0f + slopeX * slopeX + slopeY * slopeY) + guard;
+	if (r_ltcMaxDistance->value > 0.0f)
+		result.distance = Q_min(result.distance, r_ltcMaxDistance->value);
+
+	for (int i = 0; i < 4; ++i)
+	{
+		const cplane_t& plane = view.frustum[i];
+		result.planes[i] = {R_LtcVector(plane.normal), plane.dist - guard};
+	}
+	const float depthOrigin = DotProduct(view.ori.origin, view.ori.axis[0]);
+	result.planes[4] = {R_LtcVector(view.ori.axis[0]), depthOrigin - guard};
+	vec3_t back;
+	VectorNegate(view.ori.axis[0], back);
+	result.planes[5] = {R_LtcVector(back), -depthOrigin - depth - guard};
+	result.numPlanes = 6;
+	return result;
+}
+
+static void R_ClearMapLightHistory()
+{
+	for (int light : s_previousMapLights)
+		s_previousMapSelection[light] = 0;
+	s_previousMapLights.clear();
+}
+
+void R_LtcSelectionStats_f(void)
+{
+	const auto& st = s_selectionStats;
+	ri.Printf(PRINT_ALL, "LTC selection: %d map lights, %d views, %d nodes, %d tested, %d eligible, %d selected, %d dynamic culled, %.3f ms\n",
+		(int)s_al.lights.size(), st.views, st.nodes, st.tested, st.eligible, st.selected,
+		st.dynamicCulled, st.milliseconds);
+}
+
+void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *renderViews, int numRenderViews)
+{
+	s_selectionStats = {};
 	if ( !s_al.active || (fd->rdflags & RDF_NOWORLDMODEL) || !tr.world )
 		return;
+
+	const auto start = std::chrono::steady_clock::now();
+	// Three colour views and, when enabled, the off-camera model-probe domain.
+	std::array<Rend2Ltc::View, 4> views;
+	int numViews = 0;
+	for (int i = 0; i < numRenderViews; ++i)
+		if (renderViews[i])
+			views[numViews++] = R_LtcSelectionView(*renderViews[i]);
+	if (r_emitterLightProbes->integer && !R_CompareOff(RC_EMITTER_PROBES))
+	{
+		const float probeDistance = r_emitterProbeDistance->value + 128.0f;
+		views[numViews++] = {R_LtcVector(fd->vieworg), {}, 0, probeDistance};
+	}
+	s_selectionStats.views = numViews;
+
+	extern int r_numdlights, r_firstSceneDlight;
+	const bool cull = r_ltcCull->integer != 0;
+	if (cull)
+	{
+		// Compact the submitted scene lights before indices are assigned to
+		// surfaces, clusters and shadows. Point and spot centres are untouched.
+		int kept = r_firstSceneDlight;
+		for (int i = kept; i < r_numdlights; ++i)
+		{
+			const dlight_t& light = backEndData->dlights[i];
+			if (light.areaType == DLIGHT_RECT || light.areaType == DLIGHT_LINE)
+			{
+				const auto influence = R_LtcInfluence(light.areaType, light.origin, light.areaRight, light.areaUp,
+					light.halfWidth, light.halfHeight, Q_max(light.radius - light.areaHalfDiagonal, 0.0f));
+				if (std::none_of(views.begin(), views.begin() + numViews, [&](const Rend2Ltc::View& view) {
+					return influence.Touches(view, influence.DistanceSqToEmitter(view.origin));
+				}))
+				{
+					++s_selectionStats.dynamicCulled;
+					continue;
+				}
+			}
+			if (kept != i)
+				backEndData->dlights[kept] = light;
+			++kept;
+		}
+		r_numdlights = kept;
+	}
 
 	s_al.selected = -1;
 	if ( r_ltcDebug->integer && !s_al.lights.empty() )
@@ -562,90 +698,79 @@ void R_AddAreaLightsToScene( const refdef_t *fd )
 			(want < (int)s_al.lights.size() ? want : -1);
 	}
 
-	extern int r_numdlights;
 	const int maxLights = Q_min(Com_Clampi(0, MAX_RENDER_DLIGHTS, r_ltcMaxLights->integer),
 		Q_max(0, R_DlightCapacity() - r_numdlights));
 	const int numLights = (int)s_al.lights.size();
-	if ( (int)s_previousMapSelection.size() != numLights )
-		s_previousMapSelection.assign(numLights, 0);
-	const int count = Q_min(maxLights, numLights);
-	if ( !count )
+	const int budget = Q_min(maxLights, numLights);
+	if (!budget)
 	{
-		std::fill(s_previousMapSelection.begin(), s_previousMapSelection.end(), 0);
+		R_ClearMapLightHistory();
 		R_AreaLightsDebugPolys(fd);
 		return;
 	}
 
-	struct candidateView_t { vec3_t origin; };
-	std::vector<candidateView_t> views(1);
-	VectorCopy(fd->vieworg, views[0].origin);
-	if ( tr.world->skyboxportal )
+	struct candidate_t { int light, rank; float score; };
+	static std::vector<candidate_t> order;
+	static std::vector<Rend2Ltc::Rank> ranked;
+	order.clear();
+	for (int v = 0; v < numViews; ++v)
 	{
-		candidateView_t view;
-		VectorCopy(tr.skyPortalParms.ori.origin, view.origin);
-		views.push_back(view);
-	}
-	for ( int e = 0; e < tr.refdef.num_entities; e++ )
-	{
-		const refEntity_t *portal = &tr.refdef.entities[e].e;
-		if ( portal->reType != RT_PORTALSURFACE )
-			continue;
-		candidateView_t view;
-		const qboolean mirror = (qboolean)VectorCompare(portal->origin, portal->oldorigin);
-		VectorCopy(mirror ? portal->origin : portal->oldorigin, view.origin);
-		views.push_back(view);
-	}
-
-	struct candidate_t { int light, bestRank; float bestScore; };
-	std::vector<candidate_t> order(numLights);
-	for ( int i = 0; i < numLights; i++ )
-	{
-		order[i].light = i;
-		order[i].bestRank = numLights;
-		order[i].bestScore = 0.0f;
-	}
-	// Give every possible colour view a fair share of the global map-light
-	// budget: rank independently, then interleave by each light's best rank.
-	// A dense main view can no longer consume all slots ahead of rank-0 lights
-	// at a remote portal camera.
-	for ( const candidateView_t& view : views )
-	{
-		std::vector<std::pair<float, int>> ranked;
-		ranked.reserve(numLights);
-		for ( int i = 0; i < numLights; i++ )
+		const auto& view = views[v];
+		ranked.clear();
+		auto admit = [&](int i) {
+			++s_selectionStats.tested;
+			const auto& influence = s_mapInfluences[i];
+			const float distSq = influence.DistanceSqToEmitter(view.origin);
+			if (cull && !influence.Touches(view, distSq))
+				return;
+			// Match Forward+'s area-light importance and retain some history
+			// to keep near-equal lights from trading the last slot each frame.
+			const float score = influence.Importance(distSq, s_previousMapSelection[i] != 0);
+			if (!(score > 0.0f) || !std::isfinite(score))
+				return;
+			++s_selectionStats.eligible;
+			if (cull)
+				Rend2Ltc::KeepBest(ranked, {-score, i}, budget);
+			else
+				ranked.emplace_back(-score, i);
+		};
+		if (cull)
 		{
-			const mapAreaLight_t *l = &s_al.lights[i];
-			const float distSq = DistanceSquared(view.origin, l->center);
-			const float minDist = 0.1f * l->range;
-			float score = l->power / Q_max(distSq, minDist * minDist);
-			const float farDistance = l->range + l->halfDiagonal + 0.5f * l->range;
-			if ( distSq > farDistance * farDistance )
-				score *= 0.01f;
-			if ( s_previousMapSelection[i] )
-				score *= 1.15f;
-			ranked.push_back(std::make_pair(-score, i));
+			s_selectionStats.nodes += s_mapLightTree.Query(view, admit, [&]() {
+				return (int)ranked.size() == budget ? -ranked.front().first : 0.0f;
+			});
+			std::sort_heap(ranked.begin(), ranked.end());
 		}
-		// Every view contributes count distinct lights with bestRank < count.
-		// A light below that cutoff in all views cannot make the final selection.
-		std::partial_sort(ranked.begin(), ranked.begin() + count, ranked.end());
-		for ( int rank = 0; rank < count; rank++ )
+		else
 		{
-			candidate_t& candidate = order[ranked[rank].second];
-			const float score = -ranked[rank].first;
-			if ( rank < candidate.bestRank ||
-				(rank == candidate.bestRank && score > candidate.bestScore) )
-			{
-				candidate.bestRank = rank;
-				candidate.bestScore = score;
-			}
+			for (int i = 0; i < numLights; ++i)
+				admit(i);
+			std::partial_sort(ranked.begin(), ranked.begin() + Q_min(budget, (int)ranked.size()), ranked.end());
 		}
+		const int count = Q_min(budget, (int)ranked.size());
+		for (int rank = 0; rank < count; ++rank)
+			order.push_back({ranked[rank].second, rank, -ranked[rank].first});
 	}
-	std::partial_sort(order.begin(), order.begin() + count, order.end(), [](const candidate_t& a, const candidate_t& b) {
-		if ( a.bestRank != b.bestRank ) return a.bestRank < b.bestRank;
-		if ( a.bestScore != b.bestScore ) return a.bestScore > b.bestScore;
+	auto moreImportant = [](const candidate_t& a, const candidate_t& b) {
+		if (a.rank != b.rank) return a.rank < b.rank;
+		if (a.score != b.score) return a.score > b.score;
 		return a.light < b.light;
-	});
-	std::fill(s_previousMapSelection.begin(), s_previousMapSelection.end(), 0);
+	};
+	if (numViews > 1)
+	{
+		// Keep the best rank of each source, then give the portal views a
+		// share of the common budget even when the main camera is crowded.
+		std::sort(order.begin(), order.end(), [&](const candidate_t& a, const candidate_t& b) {
+			return a.light != b.light ? a.light < b.light : moreImportant(a, b);
+		});
+		order.erase(std::unique(order.begin(), order.end(), [](const candidate_t& a, const candidate_t& b) {
+			return a.light == b.light;
+		}), order.end());
+	}
+	const int count = Q_min(budget, (int)order.size());
+	if (numViews > 1)
+		std::partial_sort(order.begin(), order.begin() + count, order.end(), moreImportant);
+	R_ClearMapLightHistory();
 
 	const float scale = Q_max(r_ltcIntensityScale->value, 0.0f);
 	for ( int k = 0; k < count; k++ )
@@ -666,9 +791,13 @@ void R_AddAreaLightsToScene( const refdef_t *fd )
 			break;
 		}
 		s_previousMapSelection[i] = 1;
+		s_previousMapLights.push_back(i);
 	}
 
 	R_AreaLightsDebugPolys(fd);
+	s_selectionStats.selected = (int)s_previousMapLights.size();
+	s_selectionStats.milliseconds =
+		std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 }
 
 static void R_AddRuntimeAreaLight( const vec3_t center, const vec3_t right, const vec3_t up,

@@ -66,6 +66,7 @@ void R_LtcShadowStats_f(void)
 		s_dynamicViews);
 	ri.Printf(PRINT_ALL, "LTC saber: %d proxy cubes, %d reference views this frame\n",
 		s_saberProxyCubes, s_saberReferenceViews);
+	R_LtcSelectionStats_f();
 	R_LtcSaberScreenStats_f();
 }
 
@@ -260,10 +261,13 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 			continue;
 		candidates[count++] = { i, score };
 	}
-	std::sort(candidates, candidates + count,
-		[](const candidate_t& a, const candidate_t& b) { return a.score > b.score; });
+	const int selected = Q_min(count, LTC_DYNAMIC_SHADOW_LIGHTS);
+	std::partial_sort(candidates, candidates + selected, candidates + count,
+		[](const candidate_t& a, const candidate_t& b) {
+			return a.score != b.score ? a.score > b.score : a.light < b.light;
+		});
 	const int dynamicBase = R_LtcShadowCacheSlots() * LTC_SHADOW_LAYERS_PER_LIGHT;
-	for (int slot = 0; slot < Q_min(count, LTC_DYNAMIC_SHADOW_LIGHTS); ++slot)
+	for (int slot = 0; slot < selected; ++slot)
 	{
 		dlight_t *light = &refdef->dlights[candidates[slot].light];
 		light->areaDynamicShadowSlot = slot;
@@ -329,11 +333,12 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 				light->radius * light->radius / distanceSq);
 			candidates[count++] = { i, luminance * projectedLength * influence * invDistance };
 		}
-		std::sort(candidates, candidates + count,
+		const int selected = Q_min(count, LTC_SCREEN_SABERS);
+		std::partial_sort(candidates, candidates + selected, candidates + count,
 			[](const saberCandidate_t& a, const saberCandidate_t& b) {
 				return a.score != b.score ? a.score > b.score : a.light < b.light;
 			});
-		for (int channel = 0; channel < Q_min(count, LTC_SCREEN_SABERS); ++channel)
+		for (int channel = 0; channel < selected; ++channel)
 			refdef->dlights[candidates[channel].light].areaDynamicShadowSlot = channel;
 	}
 }

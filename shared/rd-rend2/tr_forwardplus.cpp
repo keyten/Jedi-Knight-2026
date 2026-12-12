@@ -112,7 +112,6 @@ struct fplusLightRange_t
 	float importance;					// score from this view, most important first
 	int x0, x1, y0, y1, z0, z1;
 	vec4_t sphere;						// view space bounding sphere
-	qboolean sphereTest;				// point / spot light: one sphere
 };
 
 // glsl/fplus_cluster.glsl LightRange (std430)
@@ -927,9 +926,15 @@ static qboolean R_ForwardPlusLightRange(
 		nearDepth = Q_min(nearDepth, -eyes[i][2] - radius);
 		farDepth = Q_max(farDepth, -eyes[i][2] + radius);
 	}
-	// the GL 4.3 build also culls a single sphere against each cluster
-	VectorSet4(range->sphere, eyes[0][0], eyes[0][1], eyes[0][2], radius);
-	range->sphereTest = (qboolean)(numCenters == 1);
+	// Retain the tighter corner-sphere tile range below. The GPU also checks
+	// an enclosing sphere when the projected range contains a whole cluster.
+	if (numCenters == 1)
+		VectorSet4(range->sphere, eyes[0][0], eyes[0][1], eyes[0][2], radius);
+	else
+	{
+		R_TransformPoint(view->world.modelViewMatrix, dl->origin, range->sphere);
+		range->sphere[3] = radius + (numCenters == 2 ? dl->halfWidth : dl->areaHalfDiagonal);
+	}
 	if ( farDepth <= view->zNear || nearDepth >= view->zFar )
 		return qfalse;
 
@@ -1019,7 +1024,7 @@ static qboolean RB_ForwardPlusBuildViewGPU( fplusFrameBuffers_t *fb, const viewP
 		g.box[0] = (uint32_t)r.x0 | ((uint32_t)r.x1 << 16);
 		g.box[1] = (uint32_t)r.y0 | ((uint32_t)r.y1 << 16);
 		g.box[2] = (uint32_t)r.z0 | ((uint32_t)r.z1 << 16);
-		g.box[3] = (uint32_t)r.light | ((r.sphereTest ? 1u : 0u) << 16);
+		g.box[3] = (uint32_t)r.light | (1u << 16);
 		VectorCopy4(r.sphere, g.sphere);
 	}
 	const int firstRange = fb->rangeOffset;

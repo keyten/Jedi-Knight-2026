@@ -5502,7 +5502,7 @@ int R_SkyPortalTakeOccluders( const drawSurf_t **drawSurfs, const viewParms_t **
 void R_RenderDlightCubemaps(const refdef_t *fd);
 void R_SetupPshadowMaps(const refdef_t *fd);
 void R_RenderCubemapSide( int cubemapIndex, int cubemapSide, bool bounce);
-void R_GatherFrameViews(trRefdef_t *refdef);
+void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd);
 
 void R_AddMD3Surfaces( trRefEntity_t *e, int entityNum );
 void R_AddPolygonSurfaces( const trRefdef_t *refdef );
@@ -6972,6 +6972,7 @@ struct UniformBlockBinding;
 qboolean R_VolumetricFroxelEnabled(void);
 qboolean R_VolumetricFroxelRGB(void);	// r_volumetricFogRGBExtinction active (latched, resources created)
 float R_VolumetricFarZ(void);			// far distance of the froxel volume of the last built view (0: none)
+float R_VolumetricConfiguredFarZ(void);
 qboolean RB_VolumetricLookupReady(void);	// this view has a froxel volume to look up
 void R_VolumetricExtinctionColor(const float *in, vec3_t out);	// relative sigma_t.rgb, mean 1 (NULL: neutral)
 void R_CreateVolumetricImages(int width, int height);
@@ -7470,7 +7471,8 @@ void R_AreaLightsBeginFrame(void);
 void R_CreateLtcImages(void);
 void R_LoadAreaLights(const char *mapName);
 void R_ClearAreaLights(void);
-void R_AddAreaLightsToScene(const refdef_t *fd);
+void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *views, int numViews);
+void R_LtcSelectionStats_f(void);
 void R_AreaLightsDrawDebug(void);
 void RB_AreaLightsBindTextures(SamplerBindingsWriter& samplers);
 float R_AreaLightsDebugParam(void);

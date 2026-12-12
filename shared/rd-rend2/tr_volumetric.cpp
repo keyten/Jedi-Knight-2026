@@ -55,6 +55,12 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define FROXEL_NEAR 8.0f
 #define FROXEL_AUTO_FAR 4096.0f
 
+float R_VolumetricConfiguredFarZ(void)
+{
+	return Q_max(r_volumetricFogFar->value > 0.0f ? r_volumetricFogFar->value : FROXEL_AUTO_FAR,
+		FROXEL_NEAR * 4.0f);
+}
+
 // camera changes between two frames that invalidate the history
 #define FROXEL_CUT_DISTANCE 256.0f
 #define FROXEL_CUT_COS_ANGLE 0.2588f	// 75 degrees
@@ -2349,8 +2355,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.frameHeightFog = qfalse;
 
 	const float nearZ = FROXEL_NEAR;
-	float farZ = (r_volumetricFogFar->value > 0.0f) ? r_volumetricFogFar->value : FROXEL_AUTO_FAR;
-	farZ = MAX(farZ, nearZ * 4.0f);
+	const float farZ = R_VolumetricConfiguredFarZ();
 
 	const qboolean worldView = (qboolean)(
 		view != NULL &&

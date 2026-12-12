@@ -39,7 +39,9 @@ coarse SH shadow approximation.
 | `r_ltcSaberIntensityScale` | 1 | strict-legacy radiance multiplier for LTC saber lines |
 | `r_ltcSaberLuminance` | 40000 | physical-mode artistic blade luminance in cd/m2 (nits) |
 | `r_ltcStaticDiffuse` | 0 | also add diffuse for `static_specular` lights (their diffuse is normally baked) |
-| `r_ltcMaxLights` | 64 | map lights per scene, most important first: emitted power / distance² (dynamic lights are not counted) |
+| `r_ltcMaxLights` | 64 | map lights per scene, ranked by emitted power and distance to the emitting shape (dynamic lights have the shared scene capacity) |
+| `r_ltcCull` | 1 | apply distance and frustum culling before selecting map lights and assigning shadow slots |
+| `r_ltcMaxDistance` | 0 | optional distance limit from each camera to the light's influence, in world units. 0 uses the view's range |
 | `r_ltcAutoAreaLights` | 1 | for maps without an `.arealights.json`: 0 off, 1 confident lamp shapes, 2 also loosely fitted ones (see "Automatic conversion"). Runs at map load only while `r_ltcAreaLights` is on |
 | `r_ltcSaberAreaLights` | 0 | 0: dynamic point light; 1: LTC line on surfaces and line proxy in fog; 2: LTC line on surfaces and dynamic point light with midpoint cube shadow in fog |
 | `r_ltcStaticShadows` | 0 | 0 off; 1 cached four-sample world shadows; 2 also redraw Ghoul2 casters for up to four nearby static lights per frame |
@@ -52,7 +54,7 @@ Commands:
 - `r_ltcList` lists the loaded lights with their IDs.
 - `r_ltcNearest` shows the nearest light.
 - `r_ltcExtractLights` writes candidate lights (see below).
-- `r_ltcShadowStats` shows cache, view, saber, and screen trace counters.
+- `r_ltcShadowStats` shows scene selection time, visited bounds, candidate counts, and shadow counters. Counts of tested and eligible map lights are summed across the views of the scene.
 
 ## LTC shadows
 
@@ -81,9 +83,18 @@ with DISK and SPOT reserved), `areaRight`, `areaUp`, `halfWidth`, `halfHeight`, 
 Flags: `AREALIGHT_TWO_SIDED`, `AREALIGHT_SPECULAR_ONLY`, `AREALIGHT_DYNAMIC`,
 `AREALIGHT_SELECTED` (debug highlight).
 
-They go through an area-aware Forward+ importance sort and conservative rounded-rectangle or
-capsule cluster culling
-(`R_ForwardPlusLightRange`). The light buffer grows from 3 to 5 RGBA32F texels per light:
+Map lights are indexed at map load and light reload. The renderer queries the index for the
+actual main, skybox and portal or mirror cameras. Frustum planes and the camera distance
+are tested against the light's whole influence, including the area of the source.
+A lamp outside the picture can still light a visible floor or wall. Each view keeps a bounded
+list of its strongest lights. A group of lights is skipped when its maximum possible score
+falls below that list's cutoff. The top lights then share the scene budget. Live model probes keep a separate
+camera-centred selection domain when enabled. Submitted moving rectangle and line lights use
+the same volume tests before shadow allocation.
+
+Admitted lights go through an area-aware Forward+ importance sort and conservative rounded-rectangle or
+capsule cluster culling (`R_ForwardPlusLightRange`). The compute path also checks an enclosing sphere
+against each candidate cluster. The light buffer grows from 3 to 5 RGBA32F texels per light:
 
 | texel | point light | area light |
 |---|---|---|

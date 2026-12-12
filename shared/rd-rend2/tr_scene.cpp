@@ -1093,8 +1093,6 @@ void RE_BeginScene(const refdef_t *fd)
 	// r_forwardPlusSpawnTestLights (developer only), before the scene takes its lights
 	R_ForwardPlusAddTestLights(fd);
 
-	// r_ltcAreaLights: the map's area lights (and r_ltcDebug 6 / 7 polygons)
-	R_AddAreaLightsToScene(fd);
 	R_PBRTestLightsBeginScene(fd);
 
 	// r_spot test lights, r_spotLightDebug cones of the scene's spot lights
@@ -1169,8 +1167,7 @@ void RE_BeginScene(const refdef_t *fd)
 	R_CharacterCullBeginScene(fd);
 	R_RtScenePrepare(&tr.refdef);
 	RB_PrepareEmitterBones(&tr.refdef);
-	R_EmitterPrepareScene(&tr.refdef);
-	R_GatherFrameViews(&tr.refdef);
+	R_GatherFrameViews(&tr.refdef, fd);
 	if ( r_shadowStats->integer )
 		shadowStats.gatherUs += R_ShadowStatsUs(gatherStart);
 	RB_UpdateConstants(&tr.refdef);

@@ -145,6 +145,8 @@ A line light uses `start`, `end` and `radius`. `static_specular` adds only highl
 **How it works.** LTC (linearly transformed cosines) computes the light from a whole polygon exactly in one step, instead of summing many point lights, so there is no quality setting.
 
 - `r_ltcMaxLights 64` — map lights used per scene, most important first.
+- `r_ltcCull 1` — select only lights whose influence can reach a view, including portals and mirrors.
+- `r_ltcMaxDistance 0` — use the camera's view range. A positive value caps the distance to the light's influence in world units.
 - `r_ltcStaticDiffuse 0` — 1: auto-detected and `static_specular` lamps also light surfaces, although the lightmap usually contains that light already.
 
 **Debug**

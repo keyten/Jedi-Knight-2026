@@ -3501,7 +3501,14 @@ void R_SetupViewParms(const trRefdef_t *refdef)
 
 qboolean R_AddPortalView(const trRefdef_t *refdef)
 {
-	if (!tr.world || refdef->rdflags & RDF_NOWORLDMODEL)
+	if (!tr.world || refdef->rdflags & RDF_NOWORLDMODEL || r_noportals->integer || r_fastsky->integer == 1)
+		return qfalse;
+
+	// A portal surface requires a matching camera entity, including mirrors.
+	int entity = 0;
+	while (entity < refdef->num_entities && refdef->entities[entity].e.reType != RT_PORTALSURFACE)
+		++entity;
+	if (entity == refdef->num_entities)
 		return qfalse;
 
 	std::vector<msurface_t *> portals;
@@ -4692,7 +4699,7 @@ static void R_GatherSunShadowCharacters(trRefdef_t *refdef)
 	}
 }
 
-void R_GatherFrameViews(trRefdef_t *refdef)
+void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd)
 {
 	refdef->numSunShadowCharacters = 0;
 	refdef->sunShadowHardMask = 0;
@@ -4705,6 +4712,7 @@ void R_GatherFrameViews(trRefdef_t *refdef)
 		s_sunShadowDiskLoadLists.clear();
 	}
 	int mainFlags = 0;
+	const viewParms_t *skyView = nullptr;
 	// skyportal view
 	if (tr.world &&
 		tr.world->skyboxportal &&
@@ -4729,12 +4737,37 @@ void R_GatherFrameViews(trRefdef_t *refdef)
 		tr.viewParms.currentViewParm = tr.numCachedViewParms;
 		tr.viewParms.viewParmType = VPT_SKYPORTAL;
 		Com_Memcpy(&tr.cachedViewParms[tr.numCachedViewParms], &tr.viewParms, sizeof(viewParms_t));
+		skyView = &tr.cachedViewParms[tr.numCachedViewParms];
 		tr.numCachedViewParms++;
 	}
 
-	VectorCopy(refdef->vieworg, tr.viewParms.pvsOrigin);
-	if (tr.world && !(refdef->rdflags & RDF_NOWORLDMODEL))
+	// Resolve the actual colour cameras before allocating LTC lights and shadow
+	// slots. Queue the portal and main passes after the shadow passes as usual.
+	R_SetupViewParms(refdef);
+	tr.viewParms.viewParmType = VPT_MAIN;
+	const viewParms_t mainView = tr.viewParms;
+	viewParms_t portalView;
+	const bool hasPortal = R_AddPortalView(refdef);
+	if (hasPortal)
+	{
+		portalView = tr.cachedViewParms[--tr.numCachedViewParms];
+		tr.viewParms = mainView;
 		R_MarkLeaves();
+	}
+
+	if (!(refdef->rdflags & RDF_NOWORLDMODEL) && r_dynamiclight->integer && r_vertexLight->integer != 1)
+	{
+		const viewParms_t *views[] = {
+			hasPortal && r_portalOnly->integer ? nullptr : &mainView,
+			skyView,
+			hasPortal ? &portalView : nullptr,
+		};
+		R_AddAreaLightsToScene(fd, views, ARRAY_LEN(views));
+		extern int r_numdlights, r_firstSceneDlight, r_numpolys, r_firstScenePoly;
+		refdef->num_dlights = r_numdlights - r_firstSceneDlight;
+		refdef->numPolys = r_numpolys - r_firstScenePoly;
+	}
+	R_EmitterPrepareScene(refdef);
 
 	if (!(refdef->rdflags & RDF_NOWORLDMODEL))
 	{
@@ -5372,16 +5405,19 @@ void R_GatherFrameViews(trRefdef_t *refdef)
 
 	// main view
 	{
-		R_SetupViewParms(refdef);
-		if (R_AddPortalView(refdef))
+		if (hasPortal)
 		{
+			portalView.currentViewParm = tr.numCachedViewParms;
+			tr.cachedViewParms[tr.numCachedViewParms++] = portalView;
 			// this is a debug option to see exactly what is being mirrored
 			if (r_portalOnly->integer)
+			{
+				tr.viewParms = portalView;
 				return;
-
-			R_SetupViewParms(refdef);
+			}
 		}
 
+		tr.viewParms = mainView;
 		tr.viewParms.stereoFrame = STEREO_CENTER; // FIXME
 		tr.viewParms.flags = mainFlags;
 
