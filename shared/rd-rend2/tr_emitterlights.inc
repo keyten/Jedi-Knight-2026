@@ -16,6 +16,15 @@ static float FogEmitterDistance() { return s_probeEmitterCollection ? r_emitterP
 static int FogEmitterTriangleLimit() { return s_probeEmitterCollection ? r_emitterProbeMaxTriangles->integer : 32768; }
 static std::unordered_map<std::string,bool> s_fogReplaced;
 
+struct fogStaticEmitter_t {
+    const shader_t *shader;
+    int triangleStages;
+    std::vector<dlight_t> lights;
+};
+static std::unordered_map<const msurface_t *, fogStaticEmitter_t> s_staticFogEmitters;
+static size_t s_cachedFogLights;
+static constexpr size_t MAX_CACHED_FOG_LIGHTS = 32768;
+
 static bool FogEmitterFlag(cvar_t *cv, rendererCompare_t compare) {
     return s_probeEmitterCollection || (cv && cv->integer && !R_CompareOff(compare));
 }
@@ -59,6 +68,20 @@ static bool FogShaderHandled(const shader_t *sh) {
     }
     return (count && ((changing && FogAnimate()) || (count > 1 && FogStages()) || additive)) ||
         (FogCompiler() && (sh->surfaceLight > 0 || VectorLengthSquared(sh->surfaceLightColor) > 0));
+}
+
+static bool FogEmitterTimeIndependent(const shader_t *shader) {
+    if (!FogAnimate()) return true;
+    if (shader->numDeforms) return false;
+    for (const shaderStage_t *stage : shader->stages) {
+        if (!stage || !stage->active) continue;
+        const textureBundle_t &bundle =
+            stage->bundle[stage->emissive && stage->bundle[TB_EMISSIVEMAP].image[0] ? TB_EMISSIVEMAP : 0];
+        if (stage->rgbGen == CGEN_WAVEFORM || stage->alphaGen == AGEN_WAVEFORM ||
+            bundle.numImageAnimations > 1 || bundle.numTexMods > 0)
+            return false;
+    }
+    return true;
 }
 static float FogWave(const waveForm_t &w, float time, float spatial = 0) {
     float phase = w.phase + time * w.frequency + spatial;
@@ -304,6 +327,35 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
     if (sh->remappedShader) sh=sh->remappedShader;
     const srfBspSurface_t *bsp=(const srfBspSurface_t *)surface->data;
     if (!FogSurfaceNear(bsp,entity)) return;
+
+    fogEmitterContext_t &context = *s_fogEmit;
+    const shader_t *material = sh->remappedShader ? sh->remappedShader : sh;
+    bool cacheable = !entity && !s_probeEmitterCollection;
+    if (cacheable) {
+        auto cached = s_staticFogEmitters.find(surface);
+        if (cached != s_staticFogEmitters.end() && cached->second.shader != material) {
+            s_cachedFogLights -= cached->second.lights.size();
+            s_staticFogEmitters.erase(cached);
+            cached = s_staticFogEmitters.end();
+        }
+        if (cached != s_staticFogEmitters.end()) {
+            const fogStaticEmitter_t &entry = cached->second;
+            const int triangleBudget = FogEmitterTriangleLimit() - context.triangles;
+            if (entry.triangleStages <= triangleBudget) {
+                context.triangles += entry.triangleStages;
+                context.lights.insert(context.lights.end(), entry.lights.begin(), entry.lights.end());
+                context.materials.insert(context.materials.end(), entry.lights.size(), material);
+                return;
+            }
+            // Keep the original traversal for a surface cut short by the budget.
+            cacheable = false;
+        } else {
+            cacheable = FogEmitterTimeIndependent(material);
+        }
+    }
+
+    const size_t firstLight = context.lights.size();
+    const int firstTriangle = context.triangles;
     std::vector<fogEmitterTri_t> mesh;
     for(int i=0;i+2<bsp->numIndexes && mesh.size()<8192;i+=3) {
         fogEmitterTri_t t; bool valid=true;
@@ -313,7 +365,15 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
         }
         if(valid) mesh.push_back(t);
     }
-    FogEmitterMesh(sh,mesh,entity,s_fogEmit->lights);
+    FogEmitterMesh(sh,mesh,entity,context.lights);
+    const size_t addedLights = context.lights.size() - firstLight;
+    if (cacheable && context.triangles <= FogEmitterTriangleLimit() &&
+        addedLights <= MAX_CACHED_FOG_LIGHTS - s_cachedFogLights) {
+        fogStaticEmitter_t entry = {material, context.triangles - firstTriangle, {}};
+        entry.lights.assign(context.lights.begin() + firstLight, context.lights.end());
+        s_staticFogEmitters.emplace(surface, std::move(entry));
+        s_cachedFogLights += addedLights;
+    }
 }
 static const shader_t *FogModelShader(const refEntity_t &e,const mdvSurface_t &s) {
     if(e.customShader) return R_GetShaderByHandle(e.customShader);
@@ -365,6 +425,11 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
 }
 } // namespace
 
+static void R_ClearFogEmitterCache(void) {
+    s_staticFogEmitters.clear();
+    s_cachedFogLights = 0;
+}
+
 // Used by the Ghoul2 collector after skinning the actual enabled surfaces.
 bool R_VolumetricEmitterShader(const shader_t *shader) {
     if (!shader) return false;
@@ -402,6 +467,19 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     const bool brushes=FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS);
     const bool patches=FogEmitterFlag(r_volumetricPatchLights,RC_VOLEMIT_PATCHLIGHTS);
     if(!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive() && !models && !brushes && !patches) return 0;
+    if (!s_probeEmitterCollection) {
+        // Static surfaces still depend on the live extraction and lighting controls.
+        const std::array<float, 10> settings = {
+            float(FogAnimate()), float(FogStages()), float(FogCompiler()), float(FogAdditive()),
+            FogEmitterDistance(), r_volumetricCompilerScale->value, float(r_pbrPhysical->integer),
+            r_pbrLegacyReference->value, R_PBRPhysicalToScene(), R_PBRMetersPerWorldUnit()
+        };
+        static std::array<float, 10> cachedSettings;
+        if (cachedSettings != settings) {
+            R_ClearFogEmitterCache();
+            cachedSettings = settings;
+        }
+    }
     fogEmitterContext_t context; context.scene=scene; context.triangles=0; VectorCopy(viewOrigin,context.view); s_fogEmit=&context;
     const bmodel_t &world=tr.world->bmodels[0];
     for(int s=0;s<world.numSurfaces && context.triangles<FogEmitterTriangleLimit();++s) {

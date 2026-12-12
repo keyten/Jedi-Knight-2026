@@ -59,6 +59,7 @@ void R_VolumetricEmitterTest_f(void) {
     set(R_CvarFind("r_volumetricShaderStagesCompare"),0); set(r_volumetricShaderStages,0); shader.stages[1]=nullptr;
     stage.rgbGen=CGEN_WAVEFORM; stage.rgbWave.func=GF_SIN; stage.rgbWave.base=.5f; stage.rgbWave.amplitude=.5f; stage.rgbWave.frequency=1;
     check(extract()==0,"animated source needs opt-in"); set(r_volumetricShaderAnimation,1);
+    check(!FogEmitterTimeIndependent(&shader),"animated source cannot be cached");
     scene.floatTime=.25f; check(FogShaderHandled(&shader) && extract()==1 && fabsf(power()-256)<.01f,"wave bright phase");
     scene.floatTime=.75f; check(extract()==0,"wave dark phase removes source"); stage.rgbGen=CGEN_IDENTITY;
     textureBundle_t bundle={}; texModInfo_t mod={}; bundle.numTexMods=1; bundle.texMods=&mod;
@@ -95,6 +96,25 @@ void R_VolumetricEmitterTest_f(void) {
     context.lights.clear(); context.triangles=0; FogBsp(&surface,nullptr,false);
     check(context.lights.empty(),"patch opt-out"); FogBsp(&surface,nullptr,true);
     check(context.lights.size()==1,"tessellated patch source");
+    const float patchPower = power();
+    const int patchTriangles = context.triangles;
+    scene.floatTime += 1.0f;
+    context.lights.clear(); context.materials.clear(); context.triangles = 0;
+    FogBsp(&surface,nullptr,true);
+    check(s_staticFogEmitters.count(&surface) && context.lights.size() == 1 &&
+        context.materials.size() == 1 && context.materials[0] == &shader &&
+        context.triangles == patchTriangles && power() == patchPower,
+        "static cache preserves light, material and triangle budget");
+    context.lights.clear(); context.materials.clear(); context.triangles = FogEmitterTriangleLimit() - 1;
+    FogBsp(&surface,nullptr,true);
+    const auto cachedSurface = s_staticFogEmitters.find(&surface);
+    check(context.lights.size() == 1 && fabsf(power() - patchPower * 0.5f) < .01f &&
+        cachedSurface != s_staticFogEmitters.end() && cachedSurface->second.triangleStages == patchTriangles,
+        "a partial surface uses the remaining triangle budget without replacing its cache entry");
+    if (cachedSurface != s_staticFogEmitters.end()) {
+        s_cachedFogLights -= cachedSurface->second.lights.size();
+        s_staticFogEmitters.erase(cachedSurface);
+    }
     if(tr.numModels<MAX_MOD_KNOWN) {
         // Exercise the actual inline-model path: map-space vertices far from
         // origin zero must survive the entity distance test.

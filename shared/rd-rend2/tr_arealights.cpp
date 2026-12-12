@@ -376,6 +376,7 @@ static qboolean R_ParseAreaLight( const char *obj, const char *end, int index, c
 static void R_AutoAreaLights( void );
 static void R_ClearImageAverages( void );
 static void R_ClearAreaCandidates( void );
+static void R_ClearFogEmitterCache( void );
 
 static void R_CacheMapAreaLightMetrics( void )
 {
@@ -442,6 +443,7 @@ void R_LoadAreaLights( const char *mapName )
 	R_LtcShadowInvalidate();
 	Q_strncpyz(s_al.mapName, mapName ? mapName : "", sizeof(s_al.mapName));
 	R_ClearAreaCandidates();
+	R_ClearFogEmitterCache();
 	R_LoadProfilePrint("area lights reset", loadStart);
 	const int fileStart = ri.Milliseconds();
 	R_LoadAreaLightFile();
@@ -457,6 +459,7 @@ void R_ClearAreaLights( void )
 	R_LtcShadowInvalidate();
 	s_al.lights.clear();
 	R_ClearAreaCandidates();
+	R_ClearFogEmitterCache();
 	s_al.mapName[0] = '\0';
 	s_al.selected = -1;
 	s_al.debugShader = 0;
@@ -565,6 +568,14 @@ void R_AddAreaLightsToScene( const refdef_t *fd )
 	const int numLights = (int)s_al.lights.size();
 	if ( (int)s_previousMapSelection.size() != numLights )
 		s_previousMapSelection.assign(numLights, 0);
+	const int count = Q_min(maxLights, numLights);
+	if ( !count )
+	{
+		std::fill(s_previousMapSelection.begin(), s_previousMapSelection.end(), 0);
+		R_AreaLightsDebugPolys(fd);
+		return;
+	}
+
 	struct candidateView_t { vec3_t origin; };
 	std::vector<candidateView_t> views(1);
 	VectorCopy(fd->vieworg, views[0].origin);
@@ -614,8 +625,10 @@ void R_AddAreaLightsToScene( const refdef_t *fd )
 				score *= 1.15f;
 			ranked.push_back(std::make_pair(-score, i));
 		}
-		std::sort(ranked.begin(), ranked.end());
-		for ( int rank = 0; rank < numLights; rank++ )
+		// Every view contributes count distinct lights with bestRank < count.
+		// A light below that cutoff in all views cannot make the final selection.
+		std::partial_sort(ranked.begin(), ranked.begin() + count, ranked.end());
+		for ( int rank = 0; rank < count; rank++ )
 		{
 			candidate_t& candidate = order[ranked[rank].second];
 			const float score = -ranked[rank].first;
@@ -627,12 +640,11 @@ void R_AddAreaLightsToScene( const refdef_t *fd )
 			}
 		}
 	}
-	std::sort(order.begin(), order.end(), [](const candidate_t& a, const candidate_t& b) {
+	std::partial_sort(order.begin(), order.begin() + count, order.end(), [](const candidate_t& a, const candidate_t& b) {
 		if ( a.bestRank != b.bestRank ) return a.bestRank < b.bestRank;
 		if ( a.bestScore != b.bestScore ) return a.bestScore > b.bestScore;
 		return a.light < b.light;
 	});
-	const int count = Q_min(maxLights, numLights);
 	std::fill(s_previousMapSelection.begin(), s_previousMapSelection.end(), 0);
 
 	const float scale = Q_max(r_ltcIntensityScale->value, 0.0f);
