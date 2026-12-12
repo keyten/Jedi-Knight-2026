@@ -3114,6 +3114,14 @@ static void RB_VolumetricBindBlocks( void )
 	}
 }
 
+void RB_BindFroxelLightLists( int slot )
+{
+	if ( !s_vfl.lightBuffers[slot] )
+		return;
+	GL_BindToTMU(&s_vfl.lightImages[slot], TB_FPLUS_LIGHTS);
+	GL_BindToTMU(&s_vfl.listImages[slot], TB_FPLUS_GRID);
+}
+
 void RB_BindFroxelInjectionImages( int current )
 {
 	image_t *const images[] = {
@@ -3259,10 +3267,7 @@ void RB_VolumetricBuild( void )
 		if ( tr.ltcShadowArrayImage )
 			GL_BindToTMU(tr.ltcShadowArrayImage, TB_FROXELAREASHADOW);
 		if ( s_vfl.hasLights )
-		{
-			GL_BindToTMU(&s_vfl.lightImages[s_vfl.lightSlot], TB_FPLUS_LIGHTS);
-			GL_BindToTMU(&s_vfl.listImages[s_vfl.lightSlot], TB_FPLUS_GRID);
-		}
+			RB_BindFroxelLightLists(s_vfl.lightSlot);
 		if ( tr.froxelMediaImage )
 			GL_BindToTMU(tr.froxelMediaImage, TB_FROXELMEDIA);
 		// RGB extinction: the history of sigma_t.rgb
