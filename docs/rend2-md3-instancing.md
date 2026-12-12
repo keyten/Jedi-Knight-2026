@@ -14,10 +14,10 @@ the fragment shader receives the same flat instance index. Differing lighting do
 not force one shared constant or sacrifice per-entity appearance.
 
 The ordinary generic/lightall shaders retain their original preprocessed path.
-Only an actual repeated group lazily requests `GLSLV_MD3_INSTANCING`. No additional
-instance indexing or fragment branch is added to ordinary draws. Variant compile
-failure, full upload buffers or insufficient per-frame CPU allocation leave every
-original draw intact. The shader cache includes the variant define and source.
+Level registration prepares and caches `GLSLV_MD3_INSTANCING` for eligible registered
+MD3 materials. A group with a missing variant, full upload buffers or insufficient
+per-frame CPU allocation retains its original draws. The shader cache includes the
+variant define and source.
 
 ## Admission and ordering
 
