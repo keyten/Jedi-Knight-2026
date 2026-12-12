@@ -3114,6 +3114,20 @@ static void RB_VolumetricBindBlocks( void )
 	}
 }
 
+void RB_BindFroxelInjectionImages( int current )
+{
+	image_t *const images[] = {
+		tr.froxelInjectImage[current], tr.froxelDynamicImage,
+		tr.froxelParticleLightImage, tr.froxelExtinctionImage[current], tr.froxelTailImage
+	};
+	const GLenum formats[] = { GL_RGBA16F, GL_R11F_G11F_B10F, GL_R11F_G11F_B10F, GL_RGBA16F, GL_RGBA16F };
+	for ( GLuint unit = 0; unit < ARRAY_LEN(images); ++unit )
+	{
+		qglBindImageTexture(unit, images[unit] ? images[unit]->texnum : 0, 0,
+			unit < 4 ? GL_TRUE : GL_FALSE, 0, GL_WRITE_ONLY, formats[unit]);
+	}
+}
+
 /*
 =================
 RB_VolumetricBuild
@@ -3296,11 +3310,7 @@ void RB_VolumetricBuild( void )
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELSLICE, 0);
 		if ( compute )
 		{
-			bindOutput(0, tr.froxelInjectImage[current], GL_RGBA16F, true);
-			bindOutput(1, tr.froxelDynamicImage, GL_R11F_G11F_B10F, true);
-			bindOutput(2, tr.froxelParticleLightImage, GL_R11F_G11F_B10F, true);
-			bindOutput(3, tr.froxelExtinctionImage[current], GL_RGBA16F, true);
-			bindOutput(4, tr.froxelTailImage, GL_RGBA16F, false);
+			RB_BindFroxelInjectionImages(current);
 			dispatchInject();
 		}
 		else
