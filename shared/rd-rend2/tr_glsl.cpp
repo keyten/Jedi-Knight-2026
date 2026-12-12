@@ -7198,7 +7198,8 @@ void GLSL_EndRegistration( void )
 	const bool specialize = tr.world && r_lightallSpecialize->integer;
 	const bool phong = tr.world && r_phongTessellation->integer &&
 		r_phongTessMaxCharacters->integer > 0 && R_HasModernFeatures(MODERN_TESSELLATION);
-	if ( !s_glslLazy && !specialize && !phong )
+	const bool md3 = tr.world && R_Md3InstancingEnabled();
+	if ( !s_glslLazy && !specialize && !phong && !md3 )
 		return;
 
 	const int start = ri.Milliseconds();
@@ -7242,7 +7243,7 @@ void GLSL_EndRegistration( void )
 			numWanted, built, s_glslCache.hits - hitsBefore, ri.Milliseconds() - start);
 	}
 
-	if ( specialize || phong )
+	if ( specialize || phong || md3 )
 	{
 		const int variantStart = ri.Milliseconds();
 		// The startup cache discards binaries outside the base lazy families.
@@ -7251,6 +7252,8 @@ void GLSL_EndRegistration( void )
 			GLSL_CacheReadFile(true);
 		if ( phong )
 			GLSL_PrewarmPhongCharacters(wanted);
+		if ( md3 )
+			R_PrewarmMd3InstanceShaders();
 		if ( specialize )
 		{
 			for ( int i = 0; i < family.count; ++i )

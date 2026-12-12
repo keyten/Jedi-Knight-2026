@@ -22,9 +22,20 @@ void R_RegisterMd3InstanceCvars()
     s_stats = R_CvarInt("r_md3InstancingStats", "0", CVAR_CHEAT, 0, 2,
         "Print MD3 candidates, instance groups, saved draw calls and capacity fallbacks for a sampled frame once per second");
 }
-static bool Enabled() {
+bool R_Md3InstancingEnabled()
+{
     return s_enabled && s_enabled->integer && R_HasModernFeatures(MODERN_SSBO);
 }
+
+static bool RigidModel(const model_t *model)
+{
+    if (!model || model->type != MOD_MESH || !model->data.mdv[0]) return false;
+    for (int lod = 0; lod < model->numLods; ++lod)
+        if (model->data.mdv[lod] && (model->data.mdv[lod]->numFrames != 1 ||
+            model->data.mdv[lod]->plantSkel)) return false;
+    return true;
+}
+
 static bool RigidEntity(const trRefEntity_t& entity)
 {
     const refEntity_t& e = entity.e;
@@ -33,12 +44,76 @@ static bool RigidEntity(const trRefEntity_t& entity)
         entity.plantCutDraw || entity.plantCutDebris || entity.plantBoneOffset >= 0 ||
         entity.phongTessStrength > 0 || !Rend2Md3::UniformPositiveTransform(e.axis, e.modelScale))
         return false;
-    const model_t *model = R_GetModelByHandle(e.hModel);
-    if (!model || model->type != MOD_MESH || !model->data.mdv[0]) return false;
-    for (int lod = 0; lod < model->numLods; ++lod)
-        if (model->data.mdv[lod] && (model->data.mdv[lod]->numFrames != 1 ||
-            model->data.mdv[lod]->plantSkel)) return false;
-    return true;
+    return RigidModel(R_GetModelByHandle(e.hModel));
+}
+
+static bool InstanceMaterial(const shader_t *shader)
+{
+    return shader && shader->sort == SS_OPAQUE &&
+        shader->numUnfoggedPasses == 1 && !shader->numDeforms;
+}
+
+static bool OpaqueStage(const shaderStage_t *stage)
+{
+    return stage && stage->alphaTestType == ALPHA_TEST_NONE &&
+        !(stage->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS));
+}
+
+void R_PrewarmMd3InstanceShaders()
+{
+    const int start = ri.Milliseconds();
+    int prepared = 0;
+    auto warm = [&](shaderProgram_t *base) {
+        if (!base->variants[GLSLV_MD3_INSTANCING] && GLSL_EnsureProgram(base) &&
+            GLSL_GetDrawVariant(base, GLSLV_MD3_INSTANCING) != base)
+            ++prepared;
+    };
+
+    std::vector<bool> seen(tr.numShaders);
+    const bool parallax = R_UseParallaxMapping();
+    for (int i = 1; i < tr.numModels; ++i) {
+        const model_t *model = R_GetModelByHandle(i);
+        if (!RigidModel(model)) continue;
+        for (int lod = 0; lod < model->numLods; ++lod) {
+            const mdvModel_t *mdv = model->data.mdv[lod];
+            if (!mdv) continue;
+            for (int surface = 0; surface < mdv->numSurfaces; ++surface) {
+                const mdvSurface_t& mesh = mdv->surfaces[surface];
+                for (int skin = 0; skin < std::max(1, mesh.numShaderIndexes); ++skin) {
+                    const shader_t *shader = mesh.numShaderIndexes ?
+                        tr.shaders[mesh.shaderIndexes[skin]] : tr.defaultShader;
+                    if (shader->remappedShader)
+                        shader = shader->remappedShader;
+                    if (seen[shader->index]) continue;
+                    seen[shader->index] = true;
+                    if (!InstanceMaterial(shader) || !OpaqueStage(shader->stages[0]))
+                        continue;
+                    const shaderStage_t *stage = shader->stages[0];
+                    const bool tcmod = stage->bundle[0].tcGen != TCGEN_TEXTURE ||
+                        stage->bundle[0].numTexMods;
+                    if (stage->glslShaderGroup == tr.lightallShader) {
+                        const int color = parallax ? stage->glslShaderIndex :
+                            stage->glslShaderIndex & ~LIGHTDEF_USE_PARALLAXMAP;
+                        warm(&tr.lightallShader[color]);
+                        const int depth = tcmod ? LIGHTDEF_USE_TCGEN_AND_TCMOD : 0;
+                        warm(&tr.lightallShader[depth]);
+                        if ((color & LIGHTDEF_USE_PARALLAXMAP) && (color & LIGHTDEF_LIGHTTYPE_MASK))
+                            warm(&tr.lightallShader[depth | LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_LIGHT_VERTEX]);
+                    } else {
+                        int color = tcmod ? GENERICDEF_USE_TCGEN_AND_TCMOD : 0;
+                        if (stage->rgbGen == CGEN_LIGHTING_DIFFUSE ||
+                            stage->alphaGen == AGEN_LIGHTING_SPECULAR || stage->alphaGen == AGEN_PORTAL)
+                            color |= GENERICDEF_USE_RGBAGEN;
+                        warm(&tr.genericShader[color]);
+                        warm(&tr.genericShader[color | GENERICDEF_USE_FOG]);
+                        warm(&tr.genericShader[0]);
+                    }
+                }
+            }
+        }
+    }
+    ri.Printf(PRINT_ALL, "GLSL: %d MD3 instance variants prepared in %d ms\n",
+        prepared, ri.Milliseconds() - start);
 }
 void RB_Md3InstanceBeginScene() {
     if (s_statsFrame != backEndData->realFrameNumber) {
@@ -48,7 +123,7 @@ void RB_Md3InstanceBeginScene() {
 }
 void RB_Md3InstanceCacheEntity(int index, const trRefEntity_t& entity, const EntityBlock& block)
 {
-    if (!Enabled() || index < 0 || index >= MAX_REFENTITIES || !RigidEntity(entity)) return;
+    if (!R_Md3InstancingEnabled() || index < 0 || index >= MAX_REFENTITIES || !RigidEntity(entity)) return;
     Allocator& allocator = *backEndData->perFrameMemory;
     const size_t used = (const char *)allocator.Mark() - (const char *)allocator.Base();
     if (!Rend2Md3::HasUploadSpace(used, allocator.GetSize(), sizeof(EntityBlock), 16)) {
@@ -68,14 +143,13 @@ static bool SupportedProgram(const shaderProgram_t *program)
 void RB_Md3InstanceTag(DrawItem& item)
 {
     item.md3InstanceEntity = nullptr;
-    if (!Enabled()) return;
+    if (!R_Md3InstancingEnabled()) return;
     const uintptr_t e = reinterpret_cast<uintptr_t>(backEnd.currentEntity);
     const uintptr_t first = reinterpret_cast<uintptr_t>(backEnd.refdef.entities);
     if (e < first || e >= first + backEnd.refdef.num_entities * sizeof(trRefEntity_t)) return;
     const int index = int((e - first) / sizeof(trRefEntity_t));
     if (index >= MAX_REFENTITIES || !s_entities[index]) return;
-    const bool material = tess.shader && tess.shader->sort == SS_OPAQUE &&
-        tess.shader->numUnfoggedPasses == 1 && !tess.shader->numDeforms &&
+    const bool material = InstanceMaterial(tess.shader) &&
         tess.foliageMotion == FOLIAGE_NONE && tess.pomMode == POM_MODE_NONE &&
         !item.renderState.waterSurface && !item.renderState.waterLegacyClip &&
         !item.renderState.phongCompareSide && !item.renderState.transformFeedback &&
@@ -84,8 +158,7 @@ void RB_Md3InstanceTag(DrawItem& item)
     // Fast depth prepass can remove the alpha-test state. Check the source too.
     if (tess.shader)
         for (int i = 0; i < tess.shader->numUnfoggedPasses; ++i)
-            if (tess.xstages[i] && (tess.xstages[i]->alphaTestType != ALPHA_TEST_NONE ||
-                (tess.xstages[i]->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)))) opaque = false;
+            if (tess.xstages[i] && !OpaqueStage(tess.xstages[i])) opaque = false;
     const Rend2Md3::Eligibility eligibility = {true, true, true, material && opaque,
         item.ibo && item.ibo != backEndData->currentFrame->dynamicIbo &&
         !tess.useInternalVBO && item.draw.type == DRAW_COMMAND_INDEXED &&
@@ -163,7 +236,7 @@ static void PrintStats()
 void RB_Md3InstancePrepare(int count, const DrawItem *items, const uint32_t *order,
     std::vector<DrawItem>& prepared)
 {
-    if (!Enabled() || count < 2) return;
+    if (!R_Md3InstancingEnabled() || count < 2) return;
     int candidates = 0;
     for (int i = 0; i < count && candidates < 2; ++i)
         candidates += items[order[i]].md3InstanceEntity != nullptr;
@@ -185,8 +258,10 @@ void RB_Md3InstancePrepare(int count, const DrawItem *items, const uint32_t *ord
         if (group.members.size() < 2) continue;
         const int leader = group.members.front();
         const DrawItem& original = items[order[leader]];
-        shaderProgram_t *program = GLSL_GetDrawVariant(original.program, GLSLV_MD3_INSTANCING);
-        if (program == original.program) { s_counts.fallback += (int)group.members.size(); continue; }
+        // Undiscovered materials can use their original draws for this level.
+        // Linking a new variant here can block the frame in the GL driver.
+        shaderProgram_t *program = original.program->variants[GLSLV_MD3_INSTANCING];
+        if (!program || !program->program) { s_counts.fallback += (int)group.members.size(); continue; }
         gpuFrame_t *frame = backEndData->currentFrame;
         const int scene = frame->currentScene;
         Allocator& allocator = *backEndData->perFrameMemory;

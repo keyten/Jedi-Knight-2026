@@ -7809,6 +7809,8 @@ struct DrawItem
 #define MAX_MD3_INSTANCES 32
 struct Md3InstancesBlock { EntityBlock entities[MAX_MD3_INSTANCES]; };
 void R_RegisterMd3InstanceCvars();
+bool R_Md3InstancingEnabled();
+void R_PrewarmMd3InstanceShaders();
 void RB_Md3InstanceBeginScene();
 void RB_Md3InstanceCacheEntity(int index, const trRefEntity_t& entity, const EntityBlock& block);
 void RB_Md3InstanceTag(DrawItem& item);
