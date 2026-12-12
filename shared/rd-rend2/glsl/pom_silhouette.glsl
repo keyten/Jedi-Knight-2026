@@ -485,13 +485,13 @@ float PomWindowDepth(in mat4 viewProjection, in vec3 worldPosition)
 
 // Depth written by a shell fragment. Behind a depth prepass (depth mode 1) the
 // colour and fog passes test LEQUAL against the prepass result without writing
-// depth: the hit is pulled towards the camera by a small distance so the
-// differences of separately compiled programs cannot fail the test.
+// depth. Allow a small world-space difference between the independently
+// traced hits of the depth, colour and fog programs.
 float PomShellDepth(in mat4 viewProjection, in vec3 hitPosition, in vec3 rayDir, in float viewDistance)
 {
 	vec3 p = hitPosition;
 	if (u_PomParams2.y > 0.5)
-		p -= rayDir * max(0.02, 1e-4 * viewDistance);
+		p -= rayDir * (0.08 + max(0.02, 1e-4 * viewDistance));
 	return PomWindowDepth(viewProjection, p);
 }
 
