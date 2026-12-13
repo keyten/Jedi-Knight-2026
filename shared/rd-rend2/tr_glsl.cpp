@@ -7066,8 +7066,10 @@ bool GLSL_EnsureProgram( shaderProgram_t *program )
 		wanted[index] = 1;
 		GLSL_BuildLazy(f, wanted.data());
 		s_glslOnDemand++;
-		ri.Printf(PRINT_DEVELOPER, "GLSL: built %s on demand in %d ms\n",
-			program->name ? program->name : family.name, ri.Milliseconds() - start);
+		const int elapsed = ri.Milliseconds() - start;
+		const printParm_t level = r_speeds->integer == 101 && elapsed >= 30 ? PRINT_ALL : PRINT_DEVELOPER;
+		ri.Printf(level, "GLSL: built %s on demand in %d ms\n",
+			program->name ? program->name : family.name, elapsed);
 		return program->program != 0;
 	}
 	return false;
@@ -8321,6 +8323,13 @@ shaderProgram_t *GLSL_GetGenericShaderProgram(int stage)
 
 	if (!(shaderAttribs & ~(GENERICDEF_USE_FOG | GENERICDEF_USE_TCGEN_AND_TCMOD)) &&
 		RB_ParticleFadeStage(tess.shader, pStage))
+	{
 		shaderAttribs |= GENERICDEF_USE_PARTICLE_FADE;
+		// Reuse the fog-capable particle program across volume transitions.
+		// In a froxel view the unfogged stage already selects fog mode 2.
+		const int fogVariant = shaderAttribs | GENERICDEF_USE_FOG;
+		if (tr.genericShader[fogVariant].drawAttribs && RB_VolumetricFogMode(tess.shader->sort) != 0)
+			shaderAttribs = fogVariant;
+	}
 	return &tr.genericShader[shaderAttribs];
 }

@@ -143,6 +143,7 @@ qboolean R_VolumetricComputeAvailable( void )
 }
 
 #define FROXEL_LIGHTS_PER_CLUSTER	32
+constexpr uint32_t FROXEL_LIST_OFFSET_LIMIT = 1u << 24;
 #define FROXEL_LIGHT_TEXELS			5	// must match volumetric_inject.glsl / volumetric_debug.glsl
 
 // glsl/fplus_cluster.glsl LightRange (std430)
@@ -151,8 +152,28 @@ struct froxelGpuRange_t
 	uint32_t box[4];
 	float sphere[4];
 	float frontPlane[4];
+	float shapeMinReach[4];
+	float shapeMax[4];
 };
-static_assert(sizeof(froxelGpuRange_t) == 48, "froxel GPU light-range ABI");
+static_assert(sizeof(froxelGpuRange_t) == 80, "froxel GPU light-range ABI");
+
+static int R_VolumetricLightTileSize( void )
+{
+	const int n = r_volumetricFogLightTile->integer;
+	if ( n == 0 )
+	{
+		constexpr int fineTile = 4;
+		const uint64_t width = (s_vf.width + fineTile - 1) / fineTile;
+		const uint64_t height = (s_vf.height + fineTile - 1) / fineTile;
+		const uint64_t texels = width * height * s_vf.depth * (1 + FROXEL_LIGHTS_PER_CLUSTER);
+		if ( texels < FROXEL_LIST_OFFSET_LIMIT && texels <= (uint64_t)glRefConfig.maxTextureBufferSize &&
+			r_volumetricFogLightCompute->integer && tr.froxelLightClusterShader.program &&
+			R_HasModernFeatures(MODERN_COMPUTE | MODERN_SSBO) )
+			return fineTile;
+		return 8;
+	}
+	return (n <= 5) ? 4 : ((n >= 12) ? 16 : 8);
+}
 
 // dynamic light lists of the froxels (R_VolumetricBuildLightLists): GL objects
 // created with the froxel resources, deleted by R_ShutdownVolumetric
@@ -962,8 +983,7 @@ void R_CreateVolumetricFBOs( void )
 			qglGenBuffers(MAX_FRAMES, s_vfl.rangeBuffers);
 			qglGenBuffers(MAX_FRAMES, s_vfl.counterBuffers);
 		}
-		const int requestedTile = r_volumetricFogLightTile->integer;
-		const int tileSize = (requestedTile <= 5) ? 4 : ((requestedTile >= 12) ? 16 : 8);
+		const int tileSize = R_VolumetricLightTileSize();
 		const int clusters = ((s_vf.width + tileSize - 1) / tileSize) *
 			((s_vf.height + tileSize - 1) / tileSize) * s_vf.depth;
 		s_vfl.listCapacity = clusters * (1 + FROXEL_LIGHTS_PER_CLUSTER);
@@ -1156,6 +1176,8 @@ struct froxelLightRange_t
 	int x0, x1, y0, y1, z0, z1;
 	vec4_t sphere;	// view space bounding sphere
 	vec4_t frontPlane;	// eye-space front of a one-sided emitter, or zero
+	vec4_t shapeMinReach; // lower bound of rectangle/segment, influence radius
+	vec4_t shapeMax;      // upper bound, or zero for a point/spot
 };
 
 static qboolean R_VolumetricLightRange( const viewParms_t *view, const float *froxelProjection,
@@ -1196,6 +1218,8 @@ static qboolean R_VolumetricLightRange( const viewParms_t *view, const float *fr
 	vec3_t centers[4];
 	VectorCopy(eye, centers[0]);
 	VectorClear4(range->frontPlane);
+	VectorClear4(range->shapeMinReach);
+	VectorClear4(range->shapeMax);
 	if ( centerCount > 1 )
 	{
 		vec3_t right, up = {};
@@ -1223,6 +1247,10 @@ static qboolean R_VolumetricLightRange( const viewParms_t *view, const float *fr
 			if ( rectangle )
 				VectorMA(centers[i], (i & 2) ? dl->halfHeight : -dl->halfHeight, up, centers[i]);
 		}
+		ClearBounds(range->shapeMinReach, range->shapeMax);
+		for ( int i = 0; i < centerCount; i++ )
+			AddPointToBounds(centers[i], range->shapeMinReach, range->shapeMax);
+		range->shapeMinReach[3] = boundsRadius;
 	}
 
 	float nearDepth = 1e30f, farDepth = -1e30f;
@@ -1282,12 +1310,6 @@ static qboolean R_VolumetricLightRange( const viewParms_t *view, const float *fr
 
 // froxels per light tile side: 4, 8 (default) or 16. Read every frame, the
 // buffers are sized per frame.
-static int R_VolumetricLightTileSize( void )
-{
-	const int n = r_volumetricFogLightTile->integer;
-	return (n <= 5) ? 4 : ((n >= 12) ? 16 : 8);
-}
-
 static void R_VolumetricEnsureLightListCapacity( int numClusters )
 {
 	const int capacity = numClusters * (1 + FROXEL_LIGHTS_PER_CLUSTER);
@@ -1315,7 +1337,7 @@ static qboolean RB_VolumetricBuildLightListsGPU( const froxelLightRange_t *range
 		return qfalse;
 
 	const uint32_t indexCapacity = (uint32_t)numClusters * FROXEL_LIGHTS_PER_CLUSTER;
-	if ( (uint64_t)numClusters + indexCapacity >= (1u << 24) ||
+	if ( (uint64_t)numClusters + indexCapacity >= FROXEL_LIST_OFFSET_LIMIT ||
 		(uint64_t)numClusters + indexCapacity > (uint32_t)s_vfl.listCapacity )
 		return qfalse;
 
@@ -1332,6 +1354,8 @@ static qboolean RB_VolumetricBuildLightListsGPU( const froxelLightRange_t *range
 			g.box[3] |= 1u << 17;
 		VectorCopy4(r.sphere, g.sphere);
 		VectorCopy4(r.frontPlane, g.frontPlane);
+		VectorCopy4(r.shapeMinReach, g.shapeMinReach);
+		VectorCopy4(r.shapeMax, g.shapeMax);
 	}
 
 	qglBindBuffer(GL_SHADER_STORAGE_BUFFER, s_vfl.rangeBuffers[slot]);
@@ -1492,6 +1516,9 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		MAX_RENDER_DLIGHTS - originalCount);
 	s_vfl.stats.emitterMsec = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - emitterStart).count();
+	if (r_speeds->integer == 101 && s_vfl.stats.emitterMsec >= 25.0)
+		ri.Printf(PRINT_ALL, "Runtime emitters: frame %d took %.3f ms (%d lights)\n",
+			backEndData->realFrameNumber, s_vfl.stats.emitterMsec, extra);
 	const dlight_t *sceneLights = allLights;
 	for (int i = 0; i < extra && numSceneLights < MAX_RENDER_DLIGHTS; ++i) {
 		lightIndexes[numSceneLights] = originalCount + i;
@@ -1732,7 +1759,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		s_vfl.lightList[c] = (uint32_t)numClusters + total;	// absolute first entry
 		total += s_vfl.lightCounts[c];
 	}
-	if ( numClusters + total >= (1u << 24) )
+	if ( numClusters + total >= FROXEL_LIST_OFFSET_LIMIT )
 	{
 		s_vfl.hasLights = qfalse;
 		block->lightTileSize = 0;

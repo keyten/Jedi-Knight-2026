@@ -1124,15 +1124,14 @@ vec3 FroxelMultiScatterClamp(in vec3 single, in vec3 multi, in vec3 unshadowed, 
 // Unsigned solid angle of a triangle, stable for large nearby emitters.
 float FroxelTriangleSolidAngle(in vec3 a, in vec3 b, in vec3 c)
 {
-	a = normalize(a); b = normalize(b); c = normalize(c);
 	return 2.0 * atan(abs(dot(a, cross(b, c))),
 		1.0 + dot(a, b) + dot(b, c) + dot(c, a));
 }
 
 float FroxelRectangleSolidAngle(in vec3 delta, in vec3 right, in vec3 up)
 {
-	vec3 a = delta - right - up, b = delta + right - up;
-	vec3 c = delta + right + up, d = delta - right + up;
+	vec3 a = normalize(delta - right - up), b = normalize(delta + right - up);
+	vec3 c = normalize(delta + right + up), d = normalize(delta - right + up);
 	return FroxelTriangleSolidAngle(a, b, c) + FroxelTriangleSolidAngle(a, c, d);
 }
 
@@ -1191,26 +1190,30 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		vec3 right = spot.xyz * spot.w;
 		vec3 up = spot2.xyz * physical.x;
 		vec3 normal = rectangle ? normalize(cross(spot.xyz, spot2.xyz)) : vec3(0.0);
-		float solidAngle = 0.0, totalWeight = 0.0;
+		float rectangleScale = 0.0;
 		if (rectangle)
 		{
 			vec3 delta = p - originRadius.xyz;
-			if (abs(dot(delta, normal)) < 1e-4 ||
-				(physical.y < 0.5 && dot(delta, normal) <= 0.0))
+			float side = dot(delta, normal);
+			if (abs(side) < 1e-4 || (physical.y < 0.5 && side <= 0.0))
 				continue;
 			vec3 closest = originRadius.xyz + spot.xyz * clamp(dot(delta, spot.xyz), -spot.w, spot.w) +
 				spot2.xyz * clamp(dot(delta, spot2.xyz), -physical.x, physical.x);
-			float rangeFade = clamp(1.0 - pow(length(p - closest) / radius, 4.0), 0.0, 1.0);
+			vec3 toSurface = p - closest;
+			float rangeSq = dot(toSurface, toSurface) / (radius * radius);
 			// The cluster also covers froxels past the actual falloff.
-			if (rangeFade <= 0.0)
+			if (rangeSq >= 1.0)
 				continue;
-			solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
+			float rangeFade = 1.0 - rangeSq * rangeSq;
+			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
+			float totalWeight = 0.0;
 			for (int k = 0; k < 4; ++k)
 			{
 				vec3 ray = -delta + 0.57735026919 *
 					(((k & 1) != 0 ? right : -right) + ((k & 2) != 0 ? up : -up));
 				totalWeight += abs(dot(normal, normalize(ray))) / max(dot(ray, ray), 1e-4);
 			}
+			rectangleScale = solidAngle / max(totalWeight, 1e-20);
 		}
 		// Four Gauss samples resolve phase and cached visibility independently;
 		// normalising to the exact solid angle bounds the near-emitter energy.
@@ -1226,16 +1229,19 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 					((sampleIndex & 2) != 0 ? up : -up));
 			vec3 L = source - p;
 			float sqrDist = max(dot(L, L), 1e-4);
-			// Same canonical point-light law as lightall.
-#if defined(USE_PHYSICAL_PBR)
-			float attenuation = PBRPointAttenuation(radius, sqrDist,
-				PBR_METERS_PER_WORLD_UNIT_SQUARED, physical.x);
-#else
-			float attenuation = clamp(0.5 * radius * radius / sqrDist - 0.5, 0.0, 1.0);
-#endif
+			float attenuation;
 			if (rectangle)
-				attenuation = solidAngle * abs(dot(normal, normalize(L))) /
-					(max(sqrDist, 1e-4) * max(totalWeight, 1e-20));
+				attenuation = rectangleScale * abs(dot(normal, normalize(L))) / sqrDist;
+			else
+			{
+				// Same canonical point-light law as lightall.
+#if defined(USE_PHYSICAL_PBR)
+				attenuation = PBRPointAttenuation(radius, sqrDist,
+					PBR_METERS_PER_WORLD_UNIT_SQUARED, physical.x);
+#else
+				attenuation = clamp(0.5 * radius * radius / sqrDist - 0.5, 0.0, 1.0);
+#endif
+			}
 			if (attenuation <= 0.0)
 				continue;
 

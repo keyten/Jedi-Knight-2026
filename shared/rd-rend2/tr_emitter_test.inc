@@ -63,7 +63,7 @@ void R_VolumetricEmitterTest_f(void) {
     scene.floatTime=.25f; check(FogShaderHandled(&shader) && extract()==1 && fabsf(power()-256)<.01f,"wave bright phase");
     scene.floatTime=.75f; check(extract()==0,"wave dark phase removes source"); stage.rgbGen=CGEN_IDENTITY;
     textureBundle_t bundle={}; texModInfo_t mod={}; bundle.numTexMods=1; bundle.texMods=&mod;
-    mod.type=TMOD_SCROLL; mod.scroll[0]=.5f; vec2_t uv={.25f,.5f}; vec3_t local={}; FogUV(bundle,nullptr,local,2,uv);
+    mod.type=TMOD_SCROLL; mod.scroll[0]=.5f; vec2_t uv={.25f,.5f}; vec3_t local={}; FogUV(bundle,FogEmitterUVParams(bundle,2),nullptr,local,uv);
     check(fabsf(uv[0]-1.25f)<1e-6f,"tcMod follows shader time");
     image_t other={}; bundle.image[0]=tr.whiteImage; bundle.image[1]=&other; bundle.numImageAnimations=2; bundle.imageAnimationSpeed=2;
     check(FogStageImage(bundle,.6f)==&other && FogStageImage(bundle,1.1f)==tr.whiteImage,"animMap frame and wrap");

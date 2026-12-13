@@ -1495,6 +1495,8 @@ static void RB_BindTransformFeedbackBuffer(const bufferBinding_t& binding)
 
 static void RB_ExecuteDrawCommand(const DrawCommand& draw)
 {
+	const bool traceDraw = r_speeds->integer == 101;
+	const int drawStart = traceDraw ? ri.Milliseconds() : 0;
 	switch ( draw.type )
 	{
 		case DRAW_COMMAND_MULTI_INDEXED:
@@ -1549,6 +1551,15 @@ static void RB_ExecuteDrawCommand(const DrawCommand& draw)
 			assert(!"Invalid or unhandled draw type");
 			break;
 		}
+	}
+	if (traceDraw)
+	{
+		const int elapsed = ri.Milliseconds() - drawStart;
+		if (elapsed >= 30)
+			ri.Printf(PRINT_ALL, "Runtime draw: frame %d program %s attributes %x took %d ms\n",
+				backEndData->realFrameNumber,
+				glState.currentProgram && glState.currentProgram->name ? glState.currentProgram->name : "-",
+				glState.vertexAttribsState, elapsed);
 	}
 }
 
@@ -1649,12 +1660,16 @@ static void RB_DrawItems(
 			RB_WaterSurfaceReflectionProgram(drawItem.program) : drawItem.program;
 		// Registration prepares these optional programs. A late shader or a
 		// debug rebuild can use the original program's zero-light fast path.
-		const bool noLocalLights = (backEnd.viewParms.flags & VPF_SHADER_WARMUP) ?
+		const bool warmingShaders = (backEnd.viewParms.flags & VPF_SHADER_WARMUP) != 0;
+		const bool noLocalLights = warmingShaders ?
 			(backEnd.viewParms.flags & VPF_SHADER_WARMUP_SPECIALIZED) != 0 : drawItem.noLocalLights;
 		if (noLocalLights && r_lightallSpecialize->integer && !waterReflection)
 		{
 			shaderProgram_t *specialized = program->variants[GLSLV_NO_LOCAL_LIGHTS];
-			if (specialized && specialized->program)
+			// A linked program can still trigger driver work on its first draw.
+			// Keep optional cold variants out of gameplay.
+			if (specialized && specialized->program &&
+				(warmingShaders || specialized->drawAttribs))
 				program = specialized;
 		}
 		GLSL_BindProgram(program);
@@ -4698,6 +4713,21 @@ static const void	*RB_SwapBuffers( const void *data ) {
 
 	R_NewFrameSync();
 
+	// A window swap normally submits the command queue. Offscreen frames
+	// must submit explicitly so recycling the slot does not drive submission.
+	if (offscreenOnly)
+	{
+		const bool trace = r_speeds->integer == 101;
+		const int start = trace ? ri.Milliseconds() : 0;
+		qglFlush();
+		if (trace)
+		{
+			const int elapsed = ri.Milliseconds() - start;
+			if (elapsed >= 20)
+				ri.Printf(PRINT_ALL, "Runtime flush: frame %d took %d ms\n", backEndData->realFrameNumber - 1, elapsed);
+		}
+	}
+
 	GLimp_LogComment( "***************** RB_SwapBuffers *****************\n\n\n" );
 
 	R_PushDebugGroup(AL_NONE, "Done with frame");
@@ -5435,15 +5465,21 @@ static const void *RB_DrawSurfs(const void *data) {
 	rb_shadowProfileActive = r_shadowStats->integer &&
 		(backEnd.viewParms.flags & VPF_POINTCUBE) != 0;
 	shadowSubmitProfile_t &prof = rb_shadowSubmitProfile;
+	const bool traceView = r_speeds->integer == 101;
 	const int bindsBefore = backEnd.pc.c_glslShaderBinds;
-	auto t = rb_shadowProfileActive ?
+	auto t = (rb_shadowProfileActive || traceView) ?
 		std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
 	const auto commandStart = t;
 	auto phaseEnd = [&]( int phase ) {
-		if ( !rb_shadowProfileActive )
+		if ( !rb_shadowProfileActive && !traceView )
 			return;
 		const auto now = std::chrono::steady_clock::now();
-		prof.us[phase] += std::chrono::duration<double, std::micro>(now - t).count();
+		const double us = std::chrono::duration<double, std::micro>(now - t).count();
+		if ( rb_shadowProfileActive )
+			prof.us[phase] += us;
+		if ( traceView && us >= 25000.0 )
+			ri.Printf(PRINT_ALL, "Runtime view: frame %d type %d phase %d took %.3f ms\n",
+				backEndData->realFrameNumber, backEnd.viewParms.viewParmType, phase, us / 1000.0);
 		t = now;
 	};
 
@@ -5484,6 +5520,8 @@ static const void *RB_DrawSurfs(const void *data) {
 			prof.us[SHADOWPROF_DEPTHREST] += depthUs;
 			t = now;
 		}
+		else
+			phaseEnd(SHADOWPROF_DEPTHREST);
 
 		RB_RenderMainPass(cmd->drawSurfs, cmd->numDrawSurfs);
 		phaseEnd(SHADOWPROF_MAINPASS);
@@ -5515,11 +5553,15 @@ void RB_ExecuteRenderCommands( const void *data ) {
 	int		t1, t2;
 
 	t1 = ri.Milliseconds ();
+	const bool trace = r_speeds->integer == 101;
 
 	while ( 1 ) {
 		data = PADP(data, sizeof(void *));
+		const int command = *(const int *)data;
+		const int start = trace ? ri.Milliseconds() : 0;
+		const int frame = trace ? backEndData->realFrameNumber : 0;
 
-		switch ( *(const int *)data ) {
+		switch ( command ) {
 		case RC_SET_COLOR:
 			data = RB_SetColor( data );
 			break;
@@ -5589,6 +5631,19 @@ void RB_ExecuteRenderCommands( const void *data ) {
 			t2 = ri.Milliseconds ();
 			backEnd.pc.msec = t2 - t1;
 			return;
+		}
+
+		if (trace)
+		{
+			const int elapsed = ri.Milliseconds() - start;
+			if (elapsed >= 35)
+			{
+				const char *name = command == RC_DRAW_SURFS ? "draw surfaces" :
+					command == RC_POSTPROCESS ? "postprocess" :
+					command == RC_SWAP_BUFFERS ? "submit frame" : "other";
+				ri.Printf(PRINT_ALL, "Runtime command: frame %d %s (%d) took %d ms\n",
+					frame, name, command, elapsed);
+			}
 		}
 	}
 

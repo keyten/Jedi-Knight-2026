@@ -25,6 +25,8 @@ struct LightRange
 	vec4 sphere;	// view space center, radius
 #if defined(FROXEL_LIGHT_LISTS)
 	vec4 frontPlane;	// normal and distance of a one-sided area light
+	vec4 shapeMinReach;
+	vec4 shapeMax;
 #endif
 };
 
@@ -105,6 +107,15 @@ bool RangeTouchesBox(LightRange range, vec3 boxMin, vec3 boxMax)
 		vec3 normal = range.frontPlane.xyz;
 		vec3 front = mix(boxMin, boxMax, greaterThanEqual(normal, vec3(0.0)));
 		if (dot(normal, front) < range.frontPlane.w - 0.05)
+			return false;
+	}
+	// The shape is enclosed in this box. Its distance to the cluster
+	// is a lower bound on the distance to the actual emitting surface.
+	float reach = range.shapeMinReach.w;
+	if (reach > 0.0)
+	{
+		vec3 d = max(vec3(0.0), max(range.shapeMinReach.xyz - boxMax, boxMin - range.shapeMax.xyz));
+		if (dot(d, d) > reach * reach)
 			return false;
 	}
 #endif
