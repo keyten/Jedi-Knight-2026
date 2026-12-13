@@ -463,3 +463,25 @@ Design notes: [rend2-waterfalls.md](../rend2-waterfalls.md).
 
 ![Animated before / after](../rendering-gallery/water/waterfalls-and-rapids-comparison.gif)
 <!-- /gallery:water/waterfalls-and-rapids -->
+
+## Yavin river foam
+
+On stock `yavin1b`, a dense trail of foam leaves the waterfall and follows the river around the rocks. The western rapids add fresh foam that joins the flow.
+
+- `r_waterYavinFoam 0` *(restart)* — set to `1` with `r_waterSurface 1` and reload the renderer with `vid_restart`. Enable `r_waterfall 1` for the modern waterfall shown here.
+
+**Cost:** one static field for local velocity and foam density. The shader draws and moves the visible foam and uses the aerated water shading for depth.
+
+<!-- video:water/yavin-river-foam -->
+
+Four six-second gameplay clips captured in `yavin1b` at 1280 × 720 and 25 fps. Select a frame to play its clip.
+
+| Waterfall outlet | River fork |
+| --- | --- |
+| [![Dense foam leaving the waterfall](../rendering-gallery/water/yavin-foam-waterfall.jpg)](../rendering-gallery/water/yavin-foam-waterfall.mp4) | [![Foam turning around the rock at the fork](../rendering-gallery/water/yavin-foam-fork.jpg)](../rendering-gallery/water/yavin-foam-fork.mp4) |
+
+| Western rapids | At water level |
+| --- | --- |
+| [![Fresh foam in the narrow western rapids](../rendering-gallery/water/yavin-foam-rapids.jpg)](../rendering-gallery/water/yavin-foam-rapids.mp4) | [![Foam drifting downstream viewed from water level](../rendering-gallery/water/yavin-foam-waterline.jpg)](../rendering-gallery/water/yavin-foam-waterline.mp4) |
+
+<!-- /video:water/yavin-river-foam -->
