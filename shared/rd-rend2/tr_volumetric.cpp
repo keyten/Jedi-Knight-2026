@@ -1506,6 +1506,9 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		MAX_RENDER_DLIGHTS - originalCount);
 	s_vfl.stats.emitterMsec = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - emitterStart).count();
+	if (r_speeds->integer == 101 && s_vfl.stats.emitterMsec >= 25.0)
+		ri.Printf(PRINT_ALL, "Runtime emitters: frame %d took %.3f ms (%d lights)\n",
+			backEndData->realFrameNumber, s_vfl.stats.emitterMsec, extra);
 	const dlight_t *sceneLights = allLights;
 	for (int i = 0; i < extra && numSceneLights < MAX_RENDER_DLIGHTS; ++i) {
 		lightIndexes[numSceneLights] = originalCount + i;

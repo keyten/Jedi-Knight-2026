@@ -4716,7 +4716,17 @@ static const void	*RB_SwapBuffers( const void *data ) {
 	// A window swap normally submits the command queue. Offscreen frames
 	// must submit explicitly so recycling the slot does not drive submission.
 	if (offscreenOnly)
+	{
+		const bool trace = r_speeds->integer == 101;
+		const int start = trace ? ri.Milliseconds() : 0;
 		qglFlush();
+		if (trace)
+		{
+			const int elapsed = ri.Milliseconds() - start;
+			if (elapsed >= 20)
+				ri.Printf(PRINT_ALL, "Runtime flush: frame %d took %d ms\n", backEndData->realFrameNumber - 1, elapsed);
+		}
+	}
 
 	GLimp_LogComment( "***************** RB_SwapBuffers *****************\n\n\n" );
 
@@ -5455,15 +5465,21 @@ static const void *RB_DrawSurfs(const void *data) {
 	rb_shadowProfileActive = r_shadowStats->integer &&
 		(backEnd.viewParms.flags & VPF_POINTCUBE) != 0;
 	shadowSubmitProfile_t &prof = rb_shadowSubmitProfile;
+	const bool traceView = r_speeds->integer == 101;
 	const int bindsBefore = backEnd.pc.c_glslShaderBinds;
-	auto t = rb_shadowProfileActive ?
+	auto t = (rb_shadowProfileActive || traceView) ?
 		std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
 	const auto commandStart = t;
 	auto phaseEnd = [&]( int phase ) {
-		if ( !rb_shadowProfileActive )
+		if ( !rb_shadowProfileActive && !traceView )
 			return;
 		const auto now = std::chrono::steady_clock::now();
-		prof.us[phase] += std::chrono::duration<double, std::micro>(now - t).count();
+		const double us = std::chrono::duration<double, std::micro>(now - t).count();
+		if ( rb_shadowProfileActive )
+			prof.us[phase] += us;
+		if ( traceView && us >= 25000.0 )
+			ri.Printf(PRINT_ALL, "Runtime view: frame %d type %d phase %d took %.3f ms\n",
+				backEndData->realFrameNumber, backEnd.viewParms.viewParmType, phase, us / 1000.0);
 		t = now;
 	};
 
@@ -5504,6 +5520,8 @@ static const void *RB_DrawSurfs(const void *data) {
 			prof.us[SHADOWPROF_DEPTHREST] += depthUs;
 			t = now;
 		}
+		else
+			phaseEnd(SHADOWPROF_DEPTHREST);
 
 		RB_RenderMainPass(cmd->drawSurfs, cmd->numDrawSurfs);
 		phaseEnd(SHADOWPROF_MAINPASS);
@@ -5535,11 +5553,15 @@ void RB_ExecuteRenderCommands( const void *data ) {
 	int		t1, t2;
 
 	t1 = ri.Milliseconds ();
+	const bool trace = r_speeds->integer == 101;
 
 	while ( 1 ) {
 		data = PADP(data, sizeof(void *));
+		const int command = *(const int *)data;
+		const int start = trace ? ri.Milliseconds() : 0;
+		const int frame = trace ? backEndData->realFrameNumber : 0;
 
-		switch ( *(const int *)data ) {
+		switch ( command ) {
 		case RC_SET_COLOR:
 			data = RB_SetColor( data );
 			break;
@@ -5609,6 +5631,19 @@ void RB_ExecuteRenderCommands( const void *data ) {
 			t2 = ri.Milliseconds ();
 			backEnd.pc.msec = t2 - t1;
 			return;
+		}
+
+		if (trace)
+		{
+			const int elapsed = ri.Milliseconds() - start;
+			if (elapsed >= 35)
+			{
+				const char *name = command == RC_DRAW_SURFS ? "draw surfaces" :
+					command == RC_POSTPROCESS ? "postprocess" :
+					command == RC_SWAP_BUFFERS ? "submit frame" : "other";
+				ri.Printf(PRINT_ALL, "Runtime command: frame %d %s (%d) took %d ms\n",
+					frame, name, command, elapsed);
+			}
 		}
 	}
 

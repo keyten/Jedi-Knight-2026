@@ -131,7 +131,38 @@ static float FogWave(const waveForm_t &w, float time, float spatial = 0) {
     }
     return w.base + w.amplitude * v;
 }
-static void FogUV(const textureBundle_t &b, const refEntity_t *ent, const float *position, float time, float *uv) {
+using fogEmitterUVParams_t = std::array<std::array<float,2>,TR_MAX_TEXMODS>;
+
+static fogEmitterUVParams_t FogEmitterUVParams(const textureBundle_t &bundle, float time) {
+    fogEmitterUVParams_t params{};
+    for (int i=0;i<bundle.numTexMods;++i) {
+        const texModInfo_t &m=bundle.texMods[i];
+        switch (m.type) {
+        case TMOD_SCROLL:
+            params[i]={{time*m.scroll[0],time*m.scroll[1]}};
+            break;
+        case TMOD_ROTATE: {
+            const float angle=-time*m.rotateSpeed*(M_PI/180.0f);
+            params[i]={{cosf(angle),sinf(angle)}};
+            break;
+        }
+        case TMOD_STRETCH: {
+            const float wave=FogWave(m.wave,time);
+            params[i][0]=fabsf(wave)>1e-6f ? 1.0f/wave : 1.0f;
+            break;
+        }
+        case TMOD_TURBULENT:
+            params[i][0]=(m.wave.phase+time*m.wave.frequency)*2*M_PI;
+            break;
+        default:
+            break;
+        }
+    }
+    return params;
+}
+
+static void FogUV(const textureBundle_t &b, const fogEmitterUVParams_t &params,
+    const refEntity_t *ent, const float *position, float *uv) {
     if (b.tcGen == TCGEN_VECTOR) {
         uv[0] = DotProduct(position, b.tcGenVectors[0]); uv[1] = DotProduct(position, b.tcGenVectors[1]);
     } else if (b.tcGen == TCGEN_IDENTITY) uv[0] = uv[1] = 0;
@@ -139,21 +170,21 @@ static void FogUV(const textureBundle_t &b, const refEntity_t *ent, const float 
         const texModInfo_t &m = b.texMods[i];
         float s = uv[0], t = uv[1];
         switch (m.type) {
-        case TMOD_SCROLL: uv[0] += time * m.scroll[0]; uv[1] += time * m.scroll[1]; break;
+        case TMOD_SCROLL: uv[0] += params[i][0]; uv[1] += params[i][1]; break;
         case TMOD_SCALE: uv[0] *= m.scale[0]; uv[1] *= m.scale[1]; break;
         case TMOD_TRANSFORM:
             uv[0] = s*m.matrix[0][0] + t*m.matrix[1][0] + m.translate[0];
             uv[1] = s*m.matrix[0][1] + t*m.matrix[1][1] + m.translate[1]; break;
         case TMOD_ROTATE: {
-            const float a = -time * m.rotateSpeed * (M_PI / 180.0f), c = cosf(a), sn = sinf(a);
+            const float c=params[i][0], sn=params[i][1];
             uv[0] = (s-.5f)*c - (t-.5f)*sn + .5f; uv[1] = (s-.5f)*sn + (t-.5f)*c + .5f; break;
         }
         case TMOD_STRETCH: {
-            const float w = FogWave(m.wave, time), scale = fabsf(w) > 1e-6f ? 1.0f/w : 1.0f;
+            const float scale=params[i][0];
             uv[0] = (s-.5f)*scale+.5f; uv[1] = (t-.5f)*scale+.5f; break;
         }
         case TMOD_TURBULENT: {
-            const float phase = (m.wave.phase + time*m.wave.frequency)*2*M_PI;
+            const float phase=params[i][0];
             uv[0] += sinf((position[0]+position[2])*(2*M_PI/1024)+phase)*m.wave.amplitude;
             uv[1] += sinf(position[1]*(2*M_PI/1024)+phase)*m.wave.amplitude; break;
         }
@@ -311,8 +342,8 @@ static const std::array<std::array<float,3>,64> &FogSampleWeights() {
 }
 
 static std::array<float,4> FogEmitterMaskSample(const fogEmitterTri_t &tri,
-    const imageMask_t *mask, const textureBundle_t &bundle, const refEntity_t *entity,
-    bool localPosition, float time, size_t index) {
+    const imageMask_t *mask, const textureBundle_t &bundle, const fogEmitterUVParams_t &params,
+    const refEntity_t *entity, bool localPosition, size_t index) {
     std::array<float,4> rgba = {{1,1,1,1}};
     if (!mask) return rgba;
 
@@ -323,7 +354,7 @@ static std::array<float,4> FogEmitterMaskSample(const fogEmitterTri_t &tri,
         if (localPosition) VectorMA(local,weights[k],tri.v[k].xyz,local);
         for (int c=0;c<2;++c) uv[c]+=weights[k]*tri.v[k].st[c];
     }
-    FogUV(bundle,entity,local,time,uv);
+    FogUV(bundle,params,entity,local,uv);
     rgba[3]=FogMaskSample(mask,uv,rgba.data());
     return rgba;
 }
@@ -351,10 +382,11 @@ static const fogEmitterCachedMask_t *FogCachedEmitterMask(fogEmitterMasks_t *cac
     fogEmitterCachedMask_t entry{stage,image,{},{}};
     entry.offsets.reserve(mesh.size()+1);
     const bool alphaBlend=(stage->stateBits & GLS_SRCBLEND_BITS)==GLS_SRCBLEND_SRC_ALPHA;
+    const fogEmitterUVParams_t staticParams{};
     for (const auto &tri : mesh) {
         entry.offsets.push_back((unsigned)entry.samples.size());
         for (unsigned char index=0;index<FogSampleWeights().size();++index) {
-            const auto rgba=FogEmitterMaskSample(tri,mask,bundle,nullptr,localPosition,0,index);
+            const auto rgba=FogEmitterMaskSample(tri,mask,bundle,staticParams,nullptr,localPosition,index);
             if ((rgba[0]!=0 || rgba[1]!=0 || rgba[2]!=0) && (!alphaBlend || rgba[3]!=0))
                 entry.samples.push_back({rgba,index});
         }
@@ -405,6 +437,7 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
         for (int mod=0; mask && mod<bundle.numTexMods; ++mod)
             localPosition |= bundle.texMods[mod].type == TMOD_TURBULENT;
         const auto *cachedMask=FogCachedEmitterMask(cache,mesh,st,bundle,image,mask,localPosition);
+        const auto uvParams=mask && !cachedMask ? FogEmitterUVParams(bundle,time) : fogEmitterUVParams_t{};
         // World-space oriented subgroups prevent an entire bent tube becoming
         // one flat, incorrectly oriented rectangle. Input sampling is bounded.
         struct group_t { vec3_t power = {}, normal = {}; float area = 0; std::vector<std::array<float,3>> points; };
@@ -475,7 +508,7 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
                 }
             } else {
                 for (size_t i=0;i<FogSampleWeights().size();++i)
-                    accumulate(i,FogEmitterMaskSample(input,mask,bundle,entity,localPosition,time,i));
+                    accumulate(i,FogEmitterMaskSample(input,mask,bundle,uvParams,entity,localPosition,i));
             }
         }
         for (auto &entry : groups) {
