@@ -85,6 +85,7 @@ struct froxelState_t
 	int builtFrameNumber;
 	qboolean built;				// GPU passes of this frame ran
 	int current;				// froxelInjectImage written this frame
+	bool frameParticleLight;
 	qboolean frameHeightFog;	// the volume of this frame has media outside the BSP fog
 								// volumes: the height fog or local fog volumes
 
@@ -2298,6 +2299,8 @@ static const viewParms_t *R_VolumetricMainView( void )
 	return NULL;
 }
 
+static bool R_ParticleLightForView(const trRefdef_t *refdef);
+
 /*
 =================
 RB_UpdateVolumetricConstants
@@ -2353,6 +2356,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	vec4_t heightFog, heightFogColor, heightFogTop;
 	const qboolean heightFogOn = R_VolumetricHeightFog(heightFog, heightFogColor, heightFogTop);
 	s_vf.frameHeightFog = qfalse;
+	s_vf.frameParticleLight = view && R_ParticleLightForView(refdef);
 
 	const float nearZ = FROXEL_NEAR;
 	const float farZ = R_VolumetricConfiguredFarZ();
@@ -2363,7 +2367,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		// no fog, rain, local or FX particle medium: nothing to do
 		// the sprite particle light field (r_particleLighting) needs the injection even without media
 		(tr.world->numfogs > 1 || heightFogOn || rainActive || R_FogVolumesInFrustum(view, refdef, farZ) ||
-			R_VolParticlesInFrustum(view, refdef, farZ) || tr.froxelParticleLightImage != NULL ||
+			R_VolParticlesInFrustum(view, refdef, farZ) || s_vf.frameParticleLight ||
 			R_LiquidsInFrustum(view, view->ori.axis[0], farZ)) &&
 		tr.renderFbo != NULL &&
 		!(refdef->rdflags & (RDF_NOWORLDMODEL | RDF_HYPERSPACE)) &&
@@ -2945,16 +2949,14 @@ the particle light field. From the shader state only, no names:
 - the shader keyword particleLighting on / off overrides the blend test
 =================
 */
-int RB_ParticleLightClass( const shader_t *shader, const shaderStage_t *stage )
+static bool R_ParticleLightEntity(const refEntity_t& entity)
 {
-	const trRefEntity_t *ent = backEnd.currentEntity;
-	if ( !ent || ent == &tr.worldEntity || !stage || !shader )
-		return PARTICLE_LIGHT_NONE;
-	if ( ent->e.reType != RT_SPRITE && ent->e.reType != RT_ORIENTED_QUAD )
-		return PARTICLE_LIGHT_NONE;
-	if ( ent->e.renderfx & (RF_VOLUMETRIC | RF_FIRST_PERSON) )
-		return PARTICLE_LIGHT_NONE;
+	return (entity.reType == RT_SPRITE || entity.reType == RT_ORIENTED_QUAD) &&
+		!(entity.renderfx & (RF_VOLUMETRIC | RF_FIRST_PERSON));
+}
 
+static int R_ParticleLightStage(const shader_t *shader, const shaderStage_t *stage)
+{
 	if ( shader->particleLight < 0 )
 		return PARTICLE_LIGHT_UNLIT;
 	if ( stage->glow ||
@@ -2972,12 +2974,56 @@ int RB_ParticleLightClass( const shader_t *shader, const shaderStage_t *stage )
 	return PARTICLE_LIGHT_UNLIT;
 }
 
+int RB_ParticleLightClass( const shader_t *shader, const shaderStage_t *stage )
+{
+	const trRefEntity_t *ent = backEnd.currentEntity;
+	if ( !ent || ent == &tr.worldEntity || !stage || !shader || !R_ParticleLightEntity(ent->e) )
+		return PARTICLE_LIGHT_NONE;
+	return R_ParticleLightStage(shader, stage);
+}
+
+static bool R_ParticleLightForView(const trRefdef_t *refdef)
+{
+	if ( !tr.froxelParticleLightImage )
+		return false;
+
+	const int debug = r_particleLightingDebug->integer;
+	if ( debug >= 1 && debug <= 4 )
+		return true;
+	if ( r_particleLightingMix->value <= 0.0f )
+		return false;
+	if ( debug == 5 )
+		return true;
+	if ( !r_drawentities->integer )
+		return false;
+
+	// Only the main view reads the field. Its generated sprite surfaces use
+	// the entity's custom shader, with the ordinary draw-time remap applied.
+	for ( int i = 0; i < refdef->num_entities; ++i )
+	{
+		const trRefEntity_t& entity = refdef->entities[i];
+		if ( entity.characterRenderCulled || (entity.e.renderfx & RF_THIRD_PERSON) ||
+			!R_ParticleLightEntity(entity.e) )
+			continue;
+
+		const shader_t *shader = R_GetShaderByHandle(entity.e.customShader);
+		if ( shader->remappedShader )
+			shader = shader->remappedShader;
+		if ( (int)shader->sort <= SS_FOG )
+			continue;
+
+		for ( const shaderStage_t *stage : shader->stages )
+			if ( stage && stage->active && R_ParticleLightStage(shader, stage) == PARTICLE_LIGHT_LIT )
+				return true;
+	}
+	return false;
+}
+
 // the field of this frame can be looked up by this draw
 static qboolean RB_ParticleLightActive( const shader_t *shader )
 {
 	return (qboolean)(
-		tr.froxelParticleLightImage != NULL &&
-		s_vf.built &&
+		s_vf.frameParticleLight && s_vf.built &&
 		r_particleLightingMix->value > 0.0f &&
 		RB_VolumetricFogMode(shader->sort) == 1);
 }
@@ -3279,12 +3325,8 @@ void RB_VolumetricBuild( void )
 		{
 			// sprite particle light field: on, debug term (r_particleLightingDebug 2-4)
 			const int term = r_particleLightingDebug->integer;
-			// With zero mix the generic stages never sample the field. Keep it
-			// available for its diagnostic views, which are independent of mix.
-			const bool needParticleLight = tr.froxelParticleLightImage &&
-				(r_particleLightingMix->value > 0.0f || (term >= 1 && term <= 4));
 			vec4_t particleLight;
-			VectorSet4(particleLight, needParticleLight ? 1.0f : 0.0f,
+			VectorSet4(particleLight, s_vf.frameParticleLight ? 1.0f : 0.0f,
 				(term >= 2 && term <= 4) ? (float)term : 0.0f, 0.0f, 0.0f);
 			GLSL_SetUniformVec4(sp, UNIFORM_PARTICLELIGHT, particleLight);
 		}
