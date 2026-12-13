@@ -2766,6 +2766,41 @@ window.FEATURES = {
    }
   ]
  },
+ "water/yavin-river-foam": {
+  "group": "Water · Waterfalls",
+  "title": "Yavin river foam",
+  "cvar": "r_waterYavinFoam",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Yavin river foam",
+    "html": "<p>On stock <code>yavin1b</code>, a dense trail of foam leaves the waterfall and follows the river around the rocks. The western rapids add fresh foam that joins the flow.</p>\n<ul><li><code>r_waterYavinFoam 0</code> <em>(restart)</em> — set to <code>1</code> with <code>r_waterSurface 1</code> and reload the renderer with <code>vid_restart</code>. Enable <code>r_waterfall 1</code> for the modern waterfall shown here.</li></ul>\n<p class=\"cost\"><strong>Cost:</strong> one static field for local velocity and foam density. The shader draws and moves the visible foam and uses the aerated water shading for depth.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "video",
+    "src": "assets/media/gallery/water/yavin-foam-waterfall.mp4",
+    "caption": "Waterfall outlet: a dense foam trail leaves the pool (yavin1b)"
+   },
+   {
+    "type": "video",
+    "src": "assets/media/gallery/water/yavin-foam-fork.mp4",
+    "caption": "River fork: foam follows the current around the rock (yavin1b)"
+   },
+   {
+    "type": "video",
+    "src": "assets/media/gallery/water/yavin-foam-rapids.mp4",
+    "caption": "Western rapids: fresh foam forms in the narrow channel (yavin1b)"
+   },
+   {
+    "type": "video",
+    "src": "assets/media/gallery/water/yavin-foam-waterline.mp4",
+    "caption": "Water level: foam moving downstream (yavin1b)"
+   }
+  ]
+ },
  "foliage/fuller-grass": {
   "group": "Vegetation · Grass",
   "title": "Fuller grass",

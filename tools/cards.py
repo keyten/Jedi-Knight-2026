@@ -192,6 +192,7 @@ SECTIONS = [
         ]),
         ("Waterfalls", "water", [
             ("Waterfalls and rapids", "Falling water with streaks, white aeration, mist and a churning pool.", "r_waterfall"),
+            ('Yavin river foam', 'A dense waterfall trail and fresh foam on the rapids of yavin1b.', 'r_waterYavinFoam'),
         ]),
     ]),
     ("vegetation", "Vegetation",
@@ -266,6 +267,7 @@ MOD = {
 SKIP = {"under-the-hood": ["Testing and internal flags"], "effects": ["Effects before and after"]}
 
 MEDIA = {
+    'water/yavin-river-foam': [{'type': 'video', 'src': 'assets/media/gallery/water/yavin-foam-waterfall.mp4', 'caption': 'Waterfall outlet: a dense foam trail leaves the pool (yavin1b)'}, {'type': 'video', 'src': 'assets/media/gallery/water/yavin-foam-fork.mp4', 'caption': 'River fork: foam follows the current around the rock (yavin1b)'}, {'type': 'video', 'src': 'assets/media/gallery/water/yavin-foam-rapids.mp4', 'caption': 'Western rapids: fresh foam forms in the narrow channel (yavin1b)'}, {'type': 'video', 'src': 'assets/media/gallery/water/yavin-foam-waterline.mp4', 'caption': 'Water level: foam moving downstream (yavin1b)'}],
     "effects/animated-explosion-smoke-and-steam": [
         {"type": "image", "src": "assets/media/gallery/effects/stock-rocket-smoke-before.jpg", "caption": "Before: Rocket smoke after the blast (Hoth3). Original effects."},
         {"type": "image", "src": "assets/media/gallery/effects/stock-rocket-smoke-after.jpg", "caption": "After: Rocket smoke after the blast (Hoth3). Animated smoke and steam PK3."},
