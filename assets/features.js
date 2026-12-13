@@ -1087,7 +1087,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Volumetric smoke",
-    "html": "<p>Original smoke is a stack of flat transparent pictures. It doesn't block what is behind it in proportion to its thickness, lamps don't color it, and sun beams don't enter it. With this, smoke from effects also becomes real fog in the volumetric fog grid: it is lit and shadowed like the rest of the fog, hides the background according to its depth, and sabers glow inside it. The original sprites are still drawn on top.</p>\n<p>Stock effects have no volume data, so the game recognizes known smoke effects automatically. Mods can also give their effects volume directly.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; heavy when large clouds overlap.</p>\n<ul><li><code>r_volumetricParticles 0</code> — 1 on. Without it nothing below is shown.</li><li><code>fx_physicalization 0</code> — automatic volume for stock smoke: <strong>0</strong> off, <strong>1</strong> every recognized effect, <strong>2</strong> only effects in <code>fx_physicalizationOptIn</code>, <strong>3</strong> every recognized effect except <code>fx_physicalizationOptOut</code>.</li><li><code>fx_physicalizationStrength 1</code> — density of the automatic smoke, 0–16.</li><li><code>fx_physicalizationOptIn \"\"</code>, <code>fx_physicalizationOptOut \"\"</code> — effect names for modes 2 and 3, separated by spaces, commas or semicolons, e.g. <code>\"volumetric/black_smoke;rocket/explosion\"</code>. A list only picks among recognized effects; it can't turn an unknown effect into smoke.</li><li><code>fx_physicalizationComposite 0</code> — 1: also smoke inside composite explosions.</li><li><code>fx_physicalizationEmission 0</code> — 1: known stock flames and fireballs <a href=\"#f/fog/glowing-gas\">glow</a>.</li><li><code>fx_physicalizationAdaptive 0</code> — 1: fit size, softness and density of automatic smoke to each effect.</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricParticlesCompare</code> — 1 split screen (flat sprites only left), 2 off. It covers the automatic smoke too.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> add this to an EFX <code>Particle</code> or <code>OrientedParticle</code>; it works even with <code>fx_physicalization 0</code>:</p>\n<pre><code>volumetricMedia\n{\n    extinction 0.04 0.06\n    albedo 0.07 0.07 0.07\n    radiusScale 1\n    aspect 1 1 0.8\n    softness 0.7\n}</code></pre>\n<p><code>extinction</code> sets how much light the smoke blocks, <code>albedo</code> its color (dark here), the rest its shape.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each accepted particle adds a soft 3D blob of density to the fog cells it covers, every frame. Authored data wins; automatic matching is conservative and only accepts effects it recognizes. The most important particles are uploaded first, up to a limit.</p></div>\n<ul><li><code>r_volumetricParticlesMax 128</code> — particles uploaded per frame.</li><li><code>r_volumetricParticlesScale 1</code> — density multiplier.</li><li><code>r_volumetricParticlesHistory 0.3</code> — how much frame averaging is kept where smoke changes; lower reduces smearing behind moving smoke.</li><li><code>fx_physicalizationAggregate 0</code> — experimental: merge exactly overlapping automatic clouds.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 26..28</code> — particle density, history reduction, bounds.</li><li><code>r_volumetricParticlesDebug 1</code> — print culling statistics.</li><li><code>r_volparticles</code> — submission, culling and upload limits.</li><li><code>fx_physicalizationDebug 1</code> — classification and submitted smoke.</li><li><code>fxaudit &lt;efx&gt;</code> — whether an effect qualifies (SP, <code>developer 1</code>).</li><li><code>fx_physicalizationSources 0</code> — 1: track which effect each particle belongs to, for <code>fxsources</code> (SP/MP, <code>developer 1</code>). No visual change.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/legacy-fx-physicalization.md\" target=\"_blank\" rel=\"noopener\">legacy-fx-physicalization.md</a>.</p>"
+    "html": "<p>Original smoke is a stack of flat transparent pictures. It doesn't block what is behind it in proportion to its thickness, lamps don't color it, and sun beams don't enter it. With this, smoke from effects also becomes real fog in the volumetric fog grid: it is lit and shadowed like the rest of the fog, hides the background according to its depth, and sabers glow inside it. The original sprites are still drawn on top.</p>\n<p>Stock effects have no volume data, so the game recognizes known smoke effects automatically. Mods can also give their effects volume directly.</p>\n<p class=\"cost\"><strong>Cost:</strong> medium; heavy when large clouds overlap.</p>\n<ul><li><code>r_volumetricParticles 0</code> — 1 on. Without it nothing below is shown.</li><li><code>fx_physicalization 0</code> — automatic volume for stock smoke: <strong>0</strong> off, <strong>1</strong> every recognized effect, <strong>2</strong> only effects in <code>fx_physicalizationOptIn</code>, <strong>3</strong> every recognized effect except <code>fx_physicalizationOptOut</code>.</li><li><code>fx_physicalizationStrength 1</code> — density of the automatic smoke, 0–16.</li><li><code>fx_physicalizationOptIn \"\"</code>, <code>fx_physicalizationOptOut \"\"</code> — effect names for modes 2 and 3, separated by spaces, commas or semicolons, e.g. <code>\"volumetric/black_smoke;rocket/explosion\"</code>. A list only picks among recognized effects; it can't turn an unknown effect into smoke.</li><li><code>fx_physicalizationComposite 0</code> — 1: also smoke inside composite explosions.</li><li><code>fx_physicalizationEmission 0</code> — 1: known stock flames and fireballs <a href=\"#f/fog/glowing-gas\">glow</a>.</li><li><code>fx_physicalizationAdaptive 0</code> — 1: fit size, softness and density of automatic smoke to each effect.</li></ul>\n<p><strong>Compare:</strong> <code>r_volumetricParticlesCompare</code> — 1 split screen (flat sprites only left), 2 off. It covers the automatic smoke too.</p>\n<p class=\"mod\"><strong>Mod authors:</strong> add this to an EFX <code>Particle</code> or <code>OrientedParticle</code>; it works even with <code>fx_physicalization 0</code>:</p>\n<pre><code>volumetricMedia\n{\n    extinction 0.04 0.06\n    albedo 0.07 0.07 0.07\n    radiusScale 1\n    aspect 1 1 0.8\n    softness 0.7\n}</code></pre>\n<p><code>extinction</code> sets how much light the smoke blocks, <code>albedo</code> its color (dark here), the rest its shape.</p>\n<div class=\"how\"><h3>How it works</h3><p>Each accepted particle adds a soft 3D blob of density to the fog cells it covers, every frame. Authored data wins; automatic matching is conservative and only accepts effects it recognizes. The most important particles are uploaded first, up to a limit.</p></div>\n<ul><li><code>r_volumetricParticlesMax 128</code> controls the upload budget. With <a href=\"#f/effects/dense-volumetric-steam\">expanded storage</a>, 128 selects the expanded budget and lower values set an explicit cap.</li><li><code>r_volumetricParticlesScale 1</code> — density multiplier.</li><li><code>r_volumetricParticlesHistory 0.3</code> — how much frame averaging is kept where smoke changes; lower reduces smearing behind moving smoke.</li><li><code>fx_physicalizationAggregate 0</code> — experimental: merge exactly overlapping automatic clouds.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_volumetricFogDebug 26..28</code> — particle density, history reduction, bounds.</li><li><code>r_volumetricParticlesDebug 1</code> — print culling statistics.</li><li><code>r_volparticles</code> — submission, culling and upload limits.</li><li><code>fx_physicalizationDebug 1</code> — classification and submitted smoke.</li><li><code>fxaudit &lt;efx&gt;</code> — whether an effect qualifies (SP, <code>developer 1</code>).</li><li><code>fx_physicalizationSources 0</code> — 1: track which effect each particle belongs to, for <code>fxsources</code> (SP/MP, <code>developer 1</code>). No visual change.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/legacy-fx-physicalization.md\" target=\"_blank\" rel=\"noopener\">legacy-fx-physicalization.md</a>.</p>"
    }
   ],
   "media": [
@@ -1112,7 +1112,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Animated explosion smoke and steam",
-    "html": "<p>The optional <code>zzzzz_rend2_stock_smoke.pk3</code> updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.</p>\n<p>Copy the PK3 into <code>base</code> or the active mod directory. Run <code>exec rend2_stock_smoke.cfg</code>, then <code>vid_restart</code>. The preset enables motion, flipbooks, six-way sprite lighting, <code>r_volumetricFog 2</code>, <code>r_volumetricParticles 1</code> and <code>r_volumetricSelfShadow 2</code>. Set <code>r_volumetricParticles 0</code> for lit sprites alone, or <code>r_fxFlipbook 0</code> for a still image. To restore the original effect definitions, remove the PK3 and restart the game.</p>\n<p><strong>Lighting and light shafts.</strong> The animated layer uses camera-facing sprites that pick up the direction, color and shadows of scene lighting. The same puffs contribute density to the <a href=\"#f/effects/volumetric-smoke\">fog grid</a>. Each volume is a soft ellipsoid that follows its sprite's motion, size and alpha fade. The existing rocket volume is carried forward, thermal smoke has denser and darker media, and steam has lighter, cooler media with more forward scattering.</p>\n<p>With <a href=\"#f/fog/shadows-inside-thick-fog\">media self-shadowing</a>, that density can dim light traveling through it. <code>r_volumetricSelfShadow 1</code> handles sunlight, and mode <code>2</code> also handles a limited set of dynamic lights. Apply the mode with <code>vid_restart</code>. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.</p>\n<p><strong>Measured cost.</strong> Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.</p>"
+    "html": "<p>The optional <code>zzzzz_rend2_stock_smoke.pk3</code> updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.</p>\n<p>Copy the PK3 into <code>base</code> or the active mod directory. Run <code>exec rend2_stock_smoke.cfg</code>, then <code>vid_restart</code>. The preset enables motion, flipbooks, six-way sprite lighting, <code>r_volumetricFog 2</code>, <code>r_volumetricParticles 1</code> and <code>r_volumetricSelfShadow 2</code>. Set <code>r_volumetricParticles 0</code> for lit sprites alone, or <code>r_fxFlipbook 0</code> for a still image. To restore the original effect definitions, remove the PK3 and restart the game.</p>\n<p><strong>Lighting and light shafts.</strong> The animated layer uses camera-facing sprites that pick up the direction, color and shadows of scene lighting. The same puffs contribute density to the <a href=\"#f/effects/volumetric-smoke\">fog grid</a>. Each volume is a soft ellipsoid that follows its sprite's motion, size and alpha fade. The existing rocket volume is carried forward, thermal smoke has denser and darker media, and steam has lighter, cooler media with more forward scattering.</p>\n<p>With <a href=\"#f/fog/shadows-inside-thick-fog\">media self-shadowing</a>, that density can dim light traveling through it. <code>r_volumetricSelfShadow 1</code> handles sunlight, and mode <code>2</code> also handles a limited set of dynamic lights. Apply the mode with <code>vid_restart</code>. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.</p>\n<p><strong>Measured cost.</strong> Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.</p>\n<p>The newer <a href=\"#f/effects/stock-fire-exhaust-and-explosions\">stock FX pack</a> includes these assets. <a href=\"#f/effects/dense-volumetric-steam\">Dense volumetric steam</a> covers the expanded upload path.</p>"
    }
   ],
   "media": [
@@ -1175,6 +1175,41 @@ window.FEATURES = {
     "type": "image",
     "src": "assets/media/gallery/effects/stock-steam-light-shaft-after.jpg",
     "caption": "After: Steam (Hoth3). Density and scattering from the same animated puffs. Fixed test spotlight and background fog, media self-shadowing enabled."
+   }
+  ]
+ },
+ "effects/dense-volumetric-steam": {
+  "group": "Effects and destruction · Smoke",
+  "title": "Dense volumetric steam",
+  "cvar": "r_volumetricParticlesStorage",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Dense volumetric steam",
+    "html": "<p>Many overlapping jets can exhaust the uniform-buffer budget of 128 uploaded smoke volumes. Set <code>r_volumetricParticlesStorage 1</code> and run <code>vid_restart</code> to use expanded shader storage on the OpenGL 4.3 compute fog path. It can hold up to 1,024 live submissions and the history required for recently expired particles. The renderer retains each particle's ellipsoid, density and lighting. The default setting is <code>0</code>. OpenGL 3.2 and configurations without the compute fog path use the uniform-buffer path.</p>\n<p>The default <code>r_volumetricParticlesMax 128</code> admits the expanded budget when expanded storage is active. An explicit value below 128 still lowers the budget. <code>r_volparticles</code> reports uploaded and capped volumes and the per-slice list pool.</p>\n<p>In hidden SP on Hoth3, twelve jets produced 257 live volumes. Expanded storage uploaded all 257 and dropped none. The uniform path uploaded 128. The same 96-volume budget produced pixel-identical frames in the checked region. Combined fog passes took 4.000 → 4.022 ms on the equal-budget comparison and 4.298–4.310 → 5.363 ms with 129 additional volumes. These RTX 2060 runs used a fixed spotlight and a thin background haze at 960 × 540. The GPU reported its P8 power state. <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-volumetric-fog.md#expanded-particle-storage\" target=\"_blank\" rel=\"noopener\">Storage details</a> · <a href=\"#f/effects/animated-explosion-smoke-and-steam\">Smoke and steam light shafts</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-steam-storage-before.jpg",
+    "caption": "Before: Twelve steam jets with 128 volumes uploaded."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-steam-storage-after.jpg",
+    "caption": "After: The same jets with all 257 volumes uploaded."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-steam-equal-budget-before.jpg",
+    "caption": "Before: Uniform storage with a 96-volume budget."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-steam-equal-budget-after.jpg",
+    "caption": "After: Expanded storage with the same 96 volumes. The checked image region matched exactly."
    }
   ]
  },
@@ -1330,6 +1365,276 @@ window.FEATURES = {
     "type": "image",
     "src": "assets/media/gallery/effects/motion-blurred-sparks-comparison.gif",
     "caption": "Animated comparison: before left, after right (t2_rogue)"
+   }
+  ]
+ },
+ "effects/stock-fire-exhaust-and-explosions": {
+  "group": "Effects and destruction · Stock FX upgrade",
+  "title": "Stock fire, exhaust and explosions",
+  "cvar": "",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Stock fire, exhaust and explosions",
+    "html": "<p>The optional <code>~rend2_stock_fx.pk3</code> updates 66 stock effect definitions and includes the earlier <a href=\"#f/effects/animated-explosion-smoke-and-steam\">smoke and steam pack</a>. Warm and cool torches have distinct flame shapes and rising smoke. The early fireball uses its own atlas. Mines, detpacks and large scripted blasts have separately tuned lingering smoke. An additive hot trail and detached smoke puffs give rocket and jetpack exhaust different lifetimes. Ship exhaust and swoop boost use tuned age curves.</p>\n<p>Put the PK3 in <code>GameData/base</code> or the active mod directory and keep the <code>~</code> prefix for load priority. Run <code>exec rend2_stock_fx.cfg</code> and <code>vid_restart</code> to enable the render and client switches. The original authored pack supplies the Korriban entity override that selects the baked-light torch variant.</p>\n<p>In the hidden SP stress test with 24 emitters, main-view GPU time for the mini flame jet went from 3.31–3.34 to 2.97–3.03 ms. Rocket exhaust reduced recorded draw-list entries from 120–127 to 79–91. Its GPU ranges overlapped. <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-stock-fx-upgrade.md\" target=\"_blank\" rel=\"noopener\">Installation, pack coverage and all four stress tests</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-torch-before.jpg",
+    "caption": "Before: Warm torch using the previous authored pack."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-torch-after.jpg",
+    "caption": "After: The updated flame silhouette and rolling smoke."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-blue-torch-before.jpg",
+    "caption": "Before: Blue torch using the previous authored pack."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-blue-torch-after.jpg",
+    "caption": "After: Blue flame atlas and a separately fading plume."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-mini-jet-before.jpg",
+    "caption": "Before: A staged mini flame jet using the previous pack."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-mini-jet-after.jpg",
+    "caption": "After: The same jet with an animated hot core and fewer particles."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-exhaust-before.jpg",
+    "caption": "Before: A stress bank of staged rocket exhaust emitters."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-exhaust-after.jpg",
+    "caption": "After: The same bank with detached soot puffs and a shorter hot trace."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-detpack-before.jpg",
+    "caption": "Before: Detpack explosion with the previous authored effects."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-detpack-after.jpg",
+    "caption": "After: Detpack explosion with the updated fireball and lingering smoke."
+   }
+  ]
+ },
+ "effects/stock-arcs-sparks-water-and-dust": {
+  "group": "Effects and destruction · Stock FX upgrade",
+  "title": "Stock arcs, sparks, water and dust",
+  "cvar": "",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Stock arcs, sparks, water and dust",
+    "html": "<p>Power bolts keep their bright core and add short electric forks. Blue sparks use fewer redundant sprites and can use the GPU spark pool. The spark explosion's smoke children now point to their stock files.</p>\n<p>Water splashes pair short-lived spray with a ring aligned to the contact plane. Projectile impacts reuse the water entry event and ripple impulse. Waterfall contact spray works alongside the existing mist. Acid and lava retain their own color and fading. Rock impacts, falling dust and cold breath use animated puffs.</p>\n<p>With 24 emitters in hidden SP on Hoth3, main-view GPU time for blue sparks went from 3.13–3.80 to 2.90–2.99 ms on an RTX 2060. The water scene went from 3.05–3.11 to 3.31–3.44 ms with the new ring and animated spray cloud. <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-stock-fx-upgrade.md\" target=\"_blank\" rel=\"noopener\">Stock effect pack and test setup</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-powerbolt-before.jpg",
+    "caption": "Before: Staged power bolt with its previous light and two lines."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-powerbolt-after.jpg",
+    "caption": "After: Short electrical forks along the same core."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-blue-sparks-before.jpg",
+    "caption": "Before: A stress bank of 24 blue spark emitters."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-blue-sparks-after.jpg",
+    "caption": "After: The same bank with fewer redundant CPU sprite particles."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-water-impact-before.jpg",
+    "caption": "Before: Staged stock water impact."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-water-impact-after.jpg",
+    "caption": "After: Shorter spray and an aligned expanding ring."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-falling-dust-before.jpg",
+    "caption": "Before: Staged dustfall effect with its stock smoke texture."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-falling-dust-after.jpg",
+    "caption": "After: The same effect with animated drifting dust."
+   }
+  ]
+ },
+ "effects/material-impacts-and-weapon-effects": {
+  "group": "Effects and destruction · Stock FX upgrade",
+  "title": "Material impacts and weapon effects",
+  "cvar": "fx_stockMaterialImpacts",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Material impacts and weapon effects",
+    "html": "<p>The impact trace selects directional metal sparks, a mineral dust puff or a short glass glint. Weapon-specific contact flashes, sounds and marks still play. The pack also updates saber contact sparks and steam, Force Lightning and Drain accents, and the Disruptor impact ring.</p>\n<ul><li><code>fx_stockMaterialImpacts 1</code> adds material-specific details to supported blaster and projectile wall hits.</li><li><code>fx_stockSaberTrail 1</code> fades the older edge, avoids stretched segments after large steps, and clips the SP blade to a solid hit.</li><li><code>fx_stockSaberCore 1</code> stabilizes the glow and core width during ignition.</li><li><code>fx_stockDisruptor 1</code> adds a brief warm halo between the existing start and impact positions of primary and charged shots.</li></ul>\n<p>The four client controls default to off and apply live. Hidden SP captured live saber swings and Disruptor shots. Material-specific sprites were also staged directly for inspection. Both SP and MP client modules built in Release x64. <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-stock-fx-upgrade.md#client-controls\" target=\"_blank\" rel=\"noopener\">Compatibility and supported wall hits</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-disruptor-before.jpg",
+    "caption": "Before: Live Disruptor shot at a console."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-disruptor-after.jpg",
+    "caption": "After: The same shot with the warm halo on the traced beam."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-saber-before.jpg",
+    "caption": "Before: Live swing with the legacy blade and trail."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-saber-after.jpg",
+    "caption": "After: Live swing with the revised blade and trail settings."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-saber-contact-before.jpg",
+    "caption": "Before: Staged saber block using the original effects."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-saber-contact-after.jpg",
+    "caption": "After: Revised spark trails and soft contact smoke."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-impact-metal.jpg",
+    "caption": "Directional metal sparks. Direct EFX preview on Hoth3."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-impact-stone.jpg",
+    "caption": "Mineral impact dust. Direct EFX preview on Hoth3."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-impact-glass.jpg",
+    "caption": "Short glint for glass impacts. Direct EFX preview on Hoth3."
+   }
+  ]
+ },
+ "effects/authored-particle-motion-and-materials": {
+  "group": "Effects and destruction · Authoring and rendering",
+  "title": "Authored particle motion and materials",
+  "cvar": "fx_modernMotion",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Authored particle motion and materials",
+    "html": "<p>An EFX can give a smoke puff its own drag, curl, lift and wind response. Age curves control its size, opacity and brightness. The renderer blends adjacent frames of an authored sprite atlas. Six baked direction maps make the changing smoke shape respond to the scene's main light direction.</p>\n<ul><li><code>fx_modernMotion 1</code> enables the authored forces and age curves.</li><li><code>r_fxFlipbook 1</code> plays and blends the atlas. With the switch off the material uses its still frame.</li><li><code>r_fxSixWay 1</code> enables directional shading when the material supplies the maps.</li><li><code>fx_modernWorld 1</code> lets particles with <code>worldResponse</code> react to nearby motion and a Force Push. It also enables the separate surface-aware blaster detail.</li><li><code>r_fxGpuParticleRange 1</code> lets the existing OpenGL 4.3 GPU spark, ember and dust pool skip inactive blocks at its ends. Overlapping bursts and pool wrap can keep the range wide.</li></ul>\n<p>These switches default to off. The sample PK3 contains opt-in recipes and original art. The separate stock FX pack applies selected techniques to the stock effect paths. <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-modern-vfx.md\" target=\"_blank\" rel=\"noopener\">Authoring syntax and SP preview commands</a> · <a href=\"#f/effects/stock-fire-exhaust-and-explosions\">Stock FX pack</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-motion-before.jpg",
+    "caption": "Before: Sample smoke with stock particle motion."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-motion-after.jpg",
+    "caption": "After: The same sample recipe with authored flow and age curves enabled."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-flipbook-before.jpg",
+    "caption": "Before: Still fallback on the sample smoke material."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-flipbook-after.jpg",
+    "caption": "After: Age-driven flipbook playback on the same effect."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-six-way-before.jpg",
+    "caption": "Before: Sample smoke under the fixed test light, directional masks off."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-six-way-after.jpg",
+    "caption": "After: Six-way shading enabled under the same light."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-force-field-before.jpg",
+    "caption": "Before: Sample smoke without world response."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-force-field-after.jpg",
+    "caption": "After: The same sample smoke responding to a staged Force Push field."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-trail-shape-before.jpg",
+    "caption": "Before: Sample sparks with particle history trails off."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-trail-shape-after.jpg",
+    "caption": "After: The same sparks with their authored trails enabled."
+   }
+  ]
+ },
+ "effects/particle-ribbon-batching": {
+  "group": "Effects and destruction · Authoring and rendering",
+  "title": "Particle ribbon batching",
+  "cvar": "r_fxTrailBatching",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Particle ribbon batching",
+    "html": "<p>An authored trail connects recent particle positions into a tapered ribbon. With batching enabled, compatible additive ribbons share a vertex pair between adjacent segments and send each ribbon as one indexed surface. The original UVs, colors, widths and triangles are retained.</p>\n<p>Set <code>fx_modernTrails 1</code> to draw authored ribbons and <code>r_fxTrailBatching 1</code> to batch them. Both default to off and apply live. Alpha-blended, depth-writing, multi-pass and cross-fog ribbons keep segment submission. Each batched ribbon sorts as one surface. The existing 192-segment budget still applies.</p>\n<p>On Hoth3 at 960 × 540 on an RTX 2060, 24 staged trails filled that budget with 192 segments from 18 ribbons. Two runs per mode collected 118 frames per run. Total draw-list items fell from 334 to 160. CPU main-view record and submission fell from 3.830–4.051 ms to 2.323–2.351 ms. Main-view GPU time fell from 4.793–5.056 ms to 3.202–3.249 ms.</p>\n<p>Six pixels in the trail region changed by one display code. The alpha fallback matched exactly. In a separate OpenGL 3.2 run with per-surface transparency sorting off, the original additive draws were already coalesced. In that case total draw items stayed at 120 and polygon submissions dropped from 197 to 23. <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-modern-vfx.md#ribbon-draw-batching\" target=\"_blank\" rel=\"noopener\">Benchmark and capture commands</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-ribbon-batch-before.jpg",
+    "caption": "Before: 24 staged ribbons with segment submission."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/fx-public-ribbon-batch-after.jpg",
+    "caption": "After: The same frozen ribbons with one indexed surface per compatible ribbon."
    }
   ]
  },

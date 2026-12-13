@@ -101,6 +101,7 @@ SECTIONS = [
             ("Smoke and glass ordering", "Smoke and glass are drawn in the right depth order instead of popping in front of each other.", "r_transparencySort"),
             ("Volumetric smoke", "Smoke from effects becomes real volume in the fog, lit and shadowed by it.", "r_volumetricParticles"),
             ("Animated explosion smoke and steam", "Curling smoke and steam scatter and dim light through real volume.", "r_fxFlipbook"),
+            ('Dense volumetric steam', 'Dense scenes can keep all of their steam volumes past the old upload cap.', 'r_volumetricParticlesStorage'),
             ("Lit smoke sprites", "Ordinary smoke sprites take the light of the place they are in.", "r_particleLighting"),
         ]),
         ("Fire, sparks and explosions", "effects", [
@@ -109,6 +110,15 @@ SECTIONS = [
             ("Extra sparks and embers", "Impacts and explosions throw bouncing sparks and drifting embers.", "r_fxGpuParticles"),
             ("Fuller impacts and explosions", "Stock impacts and explosions get the sparks, dust, light and scorch marks they lack.", "r_fxLayering"),
             ("Motion-blurred sparks", "Fast sparks and debris stretch along their path of motion.", "r_fxMotionBlur"),
+        ]),
+        ('Stock FX upgrade', "effects", [
+            ('Stock fire, exhaust and explosions', 'Animated torch flames, exhaust puffs and layered explosions for the stock effects.', ''),
+            ('Stock arcs, sparks, water and dust', 'Forked arcs, blue sparks, surface foam and animated dust.', ''),
+            ('Material impacts and weapon effects', 'Material-specific impacts, cleaner saber trails and a Disruptor beam halo.', 'fx_stockMaterialImpacts'),
+        ]),
+        ('Authoring and rendering', "effects", [
+            ('Authored particle motion and materials', 'Authored flow, lifetime curves, sprite animation and directional lighting.', 'fx_modernMotion'),
+            ('Particle ribbon batching', 'Each compatible particle ribbon becomes one indexed draw.', 'r_fxTrailBatching'),
         ]),
         ("Destruction", "effects", [
             ("Breaking objects (fracture)", "Crates, rocks, barrels and glass break into pieces of their own shape that fall and settle.", "r_fracture"),
@@ -581,6 +591,236 @@ MEDIA.update({
             "type": "image",
             "src": "assets/media/gallery/characters/ambient-light-from-the-surroundings-after.jpg",
             "caption": "After: Directional ambient softens the transition across the lit shoulder and prop. Compare the near prop and the upper body at the doorway. Per-pixel light grid stays enabled throughout."
+        }
+    ]
+})
+
+MEDIA.update({
+    "effects/authored-particle-motion-and-materials": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-motion-before.jpg",
+            "caption": "Before: Sample smoke with stock particle motion."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-motion-after.jpg",
+            "caption": "After: The same sample recipe with authored flow and age curves enabled."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-flipbook-before.jpg",
+            "caption": "Before: Still fallback on the sample smoke material."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-flipbook-after.jpg",
+            "caption": "After: Age-driven flipbook playback on the same effect."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-six-way-before.jpg",
+            "caption": "Before: Sample smoke under the fixed test light, directional masks off."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-six-way-after.jpg",
+            "caption": "After: Six-way shading enabled under the same light."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-force-field-before.jpg",
+            "caption": "Before: Sample smoke without world response."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-force-field-after.jpg",
+            "caption": "After: The same sample smoke responding to a staged Force Push field."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-trail-shape-before.jpg",
+            "caption": "Before: Sample sparks with particle history trails off."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-trail-shape-after.jpg",
+            "caption": "After: The same sparks with their authored trails enabled."
+        }
+    ],
+    "effects/particle-ribbon-batching": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-ribbon-batch-before.jpg",
+            "caption": "Before: 24 staged ribbons with segment submission."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-ribbon-batch-after.jpg",
+            "caption": "After: The same frozen ribbons with one indexed surface per compatible ribbon."
+        }
+    ],
+    "effects/dense-volumetric-steam": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-steam-storage-before.jpg",
+            "caption": "Before: Twelve steam jets with 128 volumes uploaded."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-steam-storage-after.jpg",
+            "caption": "After: The same jets with all 257 volumes uploaded."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-steam-equal-budget-before.jpg",
+            "caption": "Before: Uniform storage with a 96-volume budget."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-steam-equal-budget-after.jpg",
+            "caption": "After: Expanded storage with the same 96 volumes. The checked image region matched exactly."
+        }
+    ],
+    "effects/stock-fire-exhaust-and-explosions": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-torch-before.jpg",
+            "caption": "Before: Warm torch using the previous authored pack."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-torch-after.jpg",
+            "caption": "After: The updated flame silhouette and rolling smoke."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-blue-torch-before.jpg",
+            "caption": "Before: Blue torch using the previous authored pack."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-blue-torch-after.jpg",
+            "caption": "After: Blue flame atlas and a separately fading plume."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-mini-jet-before.jpg",
+            "caption": "Before: A staged mini flame jet using the previous pack."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-mini-jet-after.jpg",
+            "caption": "After: The same jet with an animated hot core and fewer particles."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-exhaust-before.jpg",
+            "caption": "Before: A stress bank of staged rocket exhaust emitters."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-exhaust-after.jpg",
+            "caption": "After: The same bank with detached soot puffs and a shorter hot trace."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-detpack-before.jpg",
+            "caption": "Before: Detpack explosion with the previous authored effects."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-detpack-after.jpg",
+            "caption": "After: Detpack explosion with the updated fireball and lingering smoke."
+        }
+    ],
+    "effects/stock-arcs-sparks-water-and-dust": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-powerbolt-before.jpg",
+            "caption": "Before: Staged power bolt with its previous light and two lines."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-powerbolt-after.jpg",
+            "caption": "After: Short electrical forks along the same core."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-blue-sparks-before.jpg",
+            "caption": "Before: A stress bank of 24 blue spark emitters."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-blue-sparks-after.jpg",
+            "caption": "After: The same bank with fewer redundant CPU sprite particles."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-water-impact-before.jpg",
+            "caption": "Before: Staged stock water impact."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-water-impact-after.jpg",
+            "caption": "After: Shorter spray and an aligned expanding ring."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-falling-dust-before.jpg",
+            "caption": "Before: Staged dustfall effect with its stock smoke texture."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-falling-dust-after.jpg",
+            "caption": "After: The same effect with animated drifting dust."
+        }
+    ],
+    "effects/material-impacts-and-weapon-effects": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-disruptor-before.jpg",
+            "caption": "Before: Live Disruptor shot at a console."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-disruptor-after.jpg",
+            "caption": "After: The same shot with the warm halo on the traced beam."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-saber-before.jpg",
+            "caption": "Before: Live swing with the legacy blade and trail."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-saber-after.jpg",
+            "caption": "After: Live swing with the revised blade and trail settings."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-saber-contact-before.jpg",
+            "caption": "Before: Staged saber block using the original effects."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-saber-contact-after.jpg",
+            "caption": "After: Revised spark trails and soft contact smoke."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-impact-metal.jpg",
+            "caption": "Directional metal sparks. Direct EFX preview on Hoth3."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-impact-stone.jpg",
+            "caption": "Mineral impact dust. Direct EFX preview on Hoth3."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/effects/fx-public-impact-glass.jpg",
+            "caption": "Short glint for glass impacts. Direct EFX preview on Hoth3."
         }
     ]
 })
