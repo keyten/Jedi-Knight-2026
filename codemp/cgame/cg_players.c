@@ -5398,6 +5398,9 @@ static void CG_DoSaberLight( saberInfo_t *saber )
 
 void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float radius, saber_colors_t color, int rfx, qboolean doLight )
 {
+	char stockCoreSetting[16];
+	trap->Cvar_VariableStringBuffer( "fx_stockSaberCore", stockCoreSetting, sizeof( stockCoreSetting ) );
+	const qboolean stockCore = (qboolean)(atoi( stockCoreSetting ) != 0);
 	vec3_t		mid;
 	qhandle_t	blade = 0, glow = 0;
 	refEntity_t saber;
@@ -5470,7 +5473,7 @@ void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 	// It's not quite what I'd hoped tho.  If you have any ideas, go for it!  --Pat
 	if (length < lengthMax)
 	{
-		radiusmult = 1.0 + (2.0 / length);		// Note this creates a curve, and length cannot be < 0.5.
+		radiusmult = stockCore ? 1.0f + 0.3f * Com_Clamp( 0.0f, 1.0f, (lengthMax - length) / 8.0f ) : 1.0f + (2.0f / length);		// Note this creates a curve, and length cannot be < 0.5.
 	}
 	else
 	{
@@ -5482,7 +5485,7 @@ void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 		rfx |= RF_FORCEPOST;
 	}
 
-	radiusRange = radius * 0.075f;
+	radiusRange = radius * (stockCore ? 0.027f : 0.075f);
 	radiusStart = radius-radiusRange;
 
 	saber.radius = (radiusStart + Q_flrand(-1.0f, 1.0f) * radiusRange)*radiusmult;
@@ -5505,7 +5508,7 @@ void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float
 //	CG_TestLine(saber.origin, saber.oldorigin, 50, 0x000000ff, 3);
 	saber.customShader = blade;
 	saber.reType = RT_LINE;
-	radiusStart = radius/3.0f;
+	radiusStart = stockCore ? radius * 0.29f : radius / 3.0f;
 	saber.radius = (radiusStart + Q_flrand(-1.0f, 1.0f) * radiusRange)*radiusmult;
 //	saber.radius = (1.0 + Q_flrand(-1.0f, 1.0f) * 0.2f)*radiusmult;
 
@@ -6553,7 +6556,7 @@ CheckTrail:
 					// Go from new muzzle to new end...then to old end...back down to old muzzle...finally
 					//	connect back to the new muzzle...this is our trail quad
 					VectorCopy( org_, fx.mVerts[0].origin );
-					VectorMA( end, 3.0f, axis_[0], fx.mVerts[1].origin );
+					VectorMA( end, stockTrail ? 0.0f : 3.0f, axis_[0], fx.mVerts[1].origin );
 
 					VectorCopy( saberTrail->tip, fx.mVerts[2].origin );
 					VectorCopy( saberTrail->base, fx.mVerts[3].origin );
@@ -6661,7 +6664,7 @@ CheckTrail:
 
 		// we must always do this, even if we aren't active..otherwise we won't know where to pick up from
 		VectorCopy( org_, saberTrail->base );
-		VectorMA( end, 3.0f, axis_[0], saberTrail->tip );
+		VectorMA( end, stockTrail ? 0.0f : 3.0f, axis_[0], saberTrail->tip );
 		saberTrail->lastTime = cg.time;
 	}
 

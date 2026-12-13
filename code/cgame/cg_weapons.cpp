@@ -29,6 +29,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../game/g_vehicles.h"
 
 #include "../game/anims.h"
+#include "../../shared/fx/FxStockImpact.h"
 
 extern void CG_LightningBolt( centity_t *cent, vec3_t origin );
 
@@ -2914,8 +2915,6 @@ Caused by an EV_MISSILE_MISS event, or directly by local bullet tracing
 =================
 */
 extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
-#include "../../shared/fx/FxStockImpact.h"
-
 static qboolean CG_StockSurfaceFx( centity_t *cent, vec3_t origin, vec3_t normal )
 {
 	if ( !gi.Cvar_VariableIntegerValue( "fx_stockMaterialImpacts" ) )
@@ -2928,17 +2927,13 @@ static qboolean CG_StockSurfaceFx( centity_t *cent, vec3_t origin, vec3_t normal
 	trace_t tr;
 	VectorMA( origin, 3.0f, normal, start );
 	VectorMA( origin, -5.0f, normal, end );
-	CG_Trace( &tr, start, vec3_origin, vec3_origin, end, skip, MASK_SOLID | CONTENTS_WATER );
+	CG_Trace( &tr, start, vec3_origin, vec3_origin, end, skip, MASK_SOLID );
 	if ( tr.fraction == 1.0f || tr.startsolid || (tr.surfaceFlags & SURF_NOIMPACT) )
 	{
 		return qfalse;
 	}
 
 	const char *effect = FX_StockImpactEffect( tr.surfaceFlags & MATERIAL_MASK );
-	if ( tr.contents & CONTENTS_WATER )
-	{
-		effect = "rend2/stock_contact_water";
-	}
 	if ( !effect )
 	{
 		return qfalse;

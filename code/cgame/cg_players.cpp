@@ -5785,6 +5785,7 @@ static void CG_DoSaberLight( saberInfo_t *saber )
 
 static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax, float radius, saber_colors_t color, int rfx, qboolean doLight )
 {
+	const bool stockCore = gi.Cvar_VariableIntegerValue( "fx_stockSaberCore" ) != 0;
 	vec3_t		mid;
 	qhandle_t	blade = 0, glow = 0;
 	refEntity_t saber;
@@ -5852,14 +5853,14 @@ static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax
 	// It's not quite what I'd hoped tho.  If you have any ideas, go for it!  --Pat
 	if (length < lengthMax )
 	{
-		radiusmult = 1.0 + (2.0 / length);		// Note this creates a curve, and length cannot be < 0.5.
+		radiusmult = stockCore ? 1.0f + 0.3f * Com_Clamp( 0.0f, 1.0f, (lengthMax - length) / 8.0f ) : 1.0f + (2.0f / length);		// Note this creates a curve, and length cannot be < 0.5.
 	}
 	else
 	{
 		radiusmult = 1.0;
 	}
 
-	float radiusRange = radius * 0.075f;
+	float radiusRange = radius * (stockCore ? 0.027f : 0.075f);
 	float radiusStart = radius-radiusRange;
 
 	saber.radius = (radiusStart + Q_flrand(-1.0f, 1.0f) * radiusRange)*radiusmult;
@@ -5880,7 +5881,7 @@ static void CG_DoSaber( vec3_t origin, vec3_t dir, float length, float lengthMax
 	VectorMA( origin, -1, dir, saber.oldorigin );
 	saber.customShader = blade;
 	saber.reType = RT_LINE;
-	radiusStart = radius/3.0f;
+	radiusStart = stockCore ? radius * 0.29f : radius / 3.0f;
 	saber.radius = (radiusStart + Q_flrand(-1.0f, 1.0f) * radiusRange)*radiusmult;
 //	saber.radius = (1.0 + Q_flrand(-1.0f, 1.0f) * 0.2f)*radiusmult;
 
@@ -6402,6 +6403,7 @@ Ghoul2 Insert End
 	{
 		length = cent->gent->client->ps.saber[saberNum].blade[bladeNum].length;
 	}
+	const bool stockTrail = gi.Cvar_VariableIntegerValue( "fx_stockSaberTrail" ) != 0;
 	VectorMA( org_, length, axis_[0], end );
 
 	// Now store where the saber will be after next frame.
@@ -6575,6 +6577,11 @@ Ghoul2 Insert End
 					{//SIGH... hack so it doesn't play the saber turn-on sound that plays when you first turn the saber on (assumed when saber is active but length is zero)
 						cent->gent->client->ps.saber[saberNum].blade[bladeNum].length = 0.1f;//FIXME: may go through walls still??
 					}
+					if ( stockTrail )
+					{
+						length = Q_min( length, Distance( org_, trace.endpos ) );
+						VectorMA( org_, length, axis_[0], end );
+					}
 					//FIXME: should probably re-extend instantly, not use the "turning-on" growth rate
 				}
 			}
@@ -6632,7 +6639,6 @@ Ghoul2 Insert End
 		//cap it to cg.time here
 			saberTrail->lastTime = cg.time;
 		}
-		const bool stockTrail = gi.Cvar_VariableIntegerValue( "fx_stockSaberTrail" ) != 0;
 		const float maxTrailStep = 96.0f;
 		const bool validTrail = !stockTrail || (saberTrail->lastTime > 0 &&
 			DistanceSquared( org_, saberTrail->base ) <= maxTrailStep * maxTrailStep);
@@ -6701,7 +6707,7 @@ Ghoul2 Insert End
 					// Go from new muzzle to new end...then to old end...back down to old muzzle...finally
 					//	connect back to the new muzzle...this is our trail quad
 					VectorCopy( org_, fx->mVerts[0].origin );
-					VectorMA( end, 3.0f, axis_[0], fx->mVerts[1].origin );
+					VectorMA( end, stockTrail ? 0.0f : 3.0f, axis_[0], fx->mVerts[1].origin );
 
 					VectorCopy( saberTrail->tip, fx->mVerts[2].origin );
 					VectorCopy( saberTrail->base, fx->mVerts[3].origin );
@@ -6754,7 +6760,7 @@ Ghoul2 Insert End
 
 			// we must always do this, even if we aren't active..otherwise we won't know where to pick up from
 			VectorCopy( org_, saberTrail->base );
-			VectorMA( end, 3.0f, axis_[0], saberTrail->tip );
+			VectorMA( end, stockTrail ? 0.0f : 3.0f, axis_[0], saberTrail->tip );
 			saberTrail->lastTime = cg.time;
 		}
 	}

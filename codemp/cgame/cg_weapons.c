@@ -24,6 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // cg_weapons.c -- events and effects dealing with weapons
 #include "cg_local.h"
 #include "fx_local.h"
+#include "../../shared/fx/FxStockImpact.h"
 
 /*
 Ghoul2 Insert Start
@@ -1977,8 +1978,6 @@ CG_MissileHitWall
 Caused by an EV_MISSILE_MISS event, or directly by local bullet tracing
 =================
 */
-#include "../../shared/fx/FxStockImpact.h"
-
 static qboolean CG_StockSurfaceFx( vec3_t origin, vec3_t normal, qboolean metal )
 {
 	char enabled[16];
@@ -1993,7 +1992,7 @@ static qboolean CG_StockSurfaceFx( vec3_t origin, vec3_t normal, qboolean metal 
 	trace_t tr;
 	VectorMA( origin, 3.0f, normal, start );
 	VectorMA( origin, -5.0f, normal, end );
-	CG_Trace( &tr, start, vec3_origin, vec3_origin, end, skip, MASK_SOLID | CONTENTS_WATER );
+	CG_Trace( &tr, start, vec3_origin, vec3_origin, end, skip, MASK_SOLID );
 	if ( tr.fraction == 1.0f || tr.startsolid || (tr.surfaceFlags & SURF_NOIMPACT) )
 	{
 		return qfalse;
@@ -2003,10 +2002,6 @@ static qboolean CG_StockSurfaceFx( vec3_t origin, vec3_t normal, qboolean metal 
 	if ( !effect && metal )
 	{
 		effect = FX_StockImpactEffect( MATERIAL_SOLIDMETAL );
-	}
-	if ( tr.contents & CONTENTS_WATER )
-	{
-		effect = "rend2/stock_contact_water";
 	}
 	if ( !effect )
 	{
