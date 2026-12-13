@@ -75,7 +75,10 @@
   function mediaItem(m) {
     const cap = m.caption ? `<figcaption>${esc(m.caption)}</figcaption>` : '';
     if (m.type === 'slot') return `<div class="media-slot"><div>${icons[m.kind || 'video']}${esc(m.caption || 'Video')}</div></div>`;
-    if (m.type === 'video') return `<figure><video src="${esc(m.src)}" controls muted loop playsinline preload="metadata"></video>${cap}</figure>`;
+    if (m.type === 'video') {
+      const poster = m.poster ? ` poster="${esc(m.poster)}"` : '';
+      return `<figure><video src="${esc(m.src)}"${poster} controls muted loop playsinline preload="metadata"></video>${cap}</figure>`;
+    }
     if (m.type === 'youtube') return `<figure><iframe src="https://www.youtube-nocookie.com/embed/${esc(m.id)}" title="${esc(m.caption || 'Video')}" allowfullscreen loading="lazy"></iframe>${cap}</figure>`;
     return `<figure><img src="${esc(m.src)}" alt="${esc(m.caption || '')}" loading="lazy">${cap}</figure>`;
   }
@@ -105,12 +108,14 @@
       const slot = (type, label) => `<div class="media-slot"><div>${icons[type]}${label}</div></div>`;
       return `<div class="media">${slot('image', 'Screenshot')}${slot('image', 'Screenshot')}${slot('video', 'Video')}</div>`;
     }
-    const pairs = [], rest = [];
+    const lead = [], pairs = [], rest = [];
     for (let i = 0; i < list.length; i++) {
-      if (isPair(list[i], list[i + 1])) { pairs.push(compareItem(list[i], list[i + 1])); i++; }
+      if (list[i].type === 'video' && list[i].lead) lead.push(list[i]);
+      else if (isPair(list[i], list[i + 1])) { pairs.push(compareItem(list[i], list[i + 1])); i++; }
       else rest.push(list[i]);
     }
-    let out = pairs.length ? `<div class="media-compare">${pairs.join('')}</div>` : '';
+    let out = lead.length ? `<div class="media single">${lead.map(mediaItem).join('')}</div>` : '';
+    if (pairs.length) out += `<div class="media-compare">${pairs.join('')}</div>`;
     if (rest.length) {
       const cls = rest.length === 1 ? ' single' : rest.length === 2 ? ' two' : '';
       out += `<div class="media${cls}">${rest.map(mediaItem).join('')}</div>`;
