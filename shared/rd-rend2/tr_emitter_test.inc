@@ -59,7 +59,7 @@ void R_VolumetricEmitterTest_f(void) {
     set(R_CvarFind("r_volumetricShaderStagesCompare"),0); set(r_volumetricShaderStages,0); shader.stages[1]=nullptr;
     stage.rgbGen=CGEN_WAVEFORM; stage.rgbWave.func=GF_SIN; stage.rgbWave.base=.5f; stage.rgbWave.amplitude=.5f; stage.rgbWave.frequency=1;
     check(extract()==0,"animated source needs opt-in"); set(r_volumetricShaderAnimation,1);
-    check(!FogEmitterTimeIndependent(&shader),"animated source cannot be cached");
+    check(!FogEmitterTimeIndependent(&shader,FogEmitterStages(&shader)),"animated source cannot be cached");
     scene.floatTime=.25f; check(FogShaderHandled(&shader) && extract()==1 && fabsf(power()-256)<.01f,"wave bright phase");
     scene.floatTime=.75f; check(extract()==0,"wave dark phase removes source"); stage.rgbGen=CGEN_IDENTITY;
     textureBundle_t bundle={}; texModInfo_t mod={}; bundle.numTexMods=1; bundle.texMods=&mod;
@@ -67,6 +67,23 @@ void R_VolumetricEmitterTest_f(void) {
     check(fabsf(uv[0]-1.25f)<1e-6f,"tcMod follows shader time");
     image_t other={}; bundle.image[0]=tr.whiteImage; bundle.image[1]=&other; bundle.numImageAnimations=2; bundle.imageAnimationSpeed=2;
     check(FogStageImage(bundle,.6f)==&other && FogStageImage(bundle,1.1f)==tr.whiteImage,"animMap frame and wrap");
+    {
+        shaderStage_t inactiveEmission=stage;
+        inactiveEmission.glow=qfalse;
+        inactiveEmission.bundle[0]=bundle;
+        shader.stages[1]=&inactiveEmission;
+        stage.bundle[0].numTexMods=1;
+        stage.bundle[0].texMods=&mod;
+        mod.type=TMOD_SCALE;
+        check(FogEmitterTimeIndependent(&shader,FogEmitterStages(&shader)),
+            "constant UV transforms and other stages do not invalidate cached emission");
+        mod.type=TMOD_SCROLL;
+        check(!FogEmitterTimeIndependent(&shader,FogEmitterStages(&shader)),
+            "time-dependent emitter texture coordinates invalidate cached emission");
+        stage.bundle[0].numTexMods=0;
+        stage.bundle[0].texMods=nullptr;
+        shader.stages[1]=nullptr;
+    }
     bundle.oneShotAnimMap=qtrue; check(FogStageImage(bundle,3)==&other,"one-shot animation clamps");
     stage.glow=qfalse; stage.stateBits=GLS_SRCBLEND_ONE|GLS_DSTBLEND_ONE;
     check(!FogStageEmits(&stage),"unmarked additive opt-out"); set(r_volumetricAdditiveLights,1);
@@ -115,6 +132,24 @@ void R_VolumetricEmitterTest_f(void) {
         s_cachedFogLights -= cachedSurface->second.lights.size();
         s_staticFogEmitters.erase(cachedSurface);
     }
+    stage.rgbGen=CGEN_WAVEFORM;
+    scene.floatTime=.25f;
+    context.lights.clear(); context.materials.clear(); context.triangles=0;
+    FogBsp(&surface,nullptr,true);
+    check(context.lights.size()==1 && power()==patchPower &&
+        s_fogBspMeshes.count(&surface) && !s_staticFogEmitters.count(&surface),
+        "animated patch keeps its cached geometry while evaluating current emission");
+    scene.floatTime=.75f;
+    context.lights.clear(); context.materials.clear(); context.triangles=0;
+    FogBsp(&surface,nullptr,true);
+    check(context.lights.empty() && context.triangles==patchTriangles && s_fogBspMeshes.count(&surface),
+        "animated patch goes dark without discarding its geometry or triangle budget");
+    stage.rgbGen=CGEN_IDENTITY;
+    const auto cachedGeometry=s_fogBspMeshes.find(&surface);
+    if (cachedGeometry!=s_fogBspMeshes.end()) {
+        s_cachedFogTriangles-=cachedGeometry->second.triangles.size();
+        s_fogBspMeshes.erase(cachedGeometry);
+    }
     if(tr.numModels<MAX_MOD_KNOWN) {
         // Exercise the actual inline-model path: map-space vertices far from
         // origin zero must survive the entity distance test.
@@ -132,6 +167,11 @@ void R_VolumetricEmitterTest_f(void) {
         tr.models[handle]=savedModel; --tr.numModels; tr.world=savedWorld;
         for(auto &v:verts) v.xyz[0]-=4096;
         VectorClear(context.view); set(r_volumetricBrushLights,0);
+    }
+    const auto inlineGeometry=s_fogBspMeshes.find(&surface);
+    if (inlineGeometry!=s_fogBspMeshes.end()) {
+        s_cachedFogTriangles-=inlineGeometry->second.triangles.size();
+        s_fogBspMeshes.erase(inlineGeometry);
     }
     shader.isSky=qtrue; check(extract()==0,"sky excluded"); shader.isSky=qfalse;
     for(auto it=saved.rbegin();it!=saved.rend();++it) { it->cv->integer=it->integer; it->cv->value=it->value; }

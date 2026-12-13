@@ -23,6 +23,9 @@ struct LightRange
 {
 	uvec4 box;		// x0 | x1 << 16, y0 | y1 << 16, z0 | z1 << 16, light | sphere << 16
 	vec4 sphere;	// view space center, radius
+#if defined(FROXEL_LIGHT_LISTS)
+	vec4 frontPlane;	// normal and distance of a one-sided area light
+#endif
 };
 
 #if defined(FROXEL_LIGHT_LISTS)
@@ -87,6 +90,27 @@ float EyeCoord(float ndc, float d, float p0, float p8, float p12)
 	return ((ndc + p8) * d - p12) / p0;
 }
 
+bool RangeTouchesBox(LightRange range, vec3 boxMin, vec3 boxMax)
+{
+	if ((range.box.w & (1u << 16)) != 0u)
+	{
+		vec3 d = range.sphere.xyz - clamp(range.sphere.xyz, boxMin, boxMax);
+		float reach = range.sphere.w * 1.001 + 0.01;
+		if (dot(d, d) > reach * reach)
+			return false;
+	}
+#if defined(FROXEL_LIGHT_LISTS)
+	if ((range.box.w & (1u << 17)) != 0u)
+	{
+		vec3 normal = range.frontPlane.xyz;
+		vec3 front = mix(boxMin, boxMax, greaterThanEqual(normal, vec3(0.0)));
+		if (dot(normal, front) < range.frontPlane.w - 0.05)
+			return false;
+	}
+#endif
+	return true;
+}
+
 void main()
 {
 	int c = int(gl_GlobalInvocationID.x);
@@ -142,13 +166,8 @@ void main()
 		uvec3 lo = r.box.xyz & 0xffffu, hi = r.box.xyz >> 16;
 		if (any(lessThan(cell, lo)) || any(greaterThan(cell, hi)))
 			continue;
-		if (sphereTest && (r.box.w >> 16) != 0u)
-		{
-			vec3 d = r.sphere.xyz - clamp(r.sphere.xyz, boxMin, boxMax);
-			float reach = r.sphere.w * 1.001 + 0.01;
-			if (dot(d, d) > reach * reach)
-				continue;
-		}
+		if (sphereTest && !RangeTouchesBox(r, boxMin, boxMax))
+			continue;
 		count++;
 	}
 
@@ -187,13 +206,8 @@ void main()
 		uvec3 lo = r.box.xyz & 0xffffu, hi = r.box.xyz >> 16;
 		if (any(lessThan(cell, lo)) || any(greaterThan(cell, hi)))
 			continue;
-		if (sphereTest && (r.box.w >> 16) != 0u)
-		{
-			vec3 d = r.sphere.xyz - clamp(r.sphere.xyz, boxMin, boxMax);
-			float reach = r.sphere.w * 1.001 + 0.01;
-			if (dot(d, d) > reach * reach)
-				continue;
-		}
+		if (sphereTest && !RangeTouchesBox(r, boxMin, boxMax))
+			continue;
 		uint light = r.box.w & 0xffffu;
 #if defined(FROXEL_LIGHT_LISTS)
 		lists[uint(numClusters) + offset + written] = light;

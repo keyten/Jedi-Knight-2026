@@ -70,16 +70,48 @@ static bool FogShaderHandled(const shader_t *sh) {
         (FogCompiler() && (sh->surfaceLight > 0 || VectorLengthSquared(sh->surfaceLightColor) > 0));
 }
 
-static bool FogEmitterTimeIndependent(const shader_t *shader) {
+static const textureBundle_t &FogEmitterBundle(const shaderStage_t *stage) {
+    return stage->bundle[stage->emissive && stage->bundle[TB_EMISSIVEMAP].image[0] ? TB_EMISSIVEMAP : 0];
+}
+
+struct fogEmitterStages_t {
+    std::array<const shaderStage_t *, MAX_SHADER_STAGES> stages;
+    int count = 0;
+};
+
+static fogEmitterStages_t FogEmitterStages(const shader_t *sh) {
+    fogEmitterStages_t result{};
+    if (!sh || sh->isSky || (sh->surfaceFlags & (SURF_SKY | SURF_NODRAW))) return result;
+    for (const shaderStage_t *stage : sh->stages) {
+        if (!FogStageEmits(stage)) continue;
+        if (!FogAnimate() && (stage->rgbGen == CGEN_WAVEFORM ||
+            stage->bundle[0].numImageAnimations > 1 || sh->numDeforms)) continue;
+        result.stages[result.count++] = stage;
+        if (!FogStages()) break;
+    }
+    if (!result.count && FogCompiler() &&
+        (sh->surfaceLight > 0 || VectorLengthSquared(sh->surfaceLightColor) > 0) && sh->stages[0])
+        result.stages[result.count++] = sh->stages[0];
+    return result;
+}
+
+static bool FogEmitterTimeIndependent(const shader_t *shader, const fogEmitterStages_t &stages) {
     if (!FogAnimate()) return true;
     if (shader->numDeforms) return false;
-    for (const shaderStage_t *stage : shader->stages) {
-        if (!stage || !stage->active) continue;
-        const textureBundle_t &bundle =
-            stage->bundle[stage->emissive && stage->bundle[TB_EMISSIVEMAP].image[0] ? TB_EMISSIVEMAP : 0];
+    for (int i = 0; i < stages.count; ++i) {
+        const shaderStage_t *stage = stages.stages[i];
+        const textureBundle_t &bundle = FogEmitterBundle(stage);
         if (stage->rgbGen == CGEN_WAVEFORM || stage->alphaGen == AGEN_WAVEFORM ||
-            bundle.numImageAnimations > 1 || bundle.numTexMods > 0)
+            bundle.numImageAnimations > 1)
             return false;
+        for (int mod = 0; mod < bundle.numTexMods; ++mod) {
+            switch (bundle.texMods[mod].type) {
+            case TMOD_SCROLL: case TMOD_ROTATE: case TMOD_STRETCH: case TMOD_TURBULENT:
+                return false;
+            default:
+                break;
+            }
+        }
     }
     return true;
 }
@@ -167,43 +199,59 @@ static float FogMaskSample(const imageMask_t *mask, const float *uv, float *rgb)
     VectorCopy(&mask->rgb[((size_t)y*mask->width+x)*3],rgb);
     return mask->alpha.empty() ? 1 : mask->alpha[(size_t)y*mask->width+x];
 }
-static void FogTint(const shaderStage_t *st, const refEntity_t *ent, const float *vertexColor, float time, float *color) {
+struct fogTint_t {
     vec3_t scale = {1,1,1};
-    if (st->emissive || st->emissivePhysical || st->emissiveProvenance != EMISSIVE_NONE)
-        R_EmissiveStageCanonicalScale(st, scale);
-    else if (r_pbrPhysical->integer) VectorSet(scale,r_pbrLegacyReference->value,r_pbrLegacyReference->value,r_pbrLegacyReference->value);
-    for (int c=0;c<3;++c) {
-        float tint = 1;
-        switch (st->rgbGen) {
-        case CGEN_CONST: tint = st->constantColor[c]; break;
-        case CGEN_WAVEFORM: tint = Com_Clamp(0,1,FogWave(st->rgbWave,time)); break;
-        case CGEN_ENTITY: case CGEN_LIGHTING_DIFFUSE_ENTITY: tint = ent ? ent->shaderRGBA[c]/255.0f : 1; break;
-        case CGEN_ONE_MINUS_ENTITY: tint = ent ? 1-ent->shaderRGBA[c]/255.0f : 1; break;
-        case CGEN_VERTEX: case CGEN_EXACT_VERTEX: case CGEN_VERTEX_LIT: case CGEN_EXACT_VERTEX_LIT: tint = vertexColor[c]; break;
-        case CGEN_ONE_MINUS_VERTEX: tint = 1-vertexColor[c]; break;
-        default: break;
-        }
-        color[c] *= scale[c]*Q_max(0.0f,tint);
-    }
+    vec3_t rgb = {1,1,1};
     float alpha = 1;
-    if (st->alphaGen == AGEN_CONST) alpha = st->constantColor[3];
-    else if (st->alphaGen == AGEN_ENTITY) alpha = ent ? ent->shaderRGBA[3]/255.0f : 1;
-    else if (st->alphaGen == AGEN_VERTEX) alpha = vertexColor[3];
-    else if (st->alphaGen == AGEN_WAVEFORM) alpha = Com_Clamp(0,1,FogWave(st->alphaWave,time));
-    // Additive stages do not use alpha unless their source blend asks for it.
-    if ((st->stateBits & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_SRC_ALPHA)
-        VectorScale(color,alpha,color);
+    bool vertexRgb = false;
+    bool inverseVertexRgb = false;
+    bool vertexAlpha = false;
+    bool alphaBlend = false;
+};
+
+static fogTint_t FogTint(const shaderStage_t *st, const refEntity_t *ent, float time) {
+    fogTint_t tint;
+    if (st->emissive || st->emissivePhysical || st->emissiveProvenance != EMISSIVE_NONE)
+        R_EmissiveStageCanonicalScale(st, tint.scale);
+    else if (r_pbrPhysical->integer)
+        VectorSet(tint.scale,r_pbrLegacyReference->value,r_pbrLegacyReference->value,r_pbrLegacyReference->value);
+    switch (st->rgbGen) {
+    case CGEN_CONST: VectorCopy(st->constantColor,tint.rgb); break;
+    case CGEN_WAVEFORM: {
+        const float wave = Com_Clamp(0,1,FogWave(st->rgbWave,time));
+        VectorSet(tint.rgb,wave,wave,wave);
+        break;
+    }
+    case CGEN_ENTITY: case CGEN_LIGHTING_DIFFUSE_ENTITY:
+        if (ent) for (int c=0;c<3;++c) tint.rgb[c]=ent->shaderRGBA[c]/255.0f;
+        break;
+    case CGEN_ONE_MINUS_ENTITY:
+        if (ent) for (int c=0;c<3;++c) tint.rgb[c]=1-ent->shaderRGBA[c]/255.0f;
+        break;
+    case CGEN_VERTEX: case CGEN_EXACT_VERTEX: case CGEN_VERTEX_LIT: case CGEN_EXACT_VERTEX_LIT:
+        tint.vertexRgb=true;
+        break;
+    case CGEN_ONE_MINUS_VERTEX:
+        tint.vertexRgb=tint.inverseVertexRgb=true;
+        break;
+    default:
+        break;
+    }
+    tint.alphaBlend = (st->stateBits & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_SRC_ALPHA;
+    if (tint.alphaBlend) {
+        if (st->alphaGen == AGEN_CONST) tint.alpha=st->constantColor[3];
+        else if (st->alphaGen == AGEN_ENTITY && ent) tint.alpha=ent->shaderRGBA[3]/255.0f;
+        else if (st->alphaGen == AGEN_VERTEX) tint.vertexAlpha=true;
+        else if (st->alphaGen == AGEN_WAVEFORM) tint.alpha=Com_Clamp(0,1,FogWave(st->alphaWave,time));
+    }
+    if (!tint.vertexRgb)
+        for (int c=0;c<3;++c) tint.rgb[c] = tint.scale[c]*Q_max(0.0f,tint.rgb[c]);
+    return tint;
 }
+
 static void FogTransform(srfVert_t &v,const refEntity_t *entity);
 struct fogEmitterTri_t { srfVert_t v[3]; };
-static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitterTri_t> &mesh,
-    const refEntity_t *entity, std::vector<dlight_t> &out) {
-    if (!s_fogEmit || !material || mesh.empty()) return;
-    const shader_t *sh = material->remappedShader ? material->remappedShader : material;
-    if (sh->isSky || (sh->surfaceFlags & (SURF_SKY|SURF_NODRAW))) return;
-    float time = s_fogEmit->scene->floatTime - sh->timeOffset - (entity ? entity->shaderTime : 0);
-    if (sh->clampTime && time >= sh->clampTime) time = sh->clampTime;
-    if (!FogAnimate()) time = 0;
+static std::vector<int> FogEmitterComponents(const std::vector<fogEmitterTri_t> &mesh) {
     // Coplanarity alone does not make one lamp. Keep disconnected pieces of
     // a model/surface separate, so a rectangle cannot bridge empty space
     // between fixtures. Connectivity is evaluated before entity transforms.
@@ -217,27 +265,71 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
         if(!added.second) component[root(i)]=root(added.first->second);
     }
     for(int i=0;i<(int)mesh.size();++i) component[i]=root(i);
-    std::vector<const shaderStage_t *> stages;
-    for (int i=0;i<MAX_SHADER_STAGES;++i) if (FogStageEmits(sh->stages[i])) {
-        const shaderStage_t *st = sh->stages[i];
-        if (!FogAnimate() && (st->rgbGen == CGEN_WAVEFORM || st->bundle[0].numImageAnimations > 1 || sh->numDeforms)) continue;
-        stages.push_back(st); if (!FogStages()) break;
-    }
-    if (stages.empty() && FogCompiler() && (sh->surfaceLight > 0 || VectorLengthSquared(sh->surfaceLightColor)>0) && sh->stages[0]) stages.push_back(sh->stages[0]);
-    for (const shaderStage_t *st : stages) {
-        const textureBundle_t &bundle = st->bundle[st->emissive && st->bundle[TB_EMISSIVEMAP].image[0] ? TB_EMISSIVEMAP : 0];
+    return component;
+}
+
+struct fogBspEmitterMesh_t {
+    vec3_t center;
+    float radius;
+    std::vector<fogEmitterTri_t> triangles;
+    std::vector<int> components;
+};
+static std::unordered_map<const msurface_t *, fogBspEmitterMesh_t> s_fogBspMeshes;
+static size_t s_cachedFogTriangles;
+// Keep the lazy geometry cache bounded on large maps.
+static constexpr size_t MAX_CACHED_FOG_TRIANGLES = 32768;
+static constexpr size_t MAX_CACHED_FOG_SURFACES = 32768;
+
+static const std::array<std::array<float,3>,64> &FogSampleWeights() {
+    static const auto weights = [] {
+        std::array<std::array<float,3>,64> result{};
+        for (int y=0;y<8;++y) for (int x=0;x<8;++x) {
+            const float u=sqrtf((x+.5f)/8), w=(y+.5f)/8;
+            result[y*8+x] = {{1-u,u*(1-w),u*w}};
+        }
+        return result;
+    }();
+    return weights;
+}
+
+static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
+    const std::vector<fogEmitterTri_t> &mesh, const std::vector<int> &component,
+    const refEntity_t *entity, std::vector<dlight_t> &out) {
+    if (!stages.count || mesh.empty()) return;
+    float time = s_fogEmit->scene->floatTime - sh->timeOffset - (entity ? entity->shaderTime : 0);
+    if (sh->clampTime && time >= sh->clampTime) time = sh->clampTime;
+    if (!FogAnimate()) time = 0;
+    const bool deform = sh->numDeforms && FogAnimate();
+    const bool compiler = FogCompiler();
+    const float compilerScale = sh->surfaceLight>0 ?
+        sh->surfaceLight*(s_probeEmitterCollection ? r_emitterProbeCompilerScale->value : r_volumetricCompilerScale->value) : 1;
+    vec3_t compilerColor;
+    if (VectorLengthSquared(sh->surfaceLightColor)>0) VectorCopy(sh->surfaceLightColor,compilerColor);
+    else VectorSet(compilerColor,1,1,1);
+    VectorScale(compilerColor,compilerScale,compilerColor);
+    const int triangleLimit = FogEmitterTriangleLimit();
+    for (int stageIndex=0;stageIndex<stages.count;++stageIndex) {
+        const shaderStage_t *st = stages.stages[stageIndex];
+        const textureBundle_t &bundle = FogEmitterBundle(st);
         image_t *image = FogStageImage(bundle,time);
         if (!image) continue;
         const imageMask_t *mask = image == tr.whiteImage ? nullptr : R_ImageMask(image);
         if (!mask && image != tr.whiteImage) continue;
+        const fogTint_t stageTint = FogTint(st,entity,time);
+        bool localPosition = mask && bundle.tcGen == TCGEN_VECTOR;
+        for (int mod=0; mask && mod<bundle.numTexMods; ++mod)
+            localPosition |= bundle.texMods[mod].type == TMOD_TURBULENT;
         // World-space oriented subgroups prevent an entire bent tube becoming
         // one flat, incorrectly oriented rectangle. Input sampling is bounded.
         struct group_t { vec3_t power = {}, normal = {}; float area = 0; std::vector<std::array<float,3>> points; };
         std::map<std::array<int,5>,group_t> groups;
         for (const fogEmitterTri_t &input : mesh) {
-            if (++s_fogEmit->triangles > FogEmitterTriangleLimit()) break;
+            if (++s_fogEmit->triangles > triangleLimit) break;
             srfVert_t v[3] = {input.v[0],input.v[1],input.v[2]};
-            for (int k=0;k<3;++k) { FogDeform(sh,v[k],time); FogTransform(v[k],entity); }
+            for (int k=0;k<3;++k) {
+                if (deform) FogDeform(sh,v[k],time);
+                if (entity) FogTransform(v[k],entity);
+            }
             vec3_t a,b,n,expected;
             VectorSubtract(v[1].xyz,v[0].xyz,a); VectorSubtract(v[2].xyz,v[0].xyz,b); CrossProduct(a,b,n);
             const float area = .5f*VectorNormalize(n); if (area <= 1e-5f) continue;
@@ -248,30 +340,48 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
             group_t &g = groups[key];
             // 8x8 deterministic area samples on each triangle. Sampling the
             // transformed UV at the sample handles nonlinear tcMod turbulence.
-            for (int y=0;y<8;++y) for (int x=0;x<8;++x) {
-                const float u=sqrtf((x+.5f)/8), w=(y+.5f)/8;
-                const float weights[3]={1-u,u*(1-w),u*w};
-                vec3_t p={0,0,0},local={0,0,0},rgb; vec2_t uv={0,0}; vec4_t tint={0,0,0,0};
-                for(int k=0;k<3;++k) {
-                    VectorMA(p,weights[k],v[k].xyz,p);
-                    VectorMA(local,weights[k],input.v[k].xyz,local);
-                    for(int c=0;c<2;++c) uv[c]+=weights[k]*v[k].st[c];
-                    for(int c=0;c<4;++c) tint[c]+=weights[k]*v[k].vertexColors[0][c];
+            const float weight=area/64;
+            for (const auto &weights : FogSampleWeights()) {
+                vec3_t rgb={1,1,1};
+                if (mask) {
+                    vec3_t local={0,0,0};
+                    vec2_t uv={0,0};
+                    for (int k=0;k<3;++k) {
+                        if (localPosition) VectorMA(local,weights[k],input.v[k].xyz,local);
+                        for (int c=0;c<2;++c) uv[c]+=weights[k]*v[k].st[c];
+                    }
+                    FogUV(bundle,entity,local,time,uv);
+                    const float textureAlpha=FogMaskSample(mask,uv,rgb);
+                    if (stageTint.alphaBlend) VectorScale(rgb,textureAlpha,rgb);
                 }
-                FogUV(bundle,entity,local,time,uv);
-                const float textureAlpha=FogMaskSample(mask,uv,rgb);
-                if((st->stateBits & GLS_SRCBLEND_BITS)==GLS_SRCBLEND_SRC_ALPHA) VectorScale(rgb,textureAlpha,rgb);
-                FogTint(st,entity,tint,time,rgb);
-                if (FogCompiler()) {
-                    const float scale=sh->surfaceLight>0 ? sh->surfaceLight*(s_probeEmitterCollection ? r_emitterProbeCompilerScale->value : r_volumetricCompilerScale->value) : 1;
-                    const bool authoredColor=VectorLengthSquared(sh->surfaceLightColor)>0;
-                    for(int c=0;c<3;++c) rgb[c]*=scale*(authoredColor ? sh->surfaceLightColor[c] : 1);
+                if (stageTint.vertexRgb) {
+                    for (int c=0;c<3;++c) {
+                        float value=0;
+                        for (int k=0;k<3;++k) value+=weights[k]*v[k].vertexColors[0][c];
+                        if (stageTint.inverseVertexRgb) value=1-value;
+                        rgb[c]*=stageTint.scale[c]*Q_max(0.0f,value);
+                    }
+                } else {
+                    for (int c=0;c<3;++c) rgb[c]*=stageTint.rgb[c];
                 }
-                const float weight=area/64;
-                for(int c=0;c<3;++c) if (!std::isfinite(rgb[c]) || rgb[c]<0) rgb[c]=0;
+                if (stageTint.alphaBlend) {
+                    float alpha=stageTint.alpha;
+                    if (stageTint.vertexAlpha) {
+                        alpha=0;
+                        for (int k=0;k<3;++k) alpha+=weights[k]*v[k].vertexColors[0][3];
+                    }
+                    VectorScale(rgb,alpha,rgb);
+                }
+                if (compiler)
+                    for (int c=0;c<3;++c) rgb[c]*=compilerColor[c];
+                for (int c=0;c<3;++c) if (!std::isfinite(rgb[c]) || rgb[c]<0) rgb[c]=0;
                 if (0.2126f*rgb[0]+0.7152f*rgb[1]+0.0722f*rgb[2]<1e-5f) continue;
                 VectorMA(g.power,weight,rgb,g.power); VectorMA(g.normal,weight,n,g.normal); g.area+=weight;
-                if (g.points.size()<4096) g.points.push_back({{p[0],p[1],p[2]}});
+                if (g.points.size()<4096) {
+                    vec3_t point={0,0,0};
+                    for (int k=0;k<3;++k) VectorMA(point,weights[k],v[k].xyz,point);
+                    g.points.push_back({{point[0],point[1],point[2]}});
+                }
             }
         }
         for (auto &entry : groups) {
@@ -300,13 +410,22 @@ static void FogEmitterMesh(const shader_t *material, const std::vector<fogEmitte
         }
     }
 }
-static bool FogSurfaceNear(const srfBspSurface_t *bsp, const refEntity_t *entity) {
-    if (!bsp || !bsp->verts || !bsp->indexes || bsp->numVerts<3) return false;
-    vec3_t mn,mx,center; ClearBounds(mn,mx);
-    for(int k=0;k<bsp->numVerts;++k) AddPointToBounds(bsp->verts[k].xyz,mn,mx);
-    for(int c=0;c<3;++c) center[c]=(mn[c]+mx[c])*.5f;
-    if (entity) { vec3_t p; VectorCopy(entity->origin,p); for(int k=0;k<3;++k) VectorMA(p,center[k],entity->axis[k],p); VectorCopy(p,center); }
-    return Distance(center,s_fogEmit->view) <= FogEmitterDistance() + Distance(mn,mx)*.5f;
+static void FogBspBounds(const srfBspSurface_t &bsp, fogBspEmitterMesh_t &mesh) {
+    vec3_t mn,mx;
+    ClearBounds(mn,mx);
+    for (int k=0;k<bsp.numVerts;++k) AddPointToBounds(bsp.verts[k].xyz,mn,mx);
+    for (int c=0;c<3;++c) mesh.center[c]=(mn[c]+mx[c])*.5f;
+    mesh.radius=Distance(mn,mx)*.5f;
+}
+
+static bool FogSurfaceNear(const fogBspEmitterMesh_t &mesh, const refEntity_t *entity) {
+    vec3_t center;
+    VectorCopy(mesh.center,center);
+    if (entity) {
+        VectorCopy(entity->origin,center);
+        for (int k=0;k<3;++k) VectorMA(center,mesh.center[k],entity->axis[k],center);
+    }
+    return Distance(center,s_fogEmit->view) <= FogEmitterDistance() + mesh.radius;
 }
 static void FogTransform(srfVert_t &v,const refEntity_t *entity) {
     if (!entity) return;
@@ -325,11 +444,20 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
     if (type!=SF_FACE && type!=SF_TRIANGLES && !(patch && type==SF_GRID)) return;
     const shader_t *sh=entity && entity->customShader ? R_GetShaderByHandle(entity->customShader) : surface->shader;
     if (sh->remappedShader) sh=sh->remappedShader;
-    const srfBspSurface_t *bsp=(const srfBspSurface_t *)surface->data;
-    if (!FogSurfaceNear(bsp,entity)) return;
+    const shader_t *material=sh->remappedShader ? sh->remappedShader : sh;
+    const auto stages=FogEmitterStages(material);
+    if (!stages.count) return;
+
+    const auto *bsp=(const srfBspSurface_t *)surface->data;
+    if (!bsp->verts || !bsp->indexes || bsp->numVerts<3) return;
+    fogBspEmitterMesh_t localMesh;
+    const auto cachedMesh=s_fogBspMeshes.find(surface);
+    const bool reuseMesh=cachedMesh!=s_fogBspMeshes.end() && !s_probeEmitterCollection;
+    if (!reuseMesh) FogBspBounds(*bsp,localMesh);
+    const fogBspEmitterMesh_t &geometry=reuseMesh ? cachedMesh->second : localMesh;
+    if (!FogSurfaceNear(geometry,entity)) return;
 
     fogEmitterContext_t &context = *s_fogEmit;
-    const shader_t *material = sh->remappedShader ? sh->remappedShader : sh;
     bool cacheable = !entity && !s_probeEmitterCollection;
     if (cacheable) {
         auto cached = s_staticFogEmitters.find(surface);
@@ -350,22 +478,33 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
             // Keep the original traversal for a surface cut short by the budget.
             cacheable = false;
         } else {
-            cacheable = FogEmitterTimeIndependent(material);
+            cacheable = FogEmitterTimeIndependent(material,stages);
         }
     }
 
     const size_t firstLight = context.lights.size();
     const int firstTriangle = context.triangles;
-    std::vector<fogEmitterTri_t> mesh;
-    for(int i=0;i+2<bsp->numIndexes && mesh.size()<8192;i+=3) {
-        fogEmitterTri_t t; bool valid=true;
-        for(int k=0;k<3;++k) {
-            const unsigned index=bsp->indexes[i+k]; if(index>=(unsigned)bsp->numVerts) {valid=false;break;}
-            t.v[k]=bsp->verts[index];
+    if (!reuseMesh) {
+        auto &mesh=localMesh.triangles;
+        for (int i=0;i+2<bsp->numIndexes && mesh.size()<8192;i+=3) {
+            fogEmitterTri_t triangle;
+            bool valid=true;
+            for (int k=0;k<3;++k) {
+                const unsigned index=bsp->indexes[i+k];
+                if (index>=(unsigned)bsp->numVerts) { valid=false; break; }
+                triangle.v[k]=bsp->verts[index];
+            }
+            if (valid) mesh.push_back(triangle);
         }
-        if(valid) mesh.push_back(t);
+        localMesh.components=FogEmitterComponents(mesh);
     }
-    FogEmitterMesh(sh,mesh,entity,context.lights);
+    FogEmitterMesh(material,stages,geometry.triangles,geometry.components,entity,context.lights);
+    if (!reuseMesh && !s_probeEmitterCollection &&
+        s_fogBspMeshes.size()<MAX_CACHED_FOG_SURFACES &&
+        localMesh.triangles.size()<=MAX_CACHED_FOG_TRIANGLES-s_cachedFogTriangles) {
+        s_cachedFogTriangles+=localMesh.triangles.size();
+        s_fogBspMeshes.emplace(surface,std::move(localMesh));
+    }
     const size_t addedLights = context.lights.size() - firstLight;
     if (cacheable && context.triangles <= FogEmitterTriangleLimit() &&
         addedLights <= MAX_CACHED_FOG_LIGHTS - s_cachedFogLights) {
@@ -405,9 +544,11 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
         const int frame=Com_Clampi(0,m->numFrames-1,e.frame), old=Com_Clampi(0,m->numFrames-1,e.oldframe);
         const float backlerp=Com_Clamp(0,1,e.backlerp);
         for(int s=0;s<m->numSurfaces;++s) {
-            const mdvSurface_t &surface=m->surfaces[s]; const shader_t *sh=FogModelShader(e,surface);
-            bool emits=false; for(int j=0;j<MAX_SHADER_STAGES;++j) emits |= FogStageEmits(sh->stages[j]);
-            if(!emits && !(FogCompiler() && (sh->surfaceLight>0 || VectorLengthSquared(sh->surfaceLightColor)>0))) continue;
+            const mdvSurface_t &surface=m->surfaces[s];
+            const shader_t *sh=FogModelShader(e,surface);
+            if (sh->remappedShader) sh=sh->remappedShader;
+            const auto stages=FogEmitterStages(sh);
+            if (!stages.count) continue;
             std::vector<fogEmitterTri_t> mesh;
             for(int i=0;i+2<surface.numIndexes && mesh.size()<8192;i+=3) {
                 fogEmitterTri_t t={}; bool valid=true;
@@ -419,7 +560,7 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
                 }
                 if(valid) mesh.push_back(t);
             }
-            FogEmitterMesh(sh,mesh,&e,s_fogEmit->lights);
+            FogEmitterMesh(sh,stages,mesh,FogEmitterComponents(mesh),&e,s_fogEmit->lights);
         }
     }
 }
@@ -428,6 +569,8 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
 static void R_ClearFogEmitterCache(void) {
     s_staticFogEmitters.clear();
     s_cachedFogLights = 0;
+    s_fogBspMeshes.clear();
+    s_cachedFogTriangles = 0;
 }
 
 // Used by the Ghoul2 collector after skinning the actual enabled surfaces.
@@ -439,7 +582,10 @@ bool R_VolumetricEmitterShader(const shader_t *shader) {
 }
 void R_VolumetricEmitterMesh(const shader_t *shader,const srfVert_t *vertices,int numVerts,
     const int *indexes,int numIndexes,const refEntity_t *entity,std::vector<dlight_t> &out) {
-    if(!s_fogEmit) return;
+    if (!s_fogEmit || !shader) return;
+    if (shader->remappedShader) shader=shader->remappedShader;
+    const auto stages=FogEmitterStages(shader);
+    if (!stages.count) return;
     std::vector<fogEmitterTri_t> mesh;
     for(int i=0;i+2<numIndexes && mesh.size()<8192;i+=3) {
         fogEmitterTri_t t; bool valid=true;
@@ -450,7 +596,7 @@ void R_VolumetricEmitterMesh(const shader_t *shader,const srfVert_t *vertices,in
         }
         if(valid) mesh.push_back(t);
     }
-    FogEmitterMesh(shader,mesh,entity,out);
+    FogEmitterMesh(shader,stages,mesh,FogEmitterComponents(mesh),entity,out);
 }
 qboolean R_VolumetricLegacyEmitter(const dlight_t *light) {
     if(!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive()) return qtrue;

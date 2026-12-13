@@ -1196,6 +1196,9 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			vec3 closest = originRadius.xyz + spot.xyz * clamp(dot(delta, spot.xyz), -spot.w, spot.w) +
 				spot2.xyz * clamp(dot(delta, spot2.xyz), -physical.x, physical.x);
 			float rangeFade = clamp(1.0 - pow(length(p - closest) / radius, 4.0), 0.0, 1.0);
+			// The cluster also covers froxels past the actual falloff.
+			if (rangeFade <= 0.0)
+				continue;
 			solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
 			for (int k = 0; k < 4; ++k)
 			{
