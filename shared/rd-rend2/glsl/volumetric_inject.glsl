@@ -1186,7 +1186,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		vec3 right = spot.xyz * spot.w;
 		vec3 up = spot2.xyz * physical.x;
 		vec3 normal = rectangle ? normalize(cross(spot.xyz, spot2.xyz)) : vec3(0.0);
-		vec4 rectangleAttenuation = vec4(0.0);
+		float solidAngle = 0.0, totalWeight = 0.0;
 		if (rectangle)
 		{
 			vec3 delta = p - originRadius.xyz;
@@ -1198,22 +1198,18 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			vec3 offset = p - closest;
 			float distanceSquared = dot(offset, offset);
 			float radiusSquared = radius * radius;
-			// The cluster bounds include positions outside the actual falloff.
-			// Reject them before evaluating the solid angle and quadrature.
+			// A cluster can include froxels beyond this rectangle's falloff.
 			if (distanceSquared >= radiusSquared)
 				continue;
-			float distanceRatioSquared = distanceSquared / radiusSquared;
-			float rangeFade = 1.0 - distanceRatioSquared * distanceRatioSquared;
-			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
-			vec4 weights;
+			float rangeFractionSquared = distanceSquared / radiusSquared;
+			float rangeFade = 1.0 - rangeFractionSquared * rangeFractionSquared;
+			solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
 			for (int k = 0; k < 4; ++k)
 			{
 				vec3 ray = -delta + 0.57735026919 *
 					(((k & 1) != 0 ? right : -right) + ((k & 2) != 0 ? up : -up));
-				weights[k] = abs(dot(normal, normalize(ray))) / max(dot(ray, ray), 1e-4);
+				totalWeight += abs(dot(normal, normalize(ray))) / max(dot(ray, ray), 1e-4);
 			}
-			float totalWeight = weights.x + weights.y + weights.z + weights.w;
-			rectangleAttenuation = solidAngle * weights / max(totalWeight, 1e-20);
 		}
 		// Four Gauss samples resolve phase and cached visibility independently;
 		// normalising to the exact solid angle bounds the near-emitter energy.
@@ -1229,19 +1225,16 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 					((sampleIndex & 2) != 0 ? up : -up));
 			vec3 L = source - p;
 			float sqrDist = max(dot(L, L), 1e-4);
-			float attenuation;
-			if (rectangle)
-				attenuation = rectangleAttenuation[sampleIndex];
-			else
-			{
-				// Same canonical point-light law as lightall.
+			// Same canonical point-light law as lightall.
 #if defined(USE_PHYSICAL_PBR)
-				attenuation = PBRPointAttenuation(radius, sqrDist,
-					PBR_METERS_PER_WORLD_UNIT_SQUARED, physical.x);
+			float attenuation = PBRPointAttenuation(radius, sqrDist,
+				PBR_METERS_PER_WORLD_UNIT_SQUARED, physical.x);
 #else
-				attenuation = clamp(0.5 * radius * radius / sqrDist - 0.5, 0.0, 1.0);
+			float attenuation = clamp(0.5 * radius * radius / sqrDist - 0.5, 0.0, 1.0);
 #endif
-			}
+			if (rectangle)
+				attenuation = solidAngle * abs(dot(normal, normalize(L))) /
+					(max(sqrDist, 1e-4) * max(totalWeight, 1e-20));
 			if (attenuation <= 0.0)
 				continue;
 
@@ -1628,22 +1621,16 @@ void main()
 	vec3 dynamic1 = vec3(0.0);
 	vec3 dynamic2 = vec3(0.0);
 	vec3 dynamicGlobal = vec3(0.0);
-	bool fogReceivesLights = mediumCenter.extinction > 0.0;
-	bool particleLighting = u_ParticleLight.x > 0.5;
-	if ((cluster >> 24) != 0u && (fogReceivesLights || particleLighting))
+	if (mediumCenter.extinction > 0.0)
 	{
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
-		vec2 msMedium = fogReceivesLights ? vec2(mediumCenter.extinction,
-			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12))
-			: vec2(0.0);
-		vec3 anisotropy = fogReceivesLights ? mediumCenter.g : vec3(g);
-		// Both consumers sample the same position. A single call also avoids
-		// compiling the entire light loop twice into the injection shader.
-		DynamicLights(cluster, pc, viewDir, vec4(anisotropy, g), selfShadowJitter, msMedium,
-			dynamic0, dynamic1, dynamic2, dynamicGlobal);
-		dynamic0 = fogReceivesLights ? dynamic0 * u_FroxelLightParams.z : vec3(0.0);
-		dynamic1 = fogReceivesLights ? dynamic1 * u_FroxelLightParams.z : vec3(0.0);
-		dynamic2 = fogReceivesLights ? dynamic2 * u_FroxelLightParams.z : vec3(0.0);
+		vec2 msMedium = vec2(mediumCenter.extinction,
+			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12));
+		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, dynamic0, dynamic1, dynamic2,
+			dynamicGlobal);
+		dynamic0 *= u_FroxelLightParams.z;
+		dynamic1 *= u_FroxelLightParams.z;
+		dynamic2 *= u_FroxelLightParams.z;
 		dynamicGlobal *= u_FroxelLightParams.z;
 	}
 
@@ -1652,7 +1639,7 @@ void main()
 	// the temporal jitter (full shadow filter, no history), reused when the fog evaluated them there
 	// already.
 	vec3 particleLight = vec3(0.0);
-	if (particleLighting)
+	if (u_ParticleLight.x > 0.5)
 	{
 		vec3 particleStatic, particleSun;
 		if (medium.extinction > 0.0 && temporal == 0.0 && debugView < 20)
@@ -1668,6 +1655,13 @@ void main()
 		}
 
 		vec3 particleDynamic = dynamicGlobal;
+		if ((cluster >> 24) != 0u && mediumCenter.extinction <= 0.0)
+		{
+			vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
+			vec3 unused0, unused1, unused2;
+			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), unused0, unused1, unused2, particleDynamic);
+			particleDynamic *= u_FroxelLightParams.z;
+		}
 
 		int term = int(u_ParticleLight.y);
 		if (term == 2)
