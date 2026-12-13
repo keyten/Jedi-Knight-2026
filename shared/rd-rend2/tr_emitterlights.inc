@@ -414,10 +414,15 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
             const size_t tri=&input-mesh.data();
             if (cachedMask && cachedMask->offsets[tri]==cachedMask->offsets[tri+1])
                 continue;
-            srfVert_t v[3] = {input.v[0],input.v[1],input.v[2]};
-            for (int k=0;k<3;++k) {
-                if (deform) FogDeform(sh,v[k],time);
-                if (entity) FogTransform(v[k],entity);
+            const srfVert_t *v=input.v;
+            srfVert_t transformed[3];
+            if (deform || entity) {
+                for (int k=0;k<3;++k) {
+                    transformed[k]=input.v[k];
+                    if (deform) FogDeform(sh,transformed[k],time);
+                    if (entity) FogTransform(transformed[k],entity);
+                }
+                v=transformed;
             }
             vec3_t a,b,n,expected;
             VectorSubtract(v[1].xyz,v[0].xyz,a); VectorSubtract(v[2].xyz,v[0].xyz,b); CrossProduct(a,b,n);
@@ -499,10 +504,17 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
         }
     }
 }
-static void FogBspBounds(const srfBspSurface_t &bsp, fogBspEmitterMesh_t &mesh) {
+static void FogBspBounds(const msurface_t &surface, const srfBspSurface_t &bsp, fogBspEmitterMesh_t &mesh) {
     vec3_t mn,mx;
-    ClearBounds(mn,mx);
-    for (int k=0;k<bsp.numVerts;++k) AddPointToBounds(bsp.verts[k].xyz,mn,mx);
+    // Faces and triangle soups already have bounds from these vertices.
+    // Patch stitch and LOD geometry can use a different set of vertices.
+    if (bsp.surfaceType!=SF_GRID && (surface.cullinfo.type & CULLINFO_BOX)) {
+        VectorCopy(surface.cullinfo.bounds[0],mn);
+        VectorCopy(surface.cullinfo.bounds[1],mx);
+    } else {
+        ClearBounds(mn,mx);
+        for (int k=0;k<bsp.numVerts;++k) AddPointToBounds(bsp.verts[k].xyz,mn,mx);
+    }
     for (int c=0;c<3;++c) mesh.center[c]=(mn[c]+mx[c])*.5f;
     mesh.radius=Distance(mn,mx)*.5f;
 }
@@ -542,7 +554,7 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
     fogBspEmitterMesh_t localMesh;
     const auto cachedMesh=s_fogBspMeshes.find(surface);
     const bool reuseMesh=cachedMesh!=s_fogBspMeshes.end() && !s_probeEmitterCollection;
-    if (!reuseMesh) FogBspBounds(*bsp,localMesh);
+    if (!reuseMesh) FogBspBounds(*surface,*bsp,localMesh);
     fogBspEmitterMesh_t &geometry=reuseMesh ? cachedMesh->second : localMesh;
     if (!FogSurfaceNear(geometry,entity)) return;
 

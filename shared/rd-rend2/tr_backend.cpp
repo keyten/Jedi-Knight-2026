@@ -1495,6 +1495,8 @@ static void RB_BindTransformFeedbackBuffer(const bufferBinding_t& binding)
 
 static void RB_ExecuteDrawCommand(const DrawCommand& draw)
 {
+	const bool traceDraw = r_speeds->integer == 101;
+	const int drawStart = traceDraw ? ri.Milliseconds() : 0;
 	switch ( draw.type )
 	{
 		case DRAW_COMMAND_MULTI_INDEXED:
@@ -1549,6 +1551,15 @@ static void RB_ExecuteDrawCommand(const DrawCommand& draw)
 			assert(!"Invalid or unhandled draw type");
 			break;
 		}
+	}
+	if (traceDraw)
+	{
+		const int elapsed = ri.Milliseconds() - drawStart;
+		if (elapsed >= 30)
+			ri.Printf(PRINT_ALL, "Runtime draw: frame %d program %s attributes %x took %d ms\n",
+				backEndData->realFrameNumber,
+				glState.currentProgram && glState.currentProgram->name ? glState.currentProgram->name : "-",
+				glState.vertexAttribsState, elapsed);
 	}
 }
 
@@ -1649,12 +1660,16 @@ static void RB_DrawItems(
 			RB_WaterSurfaceReflectionProgram(drawItem.program) : drawItem.program;
 		// Registration prepares these optional programs. A late shader or a
 		// debug rebuild can use the original program's zero-light fast path.
-		const bool noLocalLights = (backEnd.viewParms.flags & VPF_SHADER_WARMUP) ?
+		const bool warmingShaders = (backEnd.viewParms.flags & VPF_SHADER_WARMUP) != 0;
+		const bool noLocalLights = warmingShaders ?
 			(backEnd.viewParms.flags & VPF_SHADER_WARMUP_SPECIALIZED) != 0 : drawItem.noLocalLights;
 		if (noLocalLights && r_lightallSpecialize->integer && !waterReflection)
 		{
 			shaderProgram_t *specialized = program->variants[GLSLV_NO_LOCAL_LIGHTS];
-			if (specialized && specialized->program)
+			// A linked program can still trigger driver work on its first draw.
+			// Keep optional cold variants out of gameplay.
+			if (specialized && specialized->program &&
+				(warmingShaders || specialized->drawAttribs))
 				program = specialized;
 		}
 		GLSL_BindProgram(program);
@@ -4697,6 +4712,11 @@ static const void	*RB_SwapBuffers( const void *data ) {
 	}
 
 	R_NewFrameSync();
+
+	// A window swap normally submits the command queue. Offscreen frames
+	// must submit explicitly so recycling the slot does not drive submission.
+	if (offscreenOnly)
+		qglFlush();
 
 	GLimp_LogComment( "***************** RB_SwapBuffers *****************\n\n\n" );
 

@@ -2301,6 +2301,11 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 				}
 			}
 		}
+		else
+		{
+			const vec4_t noFog = {};
+			uniformDataWriter.SetUniformVec4(UNIFORM_FOGCOLORMASK, noFog);
+		}
 
 		if ( !(backEnd.currentEntity->e.renderfx & RF_VOLUMETRIC) )
 		{

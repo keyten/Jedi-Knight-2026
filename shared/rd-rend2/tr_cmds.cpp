@@ -595,8 +595,10 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 	{
 		GLsync sync = thisFrame->sync;
 		GLenum result = qglClientWaitSync( sync, 0, 0 );
-		if ( result != GL_ALREADY_SIGNALED )
+		if ( result != GL_ALREADY_SIGNALED && result != GL_CONDITION_SATISFIED )
 		{
+			const bool traceWait = r_speeds->integer == 101;
+			const int waitStart = traceWait ? ri.Milliseconds() : 0;
 			ri.Printf( PRINT_DEVELOPER, "OpenGL: GPU is more than %d frames behind! Waiting for this frame to finish...\n", MAX_FRAMES );
 
 			static const GLuint64 HALF_SECOND = 500 * 1000 * 1000;
@@ -631,6 +633,12 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 				}
 			}
 			while ( result != GL_ALREADY_SIGNALED && result != GL_CONDITION_SATISFIED );
+			if ( traceWait )
+			{
+				const int elapsed = ri.Milliseconds() - waitStart;
+				if ( elapsed >= 8 )
+					ri.Printf(PRINT_ALL, "Runtime fence: frame %d waited %d ms\n", frameNumber, elapsed);
+			}
 		}
 		qglDeleteSync( sync );
 		thisFrame->sync = NULL;

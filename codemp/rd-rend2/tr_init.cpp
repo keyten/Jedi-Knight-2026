@@ -3120,8 +3120,8 @@ void R_Register( void )
 	R_CvarRange(r_volumetricFogSunScale, 0.0f, 16.0f, qfalse);
 	r_volumetricFogDlightScale = R_Cvar("r_volumetricFogDlightScale", "1", CVAR_ARCHIVE, "Froxel fog: dynamic light scattering multiplier");
 	R_CvarRange(r_volumetricFogDlightScale, 0.0f, 16.0f, qfalse);
-	r_volumetricFogLightTile = R_Cvar("r_volumetricFogLightTile", "8", CVAR_NONE, "Froxel fog: froxels per side of a dynamic light tile (4, 8, 16), see r_vfogLightStats");
-	R_CvarRange(r_volumetricFogLightTile, 4.0f, 16.0f, qtrue);
+	r_volumetricFogLightTile = R_Cvar("r_volumetricFogLightTile", "0", CVAR_NONE, "Froxel fog: froxels per dynamic light tile side (4, 8, 16), 0 = auto, see r_vfogLightStats");
+	R_CvarRange(r_volumetricFogLightTile, 0.0f, 16.0f, qtrue);
 	r_volumetricFogLightCompute = R_Cvar("r_volumetricFogLightCompute", "1", CVAR_NONE, "Build froxel dynamic-light cluster lists on GL 4.3 compute");
 	r_volumetricFogStaticScale = R_Cvar("r_volumetricFogStaticScale", "1", CVAR_ARCHIVE, "Froxel fog: baked (light grid) scattering multiplier");
 	R_CvarRange(r_volumetricFogStaticScale, 0.0f, 16.0f, qfalse);
@@ -3782,7 +3782,7 @@ void R_Register( void )
 	r_nocull = R_Cvar( "r_nocull", "0", CVAR_CHEAT, "Debug: don't cull surfaces outside the view: 0 cull, 1 draw all" );
 	r_novis = R_Cvar( "r_novis", "0", CVAR_CHEAT, "Debug: ignore the map's visibility data: 0 use it, 1 ignore it" );
 	r_showcluster = R_Cvar( "r_showcluster", "0", CVAR_CHEAT, "Debug: print the visibility cluster of the camera: 0 off, 1 on" );
-	r_speeds = R_Cvar( "r_speeds", "0", CVAR_CHEAT, "Print rendering statistics every frame; the number selects the group (1 counts, 100 GPU timers and more)" );
+	r_speeds = R_Cvar( "r_speeds", "0", CVAR_CHEAT, "Print rendering statistics every frame (1 counts, 100 GPU timers, 101 slow draws and GPU fences)" );
 	r_verbose = R_Cvar( "r_verbose", "0", CVAR_CHEAT, "Print extra renderer messages: 0 off, 1 on" );
 	r_logFile = R_Cvar( "r_logFile", "0", CVAR_CHEAT, "Debug: log this many frames of OpenGL calls to a file, 0 off" );
 	r_debugSurface = R_Cvar( "r_debugSurface", "0", CVAR_CHEAT, "Debug: draw curved surface control grids: 0 off, 1 on" );
