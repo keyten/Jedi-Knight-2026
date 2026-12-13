@@ -897,7 +897,7 @@ static void R_CharacterCullBeginScene(const refdef_t *fd)
     }
 }
 
-void RE_BeginScene(const refdef_t *fd)
+void RE_BeginScene(const refdef_t *fd, int warmupFlags)
 {
 	tr.refdef.x = fd->x;
 	tr.refdef.y = fd->y;
@@ -1164,10 +1164,13 @@ void RE_BeginScene(const refdef_t *fd)
 	const auto gatherStart = std::chrono::steady_clock::now();
 	// ray traced shadows: the entities the tracer takes over, before the
 	// shadow map views decide what they still have to draw
-	R_CharacterCullBeginScene(fd);
-	R_RtScenePrepare(&tr.refdef);
-	RB_PrepareEmitterBones(&tr.refdef);
-	R_GatherFrameViews(&tr.refdef, fd);
+	if (!warmupFlags)
+	{
+		R_CharacterCullBeginScene(fd);
+		R_RtScenePrepare(&tr.refdef);
+		RB_PrepareEmitterBones(&tr.refdef);
+	}
+	R_GatherFrameViews(&tr.refdef, fd, warmupFlags);
 	if ( r_shadowStats->integer )
 		shadowStats.gatherUs += R_ShadowStatsUs(gatherStart);
 	RB_UpdateConstants(&tr.refdef);

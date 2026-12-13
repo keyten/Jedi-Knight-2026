@@ -4499,6 +4499,8 @@ void RE_EndRegistration( void ) {
 	R_IssuePendingRenderCommands();
 	R_LoadProfilePrint("renderer pending uploads", start);
 	GLSL_EndRegistration();
+	R_FxUpgradesPrepare();
+	R_PrewarmLevelDraws();
 	R_ShaderLoadProfileEnd("post-world media");
 	R_ModelLoadProfileEnd();
 	if (R_LoadProfileEnabled())

@@ -2743,6 +2743,24 @@ void RB_SurfaceVBOMDVMesh(srfVBOMDVMesh_t * surface)
 static void RB_SurfaceSkip( void *surf ) {
 }
 
+uint32_t R_SurfaceSpriteProgramFlags(const shaderStage_t *stage, const surfaceSprite_t *sprite)
+{
+	uint32_t flags = 0;
+	if (sprite->type == SURFSPRITE_ORIENTED)
+		flags |= SSDEF_FACE_CAMERA;
+	else if (sprite->type == SURFSPRITE_FLATTENED)
+		flags |= SSDEF_FLATTENED;
+	else if (sprite->type == SURFSPRITE_EFFECT)
+		flags |= SSDEF_FX_SPRITE | SSDEF_FACE_CAMERA;
+	else if (sprite->type == SURFSPRITE_WEATHERFX)
+		flags |= SSDEF_FX_SPRITE;
+	if (sprite->facing == SURFSPRITE_FACING_UP)
+		flags = (flags & ~SSDEF_FACE_CAMERA) | SSDEF_FACE_UP;
+	if ((stage->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE))
+		flags |= SSDEF_ADDITIVE;
+	return flags;
+}
+
 static void RB_SurfaceSprites( srfSprites_t *surf )
 {
 	if ( !r_surfaceSprites->integer  || surf->numSprites == 0)
@@ -2765,23 +2783,7 @@ static void RB_SurfaceSprites( srfSprites_t *surf )
 		return;
 	}
 
-	uint32_t shaderFlags = 0;
-	/*if ( surf->alphaTestType != ALPHA_TEST_NONE )
-		shaderFlags |= SSDEF_ALPHA_TEST;*/
-	if ( ss->type == SURFSPRITE_ORIENTED )
-		shaderFlags |= SSDEF_FACE_CAMERA;
-	else if (ss->type == SURFSPRITE_FLATTENED)
-		shaderFlags |= SSDEF_FLATTENED;
-	else if (ss->type == SURFSPRITE_EFFECT)
-		shaderFlags |= SSDEF_FX_SPRITE | SSDEF_FACE_CAMERA;
-	else if (ss->type == SURFSPRITE_WEATHERFX)
-		shaderFlags |= SSDEF_FX_SPRITE; // ???
-
-	if (ss->facing == SURFSPRITE_FACING_UP)
-		shaderFlags = (shaderFlags & ~SSDEF_FACE_CAMERA) | SSDEF_FACE_UP;
-
-	if ((firstStage->stateBits & (GLS_SRCBLEND_BITS|GLS_DSTBLEND_BITS)) == (GLS_SRCBLEND_ONE|GLS_DSTBLEND_ONE))
-		shaderFlags |= SSDEF_ADDITIVE;
+	uint32_t shaderFlags = R_SurfaceSpriteProgramFlags(firstStage, ss);
 
 	// froxel height fog: also outside the fog volumes
 	if ((surf->fogIndex > 0 || RB_VolumetricHeightFogSurface(surf->shader->sort)) && r_drawfog->integer)

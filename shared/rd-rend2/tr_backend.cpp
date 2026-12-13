@@ -1602,7 +1602,9 @@ static void RB_DrawItems(
 			RB_WaterSurfaceReflectionProgram(drawItem.program) : drawItem.program;
 		// Registration prepares these optional programs. A late shader or a
 		// debug rebuild can use the original program's zero-light fast path.
-		if (drawItem.noLocalLights && r_lightallSpecialize->integer && !waterReflection)
+		const bool noLocalLights = (backEnd.viewParms.flags & VPF_SHADER_WARMUP) ?
+			(backEnd.viewParms.flags & VPF_SHADER_WARMUP_SPECIALIZED) != 0 : drawItem.noLocalLights;
+		if (noLocalLights && r_lightallSpecialize->integer && !waterReflection)
 		{
 			shaderProgram_t *specialized = program->variants[GLSLV_NO_LOCAL_LIGHTS];
 			if (specialized && specialized->program)

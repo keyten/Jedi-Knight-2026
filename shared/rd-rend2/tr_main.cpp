@@ -3455,6 +3455,97 @@ void R_RenderCubemapSide(int cubemapIndex, int cubemapSide, bool bounce)
 	R_NewFrameSync();
 }
 
+static void R_AddShaderWarmupModels(const vec3_t origin)
+{
+	// Ordinary MD3s use a different vertex layout from BSP surfaces. Submit
+	// registered models that add a new material to the warmup view.
+	std::vector<uint8_t> seen(tr.numShaders);
+	int submitted = 0;
+	for (int i = 1; i < tr.numModels && submitted < 48; ++i)
+	{
+		const model_t *model = R_GetModelByHandle(i);
+		if (model->type != MOD_MESH || !model->data.mdv[0] || model->data.mdv[0]->numFrames != 1 ||
+			model->data.mdv[0]->plantSkel)
+			continue;
+		const mdvModel_t& mdv = *model->data.mdv[0];
+		bool newMaterial = false;
+		for (int s = 0; s < mdv.numSurfaces; ++s)
+		{
+			const mdvSurface_t& mesh = mdv.surfaces[s];
+			const int shader = mesh.numShaderIndexes ? mesh.shaderIndexes[0] : tr.defaultShader->index;
+			newMaterial |= !seen[shader];
+			seen[shader] = 1;
+		}
+		if (!newMaterial)
+			continue;
+		refEntity_t entity = {};
+		entity.reType = RT_MODEL;
+		entity.hModel = i;
+		entity.renderfx = RF_NOSHADOW | RF_LIGHTING_ORIGIN;
+		std::fill_n(entity.shaderRGBA, 4, 255);
+		AxisClear(entity.axis);
+		VectorSet(entity.modelScale, 1.0f, 1.0f, 1.0f);
+		VectorCopy(origin, entity.lightingOrigin);
+		VectorCopy(origin, entity.origin);
+		entity.origin[0] += 128.0f;
+		VectorCopy(entity.origin, entity.oldorigin);
+		RE_AddRefEntityToScene(&entity);
+		++submitted;
+	}
+}
+
+void R_PrewarmLevelDraws(void)
+{
+	const cvar_t *mode = R_CvarInt("r_shaderDrawPrewarm", "-1", CVAR_ARCHIVE, -1, 1,
+		"Prepare representative driver draw states during level loading (-1 NVIDIA, 0 off, 1 on)");
+	if (!tr.world || !tr.renderFbo || glConfig.stereoEnabled || r_norefresh->integer ||
+		!mode->integer || (mode->integer < 0 && !Q_stristr(glConfig.vendor_string, "NVIDIA")))
+		return;
+
+	refdef_t refdef = {};
+	refdef.width = glConfig.vidWidth;
+	refdef.height = glConfig.vidHeight;
+	refdef.fov_x = 90.0f;
+	refdef.fov_y = 75.0f;
+	refdef.time = tr.refdef.time;
+	AxisClear(refdef.viewaxis);
+	for (int i = tr.world->numDecisionNodes; i < tr.world->numnodes; ++i)
+	{
+		const mnode_t& leaf = tr.world->nodes[i];
+		if (leaf.cluster < 0)
+			continue;
+		VectorAdd(leaf.mins, leaf.maxs, refdef.vieworg);
+		VectorScale(refdef.vieworg, 0.5f, refdef.vieworg);
+		break;
+	}
+
+	const int start = ri.Milliseconds();
+	int draws = 0;
+	const int passes = r_lightallSpecialize->integer ? 2 : 1;
+	R_IssuePendingRenderCommands();
+	FBO_t *const previousFbo = glState.currentFBO;
+	for (int pass = 0; pass < passes; ++pass)
+	{
+		R_InitNextFrame();
+		RE_BeginFrame(STEREO_CENTER);
+		R_AddShaderWarmupModels(refdef.vieworg);
+		const int flags = VPF_SHADER_WARMUP | (pass ? VPF_SHADER_WARMUP_SPECIALIZED : 0);
+		RE_BeginScene(&refdef, flags);
+		R_RenderView(&tr.cachedViewParms[0]);
+		draws += tr.refdef.numDrawSurfs;
+		R_IssuePendingRenderCommands();
+		RE_EndScene();
+		backEndData->currentFrame->hasMainView = qfalse;
+		R_NewFrameSync();
+	}
+	R_InitNextFrame();
+	R_ClearFlares();
+	qglFinish();
+	FBO_Bind(previousFbo);
+	ri.Printf(PRINT_ALL, "GLSL: driver warmup submitted %d surfaces in %d views (%d ms)\n",
+		draws, passes, ri.Milliseconds() - start);
+}
+
 void R_SetupViewParms(const trRefdef_t *refdef)
 {
 	tr.viewCount++;
@@ -4699,10 +4790,21 @@ static void R_GatherSunShadowCharacters(trRefdef_t *refdef)
 	}
 }
 
-void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd)
+void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 {
 	refdef->numSunShadowCharacters = 0;
 	refdef->sunShadowHardMask = 0;
+	if (warmupFlags)
+	{
+		// Temporary draw views never advertise prepared shadow-cache layers.
+		R_SetupViewParms(refdef);
+		tr.viewParms.viewParmType = VPT_MAIN;
+		tr.viewParms.stereoFrame = STEREO_CENTER;
+		tr.viewParms.flags = warmupFlags | VPF_NOVIEWMODEL;
+		tr.cachedViewParms[0] = tr.viewParms;
+		tr.numCachedViewParms = 1;
+		return;
+	}
 	// Disk page pointers are only needed until this scene's cached views have
 	// executed. The previous scene has been submitted before another gather,
 	// so dropping them here bounds CPU memory to the pages of one scene.

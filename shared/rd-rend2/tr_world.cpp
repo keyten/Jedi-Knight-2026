@@ -440,7 +440,8 @@ static void R_AddWorldSurface(
 	int pomMode = R_PomSilhouetteSurfaceMode( surf );
 
 	// try to cull before dlighting or adding
-	if ( (pomMode & POM_SURF_ORDINARY) && R_CullSurface( surf, entityNum ) ) {
+	if ((pomMode & POM_SURF_ORDINARY) && !(tr.viewParms.flags & VPF_SHADER_WARMUP) &&
+		 R_CullSurface(surf, entityNum)) {
 		pomMode &= ~POM_SURF_ORDINARY;
 	}
 	if ( !pomMode ) {
@@ -1063,6 +1064,41 @@ void R_AddWorldSurfaces( viewParms_t *viewParms, trRefdef_t *refdef ) {
 	}
 
 	if ( refdef->rdflags & RDF_NOWORLDMODEL ) {
+		return;
+	}
+
+	if (viewParms->flags & VPF_SHADER_WARMUP)
+	{
+		VectorCopy(tr.world->bmodels[0].bounds[0], viewParms->visBounds[0]);
+		VectorCopy(tr.world->bmodels[0].bounds[1], viewParms->visBounds[1]);
+		R_RotateForEntity(&tr.worldEntity, &tr.viewParms, &tr.ori);
+		// Each entry uses the production vertex layout and real material textures.
+		std::vector<uint8_t> seen(tr.numShaders * SF_NUM_SURFACE_TYPES);
+		int count = 0;
+		const int maxSamples = 384;
+		auto add = [&](msurface_t *surfaces, int numSurfaces)
+		{
+			for (int i = 0; i < numSurfaces && count < maxSamples; ++i)
+			{
+				msurface_t& surface = surfaces[i];
+				if (!surface.data || *surface.data < 0 || *surface.data >= SF_NUM_SURFACE_TYPES ||
+					!surface.shader || surface.waterKey)
+					continue;
+				const shader_t *shader = surface.shader->remappedShader ?
+					surface.shader->remappedShader : surface.shader;
+				if (shader->isSky || shader->sort <= SS_PORTAL || shader->sort >= SS_FOG)
+					continue;
+				const int key = shader->index * SF_NUM_SURFACE_TYPES + *surface.data;
+				const uint8_t mode = 1 << ((surface.fogIndex != 0) + 2 * (surface.cubemapIndex != 0));
+				if (seen[key] & mode)
+					continue;
+				seen[key] |= mode;
+				R_AddWorldSurface(&surface, nullptr, REFENTITYNUM_WORLD, 0, 0);
+				++count;
+			}
+		};
+		add(tr.world->mergedSurfaces, tr.world->numMergedSurfaces);
+		add(tr.world->surfaces, tr.world->numWorldSurfaces);
 		return;
 	}
 

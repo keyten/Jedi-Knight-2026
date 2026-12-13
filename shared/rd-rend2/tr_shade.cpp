@@ -1361,26 +1361,37 @@ bool RB_UsesVoronoiFracturing(const shader_t *shader)
 
 static shaderProgram_t *RB_SurfaceProgram(shaderProgram_t *base, const shaderCommands_t *input, bool lightall)
 {
+	glslVariant_t variant;
 	if (backEnd.currentEntity == &tr.worldEntity && input->pomMode == POM_MODE_NONE &&
 		RB_UsesVoronoiFracturing(input->shader))
 	{
 		if (r_voronoiFracturingGeometry->integer)
-			return GLSL_GetDrawVariant(base, GLSLV_STONE_GEOMETRY);
-		if (lightall && !backEnd.depthFill &&
+		{
+			variant = GLSLV_STONE_GEOMETRY;
+			if (!GLSL_LevelGeometryVariantReady(input->shader, variant))
+				return base;
+		}
+		else if (lightall && !backEnd.depthFill &&
 			(r_normalMapping->integer || r_specularMapping->integer))
-			return GLSL_GetDrawVariant(base, GLSLV_STONE_SURFACE);
-		return base;
+			variant = GLSLV_STONE_SURFACE;
+		else
+			return base;
+	}
+	else
+	{
+		// Phong smoothing needs a crease stream and the same geometry in every pass.
+		if (!backEnd.currentEntity || backEnd.currentEntity == &tr.worldEntity ||
+			backEnd.currentEntity->phongTessStrength <= 0.0f ||
+			input->shader->numDeforms || input->pomMode != POM_MODE_NONE ||
+			!glState.currentVBO || glState.currentVBO->sizes[ATTR_INDEX_POSITION2] != sizeof(float) ||
+			(backEnd.viewParms.flags & VPF_DEPTHSHADOW) || RB_WeatherImpactPass() ||
+			!GLSL_LevelGeometryVariantReady(input->shader, GLSLV_PHONG))
+			return base;
+		variant = GLSLV_PHONG;
 	}
 
-	// Phong smoothing is limited to close-up characters with a crease stream.
-
-	if (!backEnd.currentEntity || backEnd.currentEntity == &tr.worldEntity ||
-		backEnd.currentEntity->phongTessStrength <= 0.0f ||
-		input->shader->numDeforms || input->pomMode != POM_MODE_NONE ||
-		!glState.currentVBO || glState.currentVBO->sizes[ATTR_INDEX_POSITION2] != sizeof(float) ||
-		(backEnd.viewParms.flags & VPF_DEPTHSHADOW) || RB_WeatherImpactPass())
-		return base;
-	return GLSL_GetDrawVariant(base, GLSLV_PHONG);
+	shaderProgram_t *prepared = base->variants[variant];
+	return prepared && prepared->program ? prepared : base;
 }
 
 static void RB_TessellationUniforms(UniformDataWriter& writer, const shaderProgram_t *program)

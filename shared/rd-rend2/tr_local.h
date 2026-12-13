@@ -3525,6 +3525,8 @@ enum viewParmFlag_t {
 	VPF_EMITTER_SHADOW = 0x4000000, // live material source: world and model casters
 	VPF_FOLIAGE_OPAQUE_SHADOW = 0x8000000, // reduced-resolution solid occluders only
 	VPF_SUN_HARD_SHADOW = 0x2000000, // r_sunShadowModelLayer: models (characters, md3) into layer 3 + cascade
+	VPF_SHADER_WARMUP = 0x10000000,
+	VPF_SHADER_WARMUP_SPECIALIZED = 0x20000000,
 };
 
 // r_shadowStaticCache: point/spot shadow slots that keep a static world copy
@@ -5502,7 +5504,8 @@ int R_SkyPortalTakeOccluders( const drawSurf_t **drawSurfs, const viewParms_t **
 void R_RenderDlightCubemaps(const refdef_t *fd);
 void R_SetupPshadowMaps(const refdef_t *fd);
 void R_RenderCubemapSide( int cubemapIndex, int cubemapSide, bool bounce);
-void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd);
+void R_PrewarmLevelDraws(void);
+void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags = 0);
 
 void R_AddMD3Surfaces( trRefEntity_t *e, int entityNum );
 void R_AddPolygonSurfaces( const trRefdef_t *refdef );
@@ -6065,6 +6068,8 @@ bool GLSL_EnsureProgram( shaderProgram_t *program );
 void GLSL_UpdateLightallDebug( void );
 void GLSL_UpdateVolumetricDebug( void );
 void GLSL_EndRegistration( void );
+uint32_t R_SurfaceSpriteProgramFlags(const shaderStage_t *stage, const surfaceSprite_t *sprite);
+bool GLSL_LevelGeometryVariantReady(const shader_t *shader, glslVariant_t variant);
 void GLSL_BindNullProgram(void);
 
 void GLSL_SetUniformInt(shaderProgram_t *program, int uniformNum, GLint value);
@@ -6098,7 +6103,7 @@ void RE_AddPolyToScene(qhandle_t hShader, int numVerts, const polyVert_t *verts,
 void RE_AddLightToScene( const vec3_t org, float intensity, float r, float g, float b );
 void RE_AddAdditiveLightToScene( const vec3_t org, float intensity, float r, float g, float b );
 void R_RegisterCharacterCullCvars();
-void RE_BeginScene( const refdef_t *fd );
+void RE_BeginScene( const refdef_t *fd, int warmupFlags = 0 );
 void RE_RenderScene( const refdef_t *fd );
 void RE_EndScene( void );
 
@@ -6938,6 +6943,7 @@ void R_ShutdownRainLens(void);
 
 // tr_fxupgrades.cpp: r_fxLights, r_fxDistortion, r_fxGpuParticles, r_fxLayering
 void R_FxUpgradesRegister(void);
+void R_FxUpgradesPrepare(void);
 void R_FxUpgradesShutdown(void);
 qboolean R_FxDistortionProgramsWanted(void);
 qboolean R_FxParticleProgramsWanted(void);

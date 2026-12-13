@@ -4409,6 +4409,8 @@ Touch all images to make sure they are resident
 void RE_EndRegistration( void ) {
 	R_IssuePendingRenderCommands();
 	GLSL_EndRegistration();
+	R_FxUpgradesPrepare();
+	R_PrewarmLevelDraws();
 	R_SourceScratchFlush();
 	R_PrefetchFlush();
 	if (R_ImageChecksumsEnabled())
