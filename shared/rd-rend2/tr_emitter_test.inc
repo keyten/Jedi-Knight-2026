@@ -94,6 +94,36 @@ void R_VolumetricEmitterTest_f(void) {
     check(extract()==0,"source-alpha additive stage respects texture coverage");
     for(auto &v:verts) v.st[0]=.75f;
     check(extract()==1 && fabsf(power()-256)<.01f,"opaque additive texels emit");
+    {
+        std::vector<fogEmitterTri_t> mesh;
+        for (int i=0;i<4;++i) verts[i].st[0]=(i==0 || i==3) ? .25f : .75f;
+        for (int i=0;i<6;i+=3)
+            mesh.push_back({{verts[indices[i]],verts[indices[i+1]],verts[indices[i+2]]}});
+        const auto components=FogEmitterComponents(mesh);
+        fogEmitterMasks_t masks;
+        const size_t cacheBytes=s_cachedFogMaskBytes;
+        const waveForm_t savedWave=stage.rgbWave;
+        stage.rgbGen=CGEN_WAVEFORM;
+        stage.rgbWave.base=.6f; stage.rgbWave.amplitude=.4f;
+        auto maskedExtract=[&](float time,fogEmitterMasks_t *cache) {
+            scene.floatTime=time;
+            context.triangles=0;
+            context.lights.clear(); context.materials.clear();
+            FogEmitterMesh(&shader,FogEmitterStages(&shader),mesh,components,nullptr,context.lights,cache);
+            return context.lights.empty() ? dlight_t{} : context.lights[0];
+        };
+        const dlight_t bright=maskedExtract(.25f,&masks);
+        const dlight_t dimReference=maskedExtract(.75f,nullptr);
+        const dlight_t dimCached=maskedExtract(.75f,&masks);
+        check(masks.size()==1 && context.triangles==2 &&
+            dimReference.radius==dimCached.radius && VectorCompare(dimReference.origin,dimCached.origin) &&
+            VectorCompare(dimReference.areaRight,dimCached.areaRight) &&
+            VectorCompare(dimReference.color,dimCached.color) && bright.color[0]>dimCached.color[0],
+            "cached coverage preserves animated tint, fitted light and triangle charge");
+        stage.rgbGen=CGEN_IDENTITY;
+        stage.rgbWave=savedWave;
+        s_cachedFogMaskBytes=cacheBytes;
+    }
     s_imageMasks.erase(&other); stage.bundle[0].image[0]=tr.whiteImage; stage.stateBits=GLS_SRCBLEND_ONE|GLS_DSTBLEND_ONE;
     stage.bundle[0].tcGen=TCGEN_ENVIRONMENT_MAPPED;
     check(!FogStageEmits(&stage),"environment reflections do not become emitters"); stage.bundle[0].tcGen=TCGEN_TEXTURE;

@@ -2841,7 +2841,10 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			backEnd.skinSSSDraws++;
 		item.renderState.depthRange = RB_GetDepthRange(backEnd.currentEntity, input->shader);
 		item.program = sp;
-		item.noLocalLights = noLocalLights && !backEnd.depthFill;
+		// Moving models vary their vertex format and draw state as they enter
+		// the scene. Keep them on the base program's zero-light fast path.
+		item.noLocalLights = noLocalLights && !backEnd.depthFill &&
+			backEnd.currentEntity == &tr.worldEntity;
 		item.ibo = input->externalIBO ? input->externalIBO : backEndData->currentFrame->dynamicIbo;
 		item.uniformData = uniformDataWriter.Finish(frameAllocator);
 		item.samplerBindings = samplerBindingsWriter.Finish(

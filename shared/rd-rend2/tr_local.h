@@ -3335,6 +3335,7 @@ typedef struct shaderProgram_s
 
 	GLuint program;
 	uint32_t attribs; // vertex array attributes
+	uint32_t drawAttribs; // linked inputs, cached on the first submitted draw
 	uint32_t xfbVariables; // transform feedback variables
 
 	// uniform parameters
