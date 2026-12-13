@@ -38,3 +38,18 @@ python tools/fx/build_stock_fx_pk3.py `
   --smoke "path/to/zzzzz_rend2_stock_smoke.pk3" `
   --output "output/stock-effects/~rend2_stock_fx.pk3"
 ```
+
+## Validation
+
+The SP and MP game modules built in Release x64. A hidden, silent SP session on `hoth3` compared the existing authored and smoke packs with the upgraded pack. The comparison covered torches, a mini-jet, rocket exhaust, the rocket and detpack blasts, power bolts, blue sparks, water, dust and saber and Disruptor contacts. Live play exercised saber swings, blaster fire and the Disruptor event handler. MP was build-checked.
+
+GPU figures are the ranges of two median Main View measurements on an RTX 2060 at 800 × 450. Each scene fired 24 emitters at fixed positions and seeds. Each median has 48 sampled frames after warm-up. The item counts are the renderer's recorded draw-list entries, which can include non-particle draws.
+
+| Effect | Main View before, ms | Main View after, ms | Draw-list items before → after |
+| --- | ---: | ---: | ---: |
+| Blue sparks | 3.13–3.80 | 2.90–2.99 | 67–81 → 65–67 |
+| Water impact | 3.05–3.11 | 3.31–3.44 | 68 → 78 |
+| Mini flame jet | 3.31–3.34 | 2.97–3.03 | 69 → 66 |
+| Rocket exhaust | 3.04–3.61 | 3.02–3.55 | 120–127 → 79–91 |
+
+The water effect adds a separate surface-aligned ring and uses an animated spray cloud. It cost 0.25–0.33 ms more in this stress test. The rocket exhaust reduced draw-list entries and its GPU measurements overlapped. The three new material recipes loaded in SP. Their direct-preview shots and the in-game weapon shots exercise different paths.
