@@ -57,16 +57,16 @@ Design notes: [particle rendering](../rend2-particles.md), [measured costs and l
 
 The optional `zzzzz_rend2_stock_smoke.pk3` updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.
 
-Copy the PK3 into `base` or the active mod directory. Run `exec rend2_stock_smoke.cfg`, then `vid_restart`. The preset enables `fx_modernMotion`, `r_fxFlipbook`, `r_fxSixWay`, `r_volumetricFog 2` and `r_particleLighting`. Set `r_fxFlipbook 0` for a still image. To restore the original effect definitions, remove the PK3 and restart the game.
+Copy the PK3 into `base` or the active mod directory. Run `exec rend2_stock_smoke.cfg`, then `vid_restart`. The preset enables motion, flipbooks, six-way sprite lighting, `r_volumetricFog 2`, `r_volumetricParticles 1` and `r_volumetricSelfShadow 2`. Set `r_volumetricParticles 0` for lit sprites alone, or `r_fxFlipbook 0` for a still image. To restore the original effect definitions, remove the PK3 and restart the game.
 
-**Lighting and light shafts.** The animated layer uses camera-facing sprites. They pick up the direction, color and shadows of scene lighting, while their opacity hides the background in the camera view. Attenuating a beam through smoke requires density in the [fog grid](#volumetric-smoke). The build based on the project's installed assets preserves an optional `volumetricMedia` block for rocket smoke. Turn on `r_volumetricParticles 1` to use that layer with `r_volumetricFog 2`. The thermal smoke and steam replacements supply sprite layers only.
+**Lighting and light shafts.** The animated layer uses camera-facing sprites that pick up the direction, color and shadows of scene lighting. The same puffs contribute density to the [fog grid](#volumetric-smoke). Each volume is a soft ellipsoid that follows its sprite's motion, size and alpha fade. The existing rocket volume is carried forward, thermal smoke has denser and darker media, and steam has lighter, cooler media with more forward scattering.
 
 With [media self-shadowing](fog.md#shadows-inside-thick-fog), that density can dim light traveling through it. `r_volumetricSelfShadow 1` handles sunlight, and mode `2` also handles a limited set of dynamic lights. Apply the mode with `vid_restart`. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.
 
-**Measured cost.** In hidden SP on Hoth3 at 960×540 on an RTX 2060, two 100-frame runs per configuration measured 3.12–3.24 → 4.50–5.04 ms for the GPU main view with 12 explosions, and 3.14–3.25 → 4.77–5.09 ms with 12 steam bursts. The captures and timings use sprite lighting with volumetric FX particle injection disabled.
+**Measured cost.** Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.
 
 <!-- gallery:effects/animated-explosion-smoke-and-steam -->
-**Before / after:** Hoth3, with the same camera and effect seed for the rocket and thermal detonator. The final pair shows the map's running pressurized steam emitter.
+**Before / after, animated sprites:** Hoth3, with the same camera and effect seed for the rocket and thermal detonator. The third pair shows the map's running pressurized steam emitter. Volumetric FX particle injection was disabled in these captures.
 
 ![Original lingering rocket smoke](../rendering-gallery/effects/stock-rocket-smoke-before.jpg)
 
@@ -79,6 +79,20 @@ With [media self-shadowing](fog.md#shadows-inside-thick-fog), that density can d
 ![Original pressurized steam on Hoth3](../rendering-gallery/effects/stock-pressurized-steam-before.jpg)
 
 ![Animated pressurized steam on Hoth3](../rendering-gallery/effects/stock-pressurized-steam-after.jpg)
+
+**Before / after, light shafts:** Hoth3 in hidden SP with a fixed test spotlight and a thin background haze. Each pair holds the same animated puffs, camera, light, and media self-shadowing setting while FX particle density switches off and on. Three overlapping rocket bursts, one thermal blast and one steam jet illuminate the near side of the volume and dim the beam beyond it. A separate control switches self-shadowing with and without particle density to account for attenuation by the background haze. The spotlight and haze are test fixtures.
+
+![Rocket smoke sprites in the spotlight](../rendering-gallery/effects/stock-rocket-light-shaft-before.jpg)
+
+![Rocket smoke with particle volume in the spotlight](../rendering-gallery/effects/stock-rocket-light-shaft-after.jpg)
+
+![Thermal detonator smoke sprites in the spotlight](../rendering-gallery/effects/stock-thermal-light-shaft-before.jpg)
+
+![Thermal detonator smoke with particle volume in the spotlight](../rendering-gallery/effects/stock-thermal-light-shaft-after.jpg)
+
+![Steam sprites in the spotlight](../rendering-gallery/effects/stock-steam-light-shaft-before.jpg)
+
+![Steam with particle volume in the spotlight](../rendering-gallery/effects/stock-steam-light-shaft-after.jpg)
 <!-- /gallery:effects/animated-explosion-smoke-and-steam -->
 
 ## Volumetric smoke
