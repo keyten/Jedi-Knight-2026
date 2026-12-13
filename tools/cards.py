@@ -153,7 +153,7 @@ SECTIONS = [
     ("weather", "Weather",
      "Better-looking rain, surfaces that get wet, puddles, splashes and drops on the camera. Everything here only shows while it rains; try it anywhere with <code>r_we rain</code>.", [
         ("Rain", "weather", [
-            ("Rain streaks", "Rain lit by its surroundings, with streaks following speed and wind.", "r_rainStreaks"),
+            ("Rain streaks", "Wind-shaped rain with angle-dependent highlights from the optional Columbia profiles.", "r_rainStreaks"),
             ("Rain haze", "Heavy rain hides the distance; lamps glow through it.", "r_rainVolume"),
             ("Distant rain", "Far rain hands over from single drops to haze.", "r_rainLOD"),
             ("Rain splashes", "Small splashes where drops hit the ground, roofs and puddles.", "r_rainSplashes"),
@@ -499,6 +499,26 @@ MEDIA.update({
         }
     ],
     "weather/rain-streaks": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/columbia-vjun-before.webp",
+            "caption": "Before: Vjun landing pad (vjun1), analytical streak profile."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/columbia-vjun-after.webp",
+            "caption": "After: Columbia profiles on the same Vjun frame. Look at the long foreground streaks against the bright sky."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/columbia-t1-rail-before.webp",
+            "caption": "Before: Train roof (t1_rail), analytical streak profile."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/columbia-t1-rail-after.webp",
+            "caption": "After: Columbia profiles on the same train-roof frame. The highlights in the blue-lit streaks show up against the dark sky."
+        },
         {
             "type": "image",
             "src": "assets/media/gallery/weather/rain-streaks-before.jpg",
