@@ -26,6 +26,32 @@ Original rain is thin bright lines that look the same in a lit street and a dark
 - `r_rainStreakDebug 1..5` — coverage, distance fade, lighting, roof contact, variation.
 - `r_rainDynamicDebug 1..3` — static light only, dynamic light only, number of lights used.
 
+### Full rainstorm on Vjun and t1_rail
+
+Both sides show the same heavy rain with the same camera, exposure, scene lights and matched particle steps. The left shows the streaks alone. The right adds wet surfaces, puddles and runoff, surface impacts, low spray mist and rain haze. Nearby streaks stay distinct, then gradually give way to the distant haze.
+
+On Vjun, watch the lit ramp and the entrance beyond it. On `t1_rail`, use the closest roof seams and the successive cars to judge depth.
+
+<!-- video:weather/rain-streaks -->
+
+**Vjun landing pad.**
+
+[![Wide comparison on vjun1](../rendering-gallery/weather/rainstorm-vjun-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-vjun.mp4)
+
+[Play the 5-second MP4](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-vjun.mp4)
+
+**Train roofs on t1_rail.**
+
+[![Wide comparison on t1_rail](../rendering-gallery/weather/rainstorm-t1-rail-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-t1-rail.mp4)
+
+[Play the 5-second MP4](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-t1-rail.mp4)
+
+<!-- /video:weather/rain-streaks -->
+
+To try the effect on either map, put [full-rainstorm.cfg](../samples/full-rainstorm.cfg) in your game or mod directory, run `exec full-rainstorm.cfg` and `vid_restart`, then use `r_we heavyrain` on the loaded map. The recordings use fixed test lights and reduce the map's original fog density on both sides.
+
+The train shot uses a splash radius of 10 world units, a 420 ms lifetime, 1.28 opacity and 1.4 metal response to make the roof impacts readable at this scale.
+
 ### Columbia rain streak profiles
 
 The optional pack adds highlights that change with the viewing angle and the

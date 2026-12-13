@@ -2208,16 +2208,28 @@
     "media": [
       {
         "type": "video",
+        "src": "assets/media/gallery/weather/rainstorm-vjun.mp4",
+        "poster": "assets/media/gallery/weather/rainstorm-vjun-poster.webp",
+        "lead": true,
+        "caption": "Vjun landing pad. Watch the splashes and reflections on the ramp while the distant entrance fades in the rain. Both sides use the same camera and lights."
+      },
+      {
+        "type": "video",
+        "src": "assets/media/gallery/weather/rainstorm-t1-rail.mp4",
+        "poster": "assets/media/gallery/weather/rainstorm-t1-rail-poster.webp",
+        "lead": true,
+        "caption": "Train roofs on t1_rail. Watch the wet metal and near impacts while successive cars recede into the rain haze. Both sides use the same camera and lights."
+      },
+      {
+        "type": "video",
         "src": "assets/media/gallery/weather/columbia-vjun-motion.mp4",
         "poster": "assets/media/gallery/weather/columbia-vjun-motion-poster.webp",
-        "lead": true,
         "caption": "Vjun entrance ramp (vjun1) in motion. The same moving drops under the same light, with the analytical profile on the left and Columbia on the right. The lower panel amplifies the pixel difference."
       },
       {
         "type": "video",
         "src": "assets/media/gallery/weather/columbia-t1-rail-motion.mp4",
         "poster": "assets/media/gallery/weather/columbia-t1-rail-motion-poster.webp",
-        "lead": true,
         "caption": "Train roof (t1_rail) in motion. The same moving drops under the same light, with the analytical profile on the left and Columbia on the right. The lower panel amplifies the pixel difference."
       },
       {
