@@ -222,6 +222,13 @@ float Q_crandom( int *seed )
 // becomes tint = irand(0, 255)
 static uint32_t	holdrand = 0x89abcdef;
 
+uint32_t Rand_ExchangeState(uint32_t seed)
+{
+    const uint32_t previous = holdrand;
+    holdrand = seed;
+    return previous;
+}
+
 void Rand_Init( int seed )
 {
 	holdrand = seed;

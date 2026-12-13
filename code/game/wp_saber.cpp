@@ -8974,6 +8974,8 @@ static qboolean ShouldPlayerResistForceThrow( gentity_t *player, gentity_t *atta
 	return qfalse;
 }
 
+extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
+
 void ForceThrow( gentity_t *self, qboolean pull, qboolean fake )
 {//FIXME: pass in a target ent so we (an NPC) can push/pull just one targeted ent.
 	//shove things in front of you away
@@ -10030,6 +10032,11 @@ void ForceThrow( gentity_t *self, qboolean pull, qboolean fake )
 			WP_ForcePowerStart( self, FP_PUSH, 5 );
 		}
 	}
+    if (!pull && !fake) {
+        vec3_t direction;
+        AngleVectors(self->client->ps.viewangles, direction, nullptr, nullptr);
+        FX_ModernImpulse(self->currentOrigin, direction, 384.0f, 620.0f);
+    }
 	if ( pull )
 	{
 		if ( self->NPC )

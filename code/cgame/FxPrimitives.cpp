@@ -146,6 +146,24 @@ bool CParticle::Cull()
 }
 
 //----------------------------
+void CParticle::DrawModernTrail()
+{
+    if (!theFxHelper.mModernTrails || (mFlags & FX_DEPTH_HACK)) {
+        mTrail.reset();
+        return;
+    }
+    if (!mTrail) mTrail.reset(new FxModern::Trail);
+    mTrail->Add(mOrigin1, theFxHelper.mTime);
+    if (mTrail->count < 2 || theFxHelper.mModernTrailSegments >= 192) return;
+    mTrail->Submit(cg.refdef.vieworg, theFxHelper.mTime, mModern->trailLife,
+        mModern->trailWidth, mRefEnt.shaderRGBA, [&](polyVert_t* quad) {
+            if (theFxHelper.mModernTrailSegments >= 192) return false;
+            ++theFxHelper.mModernTrailSegments;
+            theFxHelper.AddPolyToScene(mRefEnt.customShader, 4, quad);
+            return true;
+        });
+}
+
 void CParticle::Draw()
 {
 	if ( mFlags & FX_DEPTH_HACK )
@@ -157,6 +175,12 @@ void CParticle::Draw()
 	// Add our refEntity to the scene
 	VectorCopy( mOrigin1, mRefEnt.origin );
 	SetMotionBlurOrigin();
+	if (mModern && mModern->trailWidth > 0.0f) DrawModernTrail();
+	if (mModern && mModern->atlasRate > 0.0f) {
+	    const float variation = mModern->atlasJitter * mAtlasVariation;
+	    mRefEnt.shaderTexCoord[0] = ModernAge() * mModern->atlasRate * (1.0f + variation) + variation * .37f;
+	    mRefEnt.shaderTexCoord[1] = 1.0f;
+	}
 	theFxHelper.AddParticleSpriteToScene(mRefEnt, mVolMedia ? mVolume.autoEffect : nullptr, (mFlags & FX_USE_ALPHA) != 0);
 	DrawVolumetricMedia();
 
@@ -408,12 +432,19 @@ bool CParticle::UpdateOrigin()
 	vec3_t	new_origin;
 //	float	ftime, time2;
 
-	UpdateVelocity();
+    if (mModern && theFxHelper.mModernMotion && mModern->HasMotion())
+        FxModern::Integrate(*mModern, mOrigin1, mAccel, theFxHelper.mModernWind,
+            theFxHelper.mTime * 0.001f, theFxHelper.mFloatFrameTime, mVel);
+    else
+    UpdateVelocity();
 
 	// Calc the time differences
 //	ftime = theFxHelper.mFrameTime * 0.001f;
 	//time2 = ftime * ftime * 0.5f;
 //	time2=0;
+
+    if (mModern && mModern->worldResponse > 0.0f && theFxHelper.mModernWorld)
+        theFxHelper.mModernPulses.Apply(mOrigin1, theFxHelper.mTime, theFxHelper.mFloatFrameTime, mModern->worldResponse, mVel);
 
 	// Predict the new position
 	new_origin[0] = mOrigin1[0] + theFxHelper.mFloatFrameTime * mVel[0];// + time2 * mVel[0];
@@ -586,6 +617,8 @@ void CParticle::UpdateSize()
 	}
 
 	mRefEnt.radius = (mSizeStart * perc1) + (mSizeEnd * (1.0f - perc1));
+    if (mModern && theFxHelper.mModernMotion)
+        mRefEnt.radius *= ModernCurve(mModern->size, SFxHelper::PreviewSize);
 }
 
 //----------------------------
@@ -664,7 +697,12 @@ void CParticle::UpdateRGB()
 
 	// Now get the correct color
 	VectorScale( mRGBStart, perc1, res );
-	VectorMA( res, (1.0f - perc1), mRGBEnd, mRefEnt.angles ); // angles is a temp storage, will get clamped to a byte in the UpdateAlpha section
+	VectorMA( res, (1.0f - perc1), mRGBEnd, mRefEnt.angles );
+    if (mModern && theFxHelper.mModernMotion) {
+        const float intensity = ModernCurve(mModern->intensity, SFxHelper::PreviewIntensity);
+        VectorScale(mRefEnt.angles, intensity, mRefEnt.angles);
+    }
+ // angles is a temp storage, will get clamped to a byte in the UpdateAlpha section
 }
 
 
@@ -753,6 +791,8 @@ void CParticle::UpdateAlpha()
 		perc1 = Q_flrand(0.0f, 1.0f) * perc1;
 	}
 
+    if (mModern && theFxHelper.mModernMotion)
+        perc1 = Q_min(1.0f, perc1 * ModernCurve(mModern->alpha, SFxHelper::PreviewAlpha));
 	mAlphaFade = perc1;
 
 	if ( mFlags & FX_USE_ALPHA )

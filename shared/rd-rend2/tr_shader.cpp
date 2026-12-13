@@ -3382,6 +3382,31 @@ static qboolean ParseShader( const char **text )
 			SkipRestOfLine( text );
 			continue;
 		}
+        else if (!Q_stricmp(token, "fxFlipbook")) {
+            const char* name = COM_ParseExt(text, qfalse);
+            image_t* atlas = name[0] ? R_FindImageFile(name, IMGTYPE_COLORALPHA, IMGFLAG_CLAMPTOEDGE | IMGFLAG_NOLIGHTSCALE) : nullptr;
+            const int columns = atoi(COM_ParseExt(text, qfalse));
+            const int rows = atoi(COM_ParseExt(text, qfalse));
+            const float warp = atof(COM_ParseExt(text, qfalse));
+            if (atlas && columns > 0 && columns <= 16 && rows > 0 && rows <= 16 &&
+                atlas->width / columns >= 4 && atlas->height / rows >= 4 &&
+                atlas->width % columns == 0 && atlas->height % rows == 0) {
+                shader.fxAtlas = atlas;
+                shader.fxAtlasGrid[0] = float(columns);
+                shader.fxAtlasGrid[1] = float(rows);
+                shader.fxAtlasWarp = std::isfinite(warp) ? Com_Clamp(0.0f, 0.15f, warp) : 0.0f;
+            } else {
+                ri.Printf(PRINT_WARNING, "WARNING: invalid fxFlipbook in shader '%s'\n", shader.name);
+            }
+            continue;
+        }
+        else if (!Q_stricmp(token, "fxSixWay")) {
+            const char* name = COM_ParseExt(text, qfalse);
+            shader.fxLightPositive = name[0] ? R_FindImageFile(name, IMGTYPE_COLORALPHA, IMGFLAG_CLAMPTOEDGE | IMGFLAG_NOLIGHTSCALE) : nullptr;
+            name = COM_ParseExt(text, qfalse);
+            shader.fxLightNegative = name[0] ? R_FindImageFile(name, IMGTYPE_COLORALPHA, IMGFLAG_CLAMPTOEDGE | IMGFLAG_NOLIGHTSCALE) : nullptr;
+            continue;
+        }
 		// particleLighting <on|off>: overrides the blend state classification of
 		// the sprite particle lighting (r_particleLighting, tr_volumetric.cpp)
 		else if ( !Q_stricmp( token, "particleLighting" ) ) {
@@ -3667,6 +3692,7 @@ otherwise set to the generic stage function
 */
 static void ComputeStageIteratorFunc( void )
 {
+    if (shader.fxAtlas) shader.entityMergable = qfalse;
 	shader.optimalStageIteratorFunc = RB_StageIteratorGeneric;
 
 	//
@@ -5435,7 +5461,7 @@ static shader_t *FinishShader( void ) {
 			(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX) &&
 			!(stages[0].stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) &&
 			stages[0].alphaTestType == ALPHA_TEST_NONE && !stages[0].ss && !stages[0].glow &&
-			diffuse.tcGen == TCGEN_TEXTURE && !diffuse.numTexMods && !diffuse.numImageAnimations &&
+			!shader.fxAtlas && diffuse.tcGen == TCGEN_TEXTURE && !diffuse.numTexMods && !diffuse.numImageAnimations &&
 			!diffuse.isVideoMap && diffuse.image[0] && (shader.surfaceFlags & MATERIAL_MASK) != MATERIAL_MARBLE)
 		{
 			stoneReliefProfile_t profile = shader.stoneReliefProfile;

@@ -49,6 +49,7 @@ static cvar_t *r_fxLayering;
 static cvar_t *r_fxMotionBlur;
 static cvar_t *r_fxMotionBlurShutter;
 static cvar_t *r_fxMotionBlurMax;
+static cvar_t *r_fxGpuParticleRange;
 
 namespace {
 
@@ -100,6 +101,10 @@ image_t *s_sceneCopyImage;
 FBO_t *s_sceneCopyFbo;
 image_t *s_instanceImage;
 int s_ringHead;
+constexpr int FxParticleGroup = 64;
+constexpr int FxParticleGroups = FX_POOL / FxParticleGroup;
+float s_groupExpiry[FxParticleGroups];
+float s_simTime = 0.0f;
 bool s_poolFailed;
 
 float Random01()
@@ -685,6 +690,8 @@ void R_FxUpgradesRegister(void)
 	r_fxMotionBlurMax = R_Cvar("r_fxMotionBlurMax", "64", CVAR_ARCHIVE,
 		"r_fxMotionBlur: longest streak in pixels of the view");
 	R_CvarRange(r_fxMotionBlurMax, 1, 512, qfalse);
+    r_fxGpuParticleRange = R_Cvar("r_fxGpuParticleRange", "0", CVAR_ARCHIVE,
+        "Skip inactive work groups when updating and drawing GPU FX particles");
 }
 
 qboolean R_FxDistortionProgramsWanted(void) { return (qboolean)(r_fxDistortion->integer || r_fxLayering->integer); }
@@ -744,6 +751,8 @@ void R_FxUpgradesShutdown(void)
 	s_particleImage = s_depthImage = s_offsetImage = s_sceneCopyImage = s_instanceImage = NULL;
 	s_depthFbo = s_offsetFbo = s_sceneCopyFbo = NULL;
 	s_ringHead = 0;
+    s_simTime = 0.0f;
+    memset(s_groupExpiry, 0, sizeof(s_groupExpiry));
 	s_poolFailed = false;
 	s_numEvents = 0;
 	s_numDistortion = 0;
@@ -986,7 +995,25 @@ static void RunParticles(bool depthValid)
 	}
 
 	const float dt = Com_Clamp(0.0f, 0.05f, backEnd.refdef.frameTime * 0.001f);
+    for (int i = 0; i < numSpawn; ++i) {
+        const int group = ((s_ringHead + i) % FX_POOL) / FxParticleGroup;
+        // Spawned slots are first aged on the following dispatch.
+        s_groupExpiry[group] = MAX(s_groupExpiry[group], s_simTime + dt + s_spawn[i].p0[3] + 0.05f);
+    }
+    int firstGroup = 0, groups = FxParticleGroups;
+    if (r_fxGpuParticleRange->integer) {
+        // Keep the old slot order for premultiplied dust around a ring wrap.
+        int end = FxParticleGroups;
+        while (firstGroup < end && s_groupExpiry[firstGroup] <= s_simTime) ++firstGroup;
+        while (end > firstGroup && s_groupExpiry[end - 1] <= s_simTime) --end;
+        groups = end - firstGroup;
+    }
+    s_simTime += dt;
+    const int firstSlot = firstGroup * FxParticleGroup;
+    const int activeSlots = groups * FxParticleGroup;
+    if (!activeSlots) return;
 	vec4_t params[4] = {};
+    params[2][0] = float(firstSlot);
 	VectorSet4(params[0], (float)s_ringHead, (float)numSpawn, (float)FX_POOL, dt);
 	VectorSet4(params[1], backEnd.refdef.floatTime, 60.0f, depthValid ? 1.0f : 0.0f, FX_GRAVITY);
 	SetProjectionParams(params[2]);
@@ -1000,7 +1027,7 @@ static void RunParticles(bool depthValid)
 	qglBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, s_stateBuffer);
 	qglBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, s_spawnBuffer);
 	qglBindImageTexture(0, s_particleImage->texnum, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
-	qglDispatchCompute((FX_POOL + 63) / 64, 1, 1);
+	qglDispatchCompute(groups, 1, 1);
 	qglMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 	qglBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA32F);
 	qglBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, 0);
@@ -1030,7 +1057,7 @@ static void RunParticles(bool depthValid)
 	{
 		VectorCopy(backEnd.viewParms.ori.origin, params[0]);
 		params[0][3] = (float)group;
-		VectorSet4(params[1], 0.012f, 1.0f, 0.0f, 0.0f);
+		VectorSet4(params[1], 0.012f, float(firstSlot), 0.0f, 0.0f);
 		VectorSet4(params[2], 1.0f / tr.renderFbo->width, 1.0f / tr.renderFbo->height, 0.0f, 0.0f);
 		SetProjectionParams(params[2]);
 		VectorSet4(params[3], split, 0.0f, 0.0f, 0.0f);
@@ -1047,7 +1074,7 @@ static void RunParticles(bool depthValid)
 		GLSL_SetUniformVec4N(draw, UNIFORM_FXPARAMS, params[0], 4);
 		GL_State(group == 0 ? (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE)
 			: (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA));
-		qglDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, FX_POOL);
+		qglDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, activeSlots);
 	}
 	qglColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 }

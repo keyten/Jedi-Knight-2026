@@ -1977,6 +1977,38 @@ CG_MissileHitWall
 Caused by an EV_MISSILE_MISS event, or directly by local bullet tracing
 =================
 */
+static void CG_BlasterSurfaceFx(vec3_t origin, vec3_t normal)
+{
+    char enabled[16];
+    trap->Cvar_VariableStringBuffer("fx_modernWorld", enabled, sizeof(enabled));
+    if (!atoi(enabled)) return;
+    const int skip = ENTITYNUM_NONE;
+    vec3_t start, end;
+    VectorMA(origin, 3.0f, normal, start);
+    VectorMA(origin, -5.0f, normal, end);
+    trace_t tr;
+    CG_Trace(&tr, start, vec3_origin, vec3_origin, end, skip, MASK_SOLID);
+    if (tr.fraction == 1.0f || tr.startsolid || (tr.surfaceFlags & SURF_NOIMPACT)) return;
+
+    const char* path;
+    switch (tr.surfaceFlags & MATERIAL_MASK) {
+    case MATERIAL_DIRT: case MATERIAL_SAND: case MATERIAL_GRAVEL:
+    case MATERIAL_CONCRETE: case MATERIAL_SNOW: case MATERIAL_ROCK:
+        path = "effects/rend2/modern_impact.efx";
+        break;
+    case MATERIAL_SOLIDMETAL: case MATERIAL_HOLLOWMETAL:
+        path = "effects/rend2/modern_impact_metal.efx";
+        break;
+    default:
+        return;
+    }
+    fileHandle_t file;
+    if (trap->FS_Open(path, &file, FS_READ) <= 0) return;
+    trap->FS_Close(file);
+    const int id = trap->FX_RegisterEffect(path + sizeof("effects/") - 1);
+    if (id) trap->FX_PlayEffectID(id, origin, normal, -1, -1, qfalse);
+}
+
 void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, impactSound_t soundType, qboolean altFire, int charge)
 {
 	int parm;
@@ -2018,6 +2050,7 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 
 	case WP_BLASTER:
 		FX_BlasterWeaponHitWall( origin, dir );
+        CG_BlasterSurfaceFx(origin, dir);
 		break;
 
 	case WP_DISRUPTOR:

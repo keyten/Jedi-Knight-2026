@@ -23,6 +23,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #pragma once
 
 #include "client/cl_cgameapi.h"
+#include "../../shared/fx/FxModern.h"
 #include "ghoul2/G2.h"
 #include "fx/FxPhysicalization.h"
 #include "fx/FxPhysicalizationSources.h"
@@ -44,6 +45,13 @@ public:
 	int		mFrameTime;
 	bool	mTimeFrozen;
 	float	mRealTime;
+    FxModern::PulseField mModernPulses;
+    bool mModernWorld = false, mModernTrails = false;
+    int mModernTrailSegments = 0;
+    int mModernNextWake = 0, mModernPushEnd = 0;
+	bool mModernMotion = false;
+	vec3_t mModernWind = {};
+	int mModernWindRevision = -1;
 	bool mParticleNearFade = false;
 	refdef_t*	refdef;
 #ifdef _DEBUG

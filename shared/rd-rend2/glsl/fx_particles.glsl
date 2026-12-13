@@ -7,7 +7,7 @@
 uniform sampler2D u_TextureMap;	// pool x 4 rows: p0 pos, life; p1 vel, max life; p2 rgb, type; p3 size, opacity, bounce, seed
 uniform mat4 u_FxMatrix[2];		// [0] world to clip, [1] last frame's world to clip (r_fxMotionBlur)
 uniform vec4 u_FxParams[4];		// [0] xyz view origin, w group (0 emissive, 1 dust)
-								// [1] x stretch (seconds of travel), y intensity,
+								// [1] x stretch (seconds of travel), y first slot,
 								//     z motion blur shutter (0 off), w longest streak (ndc x units)
 								// [3] y view aspect, z motion blur split (ndc x, -2 none), w frame time
 
@@ -18,7 +18,7 @@ out float var_ViewDepth;
 
 void main()
 {
-	int id = gl_InstanceID;
+	int id = int(u_FxParams[1].y) + gl_InstanceID;
 	vec4 p0 = texelFetch(u_TextureMap, ivec2(id, 0), 0);
 	vec4 p1 = texelFetch(u_TextureMap, ivec2(id, 1), 0);
 	vec4 p2 = texelFetch(u_TextureMap, ivec2(id, 2), 0);
@@ -91,7 +91,7 @@ void main()
 	{
 		float fade = min(1.0, age * 30.0) * pow(1.0 - age, 1.5);
 		// streak energy spreads over its length: keep the total constant
-		color = vec4(p2.rgb * fade * u_FxParams[1].y * size / halfLength, 1.0);
+		color = vec4(p2.rgb * fade * size / halfLength, 1.0);
 	}
 
 	var_Local = corner;

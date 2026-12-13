@@ -27,6 +27,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #ifndef FX_PRIMITIVES_H_INC
 #define FX_PRIMITIVES_H_INC
 
+#include "../../shared/fx/FxModern.h"
+#include <memory>
+
 
 #define MAX_EFFECTS			1200
 
@@ -363,6 +366,17 @@ protected:
 	// participating medium of the particle ("volumetricMedia" group), see DrawVolumetricMedia
 	bool		mVolMedia;
 	int			mVolId;
+	std::unique_ptr<FxModern::Settings> mModern;
+	std::unique_ptr<FxModern::Trail> mTrail;
+	void DrawModernTrail();
+	float mAtlasVariation = 0;
+    bool mPreviewParticle = false;
+    float ModernCurve(const FxModern::Curve& curve, SFxHelper::PreviewChannel channel) const
+    {
+        const auto& overrideCurve = theFxHelper.mPreviewCurves[channel];
+        return (mPreviewParticle && overrideCurve.count ? overrideCurve : curve).Sample(ModernAge());
+    }
+	float ModernAge() const { return FxModern::Age(theFxHelper.mTime - mTimeStart, mTimeEnd - mTimeStart); }
 	float		mAlphaFade;		// alpha of this frame, 0..1 (UpdateAlpha)
 	SFxVolumetricMedia	mVolume;
 	bool mPhysicalizationLogged = false;
@@ -417,6 +431,12 @@ public:
 	inline void SetAlphaParm( float parm )		{ mAlphaParm = parm;		}
 
 	inline void SetRotation( float rot )		{ mRefEnt.rotation = rot;	}
+	void SetModern(const FxModern::Settings& settings) { if (settings.Active()) {
+        mModern.reset(new FxModern::Settings(settings));
+        mPreviewParticle = theFxHelper.mPreviewSeed != 0;
+        const float sample = sinf(mOrigin1[0] * 1.713f + mOrigin1[1] * 1.297f + mOrigin1[2] * 0.761f + mVel[0]);
+        mAtlasVariation = sample * 0.5f + 0.5f;
+    } }
 	inline void SetRotationDelta( float rot )	{ mRotationDelta = rot;		}
 	inline void SetElasticity( float el )		{ mElasticity = el;			}
 

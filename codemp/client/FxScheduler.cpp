@@ -1792,6 +1792,8 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 		break;
 	}
 
+	if (particle) particle->SetModern(fx->mModern);
+
 	// participating medium (rend2 volumetric FX particles, "volumetricMedia")
 	if ( particle && fx->mVolMedia )
 	{

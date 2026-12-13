@@ -124,6 +124,7 @@ CPrimitiveTemplate &CPrimitiveTemplate::operator=(const CPrimitiveTemplate &that
 	mCullRange			= that.mCullRange;
 
 	mMediaHandles		= that.mMediaHandles;
+	mModern = that.mModern;
 	mPhysicalEffect = that.mPhysicalEffect;
 	mPhysicalShaders = that.mPhysicalShaders;
 	mPhysicalAdvancedReady = that.mPhysicalAdvancedReady;
@@ -2364,8 +2365,8 @@ bool CPrimitiveTemplate::ParsePrimitive( CGPGroup *grp )
 		key = pairs->GetName();
 		val = pairs->GetTopValue();
 
-		// Huge Q_stricmp lists suxor
-			 if ( !Q_stricmp( key, "count" ) )
+		if (FxModern::Parse(mModern, key, val)) {}
+		else if ( !Q_stricmp( key, "count" ) )
 			ParseCount( val );
 		else if ( !Q_stricmp( key, "shaders" ) || !Q_stricmp( key, "shader" ) )
 			ParseShaders( pairs );

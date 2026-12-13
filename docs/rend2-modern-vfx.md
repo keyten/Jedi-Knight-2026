@@ -1,0 +1,81 @@
+# Modern EFX for Jedi Academy
+
+These extensions use the SP and MP EFX schedulers and the shared Rend2 renderer. The sample PK3 contains original procedural art and new effect names. Copy it to the active game directory to try the effects.
+
+| Switch | Default | Effect |
+| --- | ---: | --- |
+| `fx_modernMotion` | 0 | Use flow forces and age curves on authored primitives |
+| `fx_modernWind` | `0 0 0` | World acceleration vector weighted by the primitive's wind response |
+| `r_fxFlipbook` | 0 | Interpolate and warp authored sprite atlases |
+| `r_fxSixWay` | 0 | Apply directional smoke masks to eligible flipbooks |
+| `fx_modernWorld` | 0 | Apply authored world response and surface-specific blaster layers |
+| `fx_modernTrails` | 0 | Submit connected camera-facing particle ribbons |
+| `r_fxGpuParticleRange` | 0 | Limit dispatch and draw to occupied groups in the existing GPU pool |
+
+The controls apply live. The GPU range control uses the existing GPU particle mode on OpenGL 4.3. Each new sprite shader has a regular stage for the fallback image. The supplied EFX append no layers to stock files. With the pack installed, the surface impact hook adds a separate effect for supported surfaces while its cvar is enabled.
+
+## 1. Flow and age curves
+
+Niagara's [particle update modules](https://dev.epicgames.com/documentation/unreal-engine/particle-update-group-reference-for-niagara-effects-in-unreal-engine) combine a coherent velocity field, gravity and drag. The CPU implementation adds a divergence-free field, buoyancy, wind response and exponential drag to opted-in world-space particles. Bolt-relative trajectories keep their existing update formula. The three piecewise linear curves multiply the existing size, alpha and RGB channels. Use up to eight increasing age and value pairs with age normalized to 0–1.
+
+```text
+flow .8 87 46 .65
+lifeSize 0 .8 .22 1 .66 1.3 1 1.6
+lifeAlpha 0 .1 .15 1 .6 .85 1 0
+lifeIntensity 0 1 .2 1.25 1 .75
+```
+
+The four flow fields are drag per second, turbulence strength, vertical acceleration and wind gain. Wind parsing is cached until the cvar changes. Curl evaluation happens only on particles with explicit nonzero turbulence.
+
+## 2. Animation and material
+
+The [Niagara Flipbook Baker](https://dev.epicgames.com/documentation/unreal-engine/niagara-flipbook-baker-quick-start-guide-in-unreal-engine) records a simulation as an atlas. The sample pack ray-integrates an evolving smoke density and stores 16 frames. In Rend2 the shader samples adjacent atlas cells, blends them in premultiplied space, and applies a bounded UV warp to the body of the sprite. Atlases use a half-texel inset. The fallback image is the normal shader stage's map. Use a single straight-alpha stage on a sprite.
+
+```text
+fxFlipbook gfx/rend2/modern_fx/smoke_atlas.tga 4 4 .065
+fxSixWay gfx/rend2/modern_fx/smoke_pos.tga gfx/rend2/modern_fx/smoke_neg.tga
+```
+
+On the EFX primitive use `atlasRate 1 .16`. The first value controls playback across the particle's lifetime and the second adds stable per-particle variation. Values beyond the final frame hold that frame. Per-sprite atlas time disables batch merging for these materials. The next useful profiling target at much higher sprite counts is a vertex or instance attribute for frame time.
+
+## 3. Directional smoke
+
+[Unity VFX Graph's six-way lighting](https://docs.unity.cn/Packages/com.unity.visualeffectgraph%4017.4/manual/six-way-lighting.html) uses baked response maps. The sample generator integrates transmittance from six axes for each density frame and packs positive and negative XYZ into two RGB atlases. Rend2 chooses a dominant local direction from the light grid and nearby dynamic lights. It evaluates the masks in billboard space and uses the existing froxel light path for local light color and shadows when enabled. This path approximates the shape's appearance from one main light direction. Large directional variations through a cloud still favor a true volume. On fill-heavy scenes, a distance threshold for the four extra mask fetches would be the next place to measure.
+
+## 4. Interaction
+
+Epic's [impact data example](https://dev.epicgames.com/documentation/unreal-engine/niagara-systems-as-a-service) sends surface context with each impact. JA uses a short trace at the existing blaster impact to choose an original dust or metal effect. With `worldResponse 1.7`, a particle responds to the local movement wake and a short directional Force Push field. SP uses the actual push. MP uses the local push input and matching snapshot pose. An eight-slot ring, a short lifetime, and a range test limit the interaction work. The test command `fxpulse <distance> <radius> <strength>` stages a pulse in front of the camera.
+
+## 5. Ribbons and GPU capacity
+
+The [Niagara ribbon renderer](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-renderers?application_version=4.27) connects ordered particles and can tile by distance. An EFX sprite with `trailHistory 4 280` keeps up to 12 positions and emits connected, tapered, camera-facing segments with distance-based UVs. The values are half-width in world units and maximum age in milliseconds. The subdivision budget caps submission at 192 segments per FX update. First-person sprites are excluded. The trail holds no separate state once its parent particle expires.
+
+The existing GPU simulator already provides gravity, curl, drag and scene-depth collision for sparks, embers and dust. The new range mode records conservative expiration per block of 64 slots and dispatches and draws the same ascending slot interval after trimming empty groups at both ends. This preserves the dust blending order. Interleaved bursts can keep an interval broad through ring wrap. Depth copy, per-pixel overdraw and expensive materials remain separate costs. [Niagara scalability](https://dev.epicgames.com/documentation/en-us/unreal-engine/scalability-and-best-practices-for-niagara) discusses the tradeoffs of GPU simulation and effect budgets.
+
+## Preview in SP
+
+With the included test pack in the active game directory, use the following commands on a loaded map.
+
+```text
+developer 1
+fx_modernMotion 1
+r_fxFlipbook 1
+fxplay rend2/modern_smoke 126 93
+fxstep 96
+fxcurve size "0 1 .1 1.8 1 1"
+fxcurve size reset
+fx_freeze 0
+```
+
+The optional nonzero seed isolates the RNG used for the immediate and scheduled primitive spawn. It does not reset existing live effects or scene animations. `fxstep` freezes CPU FX time and advances it by the requested 1–100 ms once. `fxcurve` overrides an age curve live on modern particles started with a seed. Use `rend2/modern_light` to compare the same smoke next to an authored light.
+
+## Reproduce the visual checks and timings
+
+Generate the pack with Pillow, build SP Release, and point the capture helper at a stock-only base directory and the Release binaries.
+
+```powershell
+python tools/fx/build_modern_fx_pk3.py tools/fx/zz_modern_vfx_sample.pk3
+python tools/fx/capture_modern_fx.py --native <release> --base <stock-base-dir> --pack tools/fx/zz_modern_vfx_sample.pk3 --out <evidence-dir> --stage atlas
+```
+
+Run `motion`, `atlas`, `light`, `world`, `trail`, `gpu` and `preview` sequentially. The helper launches a hidden SP window with audio disabled, uses an isolated home, and captures on/off/off-repeat frames. Review the images alongside `profile.json`, which separates CPU main-pass submission, GPU main view and the FX-upgrade GPU timer. Main-pass timings include map work and frame-to-frame variation. The dedicated GPU timer includes the depth copy used by GPU particles.

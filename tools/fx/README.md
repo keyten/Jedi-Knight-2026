@@ -199,3 +199,8 @@ Install `test-fx-stage4-sp.cmd` next to the executable,
 This substage provides diagnostics and ownership groundwork; visual shape is
 unchanged. For the next spatial aggregation substage, reliable environmental
 caller ownership, birth/expiry records and a renderer bridge are still required.
+
+## Modern VFX
+
+See [Modern EFX for Jedi Academy](../../docs/rend2-modern-vfx.md) for the
+optional sample PK3, authoring syntax, live preview and hidden SP capture tool.

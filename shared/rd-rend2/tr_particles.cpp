@@ -7,6 +7,7 @@ static cvar_t *r_softParticles, *r_softParticleDistance, *r_particleNearFade;
 static cvar_t *r_particleSort;
 static cvar_t *r_particleProfile;
 static cvar_t *r_particleBatching;
+static cvar_t *r_fxFlipbook, *r_fxSixWay;
 static cvar_t *r_transparencySort, *r_particleVolume, *r_particleSoftScale, *r_particleCulling;
 static cvar_t *r_particleDepthOnDemand;
 
@@ -234,8 +235,64 @@ void R_AddParticleTest(const refdef_t *view)
 	}
 }
 
+void RB_FxAtlasSetup(const shader_t* shader, UniformDataWriter& uniforms, SamplerBindingsWriter& samplers)
+{
+    const auto& entity = backEnd.currentEntity->e;
+    vec4_t params = {};
+    if (!r_fxFlipbook->integer || !shader->fxAtlas ||
+        entity.reType != RT_SPRITE || (entity.renderfx & RF_FIRST_PERSON) ||
+        entity.shaderTexCoord[1] <= 0.0f) {
+        uniforms.SetUniformVec4(UNIFORM_FXATLASPARAMS, params);
+        return;
+    }
+
+    params[0] = shader->fxAtlasGrid[0];
+    params[1] = shader->fxAtlasGrid[1];
+    params[2] = shader->fxAtlasWarp;
+    const auto matchesAtlas = [&](const image_t* image) {
+        return image && image->width == shader->fxAtlas->width && image->height == shader->fxAtlas->height;
+    };
+    const bool sixWay = r_fxSixWay->integer && matchesAtlas(shader->fxLightPositive) && matchesAtlas(shader->fxLightNegative);
+    params[3] = sixWay ? 1.0f : 0.0f;
+    uniforms.SetUniformVec4(UNIFORM_FXATLASPARAMS, params);
+    uniforms.SetUniformFloat(UNIFORM_FXATLASFRAME, entity.shaderTexCoord[0]);
+    samplers.AddStaticImage(shader->fxAtlas, TB_DELUXEMAP);
+    if (!sixWay) return;
+
+    // Choose a dominant direction. The existing froxel lookup supplies local
+    // light color and shadows independently of this shape response.
+    vec3_t direction = {}, ambient = {}, directed = {};
+    vec3_t origin;
+    VectorCopy(entity.origin, origin);
+    float weight = 0.0f;
+    if (R_LightForPoint(origin, ambient, directed, direction))
+        weight = Com_Clamp(0.0f, 1.0f, (directed[0] + directed[1] + directed[2]) / 255.0f);
+    for (int i = 0; i < backEnd.refdef.num_dlights; ++i) {
+        const dlight_t& light = backEnd.refdef.dlights[i];
+        vec3_t delta;
+        VectorSubtract(light.origin, origin, delta);
+        const float distance = VectorLengthSquared(delta);
+        if (distance <= 0.001f || distance >= (light.radius * light.radius)) continue;
+        const float influence = (1.0f - sqrtf(distance) / light.radius) *
+            (0.2126f * light.color[0] + 0.7152f * light.color[1] + 0.0722f * light.color[2]);
+        if (influence <= weight) continue;
+        VectorScale(delta, 1.0f / sqrtf(distance), direction);
+        weight = influence;
+    }
+    const auto& axis = backEnd.viewParms.ori.axis;
+    const float rotation = DEG2RAD(entity.rotation);
+    const float c = cosf(rotation), s = sinf(rotation);
+    const float x = -DotProduct(direction, axis[1]), y = DotProduct(direction, axis[2]);
+    vec4_t local = {c * x + s * y, s * x - c * y, -DotProduct(direction, axis[0]), Com_Clamp(0.0f, 1.0f, weight)};
+    uniforms.SetUniformVec4(UNIFORM_FXLIGHTDIRECTION, local);
+    samplers.AddStaticImage(shader->fxLightPositive, TB_SPECULARMAP);
+    samplers.AddStaticImage(shader->fxLightNegative, TB_ENVBRDFMAP);
+}
+
 void R_InitParticleCvars()
 {
+    r_fxFlipbook = R_Cvar("r_fxFlipbook", "0", CVAR_ARCHIVE, "Use authored interpolated FX sprite atlases");
+    r_fxSixWay = R_Cvar("r_fxSixWay", "0", CVAR_ARCHIVE, "Apply authored six-direction masks to FX flipbooks");
 	particleTestDistance = 0.0f;
 	particleTestSurface = false;
 	particleFloorPending = particleFloorReady = false;

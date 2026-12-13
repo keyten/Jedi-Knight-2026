@@ -215,6 +215,17 @@ Light, effects/test/volumetric_spot) at distance (default 0) in front of the
 camera, its forward along the view; "muzzle": attached to the player's weapon
 muzzle, followed every frame (a bolted spot light turns with it)
 */
+extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
+
+static void CG_FxPulse_f()
+{
+    cgi_Cvar_Update(&cg_developer);
+    if (!cg_developer.integer || cgi_Argc() != 4) return;
+    vec3_t origin;
+    VectorMA(cg.refdef.vieworg, atof(CG_Argv(1)), cg.refdef.viewaxis[0], origin);
+    FX_ModernImpulse(origin, cg.refdef.viewaxis[0], atof(CG_Argv(2)), atof(CG_Argv(3)));
+}
+
 static void CG_FxAudit_f(void)
 {
     cgi_Cvar_Update(&cg_developer);
@@ -255,11 +266,40 @@ static void CG_FxCamera_f()
 	CG_Printf("FX_CAMERA|%.3f %.3f %.3f|yaw=%.3f|pitch=%.3f\n", origin[0], origin[1], origin[2], angles[YAW], angles[PITCH]);
 }
 
+static void CG_FxCurve_f()
+{
+    cgi_Cvar_Update(&cg_developer);
+    if (!cg_developer.integer) return;
+    if (cgi_Argc() != 3) {
+        CG_Printf("usage: fxcurve <size|alpha|intensity> <quoted pairs|reset>\n");
+        return;
+    }
+    const char* names[] = {"size", "alpha", "intensity"};
+    int channel = 0;
+    while (channel < SFxHelper::PreviewCount && Q_stricmp(CG_Argv(1), names[channel])) ++channel;
+    if (channel == SFxHelper::PreviewCount) return;
+    auto& curve = theFxHelper.mPreviewCurves[channel];
+    if (!Q_stricmp(CG_Argv(2), "reset"))
+        curve = {};
+    else if (!curve.Parse(CG_Argv(2)))
+        CG_Printf("fxcurve: expected increasing normalized age and value pairs\n");
+}
+
+static void CG_FxStep_f()
+{
+    cgi_Cvar_Update(&cg_developer);
+    if (!cg_developer.integer || cgi_Argc() != 2) return;
+    const int step = atoi(CG_Argv(1));
+    if (step < 1 || step > 100) return;
+    cgi_Cvar_Set("fx_freeze", "1");
+    theFxHelper.mPreviewStep = step;
+}
+
 static void CG_FxPlay_f( void )
 {
 	if ( cgi_Argc() < 2 )
 	{
-		CG_Printf( "usage: fxplay <efx file> [distance | muzzle]\n" );
+		CG_Printf( "usage: fxplay <efx file> [distance | muzzle] [seed]\n" );
 		return;
 	}
 	cgi_Cvar_Update(&cg_developer);
@@ -274,6 +314,12 @@ static void CG_FxPlay_f( void )
 	const char *file = relative.c_str();
 	// A test effect may not have been preloaded by the map or a weapon.
 	if (!theFxScheduler.RegisterEffect(file)) { CG_Printf("fxplay: cannot register %s\n", file); return; }
+    const uint32_t seed = cgi_Argc() > 3 ? uint32_t(strtoul(CG_Argv(3), nullptr, 10)) : 0;
+    FxModern::ScopedRandom random(seed);
+    struct PreviewScope {
+        explicit PreviewScope(uint32_t seed) { theFxHelper.mPreviewSeed = seed; }
+        ~PreviewScope() { theFxHelper.mPreviewSeed = 0; }
+    } preview(seed);
 	if ( cgi_Argc() > 2 && !Q_stricmp( CG_Argv( 2 ), "muzzle" ) )
 	{
 		theFxScheduler.PlayEffect( file, cg.snap ? cg.snap->ps.clientNum : 0 );
@@ -310,6 +356,9 @@ static consoleCommand_t	commands[] = {
 	{ "forcenext",			CG_NextForcePower_f },
 	{ "forceprev",			CG_PrevForcePower_f },
 	{ "fxaudit", CG_FxAudit_f },
+	{ "fxpulse", CG_FxPulse_f },
+	{ "fxstep", CG_FxStep_f },
+	{ "fxcurve", CG_FxCurve_f },
 	{ "fxcam", CG_FxCamera_f },
 	{ "fxplay",				CG_FxPlay_f },
 	{ "fxsources", CG_FxSources_f },

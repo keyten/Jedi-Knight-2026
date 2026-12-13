@@ -75,6 +75,7 @@ static cvar_t *fx_physicalizationStrength;
 static cvar_t *fx_physicalizationComposite, *fx_physicalizationAdaptive, *fx_physicalizationEmission, *fx_physicalizationSources;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
+static cvar_t *fxModernMotion, *fxModernWind, *fxModernWorld, *fxModernTrails;
 
 static bool FX_IsWaterfallMist(const char *effect)
 {
@@ -156,6 +157,14 @@ void SFxHelper::ReInit(refdef_t* pRefdef)
 	waterfallMistRadius = Cvar_Get("r_waterfallMistRadius", "1", CVAR_ARCHIVE);
 	waterfallMistBalance = Cvar_Get("r_waterfallMistBalance", "0.65", CVAR_ARCHIVE);
 	fxMotionBlur = Cvar_Get("r_fxMotionBlur", "0", CVAR_ARCHIVE);
+	fxModernMotion = Cvar_Get("fx_modernMotion", "0", CVAR_ARCHIVE);
+    fxModernWorld = Cvar_Get("fx_modernWorld", "0", CVAR_ARCHIVE);
+    fxModernTrails = Cvar_Get("fx_modernTrails", "0", CVAR_ARCHIVE);
+    mModernPulses = {};
+    mModernNextWake = 0;
+    mModernPushEnd = 0;
+
+	fxModernWind = Cvar_Get("fx_modernWind", "0 0 0", CVAR_ARCHIVE);
 	mPhysicalSources.Reset();
 	for (auto& scene : mPhysicalSourceScenes) scene.Begin(mPhysicalSources.Generation());
 	mTime = 0;
@@ -181,6 +190,38 @@ void SFxHelper::Print( const char *msg, ... )
 //------------------------------------------------------
 void SFxHelper::AdjustTime( int frametime )
 {
+    mModernWorld = fxModernWorld && fxModernWorld->integer != 0;
+    mModernTrails = fxModernTrails && fxModernTrails->integer != 0;
+    mModernTrailSegments = 0;
+    if (mModernWorld && cl.snap.valid) {
+        const auto& ps = cl.snap.ps;
+        if (ps.forceHandExtend == HANDEXTEND_FORCEPUSH && ps.forceHandExtendTime != mModernPushEnd) {
+            mModernPushEnd = ps.forceHandExtendTime;
+            // The pose also covers reactions. Check the local push input.
+            if (cl.cmdNumber > 0 && (cl.cmds[cl.cmdNumber % CMD_BACKUP].buttons & BUTTON_FORCEPOWER) &&
+                ps.fd.forcePowerSelected == FP_PUSH) {
+                vec3_t direction;
+                AngleVectors(ps.viewangles, direction, nullptr, nullptr);
+                mModernPulses.Add(ps.origin, direction, mTime, 384.0f, 620.0f);
+            }
+        }
+    }
+    if (mModernWorld && mTime >= mModernNextWake && cl.snap.valid) {
+        mModernNextWake = mTime + 96;
+        const auto& ps = cl.snap.ps;
+        if (ps.groundEntityNum != ENTITYNUM_NONE) {
+            vec3_t forward = {ps.velocity[0], ps.velocity[1], 0.0f};
+            const float speed = VectorNormalize(forward);
+            if (speed > 80.0f)
+                mModernPulses.Add(ps.origin, forward, mTime, 65.0f, std::min(180.0f, speed * 0.55f));
+        }
+    }
+    mModernMotion = fxModernMotion && fxModernMotion->integer != 0;
+    if (mModernMotion && fxModernWind->modificationCount != mModernWindRevision) {
+        mModernWindRevision = fxModernWind->modificationCount;
+        if (!FxModern::ReadValues(fxModernWind->string, mModernWind, 3, -1024.0f, 1024.0f))
+            VectorClear(mModernWind);
+    }
 	mParticleNearFade = Cvar_VariableIntegerValue("r_particleCulling") != 0 &&
 		strstr(Cvar_VariableString("cl_renderer"), "rend2") != nullptr;
 	mPhysicalSources.Enable(fx_physicalizationSources && fx_physicalizationSources->integer == 1);

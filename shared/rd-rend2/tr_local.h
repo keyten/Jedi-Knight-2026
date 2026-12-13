@@ -2372,6 +2372,8 @@ typedef struct shader_s {
 
 	qboolean	explicitlyDefined;		// found in a .shader file
 	qboolean	alphaShadow;			// q3map_alphashadow: use the base alpha as a sun-shadow cutout
+    image_t *fxAtlas, *fxLightPositive, *fxLightNegative;
+    float fxAtlasGrid[2], fxAtlasWarp;
 	int8_t		particleLight;			// particleLighting keyword: 0 = auto (blend state), 1 = on, -1 = off (r_particleLighting)
 	float		surfaceLight;			// q3map_surfacelight / surfacelight value, 0 = none (area light hint only)
 	vec3_t		surfaceLightColor;		// q3map_lightRGB / lightColor, all 0 = not given
@@ -3107,6 +3109,12 @@ typedef enum
 	UNIFORM_SSGIRADIANCEMAP,
 	UNIFORM_SSGISOURCEMAP,
 
+    UNIFORM_FXATLASPARAMS,
+    UNIFORM_FXATLASFRAME,
+    UNIFORM_FXATLASMAP,
+    UNIFORM_FXLIGHTPOSMAP,
+    UNIFORM_FXLIGHTNEGMAP,
+    UNIFORM_FXLIGHTDIRECTION,
 	UNIFORM_PARTICLELIGHT,	// sprite particle lighting (tr_volumetric.cpp): scale, floor, max gain, mix; inject: field on, term, 0, 0
 	UNIFORM_PARTICLELIGHTSPLIT,	// r_particleLightingCompare 1: sprites unlit left of this window x (-1 none)
 	UNIFORM_PARTICLELIGHTVOLUME,	// particle light field (froxelParticleLightImage)
@@ -6794,6 +6802,7 @@ bool RB_LeafFlutterDebugColor(vec4_t color);
 struct UniformBlockBinding;
 class SamplerBindingsWriter;
 
+void RB_FxAtlasSetup(const shader_t* shader, UniformDataWriter& uniforms, SamplerBindingsWriter& samplers);
 void R_InitParticleCvars();
 bool R_ParticleProfileActive();
 bool R_ParticleBatching();

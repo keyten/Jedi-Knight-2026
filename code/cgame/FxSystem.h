@@ -28,6 +28,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define FX_SYSTEM_H_INC
 
 #include "qcommon/safe/gsl.h"
+#include "../../shared/fx/FxModern.h"
 #include "fx/FxPhysicalization.h"
 #include "fx/FxPhysicalizationSources.h"
 
@@ -45,6 +46,17 @@ struct SFxHelper
 	int		mTime;
 	int		mFrameTime;
 	float	mFloatFrameTime;
+    FxModern::PulseField mModernPulses;
+    uint32_t mPreviewSeed = 0;
+    int mPreviewStep = 0;
+    enum PreviewChannel { PreviewSize, PreviewAlpha, PreviewIntensity, PreviewCount };
+    FxModern::Curve mPreviewCurves[PreviewCount];
+    bool mModernWorld = false, mModernTrails = false;
+    int mModernTrailSegments = 0;
+    int mModernNextWake = 0;
+	bool mModernMotion = false;
+	vec3_t mModernWind = {};
+	int mModernWindRevision = -1;
 	bool mParticleNearFade = false;
 
 	void	Init();

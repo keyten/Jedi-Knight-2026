@@ -966,6 +966,7 @@ void CFxScheduler::PlayEffect( const char *file, int clientID, bool isPortal )
 				}
 
 				sfx->mPhysicalSource = theFxHelper.mPhysicalSources.Capture();
+                sfx->mPreviewSeed = theFxHelper.mPreviewSeed ? uint32_t(Q_irand(1, 32767)) : 0;
 				sfx->mStartTime = theFxHelper.mTime + delay;
 				sfx->mpTemplate = prim;
 				sfx->mClientID	= clientID;
@@ -1199,6 +1200,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, int clientID, int delay
 		break;
 	}
 
+	if (particle) particle->SetModern(fx->mModern);
 	FX_SetVolumetricMedia( particle, fx, sRGB );
 
 	// Track when we need to clean ourselves up if we are a copy
@@ -1390,6 +1392,7 @@ void CFxScheduler::PlayEffect( int id, vec3_t origin, vec3_t axis[3], const int 
 				}
 
 				sfx->mPhysicalSource = theFxHelper.mPhysicalSources.Capture();
+                sfx->mPreviewSeed = theFxHelper.mPreviewSeed ? uint32_t(Q_irand(1, 32767)) : 0;
 				sfx->mStartTime = theFxHelper.mTime + delay;
 				sfx->mpTemplate = prim;
 				sfx->mClientID = -1;
@@ -1542,6 +1545,9 @@ void CFxScheduler::AddScheduledEffects( bool portal )
 
 		if (portal == effect->mPortalEffect && effect->mStartTime <= theFxHelper.mTime )
 		{
+            FxModern::ScopedRandom random(effect->mPreviewSeed);
+            const uint32_t previousPreviewSeed = theFxHelper.mPreviewSeed;
+            theFxHelper.mPreviewSeed = effect->mPreviewSeed;
 			FxPhysical::SourceTracker::Scope sourceScope(theFxHelper.mPhysicalSources, effect->mPhysicalSource);
 			if ( effect->mClientID >= 0 )
 			{
@@ -1604,6 +1610,7 @@ void CFxScheduler::AddScheduledEffects( bool portal )
 				}
 			}
 
+            theFxHelper.mPreviewSeed = previousPreviewSeed;
 			mScheduledEffectsPool.Free( effect );
 			itr = mFxSchedule.erase( itr );
 		}
@@ -2121,6 +2128,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ve
 		break;
 	}
 
+	if (particle) particle->SetModern(fx->mModern);
 	FX_SetVolumetricMedia( particle, fx, sRGB );
 
 	// Track when we need to clean ourselves up if we are a copy

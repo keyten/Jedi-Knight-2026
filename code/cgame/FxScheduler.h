@@ -281,6 +281,7 @@ public:
 
 	// participating medium of Particle / OrientedParticle (rend2 volumetric FX
 	// particles): the "volumetricMedia" group, off when absent
+	FxModern::Settings mModern;
 	bool			mVolMedia;
 	CFxRange		mVolExtinction;
 	bool			mVolHasAlbedo;		// else the start rgb of the particle
@@ -671,6 +672,7 @@ private:
 	// We hold a scheduled effect here
 	struct SScheduledEffect
 	{
+		uint32_t mPreviewSeed;
 		FxPhysical::SourceContext mPhysicalSource;
 		CPrimitiveTemplate	*mpTemplate;	// primitive template
 		int		mStartTime;

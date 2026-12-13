@@ -126,6 +126,7 @@ void CPrimitiveTemplate::operator=(const CPrimitiveTemplate &that)
 	mCullRange			= that.mCullRange;
 
 	mMediaHandles		= that.mMediaHandles;
+	mModern = that.mModern;
 	mPhysicalEffect = that.mPhysicalEffect;
 	mPhysicalShaders = that.mPhysicalShaders;
 	mPhysicalAdvancedReady = that.mPhysicalAdvancedReady;
@@ -2094,6 +2095,11 @@ bool CPrimitiveTemplate::ParsePrimitive( const CGPGroup& grp )
 	// Property
 	for( auto& prop : grp.GetProperties() )
 	{
+        const auto key = prop.GetName();
+        const auto value = prop.GetTopValue();
+        if (FxModern::Parse(mModern, std::string(key.data(), key.size()).c_str(),
+            std::string(value.data(), value.size()).c_str()))
+            continue;
 		// Single Value Parsing
 		{
 			static StringViewIMap< ParseMethod > parseMethods{

@@ -656,6 +656,12 @@ layout(std140) uniform Entity
 #endif
 
 uniform sampler2D u_DiffuseMap;
+uniform sampler2D u_FxAtlasMap;
+uniform sampler2D u_FxLightPosMap;
+uniform sampler2D u_FxLightNegMap;
+uniform vec4 u_FxAtlasParams; // columns, rows, UV warp, six-way enable
+uniform float u_FxAtlasFrame;
+uniform vec4 u_FxLightDirection;
 uniform sampler2D u_EmissiveMap;
 #if defined(USE_ALPHA_TEST)
 uniform int u_AlphaTestType;
@@ -765,7 +771,36 @@ vec4 CalcFog(in vec3 viewOrigin, in vec3 position, in Fog fog)
 
 void main()
 {
-	vec4 color  = texture(u_DiffuseMap, var_DiffuseTex);
+    vec4 color;
+    if (u_FxAtlasParams.x > 0.0)
+    {
+        vec2 grid = u_FxAtlasParams.xy;
+        float last = grid.x * grid.y - 1.0;
+        float frame = clamp(u_FxAtlasFrame, 0.0, 1.0) * last;
+        float a = floor(frame), b = min(a + 1.0, last);
+        vec2 uv = var_DiffuseTex;
+        vec2 warp = sin(uv.yx * vec2(13.0, 11.0) + frame * vec2(0.67, -0.51));
+        uv += u_FxAtlasParams.z * warp * sin(clamp(uv, 0.0, 1.0) * 3.14159);
+        vec2 halfTexel = 0.5 * grid / vec2(textureSize(u_FxAtlasMap, 0));
+        uv = clamp(uv, halfTexel, 1.0 - halfTexel);
+        vec2 uvA = (vec2(mod(a, grid.x), floor(a / grid.x)) + uv) / grid;
+        vec2 uvB = (vec2(mod(b, grid.x), floor(b / grid.x)) + uv) / grid;
+        vec4 srcA = texture(u_FxAtlasMap, uvA);
+        vec4 srcB = texture(u_FxAtlasMap, uvB);
+        // Interpolate in premultiplied space before the stage's straight blend.
+        color = mix(vec4(srcA.rgb * srcA.a, srcA.a), vec4(srcB.rgb * srcB.a, srcB.a), fract(frame));
+        color.rgb /= max(color.a, 1e-5);
+        if (u_FxAtlasParams.w > 0.0)
+        {
+            vec3 dir = u_FxLightDirection.xyz;
+            vec3 positive = mix(texture(u_FxLightPosMap, uvA).rgb, texture(u_FxLightPosMap, uvB).rgb, fract(frame));
+            vec3 negative = mix(texture(u_FxLightNegMap, uvA).rgb, texture(u_FxLightNegMap, uvB).rgb, fract(frame));
+            vec3 weights = dir * dir;
+            float response = dot(weights, mix(negative, positive, step(vec3(0.0), dir)));
+            color.rgb *= mix(1.0, 0.33 + 1.67 * response, u_FxLightDirection.w);
+        }
+    }
+    else color = texture(u_DiffuseMap, var_DiffuseTex);
 	color *= var_Color;
 	vec3 emissive = vec3(0.0);
 #if defined(USE_ALPHA_TEST)

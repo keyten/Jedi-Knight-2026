@@ -35,6 +35,7 @@ extern vmCvar_t fx_physicalizationComposite, fx_physicalizationAdaptive, fx_phys
 static cvar_t *physicalOptIn, *physicalOptOut;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
+static cvar_t *fxModernMotion, *fxModernWind, *fxModernWorld, *fxModernTrails;
 
 static bool FX_IsWaterfallMist(const char *effect)
 {
@@ -87,6 +88,12 @@ void SFxHelper::PhysicalizationPrint(const char* message, ...) {
 	gi.Printf("%s", text);
 }
 
+void FX_ModernImpulse(const vec3_t origin, const vec3_t forward, float radius, float strength)
+{
+    if (theFxHelper.mModernWorld)
+        theFxHelper.mModernPulses.Add(origin, forward, theFxHelper.mTime, radius, strength);
+}
+
 extern void CG_ExplosionEffects( vec3_t origin, float intensity, int radius, int time );
 
 // Stuff for the FxHelper
@@ -104,6 +111,16 @@ void SFxHelper::Init()
 	waterfallMistRadius = gi.cvar("r_waterfallMistRadius", "1", CVAR_ARCHIVE);
 	waterfallMistBalance = gi.cvar("r_waterfallMistBalance", "0.65", CVAR_ARCHIVE);
 	fxMotionBlur = gi.cvar("r_fxMotionBlur", "0", CVAR_ARCHIVE);
+	fxModernMotion = gi.cvar("fx_modernMotion", "0", CVAR_ARCHIVE);
+    fxModernWorld = gi.cvar("fx_modernWorld", "0", CVAR_ARCHIVE);
+    fxModernTrails = gi.cvar("fx_modernTrails", "0", CVAR_ARCHIVE);
+    mModernPulses = {};
+    mModernNextWake = 0;
+    mPreviewSeed = 0;
+    mPreviewStep = 0;
+    for (auto& curve : mPreviewCurves) curve = {};
+
+	fxModernWind = gi.cvar("fx_modernWind", "0 0 0", CVAR_ARCHIVE);
 }
 
 //------------------------------------------------------
@@ -128,12 +145,37 @@ void SFxHelper::AdjustTime( int frameTime )
 {
 	static const cvar_t *nearFade = gi.cvar("r_particleCulling", "1", CVAR_ARCHIVE | CVAR_LATCH);
 	static const cvar_t *renderer = gi.cvar("cl_renderer", "", 0);
+    mModernWorld = fxModernWorld && fxModernWorld->integer != 0;
+    mModernTrails = fxModernTrails && fxModernTrails->integer != 0;
+    mModernTrailSegments = 0;
+    if (mModernWorld && mTime >= mModernNextWake && cg.snap) {
+        mModernNextWake = mTime + 96;
+        const auto& ps = cg.snap->ps;
+        if (ps.groundEntityNum != ENTITYNUM_NONE) {
+            vec3_t forward = {ps.velocity[0], ps.velocity[1], 0.0f};
+            const float speed = VectorNormalize(forward);
+            if (speed > 80.0f)
+                mModernPulses.Add(ps.origin, forward, mTime, 65.0f, std::min(180.0f, speed * 0.55f));
+        }
+    }
+    mModernMotion = fxModernMotion && fxModernMotion->integer != 0;
+    if (mModernMotion && fxModernWind->modificationCount != mModernWindRevision) {
+        mModernWindRevision = fxModernWind->modificationCount;
+        if (!FxModern::ReadValues(fxModernWind->string, mModernWind, 3, -1024.0f, 1024.0f))
+            VectorClear(mModernWind);
+    }
 	mParticleNearFade = nearFade && nearFade->integer && renderer && strstr(renderer->string, "rend2");
 	mPhysicalSources.Enable(fx_physicalizationSources.integer == 1);
 	mPhysicalizationStrength = FxPhysical::Strength(fx_physicalizationStrength.value);
 	if (physicalOptIn && physicalOptOut)
 		mPhysicalPolicy.Update(fx_physicalization.integer, physicalOptIn->string, physicalOptOut->string);
-	if ( fx_freeze.integer || ( frameTime <= 0 ))
+    if (fx_freeze.integer == 1 && mPreviewStep > 0 && !cg_paused.integer) {
+        mFrameTime = mPreviewStep;
+        mFloatFrameTime = mPreviewStep * 0.001f;
+        mTime += mPreviewStep;
+        mPreviewStep = 0;
+    }
+    else if ( fx_freeze.integer || ( frameTime <= 0 ))
 	{
 		// Allow no time progression when we are paused.
 		mFrameTime = 0;

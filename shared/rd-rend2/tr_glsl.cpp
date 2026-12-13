@@ -384,6 +384,12 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_SSGIRadianceMap",		GLSL_INT, 1 },
 	{ "u_SSGISourceMap",		GLSL_INT, 1 },
 
+    { "u_FxAtlasParams", GLSL_VEC4, 1 },
+    { "u_FxAtlasFrame", GLSL_FLOAT, 1 },
+    { "u_FxAtlasMap", GLSL_INT, 1 },
+    { "u_FxLightPosMap", GLSL_INT, 1 },
+    { "u_FxLightNegMap", GLSL_INT, 1 },
+    { "u_FxLightDirection", GLSL_VEC4, 1 },
 	{ "u_ParticleLight",		GLSL_VEC4, 1 },
 	{ "u_ParticleLightSplit",	GLSL_FLOAT, 1 },
 	{ "u_ParticleLightVolume",	GLSL_INT, 1 },
@@ -3557,6 +3563,9 @@ static void GLSL_SetFroxelLookupUnits( shaderProgram_t *program )
 	GLSL_SetUniformInt(program, UNIFORM_FROXELTAIL, TB_ENVBRDFMAP);
 	GLSL_SetUniformInt(program, UNIFORM_FROXELTRANSMITTANCE, TB_FROXELTRANSMITTANCE);
 	// sprite particle light field (r_particleLighting), generic programs only
+    GLSL_SetUniformInt(program, UNIFORM_FXATLASMAP, TB_DELUXEMAP);
+    GLSL_SetUniformInt(program, UNIFORM_FXLIGHTPOSMAP, TB_SPECULARMAP);
+    GLSL_SetUniformInt(program, UNIFORM_FXLIGHTNEGMAP, TB_ENVBRDFMAP);
 	GLSL_SetUniformInt(program, UNIFORM_PARTICLELIGHTVOLUME, TB_SHADOWMAPARRAY);
 }
 

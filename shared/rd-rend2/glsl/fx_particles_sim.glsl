@@ -19,7 +19,7 @@ uniform sampler2D u_ScreenDepthMap;	// copy of the scene depth
 uniform mat4 u_FxMatrix[2];			// [0] world to clip, [1] clip to world
 uniform vec4 u_FxParams[4];			// [0] head, spawn count, pool size, dt
 									// [1] time, curl strength, depth valid, gravity
-									// [2] xy unused, z proj[10], w proj[14]
+									// [2] first slot, unused, proj[10], proj[14]
 									// [3] xyz view origin
 
 vec3 CurlNoise(vec3 p, float t)
@@ -40,10 +40,8 @@ vec3 WorldAt(vec2 uv, float depth)
 
 void main()
 {
-	uint id = gl_GlobalInvocationID.x;
-	uint pool = uint(u_FxParams[0].z);
-	if (id >= pool)
-		return;
+    uint pool = uint(u_FxParams[0].z);
+    uint id = uint(u_FxParams[2].x) + gl_GlobalInvocationID.x;
 
 	uint head = uint(u_FxParams[0].x);
 	uint count = uint(u_FxParams[0].y);
