@@ -188,6 +188,7 @@ body.modal-open { overflow: hidden; }
 .media figure { margin: 0; }
 .media img, .media video, .media iframe { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 0; border-radius: 10px; background: #070a12; }
 .media figure:first-child img, .media figure:first-child video, .media figure:first-child iframe { height: 100%; }
+.media.lead-videos figure video { height: auto; aspect-ratio: auto; object-fit: contain; }
 .media figcaption { font-size: 13px; color: var(--dim); margin-top: 6px; }
 .media-slot {
   display: grid; place-items: center; gap: 6px; aspect-ratio: 16 / 9; height: 100%; border-radius: 10px;

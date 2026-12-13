@@ -114,7 +114,7 @@
       else if (isPair(list[i], list[i + 1])) { pairs.push(compareItem(list[i], list[i + 1])); i++; }
       else rest.push(list[i]);
     }
-    let out = lead.length ? `<div class="media single">${lead.map(mediaItem).join('')}</div>` : '';
+    let out = lead.length ? `<div class="media single lead-videos">${lead.map(mediaItem).join('')}</div>` : '';
     if (pairs.length) out += `<div class="media-compare">${pairs.join('')}</div>`;
     if (rest.length) {
       const cls = rest.length === 1 ? ' single' : rest.length === 2 ? ' two' : '';

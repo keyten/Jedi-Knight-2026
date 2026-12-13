@@ -153,7 +153,7 @@ SECTIONS = [
     ("weather", "Weather",
      "Better-looking rain, surfaces that get wet, puddles, splashes and drops on the camera. Everything here only shows while it rains; try it anywhere with <code>r_we rain</code>.", [
         ("Rain", "weather", [
-            ("Rain streaks", "Wind-shaped rain with angle-dependent highlights from the optional Columbia profiles.", "r_rainStreaks"),
+            ("Rain streaks", "Wind-shaped rain, with wide comparisons of wet surfaces, splashes and distance haze on Vjun and t1_rail.", "r_rainStreaks"),
             ("Rain haze", "Heavy rain hides the distance; lamps glow through it.", "r_rainVolume"),
             ("Distant rain", "Far rain hands over from single drops to haze.", "r_rainLOD"),
             ("Rain splashes", "Small splashes where drops hit the ground, roofs and puddles.", "r_rainSplashes"),
@@ -499,16 +499,28 @@ MEDIA.update({
     "weather/rain-streaks": [
         {
             "type": "video",
+            "src": "assets/media/gallery/weather/rainstorm-vjun.mp4",
+            "poster": "assets/media/gallery/weather/rainstorm-vjun-poster.webp",
+            "lead": True,
+            "caption": "Vjun landing pad. Watch the splashes and reflections on the ramp while the distant entrance fades in the rain. Both sides use the same camera and lights."
+        },
+        {
+            "type": "video",
+            "src": "assets/media/gallery/weather/rainstorm-t1-rail.mp4",
+            "poster": "assets/media/gallery/weather/rainstorm-t1-rail-poster.webp",
+            "lead": True,
+            "caption": "Train roofs on t1_rail. Watch the wet metal and near impacts while successive cars recede into the rain haze. Both sides use the same camera and lights."
+        },
+        {
+            "type": "video",
             "src": "assets/media/gallery/weather/columbia-vjun-motion.mp4",
             "poster": "assets/media/gallery/weather/columbia-vjun-motion-poster.webp",
-            "lead": True,
             "caption": "Vjun entrance ramp (vjun1) in motion. The same moving drops under the same light, with the analytical profile on the left and Columbia on the right. The lower panel amplifies the pixel difference."
         },
         {
             "type": "video",
             "src": "assets/media/gallery/weather/columbia-t1-rail-motion.mp4",
             "poster": "assets/media/gallery/weather/columbia-t1-rail-motion-poster.webp",
-            "lead": True,
             "caption": "Train roof (t1_rail) in motion. The same moving drops under the same light, with the analytical profile on the left and Columbia on the right. The lower panel amplifies the pixel difference."
         },
         {
