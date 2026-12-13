@@ -100,6 +100,7 @@ SECTIONS = [
             ("Soft smoke contact", "Smoke fades into walls, floors and the near camera, with rounded billboard thickness.", "r_softParticles"),
             ("Smoke and glass ordering", "Smoke and glass are drawn in the right depth order instead of popping in front of each other.", "r_transparencySort"),
             ("Volumetric smoke", "Smoke from effects becomes real volume in the fog, lit and shadowed by it.", "r_volumetricParticles"),
+            ("Animated explosion smoke and steam", "Curling, light-responsive smoke from stock explosions and steam vents.", "r_fxFlipbook"),
             ("Lit smoke sprites", "Ordinary smoke sprites take the light of the place they are in.", "r_particleLighting"),
         ]),
         ("Fire, sparks and explosions", "effects", [
@@ -254,6 +255,14 @@ MOD = {
 SKIP = {"under-the-hood": ["Testing and internal flags"], "effects": ["Effects before and after"]}
 
 MEDIA = {
+    "effects/animated-explosion-smoke-and-steam": [
+        {"type": "image", "src": "assets/media/gallery/effects/stock-rocket-smoke-before.jpg", "caption": "Before: Rocket smoke after the blast (Hoth3). Original effects."},
+        {"type": "image", "src": "assets/media/gallery/effects/stock-rocket-smoke-after.jpg", "caption": "After: Rocket smoke after the blast (Hoth3). Animated smoke and steam PK3."},
+        {"type": "image", "src": "assets/media/gallery/effects/stock-thermal-smoke-before.jpg", "caption": "Before: Thermal detonator smoke after the blast (Hoth3). Original effects."},
+        {"type": "image", "src": "assets/media/gallery/effects/stock-thermal-smoke-after.jpg", "caption": "After: Thermal detonator smoke after the blast (Hoth3). Animated smoke and steam PK3."},
+        {"type": "image", "src": "assets/media/gallery/effects/stock-pressurized-steam-before.jpg", "caption": "Before: Running pressurized steam emitter (Hoth3). Original effects."},
+        {"type": "image", "src": "assets/media/gallery/effects/stock-pressurized-steam-after.jpg", "caption": "After: Running pressurized steam emitter (Hoth3). Animated smoke and steam PK3."},
+    ],
     'foliage/sunlight-through-thin-leaves': [{'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-lighting-v3-grass-before.jpg', 'caption': 'Before: grass, leaf lighting off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-lighting-v3-grass-after.jpg', 'caption': 'After: grass, two-sided leaf lighting with ambient and filtered sun (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-lighting-v3-ferns-before.jpg', 'caption': 'Before: ferns, leaf lighting off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-lighting-v3-ferns-after.jpg', 'caption': 'After: ferns, two-sided leaf lighting with ambient and filtered sun (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-lighting-v3-trees-before.jpg', 'caption': 'Before: trees, leaf lighting off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-lighting-v3-trees-after.jpg', 'caption': 'After: trees, two-sided leaf lighting with ambient and filtered sun (yavin1b)'}],
     'foliage/light-through-leaves-and-grass': [{'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-sun-grass-before.jpg', 'caption': 'Before: Grass, sun on, SSS off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-sun-grass-after.jpg', 'caption': 'After: Grass, sun on, SSS on (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-sun-ferns-before.jpg', 'caption': 'Before: Fern leaves, sun on, SSS off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-sun-ferns-after.jpg', 'caption': 'After: Fern leaves, sun on, SSS on (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-sun-trees-before.jpg', 'caption': 'Before: Tree leaves, sun on, SSS off (yavin1b)'}, {'type': 'image', 'src': 'assets/media/gallery/foliage/foliage-sss-sun-trees-after.jpg', 'caption': 'After: Tree leaves, sun on, SSS on (yavin1b)'}],
     "lighting/material-lights-on-characters-and-moving-objects": [

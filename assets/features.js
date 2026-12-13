@@ -1103,6 +1103,51 @@ window.FEATURES = {
    }
   ]
  },
+ "effects/animated-explosion-smoke-and-steam": {
+  "group": "Effects and destruction · Smoke",
+  "title": "Animated explosion smoke and steam",
+  "cvar": "r_fxFlipbook",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Animated explosion smoke and steam",
+    "html": "<p>The optional <code>zzzzz_rend2_stock_smoke.pk3</code> updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.</p>\n<p>Copy the PK3 into <code>base</code> or the active mod directory. Run <code>exec rend2_stock_smoke.cfg</code>, then <code>vid_restart</code>. The preset enables <code>fx_modernMotion</code>, <code>r_fxFlipbook</code>, <code>r_fxSixWay</code>, <code>r_volumetricFog 2</code> and <code>r_particleLighting</code>. Set <code>r_fxFlipbook 0</code> for a still image. To restore the original effect definitions, remove the PK3 and restart the game.</p>\n<p><strong>Lighting and light shafts.</strong> The animated layer uses camera-facing sprites. They pick up the direction, color and shadows of scene lighting, while their opacity hides the background in the camera view. Attenuating a beam through smoke requires density in the <a href=\"#f/effects/volumetric-smoke\">fog grid</a>. The build based on the project's installed assets preserves an optional <code>volumetricMedia</code> block for rocket smoke. Turn on <code>r_volumetricParticles 1</code> to use that layer with <code>r_volumetricFog 2</code>. The thermal smoke and steam replacements supply sprite layers only.</p>\n<p>With <a href=\"#f/fog/shadows-inside-thick-fog\">media self-shadowing</a>, that density can dim light traveling through it. <code>r_volumetricSelfShadow 1</code> handles sunlight, and mode <code>2</code> also handles a limited set of dynamic lights. Apply the mode with <code>vid_restart</code>. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.</p>\n<p><strong>Measured cost.</strong> In hidden SP on Hoth3 at 960×540 on an RTX 2060, two 100-frame runs per configuration measured 3.12–3.24 → 4.50–5.04 ms for the GPU main view with 12 explosions, and 3.14–3.25 → 4.77–5.09 ms with 12 steam bursts. The captures and timings use sprite lighting with volumetric FX particle injection disabled.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-rocket-smoke-before.jpg",
+    "caption": "Before: Rocket smoke after the blast (Hoth3). Original effects."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-rocket-smoke-after.jpg",
+    "caption": "After: Rocket smoke after the blast (Hoth3). Animated smoke and steam PK3."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-thermal-smoke-before.jpg",
+    "caption": "Before: Thermal detonator smoke after the blast (Hoth3). Original effects."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-thermal-smoke-after.jpg",
+    "caption": "After: Thermal detonator smoke after the blast (Hoth3). Animated smoke and steam PK3."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-pressurized-steam-before.jpg",
+    "caption": "Before: Running pressurized steam emitter (Hoth3). Original effects."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-pressurized-steam-after.jpg",
+    "caption": "After: Running pressurized steam emitter (Hoth3). Animated smoke and steam PK3."
+   }
+  ]
+ },
  "effects/lit-smoke-sprites": {
   "group": "Effects and destruction · Smoke",
   "title": "Lit smoke sprites",
