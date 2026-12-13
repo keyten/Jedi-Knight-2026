@@ -333,12 +333,67 @@ RE_AddPolyToScene
 =====================
 */
 
+static int R_PolyFogIndex(const polyVert_t* verts, int numVerts)
+{
+    if (!tr.world || tr.world->numfogs <= 1 || numVerts < 1) return 0;
+    vec3_t bounds[2];
+    VectorCopy(verts[0].xyz, bounds[0]);
+    VectorCopy(verts[0].xyz, bounds[1]);
+    for (int i = 1; i < numVerts; ++i)
+        AddPointToBounds(verts[i].xyz, bounds[0], bounds[1]);
+    for (int i = 1; i < tr.world->numfogs; ++i) {
+        const fog_t& fog = tr.world->fogs[i];
+        if (bounds[1][0] >= fog.bounds[0][0] && bounds[1][1] >= fog.bounds[0][1] &&
+            bounds[1][2] >= fog.bounds[0][2] && bounds[0][0] <= fog.bounds[1][0] &&
+            bounds[0][1] <= fog.bounds[1][1] && bounds[0][2] <= fog.bounds[1][2]) return i;
+    }
+    return 0;
+}
+
+qboolean RE_AddFxTrailToScene(qhandle_t handle, const polyVert_t* edges, int numPoints)
+{
+    if (!tr.registered || !R_FxTrailBatching() || !edges || numPoints < 3 ||
+        numPoints > FX_TRAIL_MAX_POINTS || r_numpolys >= max_polys ||
+        r_numpolyverts + 2 * numPoints > max_polyverts)
+        return qfalse;
+
+    const shader_t* shader = R_GetShaderByHandle(handle);
+    if (shader->remappedShader) shader = shader->remappedShader;
+    if (shader->numUnfoggedPasses != 1 || shader->numDeforms || shader->decalLit ||
+        shader->isSky || shader->isPortal || shader->useDistortion || shader->glassProfile ||
+        shader->fogPass || shader->numSurfaceSpriteStages)
+        return qfalse;
+
+    const shaderStage_t* stage = shader->stages[0];
+    if (!stage) return qfalse;
+    const auto bits = stage->stateBits;
+    const auto src = bits & GLS_SRCBLEND_BITS;
+    if ((src != GLS_SRCBLEND_ONE && src != GLS_SRCBLEND_SRC_ALPHA) ||
+        (bits & GLS_DSTBLEND_BITS) != GLS_DSTBLEND_ONE || (bits & GLS_DEPTHMASK_TRUE))
+        return qfalse;
+
+    int fog = 0;
+    if (tr.world && tr.world->numfogs > 1) {
+        fog = R_PolyFogIndex(edges, 4);
+        for (int i = 1; i + 1 < numPoints; ++i)
+            if (R_PolyFogIndex(edges + 2*i, 4) != fog) return qfalse;
+    }
+
+    auto& poly = backEndData->polys[r_numpolys++];
+    poly.surfaceType = SF_POLY;
+    poly.hShader = handle;
+    poly.fogIndex = fog;
+    poly.numVerts = 2 * numPoints;
+    poly.trailSegments = numPoints - 1;
+    poly.verts = &backEndData->polyVerts[r_numpolyverts];
+    Com_Memcpy(poly.verts, edges, poly.numVerts * sizeof(*edges));
+    r_numpolyverts += poly.numVerts;
+    return qtrue;
+}
+
 void RE_AddPolyToScene( qhandle_t hShader, int numVerts, const polyVert_t *verts, int numPolys ) {
 	srfPoly_t	*poly;
-	int			i, j;
-	int			fogIndex;
-	fog_t		*fog;
-	vec3_t		bounds[2];
+	int j;
 
 	if ( !tr.registered ) {
 		return;
@@ -356,6 +411,7 @@ void RE_AddPolyToScene( qhandle_t hShader, int numVerts, const polyVert_t *verts
 		poly->surfaceType = SF_POLY;
 		poly->hShader = hShader;
 		poly->numVerts = numVerts;
+		poly->trailSegments = 0;
 		poly->verts = &backEndData->polyVerts[r_numpolyverts];
 
 		Com_Memcpy( poly->verts, &verts[numVerts*j], numVerts * sizeof( *verts ) );
@@ -364,36 +420,7 @@ void RE_AddPolyToScene( qhandle_t hShader, int numVerts, const polyVert_t *verts
 		r_numpolys++;
 		r_numpolyverts += numVerts;
 
-		// if no world is loaded
-		if ( tr.world == NULL ) {
-			fogIndex = 0;
-		}
-		// see if it is in a fog volume
-		else if ( tr.world->numfogs == 1 ) {
-			fogIndex = 0;
-		} else {
-			// find which fog volume the poly is in
-			VectorCopy( poly->verts[0].xyz, bounds[0] );
-			VectorCopy( poly->verts[0].xyz, bounds[1] );
-			for ( i = 1 ; i < poly->numVerts ; i++ ) {
-				AddPointToBounds( poly->verts[i].xyz, bounds[0], bounds[1] );
-			}
-			for ( fogIndex = 1 ; fogIndex < tr.world->numfogs ; fogIndex++ ) {
-				fog = &tr.world->fogs[fogIndex];
-				if ( bounds[1][0] >= fog->bounds[0][0]
-					&& bounds[1][1] >= fog->bounds[0][1]
-					&& bounds[1][2] >= fog->bounds[0][2]
-					&& bounds[0][0] <= fog->bounds[1][0]
-					&& bounds[0][1] <= fog->bounds[1][1]
-					&& bounds[0][2] <= fog->bounds[1][2] ) {
-					break;
-				}
-			}
-			if ( fogIndex == tr.world->numfogs ) {
-				fogIndex = 0;
-			}
-		}
-		poly->fogIndex = fogIndex;
+		poly->fogIndex = R_PolyFogIndex(poly->verts, numVerts);
 	}
 }
 

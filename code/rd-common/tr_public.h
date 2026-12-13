@@ -383,6 +383,8 @@ typedef struct {
 
 typedef	refexport_t* (QDECL *GetRefAPI_t) (int apiVersion, refimport_t *rimp);
 
+#include "../../shared/fx/FxTrailExport.h"
+
 // Optional renderer extension (rend2 LTC area lights, r_ltcAreaLights),
 // looked up as "GetRefAreaLightAPI" next to GetRefAPI: renderers without it
 // simply lack the symbol, so refexport_t and REF_API_VERSION stay unchanged.

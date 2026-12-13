@@ -155,13 +155,18 @@ void CParticle::DrawModernTrail()
     if (!mTrail) mTrail.reset(new FxModern::Trail);
     mTrail->Add(mOrigin1, theFxHelper.mTime);
     if (mTrail->count < 2 || theFxHelper.mModernTrailSegments >= 192) return;
-    mTrail->Submit(cg.refdef.vieworg, theFxHelper.mTime, mModern->trailLife,
-        mModern->trailWidth, mRefEnt.shaderRGBA, [&](polyVert_t* quad) {
-            if (theFxHelper.mModernTrailSegments >= 192) return false;
-            ++theFxHelper.mModernTrailSegments;
-            theFxHelper.AddPolyToScene(mRefEnt.customShader, 4, quad);
-            return true;
-        });
+    polyVert_t edges[2 * FxModern::Trail::MaxPoints];
+    const int budget = 192 - theFxHelper.mModernTrailSegments;
+    const int points = mTrail->Build(cg.refdef.vieworg, theFxHelper.mTime,
+        mModern->trailLife, mModern->trailWidth, mRefEnt.shaderRGBA, budget, edges);
+    if (points < 2) return;
+    theFxHelper.mModernTrailSegments += points - 1;
+    if (theFxHelper.AddTrailToScene(mRefEnt.customShader, edges, points)) return;
+    for (int i = 0; i + 1 < points; ++i) {
+        const int v = i * 2;
+        polyVert_t quad[4] = {edges[v], edges[v+1], edges[v+3], edges[v+2]};
+        theFxHelper.AddPolyToScene(mRefEnt.customShader, 4, quad);
+    }
 }
 
 void CParticle::Draw()

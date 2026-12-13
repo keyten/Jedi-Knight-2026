@@ -1003,6 +1003,8 @@ intptr_t CL_CgameSystemCalls( intptr_t *args ) {
 
 	case CG_R_GETLIGHTING:
 		return re.GetLighting( (const float * ) VMA(1), (float *) VMA(2), (float *) VMA(3), (float *) VMA(4) );
+	case CG_R_ADDFXTRAIL:
+		return reFxTrail && reFxTrail->AddTrail((qhandle_t)args[1], (const polyVert_t*)VMA(2), args[3]);
 	case CG_R_ADDPOLYTOSCENE:
 		re.AddPolyToScene( args[1], args[2], (const polyVert_t *) VMA(3), 1 );
 		return 0;

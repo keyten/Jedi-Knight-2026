@@ -423,7 +423,8 @@ static void RB_SurfacePolychain( srfPoly_t *p ) {
 	int		i;
 	int		numv;
 
-	RB_CHECKOVERFLOW( p->numVerts, 3*(p->numVerts - 2) );
+	const int numIndexes = p->trailSegments ? 6 * p->trailSegments : 3 * (p->numVerts - 2);
+	RB_CHECKOVERFLOW(p->numVerts, numIndexes);
 
 	if (tess.shader->decalLit && p->numVerts >= 3)
 	{
@@ -452,6 +453,22 @@ static void RB_SurfacePolychain( srfPoly_t *p ) {
 		tess.vertexColors[numv][3] = p->verts[ i ].modulate[3] / 255.0f;
 
 		numv++;
+	}
+
+	if (p->trailSegments) {
+		for (i = 0; i < p->trailSegments; ++i) {
+			const int v = tess.numVertexes + 2 * i;
+			glIndex_t* index = tess.indexes + tess.numIndexes;
+			index[0] = v;
+			index[1] = v + 1;
+			index[2] = v + 3;
+			index[3] = v;
+			index[4] = v + 3;
+			index[5] = v + 2;
+			tess.numIndexes += 6;
+		}
+		tess.numVertexes = numv;
+		return;
 	}
 
 	// generate fan indexes into the tess array

@@ -355,6 +355,8 @@ typedef struct refimport_s {
 	refexport_t *GetRefAPI( int apiVersion, refimport_t *rimp );
 #else
 	typedef	refexport_t* (QDECL *GetRefAPI_t) (int apiVersion, refimport_t *rimp);
+
+#include "../../shared/fx/FxTrailExport.h"
 #endif
 
 // Optional renderer extension (rend2 LTC area lights, r_ltcAreaLights),

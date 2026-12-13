@@ -264,6 +264,7 @@ extern	clientStatic_t		cls;
 extern	refexport_t		re;		// interface to refresh .dll
 extern	const refAreaLightExport_t	*reAreaLights;	// optional renderer extension, may be NULL
 extern	const refFoliageExport_t	*reFoliage;		// optional renderer extension, may be NULL
+extern const refFxTrailExport_t* reFxTrail;
 extern	const refFoliageWaveExport_t	*reFoliageWaves;	// optional renderer extension, may be NULL
 extern	const refFoliageCutExport_t	*reFoliageCut;	// optional renderer extension, may be NULL
 extern	const refFractureExport_t	*reFracture;	// optional renderer extension, may be NULL

@@ -10,6 +10,7 @@ These extensions use the SP and MP EFX schedulers and the shared Rend2 renderer.
 | `r_fxSixWay` | 0 | Apply directional smoke masks to eligible flipbooks |
 | `fx_modernWorld` | 0 | Apply authored world response and surface-specific blaster layers |
 | `fx_modernTrails` | 0 | Submit connected camera-facing particle ribbons |
+| `r_fxTrailBatching` | 0 | Draw each compatible additive ribbon as one indexed mesh |
 | `r_fxGpuParticleRange` | 0 | Limit dispatch and draw to occupied groups in the existing GPU pool |
 
 The controls apply live. The GPU range control uses the existing GPU particle mode on OpenGL 4.3. Each new sprite shader has a regular stage for the fallback image. The supplied EFX append no layers to stock files. With the pack installed, the surface impact hook adds a separate effect for supported surfaces while its cvar is enabled.
@@ -51,6 +52,36 @@ Epic's [impact data example](https://dev.epicgames.com/documentation/unreal-engi
 The [Niagara ribbon renderer](https://dev.epicgames.com/documentation/en-us/unreal-engine/niagara-renderers?application_version=4.27) connects ordered particles and can tile by distance. An EFX sprite with `trailHistory 4 280` keeps up to 12 positions and emits connected, tapered, camera-facing segments with distance-based UVs. The values are half-width in world units and maximum age in milliseconds. The subdivision budget caps submission at 192 segments per FX update. First-person sprites are excluded. The trail holds no separate state once its parent particle expires.
 
 The existing GPU simulator already provides gravity, curl, drag and scene-depth collision for sparks, embers and dust. The new range mode records conservative expiration per block of 64 slots and dispatches and draws the same ascending slot interval after trimming empty groups at both ends. This preserves the dust blending order. Interleaved bursts can keep an interval broad through ring wrap. Depth copy, per-pixel overdraw and expensive materials remain separate costs. [Niagara scalability](https://dev.epicgames.com/documentation/en-us/unreal-engine/scalability-and-best-practices-for-niagara) discusses the tradeoffs of GPU simulation and effect budgets.
+
+### Ribbon draw batching
+
+[Niagara's ribbon renderer](https://dev.epicgames.com/documentation/en-us/unreal-engine/render-module-reference-for-niagara-effects-in-unreal-engine) uses ordered ribbon points and supports distance-based UVs. [Godot's particle trail mesh](https://docs.godotengine.org/en/stable/tutorials/3d/particles/trails.html) connects consecutive sections. Rend2 keeps the existing points, width, UVs, colors and per-quad triangles. Adjacent segments share a vertex pair and go through the normal indexed draw path as one world surface.
+
+Set `fx_modernTrails 1` and `r_fxTrailBatching 1` for authored ribbons. The batching switch applies live and works on OpenGL 3.2. The optional renderer export and SP capability check preserve the old polygon submission route with older builds. Multi-pass, alpha-blended and depth-writing materials, unsupported render modes, and ribbons spanning different BSP fog volumes keep their segment draws. The existing 192-segment budget still applies. When enabled, a batched ribbon sorts as a single surface. Interactions with alpha surfaces in the same sort layer can therefore change compared with segment-by-segment sorting.
+
+```powershell
+python tools/fx/capture_trail_batches.py --native <release> --base <stock-base-dir> --out <evidence-dir>
+```
+
+The benchmark renders 24 trails, freezes their history, and alternates the switch off/on/off/on without moving the camera. It records render items and mesh counts, CPU main-pass time and GPU main-view time. It also checks the ordinary alpha-blended fallback and captures an empty control. Use `--gl32 --ordered 0` to exercise the baseline OpenGL policy with per-surface transparency sorting disabled.
+
+Measured on Hoth3 at 960×540 on an RTX 2060, with 118 sampled frames
+per mode. The segment budget admitted 192 segments from 18 of the 24
+spawned ribbons. The table shows the range of medians across the two
+runs in each mode.
+
+| Main view metric | Segment draws | Ribbon draws |
+| --- | ---: | ---: |
+| Total draw items | 334 | 160 |
+| Scene polygon submissions | 197 | 23 |
+| CPU record and submit | 3.830–4.051 ms | 2.323–2.351 ms |
+| GPU main view | 4.793–5.056 ms | 3.202–3.249 ms |
+
+On the fixed ribbon region, six pixels differed by one display code,
+the two repeated controls matched exactly, and the alpha fallback
+matched exactly. With OpenGL 3.2 and per-surface transparency sorting
+disabled, Rend2 already coalesced the original additive draws. Polygon
+submissions still went from 197 to 23, while draw items stayed at 120.
 
 ## Preview in SP
 

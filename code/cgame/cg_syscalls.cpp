@@ -319,6 +319,11 @@ void	cgi_R_GetLighting( const vec3_t origin, vec3_t ambientLight, vec3_t directe
 	Q_syscall( CG_R_GETLIGHTING, origin, ambientLight, directedLight, ligthDir );
 }
 
+qboolean cgi_R_AddFxTrail(qhandle_t shader, const polyVert_t* edges, int numPoints)
+{
+	return (qboolean)Q_syscall(CG_R_ADDFXTRAIL, shader, edges, numPoints);
+}
+
 void	cgi_R_AddPolyToScene( qhandle_t hShader , int numVerts, const polyVert_t *verts ) {
 	Q_syscall( CG_R_ADDPOLYTOSCENE, hShader, numVerts, verts );
 }

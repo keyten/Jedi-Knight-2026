@@ -4741,6 +4741,12 @@ extern "C" Q_EXPORT const refPhysicalLightExport_t* QDECL GetRefPhysicalLightAPI
 	return &physicalLights;
 }
 
+extern "C" Q_EXPORT const refFxTrailExport_t* QDECL GetRefFxTrailAPI(void)
+{
+    static const refFxTrailExport_t exports = { RE_AddFxTrailToScene };
+    return &exports;
+}
+
 /*
 @@@@@@@@@@@@@@@@@@@@@
 GetRefLensWaterAPI

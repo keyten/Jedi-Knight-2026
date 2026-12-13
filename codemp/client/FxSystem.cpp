@@ -76,6 +76,12 @@ static cvar_t *fx_physicalizationComposite, *fx_physicalizationAdaptive, *fx_phy
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
 static cvar_t *fxModernMotion, *fxModernWind, *fxModernWorld, *fxModernTrails;
+static cvar_t *fxTrailBatching;
+
+bool SFxHelper::AddTrailToScene(int shader, const polyVert_t* edges, int numPoints)
+{
+    return numPoints > 2 && fxTrailBatching && fxTrailBatching->integer && reFxTrail && reFxTrail->AddTrail(shader, edges, numPoints);
+}
 
 static bool FX_IsWaterfallMist(const char *effect)
 {
@@ -160,6 +166,7 @@ void SFxHelper::ReInit(refdef_t* pRefdef)
 	fxModernMotion = Cvar_Get("fx_modernMotion", "0", CVAR_ARCHIVE);
     fxModernWorld = Cvar_Get("fx_modernWorld", "0", CVAR_ARCHIVE);
     fxModernTrails = Cvar_Get("fx_modernTrails", "0", CVAR_ARCHIVE);
+    fxTrailBatching = Cvar_Get("r_fxTrailBatching", "0", CVAR_ARCHIVE);
     mModernPulses = {};
     mModernNextWake = 0;
     mModernPushEnd = 0;

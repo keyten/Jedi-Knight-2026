@@ -111,6 +111,7 @@ struct SFxHelper
 	int		RegisterShader( const gsl::cstring_span& shader );
 	int		RegisterModel( const gsl::cstring_span& model );
 
+	bool AddTrailToScene(int shader, const polyVert_t* edges, int numPoints);
 	void	AddPolyToScene( int shader, int count, polyVert_t *verts );
 
 	void	CameraShake( vec3_t origin, float intensity, int radius, int time );

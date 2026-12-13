@@ -36,6 +36,7 @@ static cvar_t *physicalOptIn, *physicalOptOut;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
 static cvar_t *fxModernMotion, *fxModernWind, *fxModernWorld, *fxModernTrails;
+static cvar_t *fxTrailBatching, *fxTrailCapability;
 
 static bool FX_IsWaterfallMist(const char *effect)
 {
@@ -114,6 +115,8 @@ void SFxHelper::Init()
 	fxModernMotion = gi.cvar("fx_modernMotion", "0", CVAR_ARCHIVE);
     fxModernWorld = gi.cvar("fx_modernWorld", "0", CVAR_ARCHIVE);
     fxModernTrails = gi.cvar("fx_modernTrails", "0", CVAR_ARCHIVE);
+    fxTrailBatching = gi.cvar("r_fxTrailBatching", "0", CVAR_ARCHIVE);
+    fxTrailCapability = gi.cvar("cl_rendererFxTrail", "0", CVAR_ROM);
     mModernPulses = {};
     mModernNextWake = 0;
     mPreviewSeed = 0;
@@ -323,6 +326,11 @@ void SFxHelper::AddVolumetricParticle( const refVolParticle_t *particle )
 }
 
 //------------------------------------------------------
+bool SFxHelper::AddTrailToScene(int shader, const polyVert_t* edges, int numPoints)
+{
+    return numPoints > 2 && fxTrailBatching && fxTrailBatching->integer && fxTrailCapability->integer && cgi_R_AddFxTrail(shader, edges, numPoints);
+}
+
 void SFxHelper::AddPolyToScene( int shader, int count, polyVert_t *verts )
 {
 	cgi_R_AddPolyToScene( shader, count, verts );

@@ -7,6 +7,8 @@ static cvar_t *r_softParticles, *r_softParticleDistance, *r_particleNearFade;
 static cvar_t *r_particleSort;
 static cvar_t *r_particleProfile;
 static cvar_t *r_particleBatching;
+static cvar_t *r_fxTrailBatching;
+bool R_FxTrailBatching() { return r_fxTrailBatching && r_fxTrailBatching->integer != 0; }
 static cvar_t *r_fxFlipbook, *r_fxSixWay;
 static cvar_t *r_transparencySort, *r_particleVolume, *r_particleSoftScale, *r_particleCulling;
 static cvar_t *r_particleDepthOnDemand;
@@ -32,7 +34,7 @@ bool R_ParticleShapeShader(const shader_t *shader)
 bool R_ParticleDepthOnDemand() { return r_particleDepthOnDemand->integer != 0; }
 static unsigned particleDepthCopies;
 static double particleProfileTimes[3];
-static unsigned particleProfileCounts[3];
+static unsigned particleProfileCounts[6];
 static bool particleProfileFresh;
 static std::string particleProfileBuffer;
 static bool particleProfileOverflow;
@@ -76,6 +78,15 @@ void R_ParticleProfileFrame(double recordUs, double submitUs, double sortUs, uns
 {
 	particleProfileTimes[0] = recordUs; particleProfileTimes[1] = submitUs; particleProfileTimes[2] = sortUs;
 	particleProfileCounts[0] = items; particleProfileCounts[1] = particles; particleProfileCounts[2] = particleDepthCopies;
+    particleProfileCounts[3] = backEnd.refdef.numPolys;
+    particleProfileCounts[4] = particleProfileCounts[5] = 0;
+    for (int i = 0; i < backEnd.refdef.numPolys; ++i) {
+        const int segments = backEnd.refdef.polys[i].trailSegments;
+        if (segments) {
+            ++particleProfileCounts[4];
+            particleProfileCounts[5] += segments;
+        }
+    }
 	particleProfileFresh = true;
 	particleDepthCopies = 0;
 }
@@ -84,9 +95,10 @@ void R_ParticleProfilePrint()
 {
 	if (!R_ParticleProfileActive() || !particleProfileFresh) return;
 	// Report outside Main View's GPU timestamp interval; log I/O must not be timed.
-	R_ParticleProfileLog("PARTICLE_PROFILE|record=%.3f|submit=%.3f|sort=%.3f|items=%u|particles=%u|depthCopies=%u\n",
+	R_ParticleProfileLog("PARTICLE_PROFILE|record=%.3f|submit=%.3f|sort=%.3f|items=%u|particles=%u|depthCopies=%u|polys=%u|trailMeshes=%u|trailSegments=%u\n",
 		particleProfileTimes[0], particleProfileTimes[1], particleProfileTimes[2],
-		particleProfileCounts[0], particleProfileCounts[1], particleProfileCounts[2]);
+		particleProfileCounts[0], particleProfileCounts[1], particleProfileCounts[2],
+        particleProfileCounts[3], particleProfileCounts[4], particleProfileCounts[5]);
 	particleProfileFresh = false;
 }
 static float particleTestDistance, particleTestRadius;
@@ -291,6 +303,8 @@ void RB_FxAtlasSetup(const shader_t* shader, UniformDataWriter& uniforms, Sample
 
 void R_InitParticleCvars()
 {
+    r_fxTrailBatching = R_Cvar("r_fxTrailBatching", "0", CVAR_ARCHIVE,
+        "Group each compatible additive FX ribbon into one indexed draw");
     r_fxFlipbook = R_Cvar("r_fxFlipbook", "0", CVAR_ARCHIVE, "Use authored interpolated FX sprite atlases");
     r_fxSixWay = R_Cvar("r_fxSixWay", "0", CVAR_ARCHIVE, "Apply authored six-direction masks to FX flipbooks");
 	particleTestDistance = 0.0f;

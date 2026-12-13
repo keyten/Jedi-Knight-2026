@@ -6,6 +6,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "FxTrailExport.h"
+
 // q_math.c has a separate RNG per executable / game module.
 extern "C" uint32_t Rand_ExchangeState(uint32_t seed);
 
@@ -199,7 +201,7 @@ struct PulseField {
 };
 
 struct Trail {
-    static constexpr int MaxPoints = 12;
+    static constexpr int MaxPoints = FX_TRAIL_MAX_POINTS;
     struct Point {
         vec3_t position;
         int time;
@@ -234,11 +236,21 @@ struct Trail {
         count = std::min(count + 1, MaxPoints);
     }
 
-    template<typename Draw>
-    void Submit(const vec3_t eye, int now, float life, float width, const byte* rgba, Draw draw) const
+    int Build(const vec3_t eye, int now, float life, float width, const byte* rgba,
+        int maxSegments, polyVert_t* edges) const
     {
-        polyVert_t edge[MaxPoints][2] = {};
-        for (int i = 0; i < count; ++i) {
+        if (count < 2 || maxSegments < 1 || !rgba[3]) return 0;
+        // When the older points have faded, keep the point immediately before
+        // the first visible one so the first segment still tapers to zero.
+        int first = 1;
+        for (; first < count; ++first) {
+            const float fade = std::max(0.0f, 1.0f - (now - At(first).time) / life);
+            if (byte(rgba[3] * fade)) break;
+        }
+        if (first == count) return 0;
+        --first;
+        const int end = std::min(count, first + maxSegments + 1);
+        for (int i = first; i < end; ++i) {
             const Point& p = At(i);
             vec3_t tangent, view, side;
             VectorSubtract(At(std::min(i+1, count-1)).position, At(std::max(i-1, 0)).position, tangent);
@@ -247,18 +259,15 @@ struct Trail {
             if (VectorNormalize(side) == 0.0f) VectorClear(side);
             const float fade = std::max(0.0f, 1.0f - (now - p.time) / life);
             for (int j = 0; j < 2; ++j) {
-                auto& v = edge[i][j];
+                auto& v = edges[2 * (i - first) + j];
                 VectorMA(p.position, (j ? -1.0f : 1.0f) * width * fade, side, v.xyz);
                 v.st[0] = (p.distance - At(0).distance) * 0.03125f;
                 v.st[1] = float(j);
                 for (int k = 0; k < 3; ++k) v.modulate[k] = rgba[k];
                 v.modulate[3] = byte(rgba[3] * fade);
             }
-            if (i && edge[i][0].modulate[3] > 0) {
-                polyVert_t quad[4] = {edge[i-1][0], edge[i-1][1], edge[i][1], edge[i][0]};
-                if (!draw(quad)) break;
-            }
         }
+        return end - first;
     }
 };
 

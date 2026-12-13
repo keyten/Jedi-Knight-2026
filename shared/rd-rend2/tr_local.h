@@ -3727,6 +3727,7 @@ typedef struct srfPoly_s {
 	int				fogIndex;
 	int				numVerts;
 	polyVert_t		*verts;
+	int trailSegments; // 0 for polygon fans; otherwise a stream of edge pairs
 } srfPoly_t;
 
 typedef struct srfFlare_s {
@@ -5517,6 +5518,8 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags 
 
 void R_AddMD3Surfaces( trRefEntity_t *e, int entityNum );
 void R_AddPolygonSurfaces( const trRefdef_t *refdef );
+qboolean RE_AddFxTrailToScene(qhandle_t shader, const polyVert_t* edges, int numPoints);
+bool R_FxTrailBatching();
 
 void R_DecomposeSort( uint32_t sort, int *entityNum, shader_t **shader, int *cubemap, int *postRender );
 uint32_t R_CreateSortKey(int entityNum, int sortedShaderIndex, int cubemapIndex, int postRender);

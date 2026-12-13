@@ -225,6 +225,7 @@ public:
 		return re->RegisterModel( model );
 	}
 
+	bool AddTrailToScene(int shader, const polyVert_t* edges, int numPoints);
 	inline	void	AddPolyToScene( int shader, int count, polyVert_t *verts )
 	{
 		re->AddPolyToScene( shader, count, verts, 1 );

@@ -88,6 +88,7 @@ clientStatic_t		cls;
 refexport_t	re;
 const refAreaLightExport_t	*reAreaLights = NULL;	// optional, see tr_public.h
 const refFoliageExport_t	*reFoliage = NULL;		// optional, see tr_public.h
+const refFxTrailExport_t* reFxTrail = nullptr;
 const refFoliageWaveExport_t	*reFoliageWaves = NULL;	// optional, see tr_public.h
 const refFoliageCutExport_t	*reFoliageCut = NULL;	// optional, see tr_public.h
 const refFractureExport_t	*reFracture = NULL;		// optional, see tr_public.h
@@ -917,6 +918,8 @@ static void CL_ShutdownRef( qboolean restarting ) {
 
 	memset( &re, 0, sizeof( re ) );
 	reAreaLights = NULL;
+	reFxTrail = nullptr;
+	Cvar_Set2("cl_rendererFxTrail", "0", qtrue);
 	reFoliage = NULL;
 	reFoliageWaves = NULL;
 	Cvar_Set2( "cl_rendererFoliageWaves", "0", qtrue );
@@ -1242,6 +1245,10 @@ void CL_InitRef( void ) {
 	GetRefAreaLightAPI_t GetRefAreaLightAPI = (GetRefAreaLightAPI_t)Sys_LoadFunction( rendererLib, "GetRefAreaLightAPI" );
 	reAreaLights = GetRefAreaLightAPI ? GetRefAreaLightAPI() : NULL;
 	GetRefFoliageAPI_t GetRefFoliageAPI = (GetRefFoliageAPI_t)Sys_LoadFunction( rendererLib, "GetRefFoliageAPI" );
+	const auto GetRefFxTrailAPI = (GetRefFxTrailAPI_t)Sys_LoadFunction(rendererLib, "GetRefFxTrailAPI");
+	reFxTrail = GetRefFxTrailAPI ? GetRefFxTrailAPI() : nullptr;
+	Cvar_Get("cl_rendererFxTrail", "0", CVAR_ROM);
+	Cvar_Set2("cl_rendererFxTrail", reFxTrail ? "1" : "0", qtrue);
 	reFoliage = GetRefFoliageAPI ? GetRefFoliageAPI() : NULL;
 	GetRefFoliageWaveAPI_t GetRefFoliageWaveAPI = (GetRefFoliageWaveAPI_t)Sys_LoadFunction( rendererLib, "GetRefFoliageWaveAPI" );
 	reFoliageWaves = GetRefFoliageWaveAPI ? GetRefFoliageWaveAPI() : NULL;

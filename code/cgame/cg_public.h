@@ -395,4 +395,8 @@ Ghoul2 Insert End
 
 //----------------------------------------------
 
+// Native extension, negotiated by cl_rendererFxTrail. Keep it outside the
+// sequential imports so engines with other optional calls keep their numbers.
+enum { CG_R_ADDFXTRAIL = 512 };
+
 #endif // _CG_PUBLIC_H

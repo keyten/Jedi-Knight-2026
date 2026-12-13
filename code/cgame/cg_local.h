@@ -1068,6 +1068,7 @@ qboolean	cgi_R_inPVS( vec3_t p1, vec3_t p2 );
 
 // polys are intended for simple wall marks, not really for doing
 // significant construction
+qboolean cgi_R_AddFxTrail(qhandle_t shader, const polyVert_t* edges, int numPoints);
 void	cgi_R_AddPolyToScene( qhandle_t hShader , int numVerts, const polyVert_t *verts );
 void	cgi_R_AddLightToScene( const vec3_t org, float intensity, float r, float g, float b );
 qboolean	cgi_R_AddLineLightToScene( const vec3_t start, const vec3_t end, float radius, float range, float r, float g, float b );
