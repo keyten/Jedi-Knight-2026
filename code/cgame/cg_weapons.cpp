@@ -2914,6 +2914,57 @@ Caused by an EV_MISSILE_MISS event, or directly by local bullet tracing
 =================
 */
 extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
+#include "../../shared/fx/FxStockImpact.h"
+
+static qboolean CG_StockSurfaceFx( centity_t *cent, vec3_t origin, vec3_t normal )
+{
+	if ( !gi.Cvar_VariableIntegerValue( "fx_stockMaterialImpacts" ) )
+	{
+		return qfalse;
+	}
+
+	const int skip = cent ? cent->currentState.number : ENTITYNUM_NONE;
+	vec3_t start, end;
+	trace_t tr;
+	VectorMA( origin, 3.0f, normal, start );
+	VectorMA( origin, -5.0f, normal, end );
+	CG_Trace( &tr, start, vec3_origin, vec3_origin, end, skip, MASK_SOLID | CONTENTS_WATER );
+	if ( tr.fraction == 1.0f || tr.startsolid || (tr.surfaceFlags & SURF_NOIMPACT) )
+	{
+		return qfalse;
+	}
+
+	const char *effect = FX_StockImpactEffect( tr.surfaceFlags & MATERIAL_MASK );
+	if ( tr.contents & CONTENTS_WATER )
+	{
+		effect = "rend2/stock_contact_water";
+	}
+	if ( !effect )
+	{
+		return qfalse;
+	}
+
+	char filename[MAX_QPATH];
+	Com_sprintf( filename, sizeof( filename ), "effects/%s.efx", effect );
+	fileHandle_t file = 0;
+	const int length = cgi_FS_FOpenFile( filename, &file, FS_READ );
+	if ( file )
+	{
+		cgi_FS_FCloseFile( file );
+	}
+	if ( length <= 0 )
+	{
+		return qfalse;
+	}
+	const int id = theFxScheduler.RegisterEffect( effect );
+	if ( !id )
+	{
+		return qfalse;
+	}
+	theFxScheduler.PlayEffect( id, tr.endpos, tr.plane.normal );
+	return qtrue;
+}
+
 static void CG_BlasterSurfaceFx(centity_t* cent, vec3_t origin, vec3_t normal)
 {
     if (!theFxHelper.mModernWorld) return;
@@ -2964,20 +3015,26 @@ void CG_MissileHitWall( centity_t *cent, int weapon, vec3_t origin, vec3_t dir, 
 			}
 
 			FX_BryarAltHitWall( origin, dir, parm );
+			CG_StockSurfaceFx( cent, origin, dir );
 		}
 		else
 		{
 			FX_BryarHitWall( origin, dir );
+			CG_StockSurfaceFx( cent, origin, dir );
 		}
 		break;
 
 	case WP_BLASTER:
 		FX_BlasterWeaponHitWall( origin, dir );
-        CG_BlasterSurfaceFx(cent, origin, dir);
+		if ( !CG_StockSurfaceFx( cent, origin, dir ) )
+		{
+			CG_BlasterSurfaceFx(cent, origin, dir);
+		}
 		break;
 
 	case WP_BOWCASTER:
 		FX_BowcasterHitWall( origin, dir );
+		CG_StockSurfaceFx( cent, origin, dir );
 		break;
 
 	case WP_REPEATER:
@@ -2988,6 +3045,7 @@ void CG_MissileHitWall( centity_t *cent, int weapon, vec3_t origin, vec3_t dir, 
 		else
 		{
 			FX_RepeaterHitWall( origin, dir );
+			CG_StockSurfaceFx( cent, origin, dir );
 		}
 		break;
 
@@ -3009,6 +3067,7 @@ void CG_MissileHitWall( centity_t *cent, int weapon, vec3_t origin, vec3_t dir, 
 		else
 		{
 			FX_FlechetteWeaponHitWall( origin, dir );
+			CG_StockSurfaceFx( cent, origin, dir );
 		}
 		break;
 

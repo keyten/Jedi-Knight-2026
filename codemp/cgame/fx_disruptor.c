@@ -25,6 +25,25 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "cg_local.h"
 #include "fx_local.h"
 
+static void FX_DisruptorHalo( vec3_t start, vec3_t end, float width )
+{
+	char enabled[16];
+	trap->Cvar_VariableStringBuffer( "fx_stockDisruptor", enabled, sizeof( enabled ) );
+	if ( !atoi( enabled ) )
+	{
+		return;
+	}
+
+	const qhandle_t shader = trap->R_RegisterShader( "gfx/rend2/stock_fx/disruptor_halo" );
+	if ( shader )
+	{
+		vec3_t warm = { 1.0f, 0.35f, 0.18f };
+		trap->FX_AddLine( start, end, width * 0.32f, width, 0.0f,
+			0.72f, 0.0f, 0.0f, warm, warm, 0.0f, 95, shader,
+			FX_SIZE_LINEAR | FX_ALPHA_LINEAR );
+	}
+}
+
 /*
 ---------------------------
 FX_DisruptorMainShot
@@ -34,6 +53,7 @@ static vec3_t WHITE={1.0f,1.0f,1.0f};
 
 void FX_DisruptorMainShot( vec3_t start, vec3_t end )
 {
+	FX_DisruptorHalo( start, end, 5.0f );
 //	vec3_t	dir;
 //	float	len;
 
@@ -67,6 +87,8 @@ void FX_DisruptorAltShot( vec3_t start, vec3_t end, qboolean fullCharge )
 							WHITE, WHITE, 0.0f,
 							175, trap->R_RegisterShader( "gfx/effects/redLine" ),
 							FX_SIZE_LINEAR | FX_ALPHA_LINEAR );
+
+	FX_DisruptorHalo( start, end, fullCharge ? 13.0f : 8.0f );
 
 	if ( fullCharge )
 	{

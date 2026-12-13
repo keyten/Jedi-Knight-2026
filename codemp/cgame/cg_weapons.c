@@ -1977,6 +1977,63 @@ CG_MissileHitWall
 Caused by an EV_MISSILE_MISS event, or directly by local bullet tracing
 =================
 */
+#include "../../shared/fx/FxStockImpact.h"
+
+static qboolean CG_StockSurfaceFx( vec3_t origin, vec3_t normal, qboolean metal )
+{
+	char enabled[16];
+	trap->Cvar_VariableStringBuffer( "fx_stockMaterialImpacts", enabled, sizeof( enabled ) );
+	if ( !atoi( enabled ) )
+	{
+		return qfalse;
+	}
+
+	const int skip = ENTITYNUM_NONE;
+	vec3_t start, end;
+	trace_t tr;
+	VectorMA( origin, 3.0f, normal, start );
+	VectorMA( origin, -5.0f, normal, end );
+	CG_Trace( &tr, start, vec3_origin, vec3_origin, end, skip, MASK_SOLID | CONTENTS_WATER );
+	if ( tr.fraction == 1.0f || tr.startsolid || (tr.surfaceFlags & SURF_NOIMPACT) )
+	{
+		return qfalse;
+	}
+
+	const char *effect = FX_StockImpactEffect( tr.surfaceFlags & MATERIAL_MASK );
+	if ( !effect && metal )
+	{
+		effect = FX_StockImpactEffect( MATERIAL_SOLIDMETAL );
+	}
+	if ( tr.contents & CONTENTS_WATER )
+	{
+		effect = "rend2/stock_contact_water";
+	}
+	if ( !effect )
+	{
+		return qfalse;
+	}
+
+	char filename[MAX_QPATH];
+	Com_sprintf( filename, sizeof( filename ), "effects/%s.efx", effect );
+	fileHandle_t file = 0;
+	const int length = trap->FS_Open( filename, &file, FS_READ );
+	if ( file )
+	{
+		trap->FS_Close( file );
+	}
+	if ( length <= 0 )
+	{
+		return qfalse;
+	}
+	const int id = trap->FX_RegisterEffect( filename );
+	if ( !id )
+	{
+		return qfalse;
+	}
+	trap->FX_PlayEffectID( id, tr.endpos, tr.plane.normal, -1, -1, qfalse );
+	return qtrue;
+}
+
 static void CG_BlasterSurfaceFx(vec3_t origin, vec3_t normal)
 {
     char enabled[16];
@@ -2021,10 +2078,12 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 		{
 			parm = charge;
 			FX_BryarAltHitWall( origin, dir, parm );
+			CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		}
 		else
 		{
 			FX_BryarHitWall( origin, dir );
+			CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		}
 		break;
 
@@ -2037,10 +2096,12 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 		{
 			parm = charge;
 			FX_BryarAltHitWall( origin, dir, parm );
+			CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		}
 		else
 		{
 			FX_BryarHitWall( origin, dir );
+			CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		}
 		break;
 
@@ -2050,7 +2111,10 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 
 	case WP_BLASTER:
 		FX_BlasterWeaponHitWall( origin, dir );
-        CG_BlasterSurfaceFx(origin, dir);
+		if ( !CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) ) )
+		{
+			CG_BlasterSurfaceFx(origin, dir);
+		}
 		break;
 
 	case WP_DISRUPTOR:
@@ -2059,6 +2123,7 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 
 	case WP_BOWCASTER:
 		FX_BowcasterHitWall( origin, dir );
+		CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		break;
 
 	case WP_REPEATER:
@@ -2069,6 +2134,7 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 		else
 		{
 			FX_RepeaterHitWall( origin, dir );
+			CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		}
 		break;
 
@@ -2093,6 +2159,7 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 		if (!altFire)
 		{
 			FX_FlechetteWeaponHitWall( origin, dir );
+			CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		}
 		break;
 
@@ -2107,6 +2174,7 @@ void CG_MissileHitWall(int weapon, int clientNum, vec3_t origin, vec3_t dir, imp
 
 	case WP_EMPLACED_GUN:
 		FX_BlasterWeaponHitWall( origin, dir );
+		CG_StockSurfaceFx( origin, dir, (qboolean)(soundType == IMPACTSOUND_METAL) );
 		//FIXME: Give it its own hit wall effect
 		break;
 	}

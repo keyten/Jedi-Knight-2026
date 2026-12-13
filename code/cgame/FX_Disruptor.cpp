@@ -28,6 +28,23 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "FxScheduler.h"
 
 
+static void FX_DisruptorHalo( vec3_t start, vec3_t end, float width )
+{
+	if ( !gi.Cvar_VariableIntegerValue( "fx_stockDisruptor" ) )
+	{
+		return;
+	}
+
+	const qhandle_t shader = cgi_R_RegisterShader( "gfx/rend2/stock_fx/disruptor_halo" );
+	if ( shader )
+	{
+		vec3_t warm = { 1.0f, 0.35f, 0.18f };
+		FX_AddLine( -1, start, end, width * 0.32f, width, 0.0f,
+			0.72f, 0.0f, 0.0f, warm, warm, 0.0f, 95, shader,
+			0, FX_SIZE_LINEAR | FX_ALPHA_LINEAR );
+	}
+}
+
 /*
 ---------------------------
 FX_DisruptorMainShot
@@ -37,6 +54,7 @@ static vec3_t WHITE	={1.0f,1.0f,1.0f};
 
 void FX_DisruptorMainShot( vec3_t start, vec3_t end )
 {
+	FX_DisruptorHalo( start, end, 5.0f );
 	FX_AddLine( -1, start, end, 0.1f, 4.0f, 0.0f,
 							1.0f, 0.0f, 0.0f,
 							WHITE, WHITE, 0.0f,
@@ -57,6 +75,8 @@ void FX_DisruptorAltShot( vec3_t start, vec3_t end, qboolean fullCharge )
 							WHITE, WHITE, 0.0f,
 							175, cgi_R_RegisterShader( "gfx/effects/redLine" ),
 							0, FX_SIZE_LINEAR | FX_ALPHA_LINEAR );
+
+	FX_DisruptorHalo( start, end, fullCharge ? 13.0f : 8.0f );
 
 	if ( fullCharge )
 	{

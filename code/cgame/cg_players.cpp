@@ -6632,6 +6632,10 @@ Ghoul2 Insert End
 		//cap it to cg.time here
 			saberTrail->lastTime = cg.time;
 		}
+		const bool stockTrail = gi.Cvar_VariableIntegerValue( "fx_stockSaberTrail" ) != 0;
+		const float maxTrailStep = 96.0f;
+		const bool validTrail = !stockTrail || (saberTrail->lastTime > 0 &&
+			DistanceSquared( org_, saberTrail->base ) <= maxTrailStep * maxTrailStep);
 		if ( cg.time > saberTrail->lastTime + 2  && saberTrail->inAction ) // 2ms
 		{
 			if ( saberTrail->inAction && cg.time < saberTrail->lastTime + 300 ) // if we have a stale segment, don't draw until we have a fresh one
@@ -6669,7 +6673,7 @@ Ghoul2 Insert End
 				float diff = cg.time - saberTrail->lastTime;
 
 				// I'm not sure that clipping this is really the best idea
-				if ( diff <= SABER_TRAIL_TIME * 2 )
+				if ( diff <= SABER_TRAIL_TIME * 2 && validTrail )
 				{
 					// build a quad
 					CTrail *fx = new CTrail;
@@ -6691,7 +6695,8 @@ Ghoul2 Insert End
 						duration = saberTrail->duration/5.0f;
 					}
 
-					float oldAlpha = 1.0f - ( diff / duration );
+					const float oldAlpha = stockTrail && duration > 0.0f
+						? Com_Clamp( 0.0f, 1.0f, 1.0f - diff / duration ) : 1.0f - diff / duration;
 
 					// Go from new muzzle to new end...then to old end...back down to old muzzle...finally
 					//	connect back to the new muzzle...this is our trail quad
@@ -6738,6 +6743,11 @@ Ghoul2 Insert End
 					fx->mVerts[3].destST[1] = 0.99f;
 
 	//				fx->SetFlags( FX_USE_ALPHA );
+					if ( stockTrail && fx->mShader == cgs.media.saberBlurShader )
+					{
+						VectorScale( rgb1, 0.48f, fx->mVerts[2].rgb );
+						VectorScale( rgb1, 0.65f, fx->mVerts[3].rgb );
+					}
 					FX_AddPrimitive( fx, duration );//SABER_TRAIL_TIME );
 				}
 			}

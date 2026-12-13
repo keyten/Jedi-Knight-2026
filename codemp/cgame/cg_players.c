@@ -6457,9 +6457,17 @@ CheckTrail:
 
 	// if we happen to be timescaled or running in a high framerate situation, we don't want to flood
 	//	the system with very small trail slices...but perhaps doing it by distance would yield better results?
+	char stockTrailSetting[16];
+	trap->Cvar_VariableStringBuffer( "fx_stockSaberTrail", stockTrailSetting, sizeof( stockTrailSetting ) );
+	const qboolean stockTrail = (qboolean)(cg_saberTrail.integer == 1 && atoi( stockTrailSetting ));
+	const float maxTrailStep = 96.0f;
+	const qboolean validTrail = (qboolean)(!stockTrail ||
+		(saberTrail->lastTime > 0 && cg.time - saberTrail->lastTime <= 120 &&
+		 DistanceSquared( org_, saberTrail->base ) <= maxTrailStep * maxTrailStep));
+
 	if ( cg.time > saberTrail->lastTime + 2 || cg_saberTrail.integer == 2 ) // 2ms
 	{
-		if (!dontDraw)
+		if (!dontDraw && validTrail)
 		{
 			if ( (BG_SuperBreakWinAnim(cent->currentState.torsoAnim) || saberMoveData[cent->currentState.saberMove].trailLength > 0 || ((cent->currentState.powerups & (1 << PW_SPEED) && cg_speedTrail.integer)) || (cent->currentState.saberInFlight && saberNum == 0)) && cg.time < saberTrail->lastTime + 2000 ) // if we have a stale segment, don't draw until we have a fresh one
 			{
@@ -6557,7 +6565,7 @@ CheckTrail:
 					//if ( diff <= SABER_TRAIL_TIME * 2 )
 					if ( diff <= 10000 )
 					{ //don't draw it if the last time is way out of date
-						float oldAlpha = 1.0f - ( diff / trailDur );
+						const float oldAlpha = stockTrail ? Com_Clamp( 0.0f, 1.0f, 1.0f - diff / trailDur ) : 1.0f - diff / trailDur;
 
 						if (cg_saberTrail.integer == 2 && cg_shadows.integer != 2 && cgs.glconfig.stencilBits >= 4)
 						{//does other stuff below
@@ -6640,6 +6648,11 @@ CheckTrail:
 						}
 						*/
 
+						if ( stockTrail && fx.mShader == cgs.media.saberBlurShader )
+						{
+							VectorScale( rgb1, 0.48f, fx.mVerts[2].rgb );
+							VectorScale( rgb1, 0.65f, fx.mVerts[3].rgb );
+						}
 						trap->FX_AddPrimitive(&fx);
 					}
 				}
