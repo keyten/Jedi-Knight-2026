@@ -236,8 +236,7 @@ cvar_t *r_waterWaves, *r_waterWaveAmplitude, *r_waterWaveLength, *r_waterWaveSpe
 cvar_t *r_waterWaveDispersion, *r_waterWaveGravity;
 cvar_t *r_waterWind, *r_waterWindScale, *r_waterWindTransition, *r_waterWindDebug;
 cvar_t *r_waterFlow, *r_waterFlowSpeed, *r_waterFlowDetail, *r_waterFlowDebug;
-cvar_t *r_waterFlowField, *r_waterFlowImpact, *r_waterRiverFoam;
-cvar_t *r_waterYavinFoam;
+cvar_t *r_waterFlowField, *r_waterFlowImpact;
 cvar_t *r_waterInteraction, *r_waterInteractionQuality, *r_waterInteractionStrength;
 cvar_t *r_waterInteractionDamping, *r_waterInteractionSpeed, *r_waterInteractionMaxBodies;
 cvar_t *r_waterInteractionMaxTexels, *r_waterInteractionMemoryMB, *r_waterInteractionDebug;
@@ -3271,13 +3270,8 @@ void R_Register( void )
 	R_CvarRange(r_waterFlowSpeed, 0.0f, 4.0f, qfalse);
 	r_waterFlowDetail = R_Cvar("r_waterFlowDetail", "1", CVAR_ARCHIVE, "Directional advection scale for medium and micro water detail");
 	R_CvarRange(r_waterFlowDetail, 0.0f, 4.0f, qfalse);
-	r_waterFlowDebug = R_Cvar("r_waterFlowDebug", "0", CVAR_CHEAT, "Water flow debug: 1 direction, 2 magnitude, 3 confidence/source, 4 advected detail, 5 field speed, 6 wall impingement, 7 field shore distance, 8 local field arrows");
-	R_CvarRange(r_waterFlowDebug, 0, 8, qtrue);
-	r_waterRiverFoam = R_Cvar("r_waterRiverFoam", "0", CVAR_ARCHIVE | CVAR_LATCH, "Advected river foam at solid obstacles, bends and waterfall outlets; requires r_waterSurface 1, r_waterFlow 1 and vid_restart");
-	R_CvarRange(r_waterRiverFoam, 0, 1, qtrue);
-	r_waterYavinFoam = R_Cvar("r_waterYavinFoam", "0", CVAR_ARCHIVE | CVAR_LATCH,
-		"Baked waterfall and rapids foam in stock yavin1b; requires r_waterSurface 1 and vid_restart");
-	R_CvarRange(r_waterYavinFoam, 0, 1, qtrue);
+	r_waterFlowDebug = R_Cvar("r_waterFlowDebug", "0", CVAR_CHEAT, "Water flow debug: 1 direction, 2 magnitude, 3 confidence/source, 4 advected detail, 5 field speed, 6 wall impingement, 7 field shore distance");
+	R_CvarRange(r_waterFlowDebug, 0, 7, qtrue);
 	r_waterFlowField = R_Cvar("r_waterFlowField", "0", CVAR_ARCHIVE | CVAR_LATCH, "Spatial per-body flow field baked at map load: slower water at banks, flow turning along walls (requires r_waterFlow 1)");
 	r_waterFlowImpact = R_Cvar("r_waterFlowImpact", "0", CVAR_ARCHIVE | CVAR_LATCH, "Flow running into a wall piles up, sloshes, foams and wets the wall (requires r_waterFlowField 1)");
 	r_waterInteraction = R_Cvar("r_waterInteraction", "0", CVAR_ARCHIVE | CVAR_LATCH, "Per-body interactive water disturbances; requires r_waterSurface and vid_restart");

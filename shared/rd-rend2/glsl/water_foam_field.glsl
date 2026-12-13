@@ -27,23 +27,12 @@ uniform vec4 u_WaterFlowFieldParams; // field enabled, body flow speed (world un
 // GL 4.3: depth contacts of the interaction body (glsl/water_intersection.glsl), resampled here
 // instead of into the source green channel on the CPU; x = r_waterFoamIntersection (0 = none)
 uniform sampler2D u_WaterFoamIntersectionMap;
-uniform sampler2D u_WaterFoamPlantMap; // map-load submerged-stem source, R8
-uniform vec4 u_WaterFoamIntersectionParams; // x depth contact scale, y river strength, z plant map present
+uniform vec4 u_WaterFoamIntersectionParams;
 out vec4 out_Color;
 
 float Hash(vec2 p)
 {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-// Smooth source modulation is evaluated only on the small body field. It
-// breaks constant bank emission into surges without screen-space noise taps.
-float RiverSourceNoise(vec2 p)
-{
-	vec2 cell = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(Hash(cell), Hash(cell + vec2(1.0, 0.0)), f.x),
-		mix(Hash(cell + vec2(0.0, 1.0)), Hash(cell + vec2(1.0)), f.x), f.y);
 }
 
 void main()
@@ -99,11 +88,7 @@ void main()
 	float concentration = mix(center, 0.25 * (left + right + down + up), diffusion);
 	// Dense foam collapses quickly (bubbles burst), thin residual lace lingers:
 	// dc/dt = -(k0 + k1 c) c instead of a single exponential.
-	// Sparse river remnants linger downstream; dense impact bubbles still
-	// collapse quickly, so this does not turn the whole pool into white paint.
-	float tailLife = u_WaterFoamIntersectionParams.y > 0.0 ?
-		mix(0.5, 1.0, smoothstep(0.05, 0.45, concentration)) : 1.0;
-	concentration *= exp(-u_WaterFoamParams.y * (1.0 + 1.6 * concentration) * tailLife * dt);
+	concentration *= exp(-u_WaterFoamParams.y * (1.0 + 1.6 * concentration) * dt);
 	float turbulence = texture(u_WaterFoamMap, previousUV).b;
 	float turbulenceNeighbours = 0.25 * (
 		texture(u_WaterFoamMap, previousUV - vec2(texel.x, 0.0)).b +
@@ -131,34 +116,9 @@ void main()
 	// flow running into a wall (r_waterFlowImpact)
 	breaking += u_WaterFoamSources.w * field.a * field.a * 6.0;
 
-	float riverSource = 0.0;
-	// Cached bank impingement and turning along a streamline, evaluated only
-	// on the small foam grid. Straight parallel banks remain clear.
-	if (u_WaterFoamIntersectionParams.y > 0.0 && u_WaterFlowFieldParams.x > 0.5)
-	{
-		float speed = length(field.rg);
-		vec2 direction = field.rg / max(speed, 1e-4);
-		vec2 stepUV = direction * 24.0 * u_WaterFlowFieldParams.zw;
-		vec2 before = texture(u_WaterFlowField, clamp(uv - stepUV, vec2(0.0), vec2(1.0))).rg;
-		vec2 after = texture(u_WaterFlowField, clamp(uv + stepUV, vec2(0.0), vec2(1.0))).rg;
-		float bend = 1.0 - clamp(dot(normalize(before + vec2(1e-6)),
-			normalize(after + vec2(1e-6))), -1.0, 1.0);
-		float activity = smoothstep(8.0, 48.0, u_WaterFlowFieldParams.y);
-		float bank = 1.0 - smoothstep(0.25, 0.9, field.b);
-		float plants = u_WaterFoamIntersectionParams.z > 0.5 ? texture(u_WaterFoamPlantMap, uv).r : 0.0;
-		vec2 sourceSpace = uv / max(u_WaterFlowFieldParams.zw, vec2(1e-6)) / 96.0;
-		float surge = mix(0.04, 1.0, smoothstep(0.42, 0.75,
-			RiverSourceNoise(sourceSpace + u_WaterFoamFlow.z * vec2(0.22, -0.13))));
-		riverSource = u_WaterFoamIntersectionParams.y * activity * surge *
-			(plants + 5.0 * field.a * field.a + 1.8 * bank * smoothstep(0.025, 0.3, bend)) *
-			smoothstep(0.02, 0.25, speed);
-		breaking += riverSource;
-	}
-
 	// The falling column entrains enough bubbles to form a dense boil. The
 	// bounded source image stores the drop-dependent footprint, not coverage.
-	float waterfallRate = u_WaterFoamIntersectionParams.y > 0.0 ? 3.0 : 5.0;
-	float rate = u_WaterFoamSources.x + source.r * waterfallRate + source.g + source.b * 0.75 + breaking;
+	float rate = u_WaterFoamSources.x + source.r * 5.0 + source.g + source.b * 0.75 + breaking;
 	// Analytic breakup keeps steady sources from painting solid rectangles.
 	// Stable in body UV, it changes slowly enough to advect.
 	float breakup = mix(0.72, 1.0,
@@ -175,9 +135,6 @@ void main()
 	float staticSource = u_WaterWhitewaterParams.w * mix(0.62, 1.0, breakup);
 	float rawSource = max(staticSource, max(source.r, max(source.g * 0.9, source.b * 0.75)));
 	rawSource = max(rawSource, obstacle * u_WaterWhitewaterParams.w * 1.35);
-	// Only energetic local river contacts entrain bulk bubbles; quiet water
-	// gets no profile-wide haze when the separate whitewater switch is off.
-	rawSource = max(rawSource, min(riverSource * 0.65, 1.0));
 	float sourceWidth = max(0.08, min(0.3, 1.0 - u_WaterWhitewaterParams.x));
 	float whitewaterSource = smoothstep(u_WaterWhitewaterParams.x,
 		min(u_WaterWhitewaterParams.x + sourceWidth, 1.0), rawSource);

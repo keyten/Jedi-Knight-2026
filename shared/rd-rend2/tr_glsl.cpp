@@ -534,7 +534,6 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_WaterIntersection",	GLSL_VEC4, 11 },
 	{ "u_WaterIntersectionMap",	GLSL_INT, 1 },
 	{ "u_WaterFoamIntersectionMap",	GLSL_INT, 1 },
-	{ "u_WaterFoamPlantMap", GLSL_INT, 1 },
 	{ "u_WaterFoamIntersectionParams",	GLSL_VEC4, 1 },
 	{ "u_FPlusCluster",			GLSL_VEC4, 8 },
 
@@ -5695,7 +5694,6 @@ static int GLSL_LoadGPUProgramWaterFoamField(
 	GLSL_SetUniformInt(&tr.waterFoamFieldShader, UNIFORM_WATERFOAMINTERACTIONMAP, TB_WATERRAIN);
 	GLSL_SetUniformInt(&tr.waterFoamFieldShader, UNIFORM_WATERFLOWFIELDMAP, 21);
 	GLSL_SetUniformInt(&tr.waterFoamFieldShader, UNIFORM_WATERFOAMINTERSECTIONMAP, 22);
-	GLSL_SetUniformInt(&tr.waterFoamFieldShader, UNIFORM_WATERFOAMPLANTMAP, 23);
 	qglUseProgram(0);
 	GLSL_FinishGPUShader(&tr.waterFoamFieldShader);
 	return 1;
