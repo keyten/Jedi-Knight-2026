@@ -11,12 +11,16 @@ OpenJK is free software under the GNU General Public License version 2.
 
 #include <algorithm>
 #include <cstdint>
+#include <array>
+#include <vector>
 
 struct ltcShadowCacheEntry_t
 {
 	int areaId;
 	uint64_t lastUsedFrame;
 	qboolean complete;
+	uint64_t bakeKey;
+	uint64_t projectionKey;
 };
 
 static ltcShadowCacheEntry_t s_cache[LTC_STATIC_CACHE_SLOTS];
@@ -25,6 +29,206 @@ static int s_buildFrame = -1;
 static int s_hits, s_misses, s_evictions, s_builds, s_dynamicViews;
 static int s_buildsThisFrame, s_dynamicLightsThisFrame, s_saberProxyCubes, s_saberReferenceViews;
 static int s_statsFrame = -1;
+static int s_bakedHits;
+static bool s_bakedMode;
+static uint64_t s_bakedSceneKey;
+static constexpr uint32_t LTC_BAKED_VERSION = 1;
+static constexpr int LTC_BAKED_TEXELS = LTC_STATIC_SHADOW_SIZE * LTC_STATIC_SHADOW_SIZE * LTC_SHADOW_LAYERS_PER_LIGHT;
+
+struct ltcBakedDepthHeader_t
+{
+	uint64_t key;
+	uint32_t version;
+	uint32_t checksum;
+};
+
+static uint64_t R_LtcBakeHash(uint64_t key, const void *data, size_t size)
+{
+	const auto *bytes = static_cast<const uint8_t *>(data);
+	for (size_t i = 0; i < size; ++i)
+		key = (key ^ bytes[i]) * UINT64_C(1099511628211);
+	return key;
+}
+
+static void R_LtcBakedPath(char *path, int size, uint64_t key)
+{
+	Com_sprintf(path, size, "shadowcache/%s/%016llx.ltc", tr.world->baseName,
+		(unsigned long long)key);
+}
+
+struct ltcUnstableCaster_t { vec3_t mins, maxs; };
+static std::vector<ltcUnstableCaster_t> s_unstableCasters;
+static const world_t *s_bakeWorld;
+static unsigned int s_bakeWorldGeneration;
+static bool s_unboundedCaster;
+
+static bool R_LtcCanBake(const trRefdef_t *refdef, const dlight_t *light)
+{
+	if (!s_bakedMode || (refdef->rdflags & RDF_ForceSightOn) || !r_drawworld->integer)
+		return 0;
+
+	if (s_bakeWorld != tr.world || s_bakeWorldGeneration != tr.sunShadowCasterGeneration)
+	{
+		s_bakeWorld = tr.world;
+		s_bakeWorldGeneration = tr.sunShadowCasterGeneration;
+		s_unboundedCaster = false;
+		s_unstableCasters.clear();
+		const bmodel_t &world = tr.world->bmodels[0];
+		for (int i = 0; i < world.numSurfaces; ++i)
+		{
+			const msurface_t &surface = tr.world->surfaces[world.firstSurface + i];
+			if (!surface.data || !surface.shader)
+				continue;
+			const shader_t *shader = surface.shader->remappedShader ?
+				surface.shader->remappedShader : surface.shader;
+			if (shader->isSky || (shader->surfaceFlags & (SURF_SKY | SURF_NODRAW)) ||
+				R_IsStaticSunShadowCaster(surface.data, REFENTITYNUM_WORLD, shader, {}, surface.waterKey))
+				continue;
+			if (shader->numDeforms || !(surface.cullinfo.type & CULLINFO_BOX))
+			{
+				s_unboundedCaster = true;
+				break;
+			}
+			ltcUnstableCaster_t bounds;
+			VectorCopy(surface.cullinfo.bounds[0], bounds.mins);
+			VectorCopy(surface.cullinfo.bounds[1], bounds.maxs);
+			s_unstableCasters.push_back(bounds);
+		}
+	}
+	if (s_unboundedCaster)
+		return 0;
+
+	// Cover the far plane corners of all four cubemaps, not just the
+	// attenuation radius. Unstable world depth must stay on the live path.
+	const float reach = 1.733f * Q_max(2.0f, light->radius + light->areaHalfDiagonal) +
+		light->areaHalfDiagonal;
+	for (const auto &bounds : s_unstableCasters)
+	{
+		vec3_t closest;
+		for (int axis = 0; axis < 3; ++axis)
+			closest[axis] = Com_Clamp(bounds.mins[axis], bounds.maxs[axis], light->origin[axis]);
+		if (DistanceSquared(light->origin, closest) <= reach * reach)
+			return 0;
+	}
+
+	return true;
+}
+
+static uint64_t R_LtcProjectionKey(const dlight_t *light)
+{
+	uint64_t key = R_LtcBakeHash(s_bakedSceneKey, &LTC_BAKED_VERSION, sizeof(LTC_BAKED_VERSION));
+	key = R_LtcBakeHash(key, light->origin, sizeof(light->origin));
+	key = R_LtcBakeHash(key, light->areaRight, sizeof(light->areaRight));
+	key = R_LtcBakeHash(key, light->areaUp, sizeof(light->areaUp));
+	const float projection[] = {light->radius, light->areaHalfDiagonal, light->halfWidth,
+		light->halfHeight, r_shadowOffsetFactor->value, r_shadowOffsetUnits->value};
+	return R_LtcBakeHash(key, projection, sizeof(projection));
+}
+
+static void R_LtcUploadBakedDepth(int slot, const uint16_t *depth)
+{
+	const int previousUnit = glState.currenttmu;
+	GL_BindToTMU(tr.ltcShadowArrayImage, TB_LTC_SHADOW);
+	GL_SelectTexture(TB_LTC_SHADOW);
+	GLint unpackBuffer, unpackAlignment;
+	qglGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer);
+	qglGetIntegerv(GL_UNPACK_ALIGNMENT, &unpackAlignment);
+	qglBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+	qglPixelStorei(GL_UNPACK_ALIGNMENT, 2);
+	qglTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, slot * LTC_SHADOW_LAYERS_PER_LIGHT,
+		LTC_STATIC_SHADOW_SIZE, LTC_STATIC_SHADOW_SIZE, LTC_SHADOW_LAYERS_PER_LIGHT,
+		GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, depth);
+	qglPixelStorei(GL_UNPACK_ALIGNMENT, unpackAlignment);
+	qglBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
+	GL_SelectTexture(previousUnit);
+}
+
+static bool R_LtcLoadBakedDepth(int slot, uint64_t key)
+{
+	char path[MAX_OSPATH];
+	R_LtcBakedPath(path, sizeof(path), key);
+	void *file = nullptr;
+	const int length = ri.FS_ReadFile(path, &file);
+	constexpr int depthBytes = LTC_BAKED_TEXELS * sizeof(uint16_t);
+	bool loaded = false;
+	if (file && length == sizeof(ltcBakedDepthHeader_t) + depthBytes)
+	{
+		const auto *header = static_cast<const ltcBakedDepthHeader_t *>(file);
+		const auto *depth = reinterpret_cast<const uint16_t *>(header + 1);
+		if (header->key == key && header->version == LTC_BAKED_VERSION &&
+			header->checksum == (uint32_t)R_LtcBakeHash(key, depth, depthBytes))
+		{
+			R_LtcUploadBakedDepth(slot, depth);
+			loaded = true;
+		}
+	}
+	if (file)
+		ri.FS_FreeFile(file);
+	return loaded;
+}
+
+void R_LtcBakeStaticShadows_f(void)
+{
+	if (!s_bakedMode || !tr.world || !tr.ltcShadowScratchFbo || !tr.ltcShadowArrayImage)
+	{
+		ri.Printf(PRINT_ALL, "Enable r_ltcShadowBaked and render a scene with static LTC lights first.\n");
+		return;
+	}
+	R_IssuePendingRenderCommands();
+	FBO_t *previousFbo = glState.currentFBO;
+	FBO_Bind(tr.ltcShadowScratchFbo);
+	GLint previousLayer = 0;
+	GLint previousTexture = 0;
+	GLint packBuffer, packAlignment;
+	qglGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+		GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &previousTexture);
+	if (previousTexture)
+		qglGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+			GL_FRAMEBUFFER_ATTACHMENT_TEXTURE_LAYER, &previousLayer);
+	qglGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer);
+	qglGetIntegerv(GL_PACK_ALIGNMENT, &packAlignment);
+	qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+	qglPixelStorei(GL_PACK_ALIGNMENT, 2);
+
+	constexpr int layerPixels = LTC_STATIC_SHADOW_SIZE * LTC_STATIC_SHADOW_SIZE;
+	constexpr int depthBytes = LTC_BAKED_TEXELS * sizeof(uint16_t);
+	std::vector<byte> bytes(sizeof(ltcBakedDepthHeader_t) + depthBytes);
+	std::vector<uint16_t> depth(LTC_BAKED_TEXELS);
+	int saved = 0;
+	for (int slot = 0; slot < R_LtcShadowCacheSlots(); ++slot)
+	{
+		const auto &entry = s_cache[slot];
+		if (!entry.complete || !entry.bakeKey)
+			continue;
+		for (int layer = 0; layer < LTC_SHADOW_LAYERS_PER_LIGHT; ++layer)
+		{
+			qglFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+				tr.ltcShadowArrayImage->texnum, 0, slot * LTC_SHADOW_LAYERS_PER_LIGHT + layer);
+			qglReadPixels(0, 0, LTC_STATIC_SHADOW_SIZE, LTC_STATIC_SHADOW_SIZE,
+				GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, depth.data() + layer * layerPixels);
+		}
+		const ltcBakedDepthHeader_t header = {entry.bakeKey, LTC_BAKED_VERSION,
+			(uint32_t)R_LtcBakeHash(entry.bakeKey, depth.data(), depthBytes)};
+		memcpy(bytes.data(), &header, sizeof(header));
+		memcpy(bytes.data() + sizeof(header), depth.data(), depthBytes);
+		char path[MAX_OSPATH];
+		R_LtcBakedPath(path, sizeof(path), entry.bakeKey);
+		ri.FS_WriteFile(path, bytes.data(), sizeof(ltcBakedDepthHeader_t) + depthBytes);
+		void *written = nullptr;
+		const int length = ri.FS_ReadFile(path, &written);
+		if (written && length == sizeof(ltcBakedDepthHeader_t) + depthBytes &&
+			!memcmp(written, bytes.data(), length))
+			++saved;
+		if (written)
+			ri.FS_FreeFile(written);
+	}
+	qglFramebufferTextureLayer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+		previousTexture, 0, previousLayer);
+	qglPixelStorei(GL_PACK_ALIGNMENT, packAlignment);
+	qglBindBuffer(GL_PIXEL_PACK_BUFFER, packBuffer);
+	FBO_Bind(previousFbo);
+	ri.Printf(PRINT_ALL, "LTC baked static shadows: wrote %d entries.\n", saved);
+}
 
 int R_LtcShadowCacheSlots(void)
 {
@@ -43,7 +247,11 @@ void R_LtcShadowInvalidate(void)
 		s_cache[i].areaId = -1;
 		s_cache[i].lastUsedFrame = 0;
 		s_cache[i].complete = qfalse;
+		s_cache[i].bakeKey = 0;
+		s_cache[i].projectionKey = 0;
 	}
+	s_bakeWorld = nullptr;
+	s_bakedHits = 0;
 	++s_generation;
 	s_buildFrame = -1;
 	s_hits = s_misses = s_evictions = s_builds = s_dynamicViews = 0;
@@ -66,6 +274,7 @@ void R_LtcShadowStats_f(void)
 		s_dynamicViews);
 	ri.Printf(PRINT_ALL, "LTC saber: %d proxy cubes, %d reference views this frame\n",
 		s_saberProxyCubes, s_saberReferenceViews);
+	ri.Printf(PRINT_ALL, "LTC baked static shadows: %d disk hits\n", s_bakedHits);
 	R_LtcSelectionStats_f();
 	R_LtcSaberScreenStats_f();
 }
@@ -85,17 +294,25 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 {
 	*build = qfalse;
 	const int slots = R_LtcShadowCacheSlots();
+	const uint64_t projectionKey = s_bakedMode ? R_LtcProjectionKey(light) : 0;
 	for (int i = 0; i < slots; ++i)
 	{
 		if (s_cache[i].areaId != light->areaId)
 			continue;
+		if (s_cache[i].projectionKey != projectionKey)
+		{
+			s_cache[i].areaId = -1;
+			s_cache[i].complete = qfalse;
+			break;
+		}
 		s_cache[i].lastUsedFrame = (uint64_t)tr.frameCount;
 		if (s_cache[i].complete)
 			++s_hits;
 		return s_cache[i].complete ? i : -1;
 	}
 	++s_misses;
-	if (s_buildFrame == tr.frameCount)
+	if (s_buildFrame == tr.frameCount ||
+		tr.numCachedViewParms + LTC_SHADOW_LAYERS_PER_LIGHT > MAX_CACHED_VIEW_PARMS)
 		return -1;
 
 	int candidate = -1;
@@ -122,6 +339,20 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 	s_cache[candidate].lastUsedFrame = (uint64_t)tr.frameCount;
 	s_cache[candidate].complete = qtrue;
 	s_buildFrame = tr.frameCount;
+	s_cache[candidate].projectionKey = projectionKey;
+	s_cache[candidate].bakeKey = R_LtcCanBake(refdef, light) ? projectionKey : 0;
+	if (s_cache[candidate].bakeKey)
+	{
+		if (R_LtcLoadBakedDepth(candidate, s_cache[candidate].bakeKey))
+		{
+			++s_bakedHits;
+			return candidate;
+		}
+		// Some cubemap faces have no draw command. Initialize their far depth
+		// before baking so an evicted light cannot leave stale texels behind.
+		const std::vector<uint16_t> empty(LTC_BAKED_TEXELS, UINT16_MAX);
+		R_LtcUploadBakedDepth(candidate, empty.data());
+	}
 	++s_builds;
 	++s_buildsThisFrame;
 	*build = qtrue;
@@ -205,6 +436,12 @@ static qboolean R_LtcShadowHasCharacter(const trRefdef_t *refdef, const dlight_t
 
 void R_LtcShadowGatherViews(trRefdef_t *refdef)
 {
+	const bool baked = r_ltcShadowBaked->integer != 0;
+	if (s_bakedMode != baked)
+	{
+		R_LtcShadowInvalidate();
+		s_bakedMode = baked;
+	}
 	if (s_statsFrame != tr.frameCount)
 	{
 		s_statsFrame = tr.frameCount;
@@ -224,6 +461,12 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 		(refdef->rdflags & RDF_NOWORLDMODEL))
 		return;
 
+	if (s_bakedMode)
+	{
+		const uint32_t flags = refdef->rdflags & RDF_ForceSightOn;
+		s_bakedSceneKey = R_LtcBakeHash(R_StaticShadowDiskKey(), refdef->areamask, sizeof(refdef->areamask));
+		s_bakedSceneKey = R_LtcBakeHash(s_bakedSceneKey, &flags, sizeof(flags));
+	}
 	const bool emitterPolicy = r_emitterShadows->integer && !R_CompareOff(RC_EMITTER_SHADOWS);
 	if (r_ltcStaticShadows->integer > 0 && !emitterPolicy)
 	{

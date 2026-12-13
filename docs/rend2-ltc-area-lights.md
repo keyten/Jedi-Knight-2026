@@ -71,6 +71,12 @@ missing dependency is reported:
 - "Saber area lights require r_ltcAreaLights 1".
 - "LTC area lights need more than 21 texture units".
 
+### Baked static visibility
+
+Set the latched LTC area-light options for the map, use `r_ltcStaticShadows 1` or `2`, and enable `r_ltcShadowBaked 1`. Visit the lights to populate the resident static shadow slots. Run `r_ltcBakeStaticShadows` from the console to export their depth to `shadowcache/<map>/*.ltc` in the game home. The export synchronously reads depth back and is intended for offline preparation. On later runs, compatible files can populate those slots instead of rendering the 24 static views again. `r_ltcShadowStats` reports disk hits. Keep the baked files with the map if distributing them, and enable the same option when using them.
+
+Only stationary rectangles whose BSP casters have stable depth can be baked. A missing file, mismatched light projection, changed caster settings or checksum failure uses the live path. Moving character casters still use the dynamic layer in mode 2. Fog density, scattering and view direction are evaluated during rendering.
+
 ## Data model and Forward+ integration
 
 Area lights are `dlight_t` entries with extra fields: `areaType` (`DLIGHT_POINT`/`RECT`/`LINE`,

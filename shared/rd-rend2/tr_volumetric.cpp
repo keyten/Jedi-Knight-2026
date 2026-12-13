@@ -154,8 +154,11 @@ struct froxelGpuRange_t
 	float frontPlane[4];
 	float shapeMinReach[4];
 	float shapeMax[4];
+	float shapeRight[4];
+	float shapeUp[4];
+	float shapeNormal[4];
 };
-static_assert(sizeof(froxelGpuRange_t) == 80, "froxel GPU light-range ABI");
+static_assert(sizeof(froxelGpuRange_t) == 128, "froxel GPU light-range ABI");
 
 static int R_VolumetricLightTileSize( void )
 {
@@ -1178,6 +1181,7 @@ struct froxelLightRange_t
 	vec4_t frontPlane;	// eye-space front of a one-sided emitter, or zero
 	vec4_t shapeMinReach; // lower bound of rectangle/segment, influence radius
 	vec4_t shapeMax;      // upper bound, or zero for a point/spot
+	vec4_t shapeRight, shapeUp, shapeNormal; // normalized projection axes and extents
 };
 
 static qboolean R_VolumetricLightRange( const viewParms_t *view, const float *froxelProjection,
@@ -1220,6 +1224,9 @@ static qboolean R_VolumetricLightRange( const viewParms_t *view, const float *fr
 	VectorClear4(range->frontPlane);
 	VectorClear4(range->shapeMinReach);
 	VectorClear4(range->shapeMax);
+	VectorClear4(range->shapeRight);
+	VectorClear4(range->shapeUp);
+	VectorClear4(range->shapeNormal);
 	if ( centerCount > 1 )
 	{
 		vec3_t right, up = {};
@@ -1251,6 +1258,27 @@ static qboolean R_VolumetricLightRange( const viewParms_t *view, const float *fr
 		for ( int i = 0; i < centerCount; i++ )
 			AddPointToBounds(centers[i], range->shapeMinReach, range->shapeMax);
 		range->shapeMinReach[3] = boundsRadius;
+		// Project the same corners used above. Each axis independently gives
+		// a lower bound even if the supplied emitter basis is skewed.
+		auto projectShape = [&](float *axis, const vec3_t direction) {
+			VectorCopy(direction, axis);
+			if ( VectorNormalize(axis) == 0.0f )
+				return;
+			for ( int i = 0; i < centerCount; ++i )
+			{
+				vec3_t offset;
+				VectorSubtract(centers[i], eye, offset);
+				axis[3] = Q_max(axis[3], fabsf(DotProduct(axis, offset)));
+			}
+		};
+		projectShape(range->shapeRight, right);
+		if ( rectangle )
+		{
+			vec3_t normal;
+			CrossProduct(right, up, normal);
+			projectShape(range->shapeUp, up);
+			projectShape(range->shapeNormal, normal);
+		}
 	}
 
 	float nearDepth = 1e30f, farDepth = -1e30f;
@@ -1356,6 +1384,9 @@ static qboolean RB_VolumetricBuildLightListsGPU( const froxelLightRange_t *range
 		VectorCopy4(r.frontPlane, g.frontPlane);
 		VectorCopy4(r.shapeMinReach, g.shapeMinReach);
 		VectorCopy4(r.shapeMax, g.shapeMax);
+		VectorCopy4(r.shapeRight, g.shapeRight);
+		VectorCopy4(r.shapeUp, g.shapeUp);
+		VectorCopy4(r.shapeNormal, g.shapeNormal);
 	}
 
 	qglBindBuffer(GL_SHADER_STORAGE_BUFFER, s_vfl.rangeBuffers[slot]);
@@ -2737,6 +2768,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		VectorSet4(block.multiScatter2, a, Com_Clamp(0.0f, 1.0f, r_volumetricMultiScatterPhase->value),
 			Com_Clamp(0.0f, 0.5f, r_volumetricMultiScatterShadowFill->value), 0.0f);
 	}
+	block.multiScatter2[3] = r_volumetricFogRectLOD->integer != 0 ? 1.0f : 0.0f;
 
 	// height fog medium, added to the fog volumes by the injection
 	VectorCopy4(heightFog, block.heightFog);

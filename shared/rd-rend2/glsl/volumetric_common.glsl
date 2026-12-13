@@ -61,7 +61,7 @@ layout(std140) uniform VolumetricFog
 	vec4 u_FroxelSelfShadow;			// media self-shadow: mode (0 off, 1 sun, 2 + lights), sun samples, distance, 1 = analytic height fog beyond
 	vec4 u_FroxelSelfShadowLights;		// light buffer indices of the self-shadowed dynamic lights, -1 = none
 	vec4 u_FroxelMultiScatter;			// multiple scattering octaves: mode (0 off, 1 sun, 2 + self-shadowed lights), octaves, contribution b, medium length l
-	vec4 u_FroxelMultiScatter2;			// attenuation a, phase c, shadow fill, unused
+	vec4 u_FroxelMultiScatter2;			// attenuation a, phase c, shadow fill, rectangle sample LOD
 	int u_FroxelNumFogs;
 	int u_FroxelLightTile;					// dynamic light lists: froxels per tile side (0 = no lights)
 	int u_FroxelLightTilesX;

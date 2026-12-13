@@ -27,6 +27,9 @@ struct LightRange
 	vec4 frontPlane;	// normal and distance of a one-sided area light
 	vec4 shapeMinReach;
 	vec4 shapeMax;
+	vec4 shapeRight;
+	vec4 shapeUp;
+	vec4 shapeNormal;
 #endif
 };
 
@@ -92,6 +95,14 @@ float EyeCoord(float ndc, float d, float p0, float p8, float p12)
 	return ((ndc + p8) * d - p12) / p0;
 }
 
+#if defined(FROXEL_LIGHT_LISTS)
+bool SeparatesEmitter(vec4 axis, vec3 centerOffset, vec3 clusterExtent, float reach)
+{
+	return abs(dot(axis.xyz, centerOffset)) >
+		dot(abs(axis.xyz), clusterExtent) + axis.w + reach;
+}
+#endif
+
 bool RangeTouchesBox(LightRange range, vec3 boxMin, vec3 boxMax)
 {
 	if ((range.box.w & (1u << 16)) != 0u)
@@ -116,6 +127,14 @@ bool RangeTouchesBox(LightRange range, vec3 boxMin, vec3 boxMax)
 	{
 		vec3 d = max(vec3(0.0), max(range.shapeMinReach.xyz - boxMax, boxMin - range.shapeMax.xyz));
 		if (dot(d, d) > reach * reach)
+			return false;
+		vec3 clusterExtent = 0.5 * (boxMax - boxMin);
+		vec3 centerOffset = boxMin + clusterExtent - range.sphere.xyz;
+		// Projection can reject a tile next to a thin tilted fixture whose
+		// world-axis box covers a much larger volume.
+		if (SeparatesEmitter(range.shapeNormal, centerOffset, clusterExtent, reach) ||
+			SeparatesEmitter(range.shapeRight, centerOffset, clusterExtent, reach) ||
+			SeparatesEmitter(range.shapeUp, centerOffset, clusterExtent, reach))
 			return false;
 	}
 #endif

@@ -156,12 +156,37 @@ void R_VolumetricEmitterTest_f(void) {
     FogBsp(&surface,nullptr,true);
     const auto cachedSurface = s_staticFogEmitters.find(&surface);
     check(context.lights.size() == 1 && fabsf(power() - patchPower * 0.5f) < .01f &&
-        cachedSurface != s_staticFogEmitters.end() && cachedSurface->second.triangleStages == patchTriangles,
+        cachedSurface != s_staticFogEmitters.end() && cachedSurface->second.frames.size() == 1 && cachedSurface->second.frames[0].triangleStages == patchTriangles,
         "a partial surface uses the remaining triangle budget without replacing its cache entry");
-    if (cachedSurface != s_staticFogEmitters.end()) {
-        s_cachedFogLights -= cachedSurface->second.lights.size();
-        s_staticFogEmitters.erase(cachedSurface);
-    }
+    auto clearSurfaceCache=[&]() {
+        const auto cached=s_staticFogEmitters.find(&surface);
+        if (cached==s_staticFogEmitters.end()) return;
+        for (const auto &entry : cached->second.frames)
+            s_cachedFogLights-=entry.lights.size();
+        s_cachedFogFrames-=cached->second.frames.size();
+        s_staticFogEmitters.erase(cached);
+    };
+    clearSurfaceCache();
+    stage.bundle[0].numImageAnimations=2;
+    stage.bundle[0].imageAnimationSpeed=1;
+    stage.bundle[0].image[1]=nullptr;
+    scene.floatTime=0.25f;
+    context.lights.clear(); context.materials.clear(); context.triangles=0;
+    FogBsp(&surface,nullptr,true);
+    check(context.lights.size()==1 && power()==patchPower,"first animMap frame is cached");
+    scene.floatTime=1.25f;
+    context.lights.clear(); context.materials.clear(); context.triangles=0;
+    FogBsp(&surface,nullptr,true);
+    check(context.lights.empty(),"blank animMap frame does not reuse lit result");
+    scene.floatTime=2.25f;
+    context.lights.clear(); context.materials.clear(); context.triangles=0;
+    FogBsp(&surface,nullptr,true);
+    const auto frames=s_staticFogEmitters.find(&surface);
+    check(context.lights.size()==1 && power()==patchPower &&
+        frames!=s_staticFogEmitters.end() && frames->second.frames.size()==2,
+        "animMap wrap reuses the original cached frame and triangle count");
+    clearSurfaceCache();
+    stage.bundle[0].numImageAnimations=0;
     stage.rgbGen=CGEN_WAVEFORM;
     scene.floatTime=.25f;
     context.lights.clear(); context.materials.clear(); context.triangles=0;
@@ -178,6 +203,7 @@ void R_VolumetricEmitterTest_f(void) {
     const auto cachedGeometry=s_fogBspMeshes.find(&surface);
     if (cachedGeometry!=s_fogBspMeshes.end()) {
         s_cachedFogTriangles-=cachedGeometry->second.triangles.size();
+        s_cachedFogPositionBytes-=cachedGeometry->second.samplePositions.size()*sizeof(fogEmitterPositions_t::value_type);
         s_fogBspMeshes.erase(cachedGeometry);
     }
     if(tr.numModels<MAX_MOD_KNOWN) {

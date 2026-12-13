@@ -160,6 +160,7 @@ cvar_t	*r_volumetricFogSunScale;
 cvar_t	*r_volumetricFogDlightScale;
 cvar_t	*r_volumetricFogLightTile;
 cvar_t	*r_volumetricFogLightCompute;
+cvar_t	*r_volumetricFogRectLOD;
 cvar_t	*r_volumetricFogStaticScale;
 #define LIGHTRECON_CONTROL(name, maximum, description) cvar_t *name;
 #define LIGHTRECON_CONSUMER(name, kind, flags, description) cvar_t *name;
@@ -652,6 +653,7 @@ cvar_t  *r_ltcMaxLights;
 cvar_t  *r_ltcAutoAreaLights;
 cvar_t  *r_ltcSaberAreaLights;
 cvar_t  *r_ltcStaticShadows;
+cvar_t  *r_ltcShadowBaked;
 cvar_t  *r_ltcSaberShadows;
 
 cvar_t  *r_normalMapping;
@@ -2142,6 +2144,7 @@ static consoleCommand_t	commands[] = {
 	{ "r_ltcNearest",		R_AreaLightsNearest_f },
 	{ "r_ltcExtractLights",	R_ExtractAreaLights_f },
 	{ "r_ltcShadowStats",	R_LtcShadowStats_f },
+	{ "r_ltcBakeStaticShadows", R_LtcBakeStaticShadows_f },
 	{ "skinlist",			R_SkinList_f },
 	{ "fontlist",			R_FontList_f },
 	{ "screenshot",			R_ScreenShotJPEG_f },
@@ -3010,6 +3013,7 @@ void R_Register( void )
 	R_CvarRange( r_ltcSaberAreaLights, 0, 2, qtrue );
 	r_ltcStaticShadows = R_Cvar( "r_ltcStaticShadows", "0", CVAR_ARCHIVE, "Static rectangle LTC shadows: 0 off, 1 cached world, 2 cached world plus dynamic characters" );
 	R_CvarRange( r_ltcStaticShadows, 0, 2, qtrue );
+	r_ltcShadowBaked = R_Cvar("r_ltcShadowBaked", "0", CVAR_ARCHIVE, "Read baked static BSP visibility for eligible LTC rectangles");
 	r_ltcSaberShadows = R_Cvar( "r_ltcSaberShadows", "-1", CVAR_ARCHIVE, "Saber LTC shadows: -1 midpoint cube, 0 off, 1 anisotropic cube, 2 hybrid screen space, 3 three point reference" );
 	R_CvarRange( r_ltcSaberShadows, -1, 3, qtrue );
 
@@ -3167,6 +3171,7 @@ void R_Register( void )
 	r_volumetricFogLightTile = R_Cvar("r_volumetricFogLightTile", "0", 0, "Froxel fog: froxels per dynamic light tile side (4, 8, 16), 0 = auto, see r_vfogLightStats");
 	R_CvarRange(r_volumetricFogLightTile, 0.0f, 16.0f, qtrue);
 	r_volumetricFogLightCompute = R_Cvar("r_volumetricFogLightCompute", "1", 0, "Build froxel dynamic-light cluster lists on GL 4.3 compute");
+	r_volumetricFogRectLOD = R_Cvar("r_volumetricFogRectLOD", "0", CVAR_ARCHIVE, "Froxel fog: approximate small distant unshadowed rectangles with a single phase sample");
 	r_volumetricFogStaticScale = R_Cvar("r_volumetricFogStaticScale", "1", CVAR_ARCHIVE, "Froxel fog: baked (light grid) scattering multiplier");
 	R_CvarRange(r_volumetricFogStaticScale, 0.0f, 16.0f, qfalse);
 	// Canonical controls: independent build/load and opt-in consumption.

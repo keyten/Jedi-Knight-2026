@@ -3824,6 +3824,14 @@ static uint64_t R_SunShadowWorldDiskHash(void)
 	return hash;
 }
 
+uint64_t R_StaticShadowDiskKey(void)
+{
+	if (!tr.world)
+		return 0;
+	const uint64_t settings = R_SunShadowCasterSettingsKey();
+	return R_SunShadowHashBytes(R_SunShadowWorldDiskHash(), &settings, sizeof(settings));
+}
+
 static uint64_t R_SunShadowDiskLayoutKey(
 	int level, const vec3_t lightViewAxis[3], const vec3_t lightviewBounds[2],
 	float texelX, float texelY, int width, int height)

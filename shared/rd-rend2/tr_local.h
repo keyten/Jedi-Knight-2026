@@ -252,6 +252,7 @@ extern cvar_t	*r_volumetricFogSunScale;
 extern cvar_t	*r_volumetricFogDlightScale;
 extern cvar_t	*r_volumetricFogLightTile;
 extern cvar_t	*r_volumetricFogLightCompute;
+extern cvar_t	*r_volumetricFogRectLOD;
 extern cvar_t	*r_volumetricFogStaticScale;
 #define LIGHTRECON_CONTROL(name, maximum, description) extern cvar_t *name;
 #define LIGHTRECON_CONSUMER(name, kind, flags, description) extern cvar_t *name;
@@ -781,6 +782,7 @@ extern cvar_t  *r_ltcMaxLights;
 extern cvar_t  *r_ltcAutoAreaLights;
 extern cvar_t  *r_ltcSaberAreaLights;
 extern cvar_t  *r_ltcStaticShadows;
+extern cvar_t  *r_ltcShadowBaked;
 extern cvar_t  *r_ltcSaberShadows;
 
 extern cvar_t  *r_normalMapping;
@@ -1790,7 +1792,7 @@ struct VolumetricFogBlock
 	vec4_t selfShadow;				// media self-shadow: mode (0 off, 1 sun, 2 + lights), sun samples, distance, 1 = analytic height fog beyond
 	vec4_t selfShadowLights;		// indices of the self-shadowed dynamic lights in the light buffer, -1 = none
 	vec4_t multiScatter;			// multiple scattering octaves: mode (0 off, 1 sun, 2 + self-shadowed lights), octaves, contribution b, medium length l
-	vec4_t multiScatter2;			// attenuation a, phase c, shadow fill, unused
+	vec4_t multiScatter2;			// attenuation a, phase c, shadow fill, rectangle sample LOD
 	int numFogs;
 	int lightTileSize;				// dynamic light lists: froxels per tile side (0 = no lights)
 	int lightTilesX;				// tiles per slice
@@ -7449,6 +7451,8 @@ void R_LtcShadowInvalidate(void);
 void R_LtcShadowGatherViews(trRefdef_t *refdef);
 int R_LtcShadowCacheSlots(void);
 void R_LtcShadowStats_f(void);
+void R_LtcBakeStaticShadows_f(void);
+uint64_t R_StaticShadowDiskKey(void);
 void R_LtcSaberScreenStats_f(void);
 void R_LtcSaberScreenInvalidate(void);
 #include "tr_rtshadows.h"
@@ -7492,6 +7496,7 @@ dlight_t *R_AllocSceneDlight(void);
 void R_AreaLightsBeginFrame(void);
 void R_CreateLtcImages(void);
 void R_LoadAreaLights(const char *mapName);
+void R_InvalidateFogEmitterCache(void);
 void R_ClearAreaLights(void);
 void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *views, int numViews);
 void R_LtcSelectionStats_f(void);

@@ -1144,6 +1144,11 @@ float FroxelRectangleShadow(in vec3 L, in float farPlane, in int cube)
 		FroxelLightDepth(biased, farPlane)));
 }
 
+vec3 FroxelRectangleRay(in vec3 center, in vec3 right, in vec3 up, in int tap)
+{
+	return center + ((tap & 1) != 0 ? right : -right) + ((tap & 2) != 0 ? up : -up);
+}
+
 // dynamic lights of the cluster at p (viewDir: camera to p, unit), with the phase of each g
 // (FroxelPhases): light0..2 for the lobe slots, lightGlobal for the global g. The lights, shadows
 // and cookies are evaluated once, each g only costs its phase.
@@ -1164,6 +1169,8 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 	// self-shadowed light is not attenuated twice). Debug view 70 drops it (A/B with view 4).
 	bool liquidPath = u_LiquidParams.x > 0.5 && u_LiquidParams.z > 0.5 &&
 		FROXEL_DEBUG_VIEW != 70 && LiquidAnyInside(p, 1.0);
+#else
+	const bool liquidPath = false;
 #endif
 	for (int j = 0; j < count; j++)
 	{
@@ -1187,13 +1194,20 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		if (spotDebug == 3.0 || (spotDebug == 4.0 && (rectangle || lineLight || spot2.x < -0.5)))
 			continue;
 
-		vec3 right = spot.xyz * spot.w;
-		vec3 up = spot2.xyz * physical.x;
-		vec3 normal = rectangle ? normalize(cross(spot.xyz, spot2.xyz)) : vec3(0.0);
+		int shadowLayer = int(colorLayer.w);
+		bool geometryShadowed = u_FroxelShadowParams.z > 0.5 && shadowLayer >= 0;
+		bool mediaShadowed = u_FroxelSelfShadow.x > 1.5 && !FroxelOriginal(RC_SELFSHADOW) &&
+			any(equal(vec4(float(i)), u_FroxelSelfShadowLights));
+		vec3 centerRay = originRadius.xyz - p;
+		vec3 tapRight = vec3(0.0), tapUp = vec3(0.0);
+		vec4 tapWeights = vec4(0.0);
 		float rectangleScale = 0.0;
 		if (rectangle)
 		{
-			vec3 delta = p - originRadius.xyz;
+			vec3 right = spot.xyz * spot.w;
+			vec3 up = spot2.xyz * physical.x;
+			vec3 normal = normalize(cross(spot.xyz, spot2.xyz));
+			vec3 delta = -centerRay;
 			float side = dot(delta, normal);
 			if (abs(side) < 1e-4 || (physical.y < 0.5 && side <= 0.0))
 				continue;
@@ -1206,14 +1220,50 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				continue;
 			float rangeFade = 1.0 - rangeSq * rangeSq;
 			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
+			bool phaseOnly = !geometryShadowed && !mediaShadowed && !liquidPath;
+			float spread = 1.0;
+			if (phaseOnly && u_FroxelMultiScatter2.w > 0.5)
+			{
+				// Shrink the phase quadrature smoothly as angular extent falls.
+				// The original rectangle still supplies the solid angle and falloff.
+				float angularRadiusSq = (dot(right, right) + dot(up, up)) / max(dot(delta, delta), 1e-4);
+				spread = smoothstep(0.025 * 0.025, 0.06 * 0.06, angularRadiusSq);
+				if (spread == 0.0)
+				{
+					vec4 phase = FroxelPhases(g, dot(normalize(centerRay), viewDir));
+					vec3 light = colorLayer.rgb * solidAngle;
+					light0 += light * phase.x;
+					light1 += light * phase.y;
+					light2 += light * phase.z;
+					lightGlobal += light * phase.w;
+					continue;
+				}
+			}
+			tapRight = right * (0.57735026919 * spread);
+			tapUp = up * (0.57735026919 * spread);
 			float totalWeight = 0.0;
+			vec4 weightedPhase = vec4(0.0);
 			for (int k = 0; k < 4; ++k)
 			{
-				vec3 ray = -delta + 0.57735026919 *
-					(((k & 1) != 0 ? right : -right) + ((k & 2) != 0 ? up : -up));
-				totalWeight += abs(dot(normal, normalize(ray))) / max(dot(ray, ray), 1e-4);
+				vec3 ray = FroxelRectangleRay(centerRay, tapRight, tapUp, k);
+				float raySq = dot(ray, ray);
+				float safeSq = max(raySq, 1e-4);
+				float weight = abs(dot(normal, normalize(ray))) / safeSq;
+				totalWeight += weight;
+				tapWeights[k] = weight;
+				if (phaseOnly)
+					weightedPhase += weight * FroxelPhases(g, dot(ray * inversesqrt(safeSq), viewDir));
 			}
 			rectangleScale = solidAngle / max(totalWeight, 1e-20);
+			if (phaseOnly)
+			{
+				vec4 phase = weightedPhase * rectangleScale;
+				light0 += colorLayer.rgb * phase.x;
+				light1 += colorLayer.rgb * phase.y;
+				light2 += colorLayer.rgb * phase.z;
+				lightGlobal += colorLayer.rgb * phase.w;
+				continue;
+			}
 		}
 		// Four Gauss samples resolve phase and cached visibility independently;
 		// normalising to the exact solid angle bounds the near-emitter energy.
@@ -1224,14 +1274,11 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			vec3 source = originRadius.xyz;
 			if (lineLight)
 				source += spot.xyz * clamp(dot(p - source, spot.xyz), -spot2.x, spot2.x);
-			if (rectangle)
-				source += 0.57735026919 * (((sampleIndex & 1) != 0 ? right : -right) +
-					((sampleIndex & 2) != 0 ? up : -up));
-			vec3 L = source - p;
+			vec3 L = rectangle ? FroxelRectangleRay(centerRay, tapRight, tapUp, sampleIndex) : source - p;
 			float sqrDist = max(dot(L, L), 1e-4);
 			float attenuation;
 			if (rectangle)
-				attenuation = rectangleScale * abs(dot(normal, normalize(L))) / sqrDist;
+				attenuation = rectangleScale * tapWeights[sampleIndex];
 			else
 			{
 				// Same canonical point-light law as lightall.
@@ -1257,8 +1304,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			float geometryShadow = 1.0;
 			float mediaTau = -1.0;	// < 0: no media shadow, no octaves
 			// shadow cube layer (legacy: i, Forward+: slot or -1)
-			int shadowLayer = int(colorLayer.w);
-			if (u_FroxelShadowParams.z > 0.5 && shadowLayer >= 0)
+			if (geometryShadowed)
 			{
 				if (rectangle)
 				{
@@ -1284,8 +1330,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			// The octaves may lighten a geometry shadow a little, so the march also runs in it when they are on.
 			bool msLight = u_FroxelMultiScatter.x > 1.5 && msMedium.x > 0.0 && !FroxelOriginal(RC_MULTISCATTER) &&
 				!FroxelOriginal(RC_SELFSHADOW);
-			if (u_FroxelSelfShadow.x > 1.5 && !FroxelOriginal(RC_SELFSHADOW) &&
-				(shadow > 0.0 || (msLight && u_FroxelMultiScatter2.z > 0.0)) && any(equal(vec4(float(i)), u_FroxelSelfShadowLights)))
+			if (mediaShadowed && (shadow > 0.0 || (msLight && u_FroxelMultiScatter2.z > 0.0)))
 			{
 				int steps = max(3, int(u_FroxelSelfShadow.y) / 2);
 				mediaTau = FroxelMediaOpticalDepth(p, L / dist, min(dist, u_FroxelSelfShadow.z), dist, steps, jitter);

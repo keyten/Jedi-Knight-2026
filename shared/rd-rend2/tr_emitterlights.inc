@@ -6,6 +6,7 @@ struct fogEmitterContext_t {
     vec3_t view;
     int triangles;
     size_t preparedMaskSamples = 0;
+    size_t preparedPositions = 0;
     std::vector<dlight_t> lights;
     std::vector<const shader_t *> materials;
 };
@@ -17,13 +18,21 @@ static float FogEmitterDistance() { return s_probeEmitterCollection ? r_emitterP
 static int FogEmitterTriangleLimit() { return s_probeEmitterCollection ? r_emitterProbeMaxTriangles->integer : 32768; }
 static std::unordered_map<std::string,bool> s_fogReplaced;
 
-struct fogStaticEmitter_t {
-    const shader_t *shader;
+using fogEmitterImages_t = std::array<const image_t *, MAX_SHADER_STAGES>;
+struct fogStaticEmitterFrame_t {
+    fogEmitterImages_t images;
     int triangleStages;
     std::vector<dlight_t> lights;
 };
+struct fogStaticEmitter_t {
+    const shader_t *shader;
+    std::vector<fogStaticEmitterFrame_t> frames;
+};
 static std::unordered_map<const msurface_t *, fogStaticEmitter_t> s_staticFogEmitters;
 static size_t s_cachedFogLights;
+static size_t s_cachedFogFrames;
+static constexpr size_t MAX_CACHED_FOG_FRAMES = 32768;
+static constexpr size_t MAX_FOG_FRAMES_PER_SURFACE = 8;
 static constexpr size_t MAX_CACHED_FOG_LIGHTS = 32768;
 
 static bool FogEmitterFlag(cvar_t *cv, rendererCompare_t compare) {
@@ -96,14 +105,15 @@ static fogEmitterStages_t FogEmitterStages(const shader_t *sh) {
     return result;
 }
 
-static bool FogEmitterTimeIndependent(const shader_t *shader, const fogEmitterStages_t &stages) {
+static bool FogEmitterTimeIndependent(const shader_t *shader, const fogEmitterStages_t &stages,
+    bool keyByImage = false) {
     if (!FogAnimate()) return true;
     if (shader->numDeforms) return false;
     for (int i = 0; i < stages.count; ++i) {
         const shaderStage_t *stage = stages.stages[i];
         const textureBundle_t &bundle = FogEmitterBundle(stage);
         if (stage->rgbGen == CGEN_WAVEFORM || stage->alphaGen == AGEN_WAVEFORM ||
-            bundle.numImageAnimations > 1)
+            (!keyByImage && bundle.numImageAnimations > 1))
             return false;
         for (int mod = 0; mod < bundle.numTexMods; ++mod) {
             switch (bundle.texMods[mod].type) {
@@ -316,12 +326,18 @@ static size_t s_cachedFogMaskBytes;
 static constexpr size_t MAX_CACHED_FOG_MASK_BYTES = 32 * 1024 * 1024;
 static constexpr size_t FOG_MASK_SAMPLES_PER_VIEW = 64 * 1024;
 
+using fogEmitterPositions_t = std::vector<std::array<float,3>>;
+static size_t s_cachedFogPositionBytes;
+static constexpr size_t MAX_FOG_POSITION_BYTES = 12 * 1024 * 1024;
+static constexpr size_t FOG_POSITIONS_PER_VIEW = 8192;
+
 struct fogBspEmitterMesh_t {
     vec3_t center;
     float radius;
     std::vector<fogEmitterTri_t> triangles;
     std::vector<int> components;
     fogEmitterMasks_t masks;
+    fogEmitterPositions_t samplePositions;
 };
 static std::unordered_map<const msurface_t *, fogBspEmitterMesh_t> s_fogBspMeshes;
 static size_t s_cachedFogTriangles;
@@ -401,13 +417,18 @@ static const fogEmitterCachedMask_t *FogCachedEmitterMask(fogEmitterMasks_t *cac
     return &cache->back();
 }
 
+static float FogEmitterTime(const shader_t *shader, const refEntity_t *entity) {
+    if (!FogAnimate()) return 0.0f;
+    const float time = s_fogEmit->scene->floatTime - shader->timeOffset - (entity ? entity->shaderTime : 0);
+    return shader->clampTime && time >= shader->clampTime ? shader->clampTime : time;
+}
+
 static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
     const std::vector<fogEmitterTri_t> &mesh, const std::vector<int> &component,
-    const refEntity_t *entity, std::vector<dlight_t> &out, fogEmitterMasks_t *cache = nullptr) {
+    const refEntity_t *entity, std::vector<dlight_t> &out, fogEmitterMasks_t *cache = nullptr,
+    fogEmitterPositions_t *positions = nullptr) {
     if (!stages.count || mesh.empty()) return;
-    float time = s_fogEmit->scene->floatTime - sh->timeOffset - (entity ? entity->shaderTime : 0);
-    if (sh->clampTime && time >= sh->clampTime) time = sh->clampTime;
-    if (!FogAnimate()) time = 0;
+    const float time = FogEmitterTime(sh,entity);
     const bool deform = sh->numDeforms && FogAnimate();
     const bool compiler = FogCompiler();
     const float compilerScale = sh->surfaceLight>0 ?
@@ -438,6 +459,28 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
             localPosition |= bundle.texMods[mod].type == TMOD_TURBULENT;
         const auto *cachedMask=FogCachedEmitterMask(cache,mesh,st,bundle,image,mask,localPosition);
         const auto uvParams=mask && !cachedMask ? FogEmitterUVParams(bundle,time) : fogEmitterUVParams_t{};
+        const size_t samplesPerTri=FogSampleWeights().size();
+        // Sample points are reusable with any image or tint, but only in
+        // undeformed world space. Keep the preparation bounded per view.
+        if (positions && cachedMask && !deform && positions->empty()) {
+            const size_t count=mesh.size()*samplesPerTri;
+            const size_t bytes=count*sizeof(fogEmitterPositions_t::value_type);
+            if (count<=FOG_POSITIONS_PER_VIEW-s_fogEmit->preparedPositions &&
+                bytes<=MAX_FOG_POSITION_BYTES-s_cachedFogPositionBytes) {
+                positions->resize(count);
+                for (size_t tri=0;tri<mesh.size();++tri) {
+                    for (size_t index=0;index<samplesPerTri;++index) {
+                        auto &point=(*positions)[tri*samplesPerTri+index];
+                        const auto &weights=FogSampleWeights()[index];
+                        for (int k=0;k<3;++k)
+                            VectorMA(point.data(),weights[k],mesh[tri].v[k].xyz,point.data());
+                    }
+                }
+                s_fogEmit->preparedPositions+=count;
+                s_cachedFogPositionBytes+=bytes;
+            }
+        }
+        const bool havePositions=positions && !positions->empty() && !deform;
         // World-space oriented subgroups prevent an entire bent tube becoming
         // one flat, incorrectly oriented rectangle. Input sampling is bounded.
         struct group_t { vec3_t power = {}, normal = {}; float area = 0; std::vector<std::array<float,3>> points; };
@@ -496,9 +539,13 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
                 if (0.2126f*rgb[0]+0.7152f*rgb[1]+0.0722f*rgb[2]<1e-5f) return;
                 VectorMA(g.power,weight,rgb,g.power); VectorMA(g.normal,weight,n,g.normal); g.area+=weight;
                 if (g.points.size()<4096) {
-                    vec3_t point={0,0,0};
-                    for (int k=0;k<3;++k) VectorMA(point,weights[k],v[k].xyz,point);
-                    g.points.push_back({{point[0],point[1],point[2]}});
+                    if (havePositions)
+                        g.points.push_back((*positions)[tri*samplesPerTri+index]);
+                    else {
+                        vec3_t point={0,0,0};
+                        for (int k=0;k<3;++k) VectorMA(point,weights[k],v[k].xyz,point);
+                        g.points.push_back({{point[0],point[1],point[2]}});
+                    }
                 }
             };
             if (cachedMask) {
@@ -586,33 +633,44 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
     if (!bsp->verts || !bsp->indexes || bsp->numVerts<3) return;
     fogBspEmitterMesh_t localMesh;
     const auto cachedMesh=s_fogBspMeshes.find(surface);
-    const bool reuseMesh=cachedMesh!=s_fogBspMeshes.end() && !s_probeEmitterCollection;
+    const bool reuseMesh=cachedMesh!=s_fogBspMeshes.end();
     if (!reuseMesh) FogBspBounds(*surface,*bsp,localMesh);
     fogBspEmitterMesh_t &geometry=reuseMesh ? cachedMesh->second : localMesh;
     if (!FogSurfaceNear(geometry,entity)) return;
 
     fogEmitterContext_t &context = *s_fogEmit;
-    bool cacheable = !entity && !s_probeEmitterCollection;
+    bool cacheable = !entity && !s_probeEmitterCollection && FogEmitterTimeIndependent(material,stages,true);
+    fogEmitterImages_t images{};
     if (cacheable) {
-        auto cached = s_staticFogEmitters.find(surface);
-        if (cached != s_staticFogEmitters.end() && cached->second.shader != material) {
-            s_cachedFogLights -= cached->second.lights.size();
-            s_staticFogEmitters.erase(cached);
-            cached = s_staticFogEmitters.end();
+        const float time = FogEmitterTime(material,nullptr);
+        for (int i=0;i<stages.count;++i) {
+            const textureBundle_t &bundle=FogEmitterBundle(stages.stages[i]);
+            if (bundle.numImageAnimations>1)
+                images[i]=FogStageImage(bundle,time);
         }
+        auto cached = s_staticFogEmitters.find(surface);
         if (cached != s_staticFogEmitters.end()) {
-            const fogStaticEmitter_t &entry = cached->second;
-            const int triangleBudget = FogEmitterTriangleLimit() - context.triangles;
-            if (entry.triangleStages <= triangleBudget) {
-                context.triangles += entry.triangleStages;
-                context.lights.insert(context.lights.end(), entry.lights.begin(), entry.lights.end());
-                context.materials.insert(context.materials.end(), entry.lights.size(), material);
-                return;
+            if (cached->second.shader != material) {
+                for (const auto &entry : cached->second.frames)
+                    s_cachedFogLights -= entry.lights.size();
+                s_cachedFogFrames -= cached->second.frames.size();
+                s_staticFogEmitters.erase(cached);
+            } else {
+                for (const auto &entry : cached->second.frames) {
+                    if (entry.images!=images) continue;
+                    const int triangleBudget=FogEmitterTriangleLimit()-context.triangles;
+                    if (entry.triangleStages<=triangleBudget) {
+                        context.triangles+=entry.triangleStages;
+                        context.lights.insert(context.lights.end(),entry.lights.begin(),entry.lights.end());
+                        context.materials.insert(context.materials.end(),entry.lights.size(),material);
+                        return;
+                    }
+                    // Keep the original traversal when a surface is cut short.
+                    cacheable=false;
+                    break;
+                }
+                cacheable &= cached->second.frames.size()<MAX_FOG_FRAMES_PER_SURFACE;
             }
-            // Keep the original traversal for a surface cut short by the budget.
-            cacheable = false;
-        } else {
-            cacheable = FogEmitterTimeIndependent(material,stages);
         }
     }
 
@@ -632,24 +690,134 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
         }
         localMesh.components=FogEmitterComponents(mesh);
     }
-    const bool storeMesh=!reuseMesh && !s_probeEmitterCollection &&
+    const bool storeMesh=!reuseMesh &&
         s_fogBspMeshes.size()<MAX_CACHED_FOG_SURFACES &&
         localMesh.triangles.size()<=MAX_CACHED_FOG_TRIANGLES-s_cachedFogTriangles;
     FogEmitterMesh(material,stages,geometry.triangles,geometry.components,entity,context.lights,
-        (!cacheable && (reuseMesh || storeMesh)) ? &geometry.masks : nullptr);
+        (!cacheable && (reuseMesh || storeMesh)) ? &geometry.masks : nullptr,
+        !entity && reuseMesh ? &geometry.samplePositions : nullptr);
     if (storeMesh) {
         s_cachedFogTriangles+=localMesh.triangles.size();
         s_fogBspMeshes.emplace(surface,std::move(localMesh));
     }
     const size_t addedLights = context.lights.size() - firstLight;
-    if (cacheable && context.triangles <= FogEmitterTriangleLimit() &&
-        addedLights <= MAX_CACHED_FOG_LIGHTS - s_cachedFogLights) {
-        fogStaticEmitter_t entry = {material, context.triangles - firstTriangle, {}};
-        entry.lights.assign(context.lights.begin() + firstLight, context.lights.end());
-        s_staticFogEmitters.emplace(surface, std::move(entry));
-        s_cachedFogLights += addedLights;
+    if (cacheable && context.triangles<=FogEmitterTriangleLimit() &&
+        s_cachedFogFrames<MAX_CACHED_FOG_FRAMES && addedLights<=MAX_CACHED_FOG_LIGHTS-s_cachedFogLights) {
+        fogStaticEmitterFrame_t entry = {images,context.triangles-firstTriangle,{}};
+        entry.lights.assign(context.lights.begin()+firstLight,context.lights.end());
+        auto cache=s_staticFogEmitters.emplace(surface,fogStaticEmitter_t{material,{}});
+        cache.first->second.frames.push_back(std::move(entry));
+        ++s_cachedFogFrames;
+        s_cachedFogLights+=addedLights;
     }
 }
+struct fogEmitterIndex_t {
+    struct surface_t {
+        int index;
+        std::array<float,3> center;
+        float radius;
+    };
+    struct node_t {
+        vec3_t mins, maxs;
+        int first, count, left, right;
+    };
+    std::vector<surface_t> surfaces;
+    std::vector<node_t> nodes;
+    std::vector<int> nearby;
+    vec3_t lastView;
+    float lastDistance;
+    const world_t *world = nullptr;
+    bool hasQuery = false;
+};
+static fogEmitterIndex_t s_fogEmitterIndices[2];
+
+static int FogBuildEmitterNode(fogEmitterIndex_t &index, int first, int last) {
+    fogEmitterIndex_t::node_t node{};
+    node.first=first;
+    node.count=last-first;
+    ClearBounds(node.mins,node.maxs);
+    for (int i=first;i<last;++i) {
+        const auto &surface=index.surfaces[i];
+        for (int axis=0;axis<3;++axis) {
+            node.mins[axis]=Q_min(node.mins[axis],surface.center[axis]-surface.radius);
+            node.maxs[axis]=Q_max(node.maxs[axis],surface.center[axis]+surface.radius);
+        }
+    }
+    const int here=(int)index.nodes.size();
+    index.nodes.push_back(node);
+    if (node.count<=8)
+        return here;
+
+    const vec3_t extent={node.maxs[0]-node.mins[0],node.maxs[1]-node.mins[1],node.maxs[2]-node.mins[2]};
+    const int axis=extent[0]>=extent[1] && extent[0]>=extent[2] ? 0 : extent[1]>=extent[2] ? 1 : 2;
+    const int middle=first+(last-first)/2;
+    std::nth_element(index.surfaces.begin()+first,index.surfaces.begin()+middle,index.surfaces.begin()+last,
+        [axis](const fogEmitterIndex_t::surface_t &a,const fogEmitterIndex_t::surface_t &b) {
+            return a.center[axis]<b.center[axis];
+        });
+    const int left=FogBuildEmitterNode(index,first,middle);
+    const int right=FogBuildEmitterNode(index,middle,last);
+    index.nodes[here].left=left;
+    index.nodes[here].right=right;
+    index.nodes[here].count=0;
+    return here;
+}
+
+static void FogQueryEmitterNode(fogEmitterIndex_t &index,int nodeIndex,const vec3_t view,float reach) {
+    const auto &node=index.nodes[nodeIndex];
+    vec3_t closest;
+    for (int axis=0;axis<3;++axis)
+        closest[axis]=Com_Clamp(node.mins[axis],node.maxs[axis],view[axis]);
+    if (DistanceSquared(closest,view)>reach*reach)
+        return;
+    if (node.count==0) {
+        FogQueryEmitterNode(index,node.left,view,reach);
+        FogQueryEmitterNode(index,node.right,view,reach);
+        return;
+    }
+    for (int i=node.first;i<node.first+node.count;++i) {
+        const auto &surface=index.surfaces[i];
+        const float limit=reach+surface.radius;
+        if (DistanceSquared(surface.center.data(),view)<=limit*limit)
+            index.nearby.push_back(surface.index);
+    }
+}
+
+static const std::vector<int> &FogNearbyWorldEmitters(const bmodel_t &world,const vec3_t view) {
+    auto &index=s_fogEmitterIndices[s_probeEmitterCollection ? 1 : 0];
+    if (index.world!=tr.world) {
+        index={};
+        index.world=tr.world;
+        for (int i=0;i<world.numSurfaces;++i) {
+            const auto &surface=tr.world->surfaces[world.firstSurface+i];
+            if (!surface.data || !surface.shader) continue;
+            const surfaceType_t type=*surface.data;
+            if (type!=SF_FACE && type!=SF_TRIANGLES && type!=SF_GRID) continue;
+            const shader_t *shader=surface.shader->remappedShader ? surface.shader->remappedShader : surface.shader;
+            if (type!=SF_GRID && !FogShaderHandled(shader)) continue;
+            const auto &bsp=*reinterpret_cast<const srfBspSurface_t *>(surface.data);
+            if (!bsp.verts || !bsp.indexes || bsp.numVerts<3) continue;
+            fogBspEmitterMesh_t bounds{};
+            FogBspBounds(surface,bsp,bounds);
+            index.surfaces.push_back({i,{{bounds.center[0],bounds.center[1],bounds.center[2]}},bounds.radius});
+        }
+        if (!index.surfaces.empty())
+            FogBuildEmitterNode(index,0,(int)index.surfaces.size());
+    }
+    const float distance=FogEmitterDistance();
+    if (!index.hasQuery || index.lastDistance!=distance || !VectorCompare(index.lastView,view)) {
+        index.nearby.clear();
+        if (!index.nodes.empty())
+            FogQueryEmitterNode(index,0,view,Q_max(0.0f,distance)+0.0625f);
+        // Preserve BSP order, the triangle budget and equal-score tie order.
+        std::sort(index.nearby.begin(),index.nearby.end());
+        VectorCopy(view,index.lastView);
+        index.lastDistance=distance;
+        index.hasQuery=true;
+    }
+    return index.nearby;
+}
+
 static const shader_t *FogModelShader(const refEntity_t &e,const mdvSurface_t &s) {
     if(e.customShader) return R_GetShaderByHandle(e.customShader);
     if(e.customSkin>0 && e.customSkin<tr.numSkins) {
@@ -719,7 +887,7 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
             const auto stages=FogEmitterStages(sh);
             if (!stages.count) continue;
             const auto cached=s_fogMd3Meshes.find(&surface);
-            if (!s_probeEmitterCollection && cached!=s_fogMd3Meshes.end() &&
+            if (cached!=s_fogMd3Meshes.end() &&
                 cached->second.frame==frame && cached->second.oldFrame==old &&
                 cached->second.backlerp==backlerp) {
                 auto &mesh=cached->second;
@@ -731,7 +899,7 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
             FogBuildMd3EmitterMesh(surface,mesh);
             // Keep only a stable pose per surface. Interpolating meshes use
             // the same extraction with their current vertices and UVs.
-            const bool storeMesh=!s_probeEmitterCollection && frame==old &&
+            const bool storeMesh=frame==old &&
                 cached==s_fogMd3Meshes.end() && s_fogMd3Meshes.size()<MAX_CACHED_FOG_SURFACES &&
                 mesh.triangles.size()<=MAX_CACHED_FOG_TRIANGLES-s_cachedFogMd3Triangles;
             FogEmitterMesh(sh,stages,mesh.triangles,mesh.components,&e,s_fogEmit->lights,
@@ -748,11 +916,18 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
 static void R_ClearFogEmitterCache(void) {
     s_staticFogEmitters.clear();
     s_cachedFogLights = 0;
+    s_cachedFogFrames = 0;
     s_fogBspMeshes.clear();
     s_cachedFogTriangles = 0;
     s_fogMd3Meshes.clear();
     s_cachedFogMd3Triangles = 0;
     s_cachedFogMaskBytes = 0;
+    s_cachedFogPositionBytes = 0;
+    for (auto &index : s_fogEmitterIndices) index={};
+}
+
+void R_InvalidateFogEmitterCache(void) {
+    R_ClearFogEmitterCache();
 }
 
 // Used by the Ghoul2 collector after skinning the actual enabled surfaces.
@@ -810,28 +985,31 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     }
     fogEmitterContext_t context; context.scene=scene; context.triangles=0; VectorCopy(viewOrigin,context.view); s_fogEmit=&context;
     const bmodel_t &world=tr.world->bmodels[0];
-    for(int s=0;s<world.numSurfaces && context.triangles<FogEmitterTriangleLimit();++s) {
-        const msurface_t *surface=tr.world->surfaces+world.firstSurface+s;
-        if(!surface->data || !surface->shader) continue;
-        const shader_t *sh=surface->shader->remappedShader ? surface->shader->remappedShader : surface->shader;
-        if(FogShaderHandled(sh) || (patches && *surface->data==SF_GRID)) FogBsp(surface,nullptr,patches);
+    for (const int s : FogNearbyWorldEmitters(world,viewOrigin)) {
+        if (context.triangles>=FogEmitterTriangleLimit()) break;
+        FogBsp(tr.world->surfaces+world.firstSurface+s,nullptr,patches);
     }
     if(models || brushes) for(int i=0;i<scene->num_entities && context.triangles<FogEmitterTriangleLimit();++i) FogModel(scene->entities+i,i);
     auto score=[&](const dlight_t &l) {
         const float energy=s_probeEmitterCollection ? 4*l.halfWidth*l.halfHeight*(.2126f*l.color[0]+.7152f*l.color[1]+.0722f*l.color[2]) : VectorLengthSquared(l.color);
         return energy/Q_max(1.0f,DistanceSquared(l.origin,viewOrigin));
     };
-    std::vector<int> selected;
-    for(int i=0;i<(int)context.lights.size();++i) selected.push_back(i);
-    std::stable_sort(selected.begin(),selected.end(),[&](int a,int b){return score(context.lights[a])>score(context.lights[b]);});
     const int n=Q_min(capacity,Q_min((int)context.lights.size(),(s_probeEmitterCollection ? r_emitterProbeMaxLights->integer : r_volumetricEmitterMaxLights->integer)));
-    for(int i=0;i<n;++i) { lights[i]=context.lights[selected[i]]; if(s_probeEmitterCollection) s_probeReplaced[context.materials[selected[i]]->name]=true; else s_fogReplaced[context.materials[selected[i]]->name]=true; }
+    struct scoredEmitter_t { float score; int index; };
+    std::vector<scoredEmitter_t> ranked;
+    ranked.reserve(context.lights.size());
+    for (int i=0;i<(int)context.lights.size();++i)
+        ranked.push_back({score(context.lights[i]),i});
+    std::partial_sort(ranked.begin(),ranked.begin()+n,ranked.end(),[](const scoredEmitter_t &a,const scoredEmitter_t &b) {
+        return a.score!=b.score ? a.score>b.score : a.index<b.index;
+    });
+    for(int i=0;i<n;++i) { const int index=ranked[i].index; lights[i]=context.lights[index]; if(s_probeEmitterCollection) s_probeReplaced[context.materials[index]->name]=true; else s_fogReplaced[context.materials[index]->name]=true; }
     if(s_fogEmitterReport) {
         ri.Printf(PRINT_ALL,"Fog emitters: %d candidates, %d selected, %d triangle-stages\n",(int)context.lights.size(),n,context.triangles);
         for(int i=0;i<Q_min(n,16);++i) {
             const dlight_t &l=lights[i]; vec3_t normal; CrossProduct(l.areaRight,l.areaUp,normal);
             ri.Printf(PRINT_ALL,"  %s: xyz %.1f %.1f %.1f, normal %.2f %.2f %.2f, area %.1f, radiance %.4f %.4f %.4f, range %.1f\n",
-                context.materials[selected[i]]->name,l.origin[0],l.origin[1],l.origin[2],normal[0],normal[1],normal[2],
+                context.materials[ranked[i].index]->name,l.origin[0],l.origin[1],l.origin[2],normal[0],normal[1],normal[2],
                 4*l.halfWidth*l.halfHeight,l.color[0],l.color[1],l.color[2],l.radius-l.areaHalfDiagonal);
         }
         s_fogEmitterReport=false;

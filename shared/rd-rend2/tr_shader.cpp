@@ -416,21 +416,26 @@ void R_RemapShader(const char *shaderName, const char *newShaderName, const char
 	// even tho they might have different lightmaps
 	COM_StripExtension(shaderName, strippedName, sizeof(strippedName));
 	hash = generateHashValue(strippedName, FILE_HASH_SIZE);
+	bool emitterChanged = false;
 	for (sh = hashTable[hash]; sh; sh = sh->next) {
 		if (Q_stricmp(sh->name, strippedName) == 0) {
-			if (sh != sh2) {
-				sh->remappedShader = sh2;
-			} else {
-				sh->remappedShader = NULL;
-			}
+			shader_t *replacement = sh != sh2 ? sh2 : nullptr;
+			emitterChanged |= sh->remappedShader != replacement;
+			sh->remappedShader = replacement;
 		}
 	}
 	if (timeOffset) {
-		sh2->timeOffset = atof(timeOffset);
+		const float offset = atof(timeOffset);
+		emitterChanged |= sh2->timeOffset != offset;
+		sh2->timeOffset = offset;
 	}
 	// A remap may change opacity, deformation or alpha-test behaviour. Static
 	// sun depth and its compact dynamic-surface list must be rebuilt together.
 	tr.sunShadowCasterGeneration++;
+	if (emitterChanged) {
+		R_InvalidateFogEmitterCache();
+		R_LtcShadowInvalidate();
+	}
 }
 
 /*
