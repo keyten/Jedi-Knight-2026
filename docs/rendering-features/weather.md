@@ -186,6 +186,14 @@ Design notes: [rend2-acid-rain-profile.md](../rend2-acid-rain-profile.md).
 ![Unified acid-rain optical tint](../rendering-gallery/weather/acid-rain-after.jpg)
 <!-- /gallery:weather/acid-rain -->
 
+## Continuous rain wetness
+
+Set `r_weatherWetnessFilm 1` and run `vid_restart` to enable the continuous rain response in Rend2. It defaults to 0. It uses the existing rain occlusion map on world surfaces, props and NPCs. Fully exposed surfaces reach the maximum configured wetness while it rains. Under cover, surfaces stay dry. This mode uses a continuous film and bypasses procedural puddles, runoff and the persistent wetness field.
+
+`r_weatherWetnessStrength` scales the whole response from absorption to film. `weatherResponse` still controls whether each shader or stage accepts wetness. `weatherPorosity <0–1>` optionally controls darkening at either scope. The stage value overrides the shader value. The automatic response uses the material's dry roughness and class.
+
+`r_weatherWetnessCompare 1` compares dry and wet shading side by side. Use 2 for dry and 0 for film. `r_weatherSurfaceDebug 1`, `2`, `3`, and `20` show rain exposure, wetness, effective roughness, and the final shading normal.
+
 ## Wet surfaces
 
 Rain-exposed surfaces darken and become glossy: armor and metal gain sharp reflections, stone darkens, fabric mostly just darkens. Areas under roofs stay dry. Each surface reacts according to its [material class](materials.md#automatic-materials-from-stock-textures-auto-pbr), so it works best with `r_autoPBR 2`.

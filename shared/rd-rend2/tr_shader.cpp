@@ -1448,6 +1448,21 @@ static qboolean ParseWeatherResponse( const char **text, vec3_t out )
 	return qtrue;
 }
 
+static float ParseWeatherPorosity( const char **text )
+{
+	const char *start = *text;
+	const char *token = COM_ParseExt( text, qfalse );
+	char *end;
+	const float value = strtof( token, &end );
+	if ( end == token || *end || !(value >= 0.0f && value <= 1.0f) )
+	{
+		*text = start;
+		ri.Printf( PRINT_WARNING, "WARNING: expected weatherPorosity in 0..1 in shader '%s'\n", shader.name );
+		return 0.0f;
+	}
+	return 1.0f + value;
+}
+
 static qboolean ParseWeatherImpact( const char **text )
 {
 	const char *token = COM_ParseExt( text, qfalse );
@@ -2608,6 +2623,11 @@ static qboolean ParseStage( shaderStage_t *stage, const char **text )
 
 			continue;
 		}
+		else if ( !Q_stricmp( token, "weatherPorosity" ) )
+		{
+			stage->weatherPorosity = ParseWeatherPorosity( text );
+			continue;
+		}
 		// surfaceSprites <type> ...
 		//
 		else if ( !Q_stricmp( token, "surfacesprites" ) )
@@ -3252,6 +3272,11 @@ static qboolean ParseShader( const char **text )
 		else if ( !Q_stricmp( token, "weatherResponse" ) )
 		{
 			ParseWeatherResponse( text, shader.weatherScale );
+			continue;
+		}
+		else if ( !Q_stricmp( token, "weatherPorosity" ) )
+		{
+			shader.weatherPorosity = ParseWeatherPorosity( text );
 			continue;
 		}
 		// Explicit exception to automatic rain-impact material classification.
@@ -5129,10 +5154,12 @@ static shader_t *FinishShader( void ) {
 		shader.sort = SS_ENVIRONMENT;
 	}
 
-	// shader level weatherResponse is the default of stages without their own
+	// Apply shader-level weather settings to stages without an override.
 	for ( stage = 0; stage < MAX_SHADER_STAGES; stage++ ) {
 		if ( !stages[stage].weatherScaleAuthored )
 			VectorCopy( shader.weatherScale, stages[stage].weatherScale );
+		if ( stages[stage].weatherPorosity == 0.0f )
+			stages[stage].weatherPorosity = shader.weatherPorosity;
 	}
 
 	//
