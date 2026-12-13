@@ -369,6 +369,7 @@ extern cvar_t *r_waterWaveDispersion, *r_waterWaveGravity;
 extern cvar_t *r_waterWind, *r_waterWindScale, *r_waterWindTransition, *r_waterWindDebug;
 extern cvar_t *r_waterFlow, *r_waterFlowSpeed, *r_waterFlowDetail, *r_waterFlowDebug;
 extern cvar_t *r_waterFlowField, *r_waterFlowImpact, *r_waterRiverFoam;
+extern cvar_t *r_waterYavinFoam;
 extern cvar_t *r_waterInteraction, *r_waterInteractionQuality, *r_waterInteractionStrength;
 extern cvar_t *r_waterInteractionDamping, *r_waterInteractionSpeed, *r_waterInteractionMaxBodies;
 extern cvar_t *r_waterInteractionMaxTexels, *r_waterInteractionMemoryMB, *r_waterInteractionDebug;

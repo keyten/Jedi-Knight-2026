@@ -1005,6 +1005,7 @@ uniform sampler2D u_WaterRainMap;        // global classified-water rain height/
 uniform mat4 u_WeatherMvp;
 uniform vec4 u_WaterRainParams;          // explicit slope, aggregate micro, coverage, debug
 uniform sampler2D u_WaterFoamMap;        // R concentration, or RGBA sources in debug 3
+uniform vec4 u_WaterFoamFlow;            // baked yavin1b world XY origin and inverse extent
 uniform sampler2D u_WaterFoamPattern;    // tiling foam structure: R membranes, G bubbles, B patches, A coarse membranes
 uniform sampler2D u_WaterFlowField;      // r_waterFlowField: velocity / body speed, shore distance, impingement
 // [0] flow field enabled, body flow speed (u/s), wall impact enabled, stagnation head (world units)
@@ -1753,6 +1754,41 @@ void WaterFroxelSegment(vec3 Ps, vec3 Pb, out vec3 S, out vec3 T)
 // concentration.  Dense foam is solid, thinning foam opens into membranes,
 // lace and finally specks (the coverage approach of shipped ocean renderers)
 // instead of fading as a translucent white veil.
+float WaterYavinCell(vec2 cell)
+{
+	vec3 hash = fract(vec3(cell.xyx) * vec3(0.1031, 0.1030, 0.0973));
+	hash += dot(hash, hash.yzx + 33.33);
+	return fract((hash.x + hash.y) * hash.z);
+}
+
+float WaterYavinNoise(vec2 p)
+{
+	vec2 cell = floor(p);
+	vec2 t = fract(p);
+	t = t * t * (3.0 - 2.0 * t);
+	return mix(mix(WaterYavinCell(cell), WaterYavinCell(cell + vec2(1.0, 0.0)), t.x),
+		mix(WaterYavinCell(cell + vec2(0.0, 1.0)), WaterYavinCell(cell + vec2(1.0)), t.x), t.y);
+}
+
+vec2 WaterYavinFoamPattern(vec2 parcel, vec2 direction)
+{
+	const mat2 basis = mat2(0.8, 0.6, -0.6, 0.8);
+	vec2 p = basis * (parcel * (1.0 / 10.0));
+	vec2 along = basis * direction;
+	vec2 across = vec2(-along.y, along.x);
+	// Stretch a continuous random field along the local flow. A slower
+	// envelope groups the crests into ribbons and bends their edges.
+	float envelope = WaterYavinNoise(p * 0.26 + vec2(18.2, -13.7));
+	vec2 crestUV = p + across * (envelope - 0.5) * 0.93;
+	float leading = WaterYavinNoise(crestUV + along * 0.36);
+	float trailing = WaterYavinNoise(crestUV - along * 0.39);
+	float crest = (leading + trailing) * 0.5;
+	float pores = WaterYavinNoise(p * 2.7 + vec2(7.1, 21.8));
+	float height = 0.66 * crest + 0.22 * envelope + 0.12 * pores;
+	float diffuse = 0.88 + 0.46 * (leading - trailing) + 0.44 * (pores - 0.5);
+	return vec2(height, diffuse);
+}
+
 float WaterFoamStructure(vec4 pattern)
 {
 	// patches break the regular membrane net into clumps and streaks
@@ -2013,6 +2049,10 @@ void main()
 	vec2 rainWorldSlope = vec2(0.0);
 	vec4 rainField = vec4(0.0);
 	vec4 foamSample = vec4(0.0);
+	bool yavinFoam = !waterfall && u_Water[WATER_U_FOAM].x > 1.5;
+	vec2 yavinFlow = vec2(0.0);
+	float yavinRelief = 1.0;
+	float yavinPixelWidth = 0.0;
 	vec2 foamUV0 = vec2(0.0), foamUV1 = vec2(0.0);
 	float spillwayMottle = 1.0;
 	float foamStructure0 = 0.0, foamStructure1 = 0.0;
@@ -2024,6 +2064,40 @@ void main()
 	{
 		interactionField = WaterInteractionSample(var_BasePosition, interactionWorldSlope);
 		rainField = WaterRainSample(var_BasePosition, rainWorldSlope);
+	}
+	if (yavinFoam)
+	{
+		vec2 worldXY = var_BasePosition.xy;
+		vec2 bakeUV = (worldXY - u_WaterFoamFlow.xy) * u_WaterFoamFlow.zw;
+		vec4 baked = texture(u_WaterFoamMap, bakeUV);
+		yavinFlow = (baked.rg * 255.0 - 128.0) * 2.0;
+		float density = clamp(1.08 * baked.b + 1.03 * baked.a, 0.0, 1.0);
+		float suspendedAir = 0.50 * baked.b + 0.83 * baked.a;
+		foamSample = vec4(density, baked.b, suspendedAir, baked.a);
+		yavinPixelWidth = length(fwidth(worldXY));
+
+		// Backtrace two finite parcels in the baked local flow. Crossfade the
+		// parcels before they wrap so features keep moving downstream. The SSR
+		// prepass can use average coverage for roughness.
+		if (!WATER_PREPASS && density > 0.035 && yavinPixelWidth < 7.3)
+		{
+			const float lifetime = 1.08;
+			float phase = fract(u_Water[WATER_U_FRAME].z / lifetime);
+			float nextPhase = fract(phase + 0.5);
+			vec2 travel = yavinFlow * lifetime;
+			vec2 direction = normalize(yavinFlow + vec2(0.01, 0.0));
+			vec2 parcel0 = worldXY - travel * (phase - 0.5);
+			vec2 parcel1 = worldXY - travel * (nextPhase - 0.5) + vec2(47.3, 119.7);
+			vec2 crest0 = WaterYavinFoamPattern(parcel0, direction);
+			vec2 crest1 = WaterYavinFoamPattern(parcel1, direction);
+			foamPhaseWeight = 1.0 - abs(2.0 * phase - 1.0);
+			foamStructure0 = crest0.x;
+			foamStructure1 = crest1.x;
+			yavinRelief = mix(crest1.y, crest0.y, foamPhaseWeight);
+		}
+	}
+	else if (!waterfall)
+	{
 		// The persistent field is coarse (tens of units per texel); warp its lookup
 		// by about two texels of low-frequency noise so iso-lines of a bilinear
 		// patch never show the grid as square foam edges.
@@ -2088,14 +2162,14 @@ void main()
 	}
 	// r_waterFoamCompare / r_waterWhitewaterCompare 1: none left of the split line
 	float persistentFoam = u_Water[WATER_U_FOAM].x > 0.5 && !R_CompareOriginal(RC_WATERFOAM) ?
-		clamp(foamSample.r * u_Water[WATER_U_GEOMETRY_FOAM].w, 0.0, 1.0) : 0.0;
+		clamp(foamSample.r * (yavinFoam ? 1.0 : u_Water[WATER_U_GEOMETRY_FOAM].w), 0.0, 1.0) : 0.0;
 	float whitewater = u_Water[WATER_U_WHITEWATER].x > 0.5 && !R_CompareOriginal(RC_WHITEWATER) ?
 		clamp(foamSample.b * u_Water[WATER_U_WHITEWATER].y, 0.0, 1.0) : 0.0;
 	persistentFoam *= clamp(1.0 - var_GeometrySkirt, 0.0, 1.0);
 	// Low concentrations represent sparse bubbles, not a faint transparent film.
 	// Resolve them before pattern thresholding; modulate coverage afterwards so
 	// thin advected tails survive instead of falling below the texture threshold.
-	float thinLift = riverNear * (1.0 - smoothstep(0.12, 0.45, persistentFoam));
+	float thinLift = yavinFoam ? 0.0 : riverNear * (1.0 - smoothstep(0.12, 0.45, persistentFoam));
 	persistentFoam = mix(persistentFoam, 0.9 * sqrt(persistentFoam), thinLift);
 	whitewater *= clamp(1.0 - var_GeometrySkirt, 0.0, 1.0);
 	float waterfallTurbulence = 0.0, waterfallThickness = 0.0, waterfallAeration = 0.0;
@@ -2146,6 +2220,19 @@ void main()
 		whitewater = waterfallAeration;
 		persistentFoam = waterfallFoamSource;
 
+	}
+	else if (yavinFoam)
+	{
+		float core = smoothstep(0.43, 0.90, persistentFoam);
+		float avgCoverage = persistentFoam * (0.33 + 0.45 * core);
+		float threshold = mix(0.80, 0.40, persistentFoam);
+		float edge = clamp(0.032 + 0.027 * yavinPixelWidth, 0.04, 0.16);
+		vec2 crests = smoothstep(vec2(threshold - edge), vec2(threshold + edge),
+			vec2(foamStructure0, foamStructure1));
+		float coverage = mix(crests.y, crests.x, foamPhaseWeight);
+		coverage = mix(0.27 * core, 1.0, coverage * smoothstep(0.015, 0.18, persistentFoam));
+		persistentFoam = WATER_PREPASS ? avgCoverage :
+			mix(coverage, avgCoverage, smoothstep(1.6, 7.3, yavinPixelWidth));
 	}
 	else
 	{
@@ -2272,6 +2359,10 @@ void main()
 			(foamDebug == 4 ? vec3(persistentFoam) :
 			(foamDebug == 5 ? vec3(fract(foamUV0), foamPhaseWeight) :
 			clamp(foamSample.rgb + vec3(foamSample.a, 0.5 * foamSample.a, 0.0), 0.0, 1.0))));
+		if (yavinFoam && foamDebug == 2)
+			debugColor = vec3(0.5 + 0.5 * normalize(vec3(yavinFlow, 0.001)).xy, 0.15);
+		if (yavinFoam && foamDebug == 3)
+			debugColor = vec3(foamSample.g, foamSample.a, 0.0);
 		out_Color = vec4(LinearToScene(debugColor), sceneHere.a);
 		out_Glow = vec4(0.0);
 		return;
@@ -2945,7 +3036,13 @@ void main()
 	}
 
 	vec3 foamColor = mix(vec3(0.80, 0.84, 0.86), vec3(0.93, 0.97, 0.99), spillway) * foamIrradiance;
-	if (!waterfall)
+	if (yavinFoam)
+	{
+		float relief = mix(foamStructure1, foamStructure0, foamPhaseWeight);
+		float edgeLight = mix(0.78, yavinRelief, smoothstep(0.29, 0.63, relief));
+		foamColor *= edgeLight * (0.76 + 0.54 * relief);
+	}
+	else if (!waterfall)
 	{
 		// Dense foam keeps diffuse brightness variation even where coverage
 		// reaches one. Reuse the existing bubble pattern and coarse density.

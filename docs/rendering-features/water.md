@@ -158,6 +158,7 @@ White foam where water meets objects, along shores, behind wakes and under water
 **Cost:** medium.
 
 - `r_waterFoamField 0` *(restart)* — 1: foam that persists and moves.
+- `r_waterYavinFoam 0` *(restart)* — 1 enables the baked waterfall trail and rapid foam on stock `yavin1b` with `r_waterSurface 1`. Local velocity, waterfall foam and rapid foam come from one static field. The shader generates and advects the visible foam procedurally.
 - `r_waterIntersectionFoam 0` — 1: a foam ring where objects stand in shallow water.
 - `r_waterFoamDecay 0.55` — how fast foam fades.
 - `r_waterFoamShoreline 1`, `r_waterFoamWaterfall 1`, `r_waterFoamImpact 1`, `r_waterFoamIntersection 1`, `r_waterFoamSteepness 0` — foam from shores, waterfalls, splashes and wakes, objects, steep waves; 0 turns a source off.

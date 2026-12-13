@@ -59,6 +59,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "tr_local.h"
 #include "tr_weather.h"
 #include "tr_waterflow.h"
+#include "tr_yavin_foam_data.h"
 
 #include <algorithm>
 #include <array>
@@ -679,6 +680,51 @@ static struct
 	int intersectionWakes;
 	bool intersectionVerifyPending;
 } s_water;
+
+static image_t *s_yavinFoamAtlas;
+static bool s_yavinFoamMap;
+
+static void R_LoadYavinFoam(const world_t *world, const byte *fileBase, const lump_t *surfacesLump)
+{
+	s_yavinFoamMap = false;
+	if (!r_waterYavinFoam->integer || !r_waterSurface->integer || Q_stricmp(world->baseName, "yavin1b") ||
+		surfacesLump->filelen != yavinFoamBake::surfaceBytes)
+		return;
+
+	const byte *surfaceData = fileBase + surfacesLump->fileofs;
+	unsigned hash = 2166136261u;
+	for (unsigned i = 0; i < yavinFoamBake::surfaceBytes; ++i)
+		hash = (hash ^ surfaceData[i]) * 16777619u;
+	if (hash != yavinFoamBake::surfaceHash)
+		return;
+
+	if (!s_yavinFoamAtlas)
+	{
+		using namespace yavinFoamBake;
+		std::vector<byte> atlas(width * height * 4, 0);
+		for (size_t i = 0; i < atlas.size(); i += 4)
+			atlas[i] = atlas[i + 1] = 128;
+		const unsigned *packed = pixels;
+		for (const Run& run : runs)
+		{
+			byte *dst = atlas.data() + run.start * 4;
+			for (int i = 0; i < run.length; ++i)
+			{
+				const unsigned pixel = *packed++;
+				for (int channel = 0; channel < 4; ++channel)
+					*dst++ = static_cast<byte>(pixel >> (channel * 8));
+			}
+		}
+		s_yavinFoamAtlas = R_CreateImage("*waterYavinFoam", nullptr, width, height, IMGTYPE_COLORALPHA,
+			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE | IMGFLAG_NOLIGHTSCALE, GL_RGBA8);
+		// Upload numeric channels directly, bypassing material color transforms.
+		GL_Bind(s_yavinFoamAtlas);
+		qglTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, atlas.data());
+	}
+	s_yavinFoamMap = s_yavinFoamAtlas != nullptr;
+	if (s_yavinFoamMap)
+		ri.Printf(PRINT_DEVELOPER, "yavin1b waterfall and rapids foam loaded\n");
+}
 
 static void R_WaterMotionInvalidate(waterMotionInvalidation_t reason)
 {
@@ -3499,6 +3545,7 @@ planes are loaded. Keeps the records of the candidate surfaces for r_waterInfo.
 void R_WaterClassifySurfaces( world_t *world, const byte *fileBase, const lump_t *surfacesLump,
 	const lump_t *modelsLump, const lump_t *brushesLump, const lump_t *sidesLump )
 {
+	R_LoadYavinFoam(world, fileBase, surfacesLump);
 	R_WaterMotionInvalidate(WM_INVALID_BODY_REBUILD);
 	const int start = ri.Milliseconds();
 	// the shaders of the previous map are gone with it
@@ -6570,6 +6617,8 @@ void RB_WaterTessQuery( qboolean begin )
 
 void R_WaterSurfaceShutdown( void )
 {
+	s_yavinFoamAtlas = nullptr;
+	s_yavinFoamMap = false;
 	R_WaterMotionInvalidate(WM_INVALID_MAP_CHANGE);
 	if (s_water.tessQuery)
 		qglDeleteQueries(1, &s_water.tessQuery);
@@ -7310,15 +7359,20 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 		(float)r_waterIntersectionFoamDebug->integer);
 	const waterFoamState_t *foam = body && body->foam.active ? &body->foam : nullptr;
 
-	VectorSet4(water[WATER_U_FOAM], foam && (r_waterFoamField->integer || r_waterRiverFoam->integer) && !R_CompareOff(RC_WATERFOAM) ? 1.0f : 0.0f,
+	// These stock BSP patches share the baked domain below the waterfall.
+	const bool yavinFoam = s_yavinFoamMap && body && !body->waterfall && !R_CompareOff(RC_WATERFOAM) &&
+		std::any_of(body->surfaces.begin(), body->surfaces.end(), [](int surface) { return surface >= 3 && surface <= 5; });
+	const bool persistentFoam = foam && (r_waterFoamField->integer || r_waterRiverFoam->integer) &&
+		!R_CompareOff(RC_WATERFOAM);
+	VectorSet4(water[WATER_U_FOAM], yavinFoam ? 2.0f : persistentFoam ? 1.0f : 0.0f,
 		(float)r_waterFoamDebug->integer, foam ? foam->texelX : 1.0f, foam ? foam->texelY : 1.0f);
 	const bool waterfallImpact = foam && R_WaterfallImpactTargetsBody(body);
 	const bool impactTurbulence = waterfallImpact && r_waterfallImpactTurbulence->value > 0.0f;
-	const bool riverAeration = r_waterRiverFoam->integer && !R_CompareOff(RC_WATERFOAM) &&
+	const bool riverAeration = (yavinFoam || r_waterRiverFoam->integer) && !R_CompareOff(RC_WATERFOAM) &&
 		!R_CompareOff(RC_WHITEWATER);
 	const qboolean whitewaterOn = (qboolean)((r_waterWhitewater->integer || riverAeration) && !R_CompareOff(RC_WHITEWATER));
 	const float whitewaterStrength = whitewaterOn ? (r_waterWhitewater->integer ? r_waterWhitewaterStrength->value : 0.5f) : 0.0f;
-	VectorSet4(water[WATER_U_WHITEWATER], foam && (whitewaterOn || impactTurbulence) ? 1.0f : 0.0f,
+	VectorSet4(water[WATER_U_WHITEWATER], (foam || yavinFoam) && (whitewaterOn || impactTurbulence) ? 1.0f : 0.0f,
 		Com_Clamp(0.0f, 4.0f, impactTurbulence ? MAX(whitewaterStrength,
 			r_waterfallImpactTurbulence->value) : whitewaterStrength),
 		Com_Clamp(0.0f, 4.0f, r_waterWhitewaterFoam->value),
@@ -7624,8 +7678,18 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 	}
 	samplers.AddStaticImage(waterRain ? waterRainImage : tr.whiteImage, TB_WATERRAIN);
 	const waterFoamState_t *receivingFoam = waterfall && receivingLight ? &spillwayPool->foam : foam;
-	samplers.AddStaticImage(receivingFoam ? ((r_waterFoamDebug->integer == 3 || r_waterWhitewaterDebug->integer == 4) ? receivingFoam->sourceImage : receivingFoam->image[receivingFoam->current]) : tr.whiteImage,
-		TB_WATERFOAM);
+	image_t *foamImage = tr.whiteImage;
+	if (yavinFoam)
+	{
+		foamImage = s_yavinFoamAtlas;
+		uniforms.SetUniformVec4(UNIFORM_WATERFOAMFLOW, yavinFoamBake::mapping);
+	}
+	else if (receivingFoam)
+	{
+		const bool debugSources = r_waterFoamDebug->integer == 3 || r_waterWhitewaterDebug->integer == 4;
+		foamImage = debugSources ? receivingFoam->sourceImage : receivingFoam->image[receivingFoam->current];
+	}
+	samplers.AddStaticImage(foamImage, TB_WATERFOAM);
 	samplers.AddStaticImage(tr.waterGlowImage, 9);
 	if (tr.envBrdfImage) samplers.AddStaticImage(tr.envBrdfImage, 3);
 	if (waterfallProbe)
