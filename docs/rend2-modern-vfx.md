@@ -79,3 +79,27 @@ python tools/fx/capture_modern_fx.py --native <release> --base <stock-base-dir> 
 ```
 
 Run `motion`, `atlas`, `light`, `world`, `trail`, `gpu` and `preview` sequentially. The helper launches a hidden SP window with audio disabled, uses an isolated home, and captures on/off/off-repeat frames. Review the images alongside `profile.json`, which separates CPU main-pass submission, GPU main view and the FX-upgrade GPU timer. Main-pass timings include map work and frame-to-frame variation. The dedicated GPU timer includes the depth copy used by GPU particles.
+
+### Recorded SP run
+
+Hoth3, stock PK3s plus the sample pack, 960x540, RTX 2060. Each column
+lists the medians for off / on / off repeat in milliseconds. Each control
+contains 56 timing records. The figures are for this fixture and include
+normal map rendering.
+
+| Isolated control | CPU main pass | GPU main view |
+| --- | ---: | ---: |
+| Motion and curves | 2.179 / 2.180 / 1.948 | 3.428 / 3.498 / 3.187 |
+| Flipbook | 2.198 / 2.217 / 2.065 | 3.529 / 3.580 / 3.444 |
+| Six-way masks | 2.704 / 2.625 / 2.702 | 4.597 / 4.476 / 4.503 |
+| World pulse | 2.037 / 2.145 / 2.225 | 3.417 / 3.365 / 3.492 |
+| Trail | 2.281 / 2.372 / 1.979 | 3.334 / 3.422 / 3.002 |
+| GPU pool range | 2.200 / 2.059 / 2.029 | 3.391 / 3.148 / 3.126 |
+| Preview curve | 2.119 / 1.992 / 1.990 | 3.414 / 3.507 / 3.290 |
+
+The specific GPU FX pass was 0.0905 / 0.0630 / 0.0860 ms around the
+small metal impact. Its two unchanged controls bound a 27–30% reduction
+for the measured pass in this scene.
+The ribbon submits a polygon per segment and shows the largest observed
+increase in CPU submission relative to both controls. A packed ribbon draw
+would be the next optimization to try under many concurrent trails.
