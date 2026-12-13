@@ -26,14 +26,6 @@ Original rain is thin bright lines that look the same in a lit street and a dark
 - `r_rainStreakDebug 1..5` — coverage, distance fade, lighting, roof contact, variation.
 - `r_rainDynamicDebug 1..3` — static light only, dynamic light only, number of lights used.
 
-<!-- gallery:weather/rain-streaks -->
-The Vjun landing pad railing frames the same frozen heavy-rain particles in both images. Stock map fog is bypassed. The streak settings are exaggerated for inspection: opacity 4, width 3, length 2.
-
-![Original thin rain lines against the Vjun skyline](../rendering-gallery/weather/rain-streaks-before.jpg)
-
-![Long streaks with visible width and soft edges](../rendering-gallery/weather/rain-streaks-after.jpg)
-<!-- /gallery:weather/rain-streaks -->
-
 ### Columbia rain streak profiles
 
 The optional pack adds highlights that change with the viewing angle and the
@@ -54,25 +46,44 @@ Place the PK3 in your game or mod directory and restart the game. Enable
 intensity coefficients and integrates the 16-bit images across their width.
 Rend2 handles the transverse pixel filter and the scene's light intensity.
 
-**Before and after on Vjun and t1_rail**
+**Vjun and t1_rail under a local light**
 
-Each pair toggles `r_rainStreakProfiles` from 0 to 1 with modern streaks enabled.
-The camera, frozen heavy rain, stock streak width and length, and test lights
-are fixed within each pair. Stock map fog is bypassed for these captures.
-Dynamic rain lighting stays on in both frames.
+These cropped frames keep the camera, particles, exposure and scene lighting fixed. Streak size and opacity use their defaults. The left frames use the analytical profile with dynamic rain lighting off. The right frames use Columbia profiles and enable the local light's contribution to the rain. The test light illuminates the scene in both frames.
 
 <!-- gallery:weather/rain-streaks -->
-**Vjun landing pad (`vjun1`).** The change is subtle against the bright sky. Look at the long foreground streaks above the landing pad.
+
+**Vjun entrance ramp (`vjun1`).**
+
+| Before · analytical streaks | After · Columbia with local rain lighting |
+| --- | --- |
+| ![Vjun entrance ramp with analytical streaks and local rain lighting off](../rendering-gallery/weather/columbia-vjun-local-before.webp) | ![Vjun entrance ramp with Columbia streaks and local rain lighting on](../rendering-gallery/weather/columbia-vjun-local-after.webp) |
+
+**Train roof (`t1_rail`).**
+
+| Before · analytical streaks | After · Columbia with local rain lighting |
+| --- | --- |
+| ![Train roof with analytical streaks and local rain lighting off](../rendering-gallery/weather/columbia-t1-rail-local-before.webp) | ![Train roof with Columbia streaks and local rain lighting on](../rendering-gallery/weather/columbia-t1-rail-local-after.webp) |
+
+<!-- /gallery:weather/rain-streaks -->
+
+**Profile only, enlarged**
+
+The test light contributes to rain in both close-ups. The comparison switches `r_rainStreakProfiles` from 0 to 1. Compare the two bright vertical streaks left of the entrance on Vjun, and the bright segments near the lower tips of the long diagonal streaks on the train roof.
+
+<!-- gallery:weather/rain-streaks -->
+
+**Vjun entrance ramp (`vjun1`).**
 
 | Before · analytical profile | After · Columbia profile |
 | --- | --- |
-| ![Vjun landing pad with analytical rain streaks](../rendering-gallery/weather/columbia-vjun-before.webp) | ![Vjun landing pad with Columbia rain streaks](../rendering-gallery/weather/columbia-vjun-after.webp) |
+| ![Enlarged vjun1 streaks with the analytical profile](../rendering-gallery/weather/columbia-vjun-profile-before.webp) | ![The same enlarged vjun1 streaks with the Columbia profile](../rendering-gallery/weather/columbia-vjun-profile-after.webp) |
 
-**Train roof (`t1_rail`).** The dark sky makes the highlights inside the longer, blue-lit streaks easier to see.
+**Train roof (`t1_rail`).**
 
 | Before · analytical profile | After · Columbia profile |
 | --- | --- |
-| ![Train roof with analytical rain streaks](../rendering-gallery/weather/columbia-t1-rail-before.webp) | ![Train roof with Columbia rain streaks](../rendering-gallery/weather/columbia-t1-rail-after.webp) |
+| ![Enlarged t1_rail streaks with the analytical profile](../rendering-gallery/weather/columbia-t1-rail-profile-before.webp) | ![The same enlarged t1_rail streaks with the Columbia profile](../rendering-gallery/weather/columbia-t1-rail-profile-after.webp) |
+
 <!-- /gallery:weather/rain-streaks -->
 
 ## Rain haze
