@@ -703,6 +703,30 @@ Expected shape:
 
 ## FX particle media (`r_volumetricParticles`, `tr_volparticle.cpp`)
 
+### Expanded particle storage
+
+Set `r_volumetricParticlesStorage 1` and run `vid_restart` to use shader storage
+buffers in the OpenGL 4.3 compute fog path. The default is `0`. The renderer
+keeps the uniform-buffer path on GL 3.2 and when the compute programs are
+unavailable. The default `r_volumetricParticlesMax 128` admits the full scene
+budget in the expanded mode. An explicit budget below 128 still takes effect.
+
+The expanded buffer can represent 1024 live submissions and up to one previous
+frame of expired particles. It stores an exact list per depth slice, with room
+for every uploaded particle in every active slice. Both paths use the same
+soft ellipsoids, extinction, phase, light transport and history pairing. In the
+expanded path the emission loop is skipped when the scene has no emissive FX
+volumes. The existing emission budget still applies to glowing media. The raster
+bounds overlay shows the first 128 shapes. The density and history debug views
+show the actual computed fields.
+
+Frostbite's [unified volumetric lighting presentation](https://www.advancesrealtimerendering.com/s2015/index.html)
+describes injecting particle density into the fog representation. Separating
+particle storage from the 16 KiB portable uniform block avoids forcing a
+smaller particle representation. [OpenGL core specification](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf)
+
+[The dense steam comparison](rendering-features/effects.md#dense-volumetric-steam) shows the 96-volume control and the 128-to-257-volume stress test.
+
 Selected FX particles (smoke, steam, gas) add real density to the froxel medium. Once in `FroxelMedium` they get
 every light of the froxel fog with no particle lighting code: the baked grid, the sun and its cascades, dynamic
 lights (saber, blaster colors) with their point shadows, HG phase, temporal filter and integration.
@@ -1448,7 +1472,8 @@ homogeneous solution: the largest absolute error of S or T after the trilinear l
 | `r_volumetricFogNoiseDetailContrast` | 0 | detail contrast, 0 = off (no second fetch) |
 | `r_volumetricFogNoiseWind` | 0 0 0 | noise drift, world units per second |
 | `r_volumetricParticles` | 0 | FX particles with a `volumetricMedia` block add media (mirrored by the SP game module, so off by default) |
-| `r_volumetricParticlesMax` | 128 | most important particles uploaded per frame, 0..128 |
+| `r_volumetricParticlesMax` | 128 | explicit upload budget below 128. At 128 use the active storage mode's full budget |
+| `r_volumetricParticlesStorage` | 0 | 1 enables expanded storage on OpenGL 4.3 compute fog after `vid_restart` |
 | `r_volumetricParticlesScale` | 1 | extinction multiplier of the particle media |
 | `r_volumetricParticlesHistory` | 0.3 | share of the history weight kept where the particle density changed |
 | `r_volumetricParticlesDebug` | 0 | cheat, 1 = culling statistics every 60 frames |
