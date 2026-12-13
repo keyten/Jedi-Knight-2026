@@ -27,6 +27,7 @@ published by the Free Software Foundation.
 // lights). Back end: RB_FxUpgradesView, after the main pass of the main view.
 
 #include "tr_local.h"
+#include "tr_loadprofile.h"
 #include "fx/FxLayering.h"
 #include "fx/FxPhysicalizationEmission.h"
 
@@ -1051,25 +1052,57 @@ static void RunParticles(bool depthValid)
 	qglColorMaski(1, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 }
 
-static void RunDistortion(bool depthValid)
+static bool EnsureDistortionTargets()
 {
-	if (!tr.fxDistortionShader[0].program || !tr.fxDistortionShader[1].program || !s_numDistortion)
-		return;
 	FBO_t *target = glState.currentFBO;
 	const int halfW = MAX(1, tr.renderFbo->width / 2), halfH = MAX(1, tr.renderFbo->height / 2);
-	if (!s_offsetFbo || s_offsetImage->width != halfW || s_offsetImage->height != halfH)
+	if (!s_offsetFbo || !s_sceneCopyFbo ||
+		s_sceneCopyImage->width != tr.renderFbo->width || s_sceneCopyImage->height != tr.renderFbo->height)
 	{
 		s_offsetImage = R_CreateImage("*fxDistortionOffset", NULL, halfW, halfH, IMGTYPE_COLORALPHA,
 			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_RGBA16F);
-		s_offsetFbo = CreateColorFbo("_fxDistortionOffset", s_offsetImage);
 		s_sceneCopyImage = R_CreateImage("*fxDistortionScene", NULL, tr.renderFbo->width, tr.renderFbo->height,
 			IMGTYPE_COLORALPHA, IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_RGBA16F);
+		if (!s_offsetImage || !s_sceneCopyImage)
+		{
+			s_offsetFbo = s_sceneCopyFbo = nullptr;
+			return false;
+		}
+		s_offsetFbo = CreateColorFbo("_fxDistortionOffset", s_offsetImage);
 		s_sceneCopyFbo = CreateColorFbo("_fxDistortionScene", s_sceneCopyImage);
 		FBO_Bind(target);
 	}
 	if (!s_instanceImage)
 		s_instanceImage = R_CreateImage("*fxDistortionSources", NULL, FX_MAX_DISTORTION, 2, IMGTYPE_COLORALPHA,
 			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_RGBA32F);
+	return s_instanceImage != nullptr;
+}
+
+void R_FxUpgradesPrepare()
+{
+	if (!tr.world || !tr.renderFbo)
+		return;
+	const bool particles = R_FxParticleProgramsWanted() && PoolProgramsReady();
+	const bool distortion = R_FxDistortionProgramsWanted() &&
+		tr.fxDistortionShader[0].program && tr.fxDistortionShader[1].program;
+	if (!particles && !distortion)
+		return;
+	const int start = ri.Milliseconds();
+	EnsureDepthCopy();
+	if (particles)
+		EnsurePool();
+	if (distortion)
+		EnsureDistortionTargets();
+	R_LoadProfilePrint("renderer FX resources", start);
+}
+
+static void RunDistortion(bool depthValid)
+{
+	if (!tr.fxDistortionShader[0].program || !tr.fxDistortionShader[1].program ||
+		!s_numDistortion || !EnsureDistortionTargets())
+		return;
+	FBO_t *target = glState.currentFBO;
+	const int halfW = s_offsetFbo->width, halfH = s_offsetFbo->height;
 
 	static float rows[2][FX_MAX_DISTORTION][4];
 	for (int i = 0; i < s_numDistortion; ++i)

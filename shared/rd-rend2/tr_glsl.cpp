@@ -28,6 +28,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_loadprofile.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <thread>
 #include <string>
@@ -6962,9 +6963,17 @@ static int GLSL_BuildLazy( int family, const uint8_t *wanted )
 
 
 static std::unordered_map<shaderProgram_t *, shaderProgram_t> s_drawVariants[GLSLV_COUNT];
+static std::vector<uint8_t> s_levelGeometryVariants;
+
+bool GLSL_LevelGeometryVariantReady(const shader_t *shader, glslVariant_t variant)
+{
+	return shader && (size_t)shader->index < s_levelGeometryVariants.size() &&
+		(s_levelGeometryVariants[shader->index] & (1u << variant));
+}
 
 void GLSL_ClearDrawVariants()
 {
+	s_levelGeometryVariants.clear();
 	for (int i = 0; i < GLSLV_COUNT; ++i)
 	{
 		auto& variants = s_drawVariants[i];
@@ -7147,44 +7156,178 @@ static void GLSL_WantLightall( std::vector<uint8_t>& wanted, int index, bool mod
 	}
 }
 
-// Phong characters use the same tessellation in depth and color. Prepare the
-// skeletal programs together before the level can submit either pass.
-static void GLSL_PrewarmPhongCharacters( const std::vector<uint8_t>& lightall )
+using LevelShaderPrograms = std::array<std::vector<uint8_t>, LAZY_FAMILY_COUNT>;
+enum LevelShaderAnimation { LEVEL_STATIC, LEVEL_SKELETAL, LEVEL_VERTEX, LEVEL_ALL_ANIMATIONS };
+
+static void GLSL_WantLevelProgram(LevelShaderPrograms& wanted, int family, int index)
 {
-	for ( int i = 0; i < LIGHTDEF_COUNT; ++i )
+	const lazyFamily_t& info = GLSL_LazyFamily(family);
+	if (index >= 0 && index < info.count && info.valid(index))
+		wanted[family][index] = 1;
+}
+
+static void GLSL_WantLevelStage(LevelShaderPrograms& wanted, const shader_t& shader,
+	const shaderStage_t& stage, LevelShaderAnimation only = LEVEL_ALL_ANIMATIONS)
+{
+	const bool lightall = stage.glslShaderGroup == tr.lightallShader;
+	const bool model = shader.lightmapIndex[0] < 0;
+	const bool deform = shader.numDeforms && !ShaderRequiresCPUDeforms(&shader);
+	const bool tcmod = stage.bundle[0].tcGen != TCGEN_TEXTURE || stage.bundle[0].numTexMods;
+	const bool rgb = stage.rgbGen == CGEN_LIGHTING_DIFFUSE ||
+		stage.alphaGen == AGEN_LIGHTING_SPECULAR || stage.alphaGen == AGEN_PORTAL;
+	const bool velocity = tr.depthVelocityFbo || r_depthPrepass->integer;
+	const int animations = model ?
+#ifdef REND2_SP_MD3
+		3 :
+#else
+		2 :
+#endif
+		1;
+	const int first = only == LEVEL_ALL_ANIMATIONS ? LEVEL_STATIC : only;
+	const int end = only == LEVEL_ALL_ANIMATIONS ? animations : only + 1;
+	for (int anim = first; anim < end; ++anim)
 	{
-		if ( lightall[i] && (i & LIGHTDEF_USE_SKELETAL_ANIMATION) )
-			GLSL_GetDrawVariant(&tr.lightallShader[i], GLSLV_PHONG);
+		if (!lightall)
+		{
+			int depth = deform ? GENERICDEF_USE_DEFORM_VERTEXES : 0;
+			if (anim == LEVEL_SKELETAL)
+				depth |= GENERICDEF_USE_SKELETAL_ANIMATION;
+#ifdef REND2_SP_MD3
+			if (anim == LEVEL_VERTEX)
+				depth |= GENERICDEF_USE_VERTEX_ANIMATION;
+#endif
+			const int color = depth | (tcmod ? GENERICDEF_USE_TCGEN_AND_TCMOD : 0) |
+				(rgb ? GENERICDEF_USE_RGBAGEN : 0);
+			GLSL_WantLevelProgram(wanted, LAZY_GENERIC, depth);
+			GLSL_WantLevelProgram(wanted, LAZY_GENERIC, color);
+			GLSL_WantLevelProgram(wanted, LAZY_GENERIC, color | GENERICDEF_USE_FOG);
+			if (anim == LEVEL_STATIC && shader.sort > SS_FOG &&
+				!(stage.stateBits & (GLS_DEPTHMASK_TRUE | GLS_DEPTHTEST_DISABLE)))
+			{
+				GLSL_WantLevelProgram(wanted, LAZY_GENERIC, color | GENERICDEF_USE_PARTICLE_FADE);
+				GLSL_WantLevelProgram(wanted, LAZY_GENERIC, color | GENERICDEF_USE_PARTICLE_FADE | GENERICDEF_USE_FOG);
+			}
+		}
+
+		if (shader.fogPass)
+		{
+			int fog = deform ? FOGDEF_USE_DEFORM_VERTEXES : 0;
+			if (anim == LEVEL_SKELETAL)
+				fog |= FOGDEF_USE_SKELETAL_ANIMATION;
+#ifdef REND2_SP_MD3
+			if (anim == LEVEL_VERTEX)
+				fog |= FOGDEF_USE_VERTEX_ANIMATION;
+#endif
+			GLSL_WantLevelProgram(wanted, LAZY_FOG, fog);
+			GLSL_WantLevelProgram(wanted, LAZY_FOG, fog | FOGDEF_USE_FALLBACK_GLOBAL_FOG);
+		}
+
+		if (velocity && anim != LEVEL_VERTEX)
+		{
+			int depth = (deform ? VELOCITYDEF_USE_DEFORM_VERTEXES : 0) |
+				(tcmod ? VELOCITYDEF_USE_TCGEN_AND_TCMOD : 0);
+			if (anim == LEVEL_SKELETAL)
+				depth |= VELOCITYDEF_USE_SKELETAL_ANIMATION;
+			const int parallax = R_UseParallaxMapping() && lightall &&
+				(stage.glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP) &&
+				(stage.glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) ? VELOCITYDEF_USE_PARALLAXMAP : 0;
+			if (tr.depthVelocityFbo)
+				GLSL_WantLevelProgram(wanted, LAZY_VELOCITY, depth | parallax);
+			if (r_depthPrepass->integer)
+				GLSL_WantLevelProgram(wanted, LAZY_VELOCITY, depth | parallax | VELOCITYDEF_DEPTH_ONLY);
+		}
+
+		if (shader.useDistortion)
+		{
+			int refraction = (deform ? REFRACTIONDEF_USE_DEFORM_VERTEXES : 0) |
+				(tcmod ? REFRACTIONDEF_USE_TCGEN_AND_TCMOD : 0) |
+				(tr.linearLight ? REFRACTIONDEF_USE_SRGB_TRANSFORM : 0);
+			if (anim == LEVEL_SKELETAL)
+				refraction |= REFRACTIONDEF_USE_SKELETAL_ANIMATION;
+#ifdef REND2_SP_MD3
+			if (anim == LEVEL_VERTEX)
+				refraction |= REFRACTIONDEF_USE_VERTEX_ANIMATION;
+#endif
+			GLSL_WantLevelProgram(wanted, LAZY_REFRACTION, refraction);
+		}
 	}
 
-	const struct
+	if (only == LEVEL_ALL_ANIMATIONS && stage.ss)
 	{
-		int family;
-		int skeletal;
-		int optional;
-	} families[] = {
-		{ LAZY_GENERIC, GENERICDEF_USE_SKELETAL_ANIMATION,
-		  GENERICDEF_USE_TCGEN_AND_TCMOD | GENERICDEF_USE_FOG | GENERICDEF_USE_RGBAGEN },
-		{ LAZY_FOG, FOGDEF_USE_SKELETAL_ANIMATION, FOGDEF_USE_FALLBACK_GLOBAL_FOG },
-		{ LAZY_VELOCITY, VELOCITYDEF_USE_SKELETAL_ANIMATION,
-		  VELOCITYDEF_USE_TCGEN_AND_TCMOD | VELOCITYDEF_USE_RGBAGEN |
-		  VELOCITYDEF_USE_PARALLAXMAP | VELOCITYDEF_DEPTH_ONLY },
-		{ LAZY_REFRACTION, REFRACTIONDEF_USE_SKELETAL_ANIMATION |
-		  (tr.linearLight ? REFRACTIONDEF_USE_SRGB_TRANSFORM : 0), REFRACTIONDEF_USE_TCGEN_AND_TCMOD },
-	};
-	for ( const auto& entry : families )
-	{
-		const lazyFamily_t& family = GLSL_LazyFamily(entry.family);
-		std::vector<uint8_t> wanted(family.count, 0);
-		for ( int i = 0; i < family.count; ++i )
-			wanted[i] = (i & ~entry.optional) == entry.skeletal && family.valid(i);
-		if ( s_glslLazy )
-			GLSL_BuildLazy(entry.family, wanted.data());
-		for ( int i = 0; i < family.count; ++i )
+		const int sprite = R_SurfaceSpriteProgramFlags(shader.stages[0], stage.ss);
+		for (int fog : { 0, (int)SSDEF_USE_FOG })
 		{
-			if ( wanted[i] )
-				GLSL_GetDrawVariant(&family.programs[i], GLSLV_PHONG);
+			GLSL_WantLevelProgram(wanted, LAZY_SPRITES, sprite | fog);
+			if (tr.depthVelocityFbo)
+				GLSL_WantLevelProgram(wanted, LAZY_SPRITES, sprite | fog | SSDEF_VELOCITY);
+			const int grass = (sprite & ~SSDEF_FACE_CAMERA) | SSDEF_AUTO_GRASS | fog;
+			GLSL_WantLevelProgram(wanted, LAZY_SPRITES, grass);
+			if (tr.depthVelocityFbo)
+				GLSL_WantLevelProgram(wanted, LAZY_SPRITES, grass | SSDEF_VELOCITY);
 		}
+	}
+}
+
+// Only use tessellation when depth, fog and color can all use its geometry.
+static void GLSL_PrewarmGeometryVariants(glslVariant_t variant)
+{
+	LevelShaderPrograms material;
+	for (int f = 0; f < LAZY_SPRITES; ++f)
+		material[f].resize(GLSL_LazyFamily(f).count);
+	for (int s = 0; s < tr.numShaders; ++s)
+	{
+		const shader_t *shader = tr.shaders[s];
+		const bool relief = variant != GLSLV_PHONG;
+		if (relief ? !shader->voronoiRelief :
+			shader->lightmapIndex[0] >= 0 || shader->isSky || shader->numDeforms)
+			continue;
+		const bool geometry = variant != GLSLV_STONE_SURFACE;
+		const LevelShaderAnimation animation = relief ? LEVEL_STATIC : LEVEL_SKELETAL;
+		for (auto& programs : material)
+			std::fill(programs.begin(), programs.end(), 0);
+
+		for (const shaderStage_t *stage : shader->stages)
+		{
+			if (!stage || !stage->active)
+				continue;
+			if (geometry)
+				GLSL_WantLevelStage(material, *shader, *stage, animation);
+			if (stage->glslShaderGroup != tr.lightallShader)
+				continue;
+			const int index = R_UseParallaxMapping() ? stage->glslShaderIndex :
+				stage->glslShaderIndex & ~LIGHTDEF_USE_PARALLAXMAP;
+			const int anim = relief ? 0 : LIGHTDEF_USE_SKELETAL_ANIMATION;
+			const int color = r_lightmap->integer && (index & LIGHTDEF_USE_LIGHTMAP) &&
+				!(index & LIGHTDEF_USE_LIGHT_VERTEX) ? LIGHTDEF_USE_LIGHTMAP : index | anim;
+			GLSL_WantLevelProgram(material, LAZY_LIGHTALL, color);
+			if (geometry)
+			{
+				int depth = anim;
+				if (stage->bundle[0].tcGen != TCGEN_TEXTURE || stage->bundle[0].numTexMods)
+					depth |= LIGHTDEF_USE_TCGEN_AND_TCMOD;
+				if ((index & LIGHTDEF_USE_PARALLAXMAP) && (index & LIGHTDEF_LIGHTTYPE_MASK))
+					depth |= LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_LIGHT_VERTEX;
+				GLSL_WantLevelProgram(material, LAZY_LIGHTALL, depth);
+			}
+		}
+
+		bool any = false;
+		bool complete = true;
+		for (int f = LAZY_LIGHTALL; f < LAZY_SPRITES; ++f)
+		{
+			const lazyFamily_t& family = GLSL_LazyFamily(f);
+			for (int i = 0; i < family.count; ++i)
+			{
+				if (!material[f][i])
+					continue;
+				any = true;
+				shaderProgram_t *base = &family.programs[i];
+				if (GLSL_GetDrawVariant(base, variant) == base)
+					complete = false;
+			}
+		}
+		if (any && complete && geometry)
+			s_levelGeometryVariants[shader->index] |= 1u << variant;
 	}
 }
 
@@ -7195,23 +7338,32 @@ playing, and saves what was built since the last save.
 */
 void GLSL_EndRegistration( void )
 {
+	s_levelGeometryVariants.assign(tr.numShaders, 0);
 	const bool specialize = tr.world && r_lightallSpecialize->integer;
 	const bool phong = tr.world && r_phongTessellation->integer &&
 		r_phongTessMaxCharacters->integer > 0 && R_HasModernFeatures(MODERN_TESSELLATION);
 	const bool md3 = tr.world && R_Md3InstancingEnabled();
-	if ( !s_glslLazy && !specialize && !phong && !md3 )
+	const bool stone = tr.world && r_voronoiFracturing->integer;
+	if ( !s_glslLazy && !specialize && !phong && !md3 && !stone )
 		return;
 
 	const int start = ri.Milliseconds();
 	const lazyFamily_t& family = GLSL_LazyFamily(LAZY_LIGHTALL);
-	std::vector<uint8_t> wanted(family.count, 0);
+	LevelShaderPrograms levelPrograms;
+	for (int f = 0; f < LAZY_FAMILY_COUNT; ++f)
+		levelPrograms[f].resize(GLSL_LazyFamily(f).count);
+	std::vector<uint8_t>& wanted = levelPrograms[LAZY_LIGHTALL];
 	for ( int s = 0; s < tr.numShaders; ++s )
 	{
 		const shader_t *shader = tr.shaders[s];
 		for ( int st = 0; st < MAX_SHADER_STAGES; ++st )
 		{
 			const shaderStage_t *stage = shader->stages[st];
-			if ( !stage || !stage->active || stage->glslShaderGroup != tr.lightallShader )
+			if ( !stage || !stage->active )
+				continue;
+			if (s_glslLazy)
+				GLSL_WantLevelStage(levelPrograms, *shader, *stage);
+			if ( stage->glslShaderGroup != tr.lightallShader )
 				continue;
 
 			const int index = stage->glslShaderIndex;
@@ -7241,9 +7393,17 @@ void GLSL_EndRegistration( void )
 		const int built = GLSL_BuildLazy(LAZY_LIGHTALL, wanted.data());
 		ri.Printf(PRINT_ALL, "GLSL: %d lightall permutations for this level, %d built (%d from cache) in %d ms\n",
 			numWanted, built, s_glslCache.hits - hitsBefore, ri.Milliseconds() - start);
+		for (int f = LAZY_GENERIC; f < LAZY_FAMILY_COUNT; ++f)
+		{
+			const lazyFamily_t& levelFamily = GLSL_LazyFamily(f);
+			const int buildStart = ri.Milliseconds();
+			const int count = GLSL_BuildLazy(f, levelPrograms[f].data());
+			ri.Printf(PRINT_DEVELOPER, "GLSL: level %s: %d built in %d ms\n",
+				levelFamily.name, count, ri.Milliseconds() - buildStart);
+		}
 	}
 
-	if ( specialize || phong || md3 )
+	if ( specialize || phong || md3 || stone )
 	{
 		const int variantStart = ri.Milliseconds();
 		// The startup cache discards binaries outside the base lazy families.
@@ -7251,7 +7411,13 @@ void GLSL_EndRegistration( void )
 		if ( s_glslCache.enabled )
 			GLSL_CacheReadFile(true);
 		if ( phong )
-			GLSL_PrewarmPhongCharacters(wanted);
+			GLSL_PrewarmGeometryVariants(GLSLV_PHONG);
+		if ( stone )
+		{
+			GLSL_PrewarmGeometryVariants(GLSLV_STONE_SURFACE);
+			if (R_HasModernFeatures(MODERN_TESSELLATION))
+				GLSL_PrewarmGeometryVariants(GLSLV_STONE_GEOMETRY);
+		}
 		if ( md3 )
 			R_PrewarmMd3InstanceShaders();
 		if ( specialize )

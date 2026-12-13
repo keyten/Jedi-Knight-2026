@@ -60,13 +60,17 @@ Code: `shared/rd-rend2/tr_glsl.cpp` (`GLSL_Cache*`, `ShaderProgramBuilder`).
 
 The families selected per draw have hundreds of permutations (lightall, generic, fog pass, velocity, refraction,
 surface sprites; about 450 programs with all features on), and a level binds few of them. With
-`r_shaderProgramLazy 1` (default):
+`r_shaderProgramLazy 1`:
 
 - **Startup** builds only the permutations of the usage profile, i.e. those bound in earlier runs. Lightall is
   the exception: its profile spans every map played, so it is built per level instead.
 - **End of a level load** (`RE_EndRegistration` -> `GLSL_EndRegistration`) builds the lightall permutations the
   registered shader stages can select: the stage's own index, its skeletal / vertex animated variants for grid
   lit stages (models), and the unlit depth prepass / shadow variants (tcGen / tcMod, parallax).
+  The same stage prepares generic, fog, velocity, refraction and surface-sprite permutations from registered
+  materials and enabled passes. Phong, Voronoi relief and MD3 instancing use prepared draw variants. Missing
+  geometry variants fall back to ordinary draws. Enabling a feature after level loading can require another
+  level load to prepare its variants.
 - **Any other permutation** is built when a draw first selects it (`GLSL_EnsureProgram`, from
   `GLSL_BindProgram` and `UniformDataWriter::Start`). With a warm cache this is one `glProgramBinary`; cold, it
   is a compile, i.e. a hitch.
@@ -79,6 +83,12 @@ surface sprites; about 450 programs with all features on), and a level binds few
 `glslusage` prints the loaded programs per family, how many were bound since loading (`glslusage reset` clears
 that, `glslusage all` lists them) and how many were built on demand. With `developer 1` every on-demand build
 is logged with its time.
+
+`r_shaderDrawPrewarm` submits representative BSP and rigid MD3 surfaces through the main render targets
+during loading, with both ordinary and prepared zero-local-light programs when applicable. These draws
+give the driver real vertex and framebuffer state to specialize. The default `-1` enables it on NVIDIA.
+Use `0` to skip the draws or `1` to enable them on another driver. Model types and draw states outside
+the sampled set can still incur first-use driver work.
 
 ## Helper processes (`r_shaderCompileProcesses`)
 
