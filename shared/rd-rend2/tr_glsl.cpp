@@ -456,6 +456,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_RainShade",			GLSL_VEC4, 1 },
 	{ "u_RainLod",			GLSL_VEC4, 1 },
 	{ "u_RainLight",			GLSL_VEC4, 1 },
+	{ "u_RainProfileEnabled",	GLSL_INT, 1 },
 	{ "u_RainDynamic",			GLSL_VEC4, 1 },
 	{ "u_CameraVelocity",		GLSL_VEC3, 1 },
 
@@ -6399,6 +6400,7 @@ static int GLSL_LoadGPUProgramWeather(
 	qglUseProgram(tr.weatherShader.program);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_SHADOWMAP, TB_SHADOWMAP);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
+	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_DELUXEMAP, TB_DELUXEMAP);
 	// r_rainStreakLighting: merged light grid, read in the vertex shader
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_VOLUMETRICLIGHTMAP, TB_LIGHTMAP);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_FPLUSLIGHTS, TB_FPLUS_LIGHTS);

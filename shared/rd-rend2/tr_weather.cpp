@@ -1147,6 +1147,10 @@ void R_InitWeatherSystem()
 	Com_Printf("Initializing weather system\n");
 	tr.weatherSystem =
 		(weatherSystem_t *)R_Malloc(sizeof(*tr.weatherSystem), TAG_R_TERRAIN, qtrue);
+	image_t *profiles = R_FindImageFile("gfx/world/rain_streak_profiles.png", IMGTYPE_COLORALPHA,
+		IMGFLAG_NO_COMPRESSION | IMGFLAG_NOLIGHTSCALE | IMGFLAG_CLAMPTOEDGE);
+	if (profiles && profiles->uploadWidth == 64 && profiles->uploadHeight == 512)
+		tr.weatherSystem->rainStreakProfiles = profiles;
 	tr.weatherSystem->debugBoundsVBO = CreateWeatherBoundsVBO();
 	tr.weatherSystem->weatherSurface.surfaceType = SF_WEATHER;
 	tr.weatherSystem->frozen = false;
@@ -1934,6 +1938,8 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 			R_VolumetricRainActive(&backEnd.refdef);
 		const bool rainStreaks = rainSlot &&
 			((r_rainStreaks->integer != 0 && !R_CompareOff(RC_RAINSTREAKS)) || rainLod);
+		image_t *rainProfiles = rainStreaks && r_rainStreakProfiles->integer != 0 ?
+			tr.weatherSystem->rainStreakProfiles : nullptr;
 
 		int stateBits = weatherType == WEATHER_SAND ?
 			GLS_DEPTHFUNC_LESS | GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA :
@@ -1996,6 +2002,7 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 			TB_DIFFUSEMAP);
 		// always a 3D texture on the sampler3D unit, read only with a grid
 		samplerBindingsWriter.AddStaticImage(rainGrid ? rainGrid : tr.whiteImage3D, TB_LIGHTMAP);
+		samplerBindingsWriter.AddStaticImage(rainProfiles ? rainProfiles : tr.whiteImage, TB_DELUXEMAP);
 		if (rainStreaks)
 			RB_WeatherDynamicSamplers(samplerBindingsWriter);
 		RB_LiquidWeatherSetupDraw(nullptr, &samplerBindingsWriter);
@@ -2132,6 +2139,7 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 				RB_LiquidWeatherSetupDraw(&uniformDataWriter, nullptr);
 				if (rainStreaks)
 				{
+					uniformDataWriter.SetUniformInt(UNIFORM_RAINPROFILEENABLED, rainProfiles ? 1 : 0);
 					uniformDataWriter.SetUniformVec4(UNIFORM_RAINSTREAK, rainStreak);
 					uniformDataWriter.SetUniformVec4(UNIFORM_RAINSHADE, rainShade);
 					uniformDataWriter.SetUniformVec4(UNIFORM_RAINLOD, rainLodParams);

@@ -3164,6 +3164,7 @@ typedef enum
 	UNIFORM_RAINSHADE,			// opacity, lighting mix, world size of a pixel at distance 1, debug mode
 	UNIFORM_RAINLOD,				// near distance, mid/far distance, density floor, LOD active
 	UNIFORM_RAINLIGHT,			// rgb = light without a grid, w = light grid valid (0/1)
+	UNIFORM_RAINPROFILEENABLED,
 	UNIFORM_RAINDYNAMIC,			// dynamic mode, light limit, debug mode, candidate cap
 	UNIFORM_CAMERAVELOCITY,		// smoothed view origin velocity, world units per ms
 
@@ -5401,6 +5402,7 @@ extern cvar_t	*r_debugWeather;
 extern cvar_t	*r_weatherCull;
 extern cvar_t	*r_weatherDebugChunks;
 extern cvar_t	*r_rainStreaks;
+extern cvar_t	*r_rainStreakProfiles;
 extern cvar_t	*r_rainVolume, *r_rainVolumeStrength, *r_rainVolumeHeavyMultiplier;
 extern cvar_t	*r_rainVolumeAnisotropy, *r_rainVolumeGroundStrength, *r_rainVolumeGroundHeight;
 extern cvar_t	*r_rainVolumeMaxDistance;

@@ -874,6 +874,7 @@ cvar_t *r_debugWeather;
 cvar_t *r_weatherCull;
 cvar_t *r_weatherDebugChunks;
 cvar_t *r_rainStreaks;
+cvar_t *r_rainStreakProfiles;
 cvar_t *r_rainVolume;
 cvar_t *r_rainVolumeStrength;
 cvar_t *r_rainVolumeHeavyMultiplier;
@@ -2261,6 +2262,9 @@ void R_Register( void )
 		"r_rainStreaks: rain opacity scale");
 	r_rainStreakLighting = R_Cvar("r_rainStreakLighting", "1", CVAR_ARCHIVE,
 		"r_rainStreaks: 0 fixed tint (legacy brightness), 1 lit by the light grid and the sun");
+	r_rainStreakProfiles = R_Cvar("r_rainStreakProfiles", "1", CVAR_ARCHIVE,
+		"Use the optional Columbia rain streak profile pack on resolved modern streaks");
+	R_CvarRange(r_rainStreakProfiles, 0, 1, qtrue);
 	r_rainDynamicLighting = R_Cvar("r_rainDynamicLighting", "1", CVAR_ARCHIVE,
 		"Rain streak/splash dynamic lights: 0 current grid/sun only, 1 strongest nearby, 2 limited Forward+/UBO lights");
 	r_rainDynamicMaxLights = R_Cvar("r_rainDynamicMaxLights", "4", CVAR_ARCHIVE,
