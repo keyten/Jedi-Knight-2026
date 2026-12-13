@@ -2668,8 +2668,9 @@ static void RB_WeatherRippleChannel(persistentRippleState_t& state, bool waterPa
 
 void RB_WeatherRippleUpdate(void)
 {
-	RB_WeatherRippleChannel(s_persistentRipple, false, tr.weatherRippleImpulseImage,
-		tr.weatherRippleFieldImage, tr.weatherRippleImpulseFbo, tr.weatherRippleFieldFbo);
+	if (!R_WeatherWetnessFilmEnabled())
+		RB_WeatherRippleChannel(s_persistentRipple, false, tr.weatherRippleImpulseImage,
+			tr.weatherRippleFieldImage, tr.weatherRippleImpulseFbo, tr.weatherRippleFieldFbo);
 	RB_WeatherRippleChannel(s_persistentWaterRipple, true, tr.weatherWaterRippleImpulseImage,
 		tr.weatherWaterRippleFieldImage, tr.weatherWaterRippleImpulseFbo,
 		tr.weatherWaterRippleFieldFbo);
