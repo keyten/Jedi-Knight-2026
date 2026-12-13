@@ -423,19 +423,61 @@ void GL_State( uint32_t stateBits )
 	glState.glStateBits = stateBits;
 }
 
-void GL_VertexAttribPointers(
+// The driver can specialize a vertex shader for the vertex-array state. Bind
+// only its linked inputs, even when the batch also supplies data for other
+// stages. Query once per program and keep custom array/matrix inputs intact.
+static uint32_t RB_LinkedVertexInputs(shaderProgram_t *program)
+{
+	constexpr uint32_t cached = 1u << 31;
+	static_assert(ATTR_INDEX_MAX < 31, "vertex input cache flag");
+	if (program->drawAttribs & cached)
+		return program->drawAttribs & ~cached;
+
+	GLint count = 0;
+	qglGetProgramiv(program->program, GL_ACTIVE_ATTRIBUTES, &count);
+	uint32_t inputs = 0;
+	for (GLint i = 0; i < count; ++i)
+	{
+		char name[128];
+		GLsizei length;
+		GLint size;
+		GLenum type;
+		qglGetActiveAttrib(program->program, i, sizeof(name), &length, &size, &type, name);
+		const GLint slot = qglGetAttribLocation(program->program, name);
+		if (slot < 0 && !strncmp(name, "gl_", 3))
+			continue;
+		if (slot < 0 || slot >= ATTR_INDEX_MAX || size != 1 ||
+			(type != GL_FLOAT && type != GL_FLOAT_VEC2 && type != GL_FLOAT_VEC3 && type != GL_FLOAT_VEC4 &&
+			 type != GL_INT && type != GL_INT_VEC2 && type != GL_INT_VEC3 && type != GL_INT_VEC4 &&
+			 type != GL_UNSIGNED_INT && type != GL_UNSIGNED_INT_VEC2 &&
+			 type != GL_UNSIGNED_INT_VEC3 && type != GL_UNSIGNED_INT_VEC4))
+		{
+			inputs = (1u << ATTR_INDEX_MAX) - 1;
+			break;
+		}
+		inputs |= 1u << slot;
+	}
+	program->drawAttribs = inputs | cached;
+	return inputs;
+}
+
+static void GL_VertexAttribPointersMasked(
 		size_t numAttributes,
-		vertexAttribute_t *attributes )
+		vertexAttribute_t *attributes,
+		uint32_t inputs )
 {
 	assert(attributes != nullptr || numAttributes == 0);
 
 	uint32_t newAttribs = 0;
 	for ( size_t i = 0; i < numAttributes; i++ )
 	{
-		vertexAttribute_t& attrib = attributes[i];
+		const vertexAttribute_t& attrib = attributes[i];
+		const uint32_t bit = 1u << attrib.index;
+		if (!(inputs & bit))
+			continue;
 		vertexAttribute_t& currentAttrib = glState.currentVaoAttribs[attrib.index];
 
-		newAttribs |= (1 << attrib.index);
+		newAttribs |= bit;
 		if (memcmp(&currentAttrib, &attrib, sizeof(currentAttrib)) == 0)
 		{
 			// No change
@@ -484,6 +526,11 @@ void GL_VertexAttribPointers(
 
 		glState.vertexAttribsState = newAttribs;
 	}
+}
+
+void GL_VertexAttribPointers(size_t numAttributes, vertexAttribute_t *attributes)
+{
+	GL_VertexAttribPointersMasked(numAttributes, attributes, ~0u);
 }
 
 void GL_DrawIndexed(
@@ -1612,7 +1659,8 @@ static void RB_DrawItems(
 		}
 		GLSL_BindProgram(program);
 
-		GL_VertexAttribPointers(drawItem.numAttributes, drawItem.attributes);
+		// Track the actual program selected for this draw, including variants.
+		GL_VertexAttribPointersMasked(drawItem.numAttributes, drawItem.attributes, RB_LinkedVertexInputs(program));
 		RB_BindTextures(drawItem.numSamplerBindings, drawItem.samplerBindings);
 		RB_BindUniformBlocks(
 			drawItem.numUniformBlockBindings,
@@ -4561,6 +4609,8 @@ static const void *RB_ClearDepth(const void *data)
 }
 
 
+static bool s_presentWorldDrawn;
+
 /*
 =============
 RB_SwapBuffers
@@ -4627,9 +4677,12 @@ static const void	*RB_SwapBuffers( const void *data ) {
 		}
 	}
 
-	// r_offscreenPresent: the frame was drawn into tr.presentFbo; copy it to the
-	// window (the scissor test also applies to blits)
-	if ( tr.presentFbo )
+	// A hidden in-game frame is complete in the offscreen buffer. Readbacks
+	// already use that buffer, and the normal GPU fence still owns this slot.
+	static cvar_t *hiddenWindow = ri.Cvar_Get("r_hiddenWindow", "0", CVAR_LATCH);
+	const bool offscreenOnly = tr.presentFbo && hiddenWindow->integer && s_presentWorldDrawn && tr.world;
+	s_presentWorldDrawn = false;
+	if ( tr.presentFbo && !offscreenOnly )
 	{
 		const GLboolean scissor = qglIsEnabled(GL_SCISSOR_TEST);
 		qglDisable(GL_SCISSOR_TEST);
@@ -4649,7 +4702,10 @@ static const void	*RB_SwapBuffers( const void *data ) {
 
 	R_PushDebugGroup(AL_NONE, "Done with frame");
 
-	ri.WIN_Present( &window );
+	window_t presentWindow = window;
+	if (offscreenOnly)
+		presentWindow.api = GRAPHICS_API_OPENGL_OFFSCREEN;
+	ri.WIN_Present( &presentWindow );
 
 	return (const void *)(cmd + 1);
 }
@@ -5363,6 +5419,9 @@ static const void *RB_DrawSurfs(const void *data) {
 
 	backEnd.refdef = cmd->refdef;
 	backEnd.viewParms = cmd->viewParms;
+	if (backEnd.viewParms.viewParmType == VPT_MAIN &&
+		!(backEnd.viewParms.flags & VPF_SHADER_WARMUP) && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL))
+		s_presentWorldDrawn = true;
 
 	RB_ResetModelOcclusion();
 

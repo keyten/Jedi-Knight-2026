@@ -2193,6 +2193,7 @@ bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 	shaderProgram->attribs = attribs;
 	shaderProgram->xfbVariables = xfbVariables;
 	shaderProgram->used = false;
+	shaderProgram->drawAttribs = 0;
 	s_glslPrograms.push_back(shaderProgram);
 	program = qglCreateProgram();
 

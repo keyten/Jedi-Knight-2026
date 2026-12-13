@@ -162,6 +162,7 @@ typedef enum graphicsApi_e
 
 	// Only OpenGL needs special treatment..
 	GRAPHICS_API_OPENGL,
+	GRAPHICS_API_OPENGL_OFFSCREEN, // present only: pump events without swapping
 } graphicsApi_t;
 
 // Graphics API
