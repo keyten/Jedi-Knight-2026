@@ -45,12 +45,58 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // frame with no density, which clears the history of their last place.
 
 #include "tr_local.h"
+#include "tr_volparticle_storage.h"
 
 #include <algorithm>
 #include <chrono>
 #include "fx/FxPhysicalizationAggregate.h"
 
 extern int r_volumetricParticlesRejected;	// tr_scene.cpp
+
+// One full scene of live volumes and one frame of retired volumes for history.
+static constexpr int STORAGE_PARTICLES = 2 * MAX_REF_VOL_PARTICLES;
+static constexpr int STORAGE_FIELDS = 5;
+static constexpr int STORAGE_POOL = STORAGE_PARTICLES * (FROXEL_MAX_SLICES - 1);
+static_assert(STORAGE_POOL < (1 << 24), "Particle storage offsets must be exact float integers");
+static bool s_particleStorageActive;
+static vec4_t s_particleStorage[FROXEL_MAX_SLICES + STORAGE_FIELDS * STORAGE_PARTICLES + (STORAGE_POOL + 3) / 4];
+static GLuint s_particleStorageBuffer;
+static int s_particleStorageUsed;
+static const cvar_t *s_particleStorageCvar;
+
+bool R_VolParticleStorageRequested()
+{
+	if (!s_particleStorageCvar)
+		s_particleStorageCvar = R_Cvar("r_volumetricParticlesStorage", "0", CVAR_ARCHIVE | CVAR_LATCH,
+			"Use expanded particle media storage in the GL 4.3 froxel shaders");
+	return s_particleStorageCvar->integer && glRefConfig.maxShaderStorageBufferBindings > VOL_PARTICLE_STORAGE_BINDING;
+}
+
+void R_VolParticleStorageSetActive(bool enabled)
+{
+	// Follow the compiled program even when a map transition keeps its shaders.
+	s_particleStorageActive = enabled;
+}
+
+static bool R_VolParticleStorageActive()
+{
+	return tr.volumetricInjectComputeShader.program && s_particleStorageActive;
+}
+
+void R_VolParticleStorageBind()
+{
+	if (s_particleStorageBuffer)
+		qglBindBufferBase(GL_SHADER_STORAGE_BUFFER, VOL_PARTICLE_STORAGE_BINDING, s_particleStorageBuffer);
+}
+
+void R_VolParticleStorageShutdown()
+{
+	if (s_particleStorageBuffer)
+		qglDeleteBuffers(1, &s_particleStorageBuffer);
+	s_particleStorageBuffer = 0;
+	s_particleStorageUsed = 0;
+	s_particleStorageCvar = nullptr;
+}
 
 // narrowest soft edge in world units (thinner than a froxel it would alias)
 #define VOLPARTICLE_MIN_FADE		4.0f
@@ -358,7 +404,7 @@ static void R_VolParticlesPrintStats( const char *prefix )
 		"(%d dropped, max %d per slice), build %d us\n",
 		prefix, s_vp.statFrame, s_vp.statSubmitted, s_vp.statRejected, s_vp.statCulled, s_vp.statCapped,
 		s_vp.statUploaded, s_vp.statChanged, s_vp.statVanished, s_vp.statEmissive, MAX_GPU_EMISSIVE_PARTICLES,
-		s_vp.statEmissiveDropped, s_vp.statPoolUsed, VOL_PARTICLE_POOL,
+		s_vp.statEmissiveDropped, s_vp.statPoolUsed, R_VolParticleStorageActive() ? STORAGE_POOL : VOL_PARTICLE_POOL,
 		s_vp.statPoolDropped, s_vp.statMaxPerSlice, s_vp.statBuildMicroseconds);
 	ri.Printf(PRINT_ALL, "automatic exact coalescing: %d inputs folded (fx_physicalizationAggregate %d)\n", s_vp.statCoalesced, fx_physicalizationAggregate->integer);
 }
@@ -493,7 +539,9 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 		return ca->current.extinction > cb->current.extinction;
 	});
 
-	const int maxUploaded = Com_Clampi(0, MAX_GPU_VOL_PARTICLES, r_volumetricParticlesMax->integer);
+	const bool storage = R_VolParticleStorageActive();
+	const int legacyLimit = Com_Clampi(0, MAX_GPU_VOL_PARTICLES, r_volumetricParticlesMax->integer);
+	const int maxUploaded = storage && legacyLimit == MAX_GPU_VOL_PARTICLES ? STORAGE_PARTICLES : legacyLimit;
 
 	// Automatic glows rank last. They are uploaded only while they hold one of
 	// at most four spare emission slots (an empty record only costs slots and
@@ -540,6 +588,13 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 	s_vp.numAutoGlowIds = numAutoGlowIds;
 	s_vp.statUploaded = numUploaded;
 
+	// The expanded layout stores five adjacent vec4s per particle. The UBO also
+	// retains the first 128 entries for the GL 3.2-compatible bounds overlay.
+	vec4_t *records = s_particleStorage + FROXEL_MAX_SLICES;
+	vec4_t *indices = records + STORAGE_FIELDS * numUploaded;
+	if (storage)
+		Com_Memset(s_particleStorage, 0, FROXEL_MAX_SLICES * sizeof(vec4_t));
+
 	// particle data
 	for ( int n = 0; n < numUploaded; n++ )
 	{
@@ -547,10 +602,11 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 		const volParticleEval_t *e = &c->current;
 		const volParticleEval_t *p = c->previous ? c->previous : e;
 
-		VectorSet4(block->center[n], e->center[0], e->center[1], e->center[2], e->extinction);
-		VectorSet4(block->invExtent[n], e->invExtent[0], e->invExtent[1], e->invExtent[2],
+		vec4_t record[STORAGE_FIELDS];
+		VectorSet4(record[0], e->center[0], e->center[1], e->center[2], e->extinction);
+		VectorSet4(record[1], e->invExtent[0], e->invExtent[1], e->invExtent[2],
 			R_VolParticlePackInner(e->inner, e->anisotropy));
-		VectorSet4(block->color[n], e->albedo[0], e->albedo[1], e->albedo[2],
+		VectorSet4(record[2], e->albedo[0], e->albedo[1], e->albedo[2],
 			c->previous ? c->previous->extinction : 0.0f);
 		// w: changed (0/1) + 2 * (emission slot + 1), the slots to the most important emitters
 		float slotCode = 0.0f;
@@ -562,10 +618,21 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 			} else ++s_vp.statEmissiveDropped;
 		}
 
-		VectorSet4(block->prevCenter[n], p->center[0], p->center[1], p->center[2],
+		VectorSet4(record[3], p->center[0], p->center[1], p->center[2],
 			(c->changed ? 1.0f : 0.0f) + slotCode);
-		VectorSet4(block->prevInvExtent[n], p->invExtent[0], p->invExtent[1], p->invExtent[2],
+		VectorSet4(record[4], p->invExtent[0], p->invExtent[1], p->invExtent[2],
 			R_VolParticlePackInner(p->inner, e->anisotropy));
+
+		if (storage)
+			Com_Memcpy(records + STORAGE_FIELDS * n, record, sizeof(record));
+		if (n < MAX_GPU_VOL_PARTICLES)
+		{
+			VectorCopy4(record[0], block->center[n]);
+			VectorCopy4(record[1], block->invExtent[n]);
+			VectorCopy4(record[2], block->color[n]);
+			VectorCopy4(record[3], block->prevCenter[n]);
+			VectorCopy4(record[4], block->prevInvExtent[n]);
+		}
 
 		if ( c->changed )
 			s_vp.statChanged++;
@@ -574,9 +641,9 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 	// per slice lists, near to far (a full pool drops the far slices); the
 	// last slice has none (see the fade)
 	int poolUsed = 0;
+	float sliceNear = 0.0f;
 	for ( int k = 0; k < numSlices - 1; k++ )
 	{
-		const float sliceNear = R_VolParticleSliceDistance(k, nearZ, farZ, numSlices);
 		const float sliceFar = R_VolParticleSliceDistance(k + 1, nearZ, farZ, numSlices);
 		const int first = poolUsed;
 		int count = 0;
@@ -586,21 +653,41 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 			const volParticleCandidate_t *c = &candidates[order[n]];
 			if ( c->depth + c->radius < sliceNear || c->depth - c->radius > sliceFar )
 				continue;
-			if ( poolUsed >= VOL_PARTICLE_POOL )
+			if ( !storage && poolUsed >= VOL_PARTICLE_POOL )
 			{
 				s_vp.statPoolDropped++;
 				continue;
 			}
 
-			block->index[poolUsed >> 1] |= n << ((poolUsed & 1) * 16);
+			if (storage)
+				indices[poolUsed >> 2][poolUsed & 3] = float(n);
+			else
+				block->index[poolUsed >> 1] |= n << ((poolUsed & 1) * 16);
 			poolUsed++;
 			count++;
 		}
 
-		block->slices[k] = first | (count << 16);
+		if (storage)
+			VectorSet4(s_particleStorage[k], float(first), float(count), 0, 0);
+		else
+			block->slices[k] = first | (count << 16);
+		sliceNear = sliceFar;
 		s_vp.statMaxPerSlice = MAX(s_vp.statMaxPerSlice, count);
 	}
 	s_vp.statPoolUsed = poolUsed;
+	if (storage)
+		s_particleStorage[0][2] = float(s_vp.statEmissive);
+	if (storage && (numUploaded || !s_particleStorageBuffer || s_particleStorageUsed))
+	{
+		if (!s_particleStorageBuffer)
+			qglGenBuffers(1, &s_particleStorageBuffer);
+		// Header offsets are exact float integers. Upload only the occupied rows.
+		const int rows = numUploaded ? FROXEL_MAX_SLICES + STORAGE_FIELDS * numUploaded + (poolUsed + 3) / 4 : 1;
+		qglBindBuffer(GL_SHADER_STORAGE_BUFFER, s_particleStorageBuffer);
+		qglBufferData(GL_SHADER_STORAGE_BUFFER, rows * sizeof(vec4_t), s_particleStorage, GL_STREAM_DRAW);
+		qglBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+		s_particleStorageUsed = numUploaded;
+	}
 
 	VectorSet4(block->params,
 		(float)numUploaded,
@@ -644,7 +731,8 @@ void R_VolParticles_f( void )
 		ri.Printf(PRINT_ALL, "the froxel fog is off (r_volumetricFog 2 needed)\n");
 	R_VolParticlesPrintStats("");
 	ri.Printf(PRINT_ALL, "limits: %d per scene, %d uploaded (r_volumetricParticlesMax %d), %d slice list entries\n",
-		MAX_REF_VOL_PARTICLES, MAX_GPU_VOL_PARTICLES, r_volumetricParticlesMax->integer, VOL_PARTICLE_POOL);
+		MAX_REF_VOL_PARTICLES, R_VolParticleStorageActive() ? STORAGE_PARTICLES : MAX_GPU_VOL_PARTICLES,
+		r_volumetricParticlesMax->integer, R_VolParticleStorageActive() ? STORAGE_POOL : VOL_PARTICLE_POOL);
 	ri.Printf(PRINT_ALL, "r_volumetricFogDebug 26: particle density, 27: particle history reduction, 28: proxy bounds, "
 		"31/33: emission\n");
 }

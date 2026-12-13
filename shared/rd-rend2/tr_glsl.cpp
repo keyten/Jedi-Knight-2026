@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_glsl.c
 #include "tr_local.h"
+#include "tr_volparticle_storage.h"
 #include "tr_bevel.h"
 #include "tr_allocator.h"
 #include "glsl_shaders.h"
@@ -5912,11 +5913,13 @@ static int GLSL_LoadGPUProgramVolumetric(
 
 	// Compile the fragment body as compute, with the same library and defines
 	// as raster plus USE_FROXEL_COMPUTE and `extra`. False leaves sp empty.
+	const bool particleStorage = R_VolParticleStorageRequested();
 	auto loadCompute = [&]( shaderProgram_t *sp, const char *programName,
 		const GPUProgramDesc *programDesc, const char *defines, const char *extra )
 	{
-		char computeDefines[512];
-		Com_sprintf(computeDefines, sizeof(computeDefines), "%s#define USE_FROXEL_COMPUTE\n%s", defines, extra);
+		char computeDefines[640];
+		Com_sprintf(computeDefines, sizeof(computeDefines), "%s#define USE_FROXEL_COMPUTE\n%s%s", defines, extra,
+			particleStorage && *defines ? va("#define FROXEL_PARTICLE_STORAGE_BINDING %d\n", VOL_PARTICLE_STORAGE_BINDING) : "");
 		for ( size_t i = 0; i < programDesc->numShaders; ++i )
 		{
 			const GPUShaderDesc& fragment = programDesc->shaders[i];
@@ -5957,6 +5960,7 @@ static int GLSL_LoadGPUProgramVolumetric(
 			loadCompute(&tr.volumetricIntegrateComputeShader, "volumetric_integrate_compute",
 				integrateDesc, "", "");
 	}
+	R_VolParticleStorageSetActive(compute && particleStorage);
 	if ( compute )
 		ri.Printf(PRINT_ALL, "Froxel volumetric fog: GL 4.3 compute path\n");
 	else

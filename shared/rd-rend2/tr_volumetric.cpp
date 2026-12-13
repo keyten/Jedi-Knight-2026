@@ -45,6 +45,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // legacy fog path.
 
 #include "tr_local.h"
+#include "tr_volparticle_storage.h"
 #include "tr_weather.h"
 #include "tr_pbr_contract.h"
 
@@ -1026,6 +1027,7 @@ void R_CreateVolumetricFBOs( void )
 
 void R_ShutdownVolumetric( void )
 {
+	R_VolParticleStorageShutdown();
 	R_FogVolumesShutdown();
 	R_LiquidsShutdown();
 	if ( s_vfl.lightBuffers[0] )
@@ -3265,6 +3267,7 @@ void RB_VolumetricBuild( void )
 	RB_VolumetricBindBlocks();
 	if ( compute )
 	{
+		R_VolParticleStorageBind();
 		// Order image overwrites after texture reads from the previous frame.
 		qglMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
 		FBO_Bind(NULL);

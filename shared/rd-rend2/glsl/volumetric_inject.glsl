@@ -507,30 +507,30 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 	float particleExtinction = 0.0;
 	float particlePrevious = 0.0;
 	float particleDelta = 0.0;
-	int particleHeader = (u_FroxelParticleParams.x > 0.5 && debugView != 11 && debugView != 12 &&
+	ivec2 particleRange = (u_FroxelParticleParams.x > 0.5 && debugView != 11 && debugView != 12 &&
 		debugView != 16 && !FroxelLiquidOnlyView(debugView) && !FroxelRainOnlyView(debugView) &&
-		!FroxelOriginal(RC_VOLPARTICLES)) ? FroxelParticleSliceHeader(var_Slice) : 0;
-	int particleCount = particleHeader >> 16;
+		!FroxelOriginal(RC_VOLPARTICLES)) ? FroxelParticleSliceRange(var_Slice) : ivec2(0);
+	int particleCount = particleRange.y;
 	if (particleCount > 0)
 	{
-		int first = particleHeader & 0xffff;
+		int first = particleRange.x;
 		float fade = FroxelParticleFade(dot(p - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz));
 		for (int j = 0; j < particleCount; j++)
 		{
 			int i = FroxelParticlePoolIndex(first + j);
-			vec4 center = u_FroxelParticleCenter[i];
-			vec4 invExtent = u_FroxelParticleInvExtent[i];
+			vec4 center = FROXEL_PARTICLE_FIELD(i, 0, u_FroxelParticleCenter);
+			vec4 invExtent = FROXEL_PARTICLE_FIELD(i, 1, u_FroxelParticleInvExtent);
 			float e = center.w * fade * FroxelParticleDensity(center.xyz, invExtent, p);
-			vec4 color = u_FroxelParticleColor[i];
+			vec4 color = FROXEL_PARTICLE_FIELD(i, 2, u_FroxelParticleColor);
 
 			if (wantChange)
 			{
-				vec4 prevCenter = u_FroxelParticlePrevCenter[i];
+				vec4 prevCenter = FROXEL_PARTICLE_FIELD(i, 3, u_FroxelParticlePrevCenter);
 				float previous = e;
 				if (FroxelParticleChanged(prevCenter.w))
 				{
 					previous = color.w * fade * FroxelParticleDensity(prevCenter.xyz,
-						u_FroxelParticlePrevInvExtent[i], p);
+						FROXEL_PARTICLE_FIELD(i, 4, u_FroxelParticlePrevInvExtent), p);
 				}
 				particlePrevious += previous;
 				particleDelta += abs(e - previous);
@@ -760,21 +760,26 @@ vec3 FroxelEmission(in vec3 p, in int debugView)
 		}
 	}
 
-	int particleHeader = (u_FroxelParticleParams.x > 0.5 && debugView != 16 && !FroxelLiquidOnlyView(debugView)) ?
-		FroxelParticleSliceHeader(var_Slice) : 0;
-	int particleCount = particleHeader >> 16;
+	bool emittingParticles = u_FroxelParticleParams.x > 0.5;
+#if defined(FROXEL_PARTICLE_STORAGE_BINDING)
+	if (emittingParticles)
+		emittingParticles = s_FroxelParticles[0].z > 0.0;
+#endif
+	ivec2 particleRange = (emittingParticles && debugView != 16 && !FroxelLiquidOnlyView(debugView)) ?
+		FroxelParticleSliceRange(var_Slice) : ivec2(0);
+	int particleCount = particleRange.y;
 	if (particleCount > 0)
 	{
-		int first = particleHeader & 0xffff;
+		int first = particleRange.x;
 		float fade = FroxelParticleFade(dot(p - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz));
 		for (int j = 0; j < particleCount; j++)
 		{
 			int i = FroxelParticlePoolIndex(first + j);
-			int slot = FroxelParticleEmissionSlot(u_FroxelParticlePrevCenter[i].w);
+			int slot = FroxelParticleEmissionSlot(FROXEL_PARTICLE_FIELD(i, 3, u_FroxelParticlePrevCenter).w);
 			if (slot < 0 || slot >= MAX_GPU_EMISSIVE_PARTICLES)
 				continue;
 			emission += u_FroxelParticleEmission[slot].rgb * fade *
-				FroxelParticleDensity(u_FroxelParticleCenter[i].xyz, u_FroxelParticleInvExtent[i], p);
+				FroxelParticleDensity(FROXEL_PARTICLE_FIELD(i, 0, u_FroxelParticleCenter).xyz, FROXEL_PARTICLE_FIELD(i, 1, u_FroxelParticleInvExtent), p);
 		}
 	}
 

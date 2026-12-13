@@ -703,6 +703,29 @@ Expected shape:
 
 ## FX particle media (`r_volumetricParticles`, `tr_volparticle.cpp`)
 
+### Expanded particle storage
+
+Set `r_volumetricParticlesStorage 1` and run `vid_restart` to use shader storage
+buffers in the OpenGL 4.3 compute fog path. The default is `0`. The renderer
+keeps the uniform-buffer path on GL 3.2 and when the compute programs are
+unavailable. The default `r_volumetricParticlesMax 128` admits the full scene
+budget in the expanded mode. An explicit budget below 128 still takes effect.
+
+The expanded buffer can represent 1024 live submissions and up to one previous
+frame of expired particles. It stores an exact list per depth slice, with room
+for every uploaded particle in every active slice. Both paths use the same
+soft ellipsoids, extinction, phase, light transport and history pairing. In the
+expanded path the emission loop is skipped when the scene has no emissive FX
+volumes. The existing emission budget still applies to glowing media. The raster
+bounds overlay shows the first 128 shapes. The density and history debug views
+show the actual computed fields.
+
+Frostbite's [unified volumetric lighting presentation](https://www.advancesrealtimerendering.com/s2015/index.html)
+describes injecting particle density into the fog representation. Separating
+particle storage from the 16 KiB portable uniform block avoids forcing a
+smaller particle representation. [OpenGL core specification](https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf)
+
+
 Selected FX particles (smoke, steam, gas) add real density to the froxel medium. Once in `FroxelMedium` they get
 every light of the froxel fog with no particle lighting code: the baked grid, the sun and its cascades, dynamic
 lights (saber, blaster colors) with their point shadows, HG phase, temporal filter and integration.

@@ -210,6 +210,16 @@ layout(std140) uniform VolumetricParticles
 	vec4 u_FroxelParticleEmission[MAX_GPU_EMISSIVE_PARTICLES];		// rgb emission per unit at the center
 };
 
+#if defined(FROXEL_PARTICLE_STORAGE_BINDING)
+layout(std430, binding = FROXEL_PARTICLE_STORAGE_BINDING) readonly buffer FroxelParticleStorage
+{
+	vec4 s_FroxelParticles[];
+};
+#define FROXEL_PARTICLE_FIELD(i, field, legacy) s_FroxelParticles[FROXEL_MAX_SLICES + 5 * (i) + (field)]
+#else
+#define FROXEL_PARTICLE_FIELD(i, field, legacy) legacy[i]
+#endif
+
 // the fields packed into u_FroxelParticlePrevCenter[i].w
 bool FroxelParticleChanged(in float w)
 {
@@ -340,16 +350,26 @@ float FroxelParticleDensity(in vec3 center, in vec4 invExtent, in vec3 p)
 	return 1.0 - t * t * (3.0 - 2.0 * t);
 }
 
-int FroxelParticleSliceHeader(in int slice)
+ivec2 FroxelParticleSliceRange(in int slice)
 {
 	// max: the compute tail pass calls the inject with slice -1 (see liquidSlice in FroxelMedium)
 	int s = max(slice, 0);
-	return u_FroxelParticleSlices[s >> 2][s & 3];
+#if defined(FROXEL_PARTICLE_STORAGE_BINDING)
+	return ivec2(s_FroxelParticles[s].xy);
+#else
+	int header = u_FroxelParticleSlices[s >> 2][s & 3];
+	return ivec2(header & 0xffff, header >> 16);
+#endif
 }
 
 int FroxelParticlePoolIndex(in int entry)
 {
+#if defined(FROXEL_PARTICLE_STORAGE_BINDING)
+	int base = FROXEL_MAX_SLICES + 5 * int(u_FroxelParticleParams.x);
+	return int(s_FroxelParticles[base + (entry >> 2)][entry & 3]);
+#else
 	return (u_FroxelParticleIndex[entry >> 3][(entry >> 1) & 3] >> ((entry & 1) * 16)) & 0xffff;
+#endif
 }
 
 // as FroxelLocalFade
