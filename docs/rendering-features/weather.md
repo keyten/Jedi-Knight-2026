@@ -194,6 +194,22 @@ Set `r_weatherWetnessFilm 1` and run `vid_restart` to enable the continuous rain
 
 `r_weatherWetnessCompare 1` compares dry and wet shading side by side. Use 2 for dry and 0 for film. `r_weatherSurfaceDebug 1`, `2`, `3`, and `20` show rain exposure, wetness, effective roughness, and the final shading normal.
 
+**Close-ups on Vjun.** The landing-pad floor catches the amber lamps as rain forms a film across the panels. A stationary rectangular test light brings out the change in the stormtrooper’s helmet and breastplate highlights. Each dry/wet pair keeps the same camera, lights, exposure and active rain. The only setting changed within a pair is `r_weatherWetnessCompare` (2 for dry, 0 for wet).
+
+<!-- gallery:weather/continuous-rain-wetness -->
+**Landing-pad floor**
+
+![Dry landing-pad floor under amber lights](../rendering-gallery/weather/continuous-rain-floor-before.jpg)
+
+![Water film reflecting amber lights on the same landing-pad floor](../rendering-gallery/weather/continuous-rain-floor-after.jpg)
+
+**Stormtrooper armor**
+
+![Stormtrooper helmet and breastplate with dry shading](../rendering-gallery/weather/continuous-rain-npc-before.jpg)
+
+![Highlights on the same stormtrooper helmet and breastplate under rain](../rendering-gallery/weather/continuous-rain-npc-after.jpg)
+<!-- /gallery:weather/continuous-rain-wetness -->
+
 ## Wet surfaces
 
 Rain-exposed surfaces darken and become glossy: armor and metal gain sharp reflections, stone darkens, fabric mostly just darkens. Areas under roofs stay dry. Each surface reacts according to its [material class](materials.md#automatic-materials-from-stock-textures-auto-pbr), so it works best with `r_autoPBR 2`.
