@@ -440,6 +440,7 @@ cvar_t  *r_motionBlurDebug;
 
 cvar_t  *r_ssr;
 cvar_t  *r_weatherWetness;
+cvar_t  *r_weatherWetnessFilm;
 cvar_t  *r_weatherWetnessStrength;
 cvar_t  *r_weatherWetnessRoughness;
 cvar_t  *r_weatherWetnessDarkening;
@@ -2565,6 +2566,8 @@ void R_Register( void )
 	R_CvarRange( r_ssr, 0, 1, qtrue );
 	r_weatherWetness = R_Cvar( "r_weatherWetness", "0", CVAR_ARCHIVE | CVAR_LATCH, "Rain exposed surfaces of rain maps are wet (PBR roughness / albedo), uses the weather occlusion map" );
 	R_CvarRange( r_weatherWetness, 0, 1, qtrue );
+	r_weatherWetnessFilm = R_Cvar( "r_weatherWetnessFilm", "0", CVAR_ARCHIVE | CVAR_LATCH, "Continuous rain wetness on exposed world surfaces and characters, with no procedural puddles" );
+	R_CvarRange( r_weatherWetnessFilm, 0, 1, qtrue );
 	r_weatherWetnessStrength = R_Cvar( "r_weatherWetnessStrength", "1", CVAR_ARCHIVE, "Wetness of fully rain exposed surfaces, 0-1" );
 	r_weatherWetnessRoughness = R_Cvar( "r_weatherWetnessRoughness", "1", CVAR_ARCHIVE, "Scale of the per material wet smoothing (1 = material table, 0 = none)" );
 	r_weatherWetnessDarkening = R_Cvar( "r_weatherWetnessDarkening", "1", CVAR_ARCHIVE, "Scale of the per material wet albedo darkening (1 = material table)" );

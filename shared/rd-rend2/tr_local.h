@@ -561,6 +561,7 @@ extern cvar_t  *r_motionBlurDebug;
 
 extern cvar_t  *r_ssr;
 extern cvar_t  *r_weatherWetness;
+extern cvar_t  *r_weatherWetnessFilm;
 extern cvar_t  *r_weatherWetnessStrength;
 extern cvar_t  *r_weatherWetnessRoughness;
 extern cvar_t  *r_weatherWetnessDarkening;
@@ -2209,6 +2210,7 @@ typedef struct shaderStage_s {
 	int				pbrMaterialVersion;	// 1 legacy alpha-like roughness, 2 perceptual roughness; 0 while parsing
 	qboolean		weatherScaleAuthored;	// stage level weatherResponse keyword
 	vec3_t			weatherScale;			// weatherResponse: wetness, puddle, runoff (1 = automatic, 0 = off)
+	float			weatherPorosity;		// 0 = automatic, otherwise 1 + authored porosity
 
 	AlphaTestType	alphaTestType;
 
@@ -2399,6 +2401,7 @@ typedef struct shader_s {
 	qboolean	isPortal;
 
 	vec3_t		weatherScale;			// shader level weatherResponse, default of every stage
+	float			weatherPorosity;		// default of stages without an authored value
 	weatherImpactClass_t weatherImpactClass; // explicit weatherImpact override, AUTO by default
 
 	cullType_t	cullType;				// CT_FRONT_SIDED, CT_BACK_SIDED, or CT_TWO_SIDED
@@ -7619,6 +7622,7 @@ float R_SSRTraceScale(void);
 
 // rain wetness of lightall (tr_weather.cpp)
 qboolean R_WeatherWetnessEnabled(void);
+bool R_WeatherWetnessFilmEnabled(void);
 qboolean R_WeatherWetnessPersistenceEnabled(void);
 void R_CreateWeatherWetnessImages(void);
 void R_CreateWeatherWetnessFBOs(void);

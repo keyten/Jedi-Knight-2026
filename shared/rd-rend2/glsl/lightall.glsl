@@ -1012,6 +1012,10 @@ uniform vec4 u_LiquidSurface;
 // rain wetness, tr_weather.cpp RB_WeatherWetnessBind
 uniform sampler2D u_WeatherDepthMap; // static depth, or persistent water/depth (rg)
 uniform mat4 u_WeatherMvp;
+// Film shares the weather bindings. Its response fields carry film strength,
+// absorption strength and normal flattening. Params2.w carries the automatic
+// absorption scale. Params3 carries world leveling, authored porosity
+// (-1: automatic), material class and legacy metallic class.
 uniform vec4 u_WetnessParams;  // strength (< 0: excluded draw), roughness scale, darkening, normal flattening
 uniform vec4 u_WetnessParams2; // depth bias, normal offset (world), debug view, split x
 uniform vec4 u_WetnessParams3; // facing floor, physical porosity (0/1), material class, persistent world (0/1)
@@ -4123,6 +4127,13 @@ vec3 CalcIBLContribution(
 }
 
 #if defined(USE_WETNESS) && defined(PER_PIXEL_LIGHTING)
+#if defined(USE_WEATHER_WET_FILM)
+float WetFilmRamp(float wetness, float low, float high)
+{
+	return clamp((wetness - low) / (high - low), 0.0, 1.0);
+}
+#endif
+
 // 0..1 rain exposure of a world position: the particle test of weather.glsl
 // (culled when depth > stored depth) against the same map, with a small depth
 // bias and a bilinear blend of 4 binary tests for a soft, stable 1 texel edge.
@@ -5154,6 +5165,10 @@ void main()
 	float waterAmount = 0.0;
 	#endif
 	float wetness = 0.0;
+#if defined(USE_WEATHER_WET_FILM)
+	float filmDetailFlatten = 0.0;
+	float filmLevel = 0.0;
+#endif
 	float waterContact = 0.0;
 	float puddleSlope = 0.0;
 	float puddleField = 0.0;
@@ -5175,6 +5190,29 @@ void main()
 	float runoffExposure = 0.0;	// rain exposure with the wall probe
 	vec3 runoffFlow = vec3(0.0);	// gravity projected on the surface
 	vec3 runoffField = vec3(0.0);	// live film/core + static trail channel
+#if defined(USE_WEATHER_WET_FILM)
+	if (u_WetnessParams2.y > 0.0 && (u_WetnessParams.x > 0.0 || u_WetnessParams2.z == 1.0))
+	{
+		rainExposure = ComputeRainExposure(u_ViewOrigin - viewDir, normalize(vertexNormal), u_WetnessParams2.y);
+		if (!R_CompareOriginal(RC_WETNESS))
+			wetness = rainExposure * max(u_WetnessParams.x, 0.0);
+	}
+	if (u_WaterContact[0].x > 0.0 && !R_CompareOriginal(RC_WATERSHORELINE))
+	{
+		waterContact = ComputeWaterContact(u_ViewOrigin - viewDir);
+		wetness = max(wetness, waterContact * u_WaterContact[0].x);
+	}
+	wetness = clamp(wetness, 0.0, 1.0);
+	if (wetness > 0.0)
+	{
+		vec3 substrateNormal = normalize(vertexNormal);
+		filmDetailFlatten = WetFilmRamp(wetness, 0.45, 0.95) * u_WetnessParams.w;
+		filmLevel = WetFilmRamp(wetness, 0.98, 1.0) *
+			u_WetnessParams3.x * smoothstep(0.90, 0.98, substrateNormal.z);
+		N = normalize(mix(mix(N, substrateNormal, filmDetailFlatten),
+			vec3(0.0, 0.0, 1.0), filmLevel));
+	}
+#else
 	// pixel footprint of the undisplaced surface, taken in uniform control flow
 	float rippleFootprint = length(fwidth((u_ViewOrigin - var_ViewDir.xyz).xy));
 	if (u_WetnessParams.x > 0.0 || u_WetnessParams2.z > 0.0 || u_WaterContact[0].x > 0.0)
@@ -5352,6 +5390,7 @@ void main()
 			wetness = max(wetness, runoff);
 		}
 	}
+#endif // USE_WEATHER_WET_FILM
   #endif
 
 	// screen-space AO (r), sun contact shadow (g) and GTAO bent normal (ba) of
@@ -5607,6 +5646,33 @@ void main()
   #endif
 
   #if defined(USE_WETNESS)
+    #if defined(USE_WEATHER_WET_FILM)
+	if (wetness > 0.0)
+	{
+		float metal = u_WetnessParams3.w;
+      #if defined(USE_SPECULARMAP) && !defined(USE_SPECGLOSS)
+		metal = clamp(ORMS.z, 0.0, 1.0);
+      #endif
+		float porosity = u_WetnessParams3.y >= 0.0 ?
+			u_WetnessParams3.y * u_WetnessParams.z : roughness * u_WetnessParams2.w;
+		float absorption = WetFilmRamp(wetness, 0.0, 0.35) * porosity;
+		// Recover the substrate color in the mixed-metal case. Diffuse is
+		// already weighted by the dielectric fraction of the material.
+		vec3 substrate = clamp(diffuse.rgb / max(1.0 - metal, 0.001), 0.0, 1.0);
+		diffuse.rgb *= mix(vec3(1.0), substrate, absorption * (1.0 - metal));
+
+		float filmStrength = u_WetnessParams.y;
+		roughness = mix(roughness, 0.10, WetFilmRamp(wetness, 0.20, 1.0) * filmStrength);
+		specular.rgb = mix(specular.rgb, vec3(0.0204),
+			WetFilmRamp(wetness, 0.25, 0.50) * filmStrength * (1.0 - metal));
+		AO = mix(AO, 1.0, WetFilmRamp(wetness, 0.45, 0.95) * filmStrength);
+		if (u_PrecipitationOptics[2].w > 0.5)
+		{
+			diffuse.rgb *= mix(vec3(1.0), u_PrecipitationOptics[0].rgb, wetness);
+			specular.rgb *= mix(vec3(1.0), u_PrecipitationOptics[0].rgb, 0.12 * wetness);
+		}
+	}
+    #else
 	if (wetness > 0.0)
 	{
 		// a water film darkens porous (rough, dielectric) albedo and smooths
@@ -5676,6 +5742,7 @@ void main()
 				diffuse.rgb *= mix(vec3(1.0), u_PrecipitationOptics[1].rgb, 0.35 * puddle);
 		}
 	}
+    #endif
   #endif
 	if (materialType == 1)
 		roughness = mix(roughness, clamp(roughness, 0.25, 0.65), materialMask);
@@ -5689,6 +5756,12 @@ void main()
 	float materialRoughness = roughness;
 	float shadingDerivativeVariance = NormalDerivativeVariance(N);
 	float geometricDerivativeVariance = NormalDerivativeVariance(normalize(vertexNormal));
+    #if defined(USE_WETNESS) && defined(USE_WEATHER_WET_FILM)
+	float geometryWeight = 1.0 - filmLevel;
+	float detailWeight = (1.0 - filmDetailFlatten) * geometryWeight;
+	geometricDerivativeVariance *= geometryWeight * geometryWeight;
+	normalMapMipVariance *= detailWeight * detailWeight;
+    #endif
 	// Separate the smooth geometric field from normal-map/weather detail.
 	// Hard edges, silhouettes and invalid helper lanes can make geometric
 	// derivatives arbitrarily large, so cap that term much more tightly.  The

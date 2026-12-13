@@ -2321,13 +2321,14 @@ void R_ResolvePrecipitationState(const trRefdef_t *refdef, const viewParms_t *vi
 
 	if (state->current)
 		state->consumerMask |= PRECIP_CONSUMER_PARTICLES;
+	const bool surfaceFilm = R_WeatherWetnessFilmEnabled();
 	const bool wetness = state->current && ws.depthMapValid &&
-		r_weatherWetness && r_weatherWetness->integer;
+		(surfaceFilm || (r_weatherWetness && r_weatherWetness->integer));
 	if (wetness)
 		state->consumerMask |= PRECIP_CONSUMER_WETNESS;
-	if (wetness && r_weatherPuddles && r_weatherPuddles->integer)
+	if (wetness && !surfaceFilm && r_weatherPuddles && r_weatherPuddles->integer)
 		state->consumerMask |= PRECIP_CONSUMER_PUDDLES;
-	if (wetness && r_weatherRunoff && r_weatherRunoff->integer)
+	if (wetness && !surfaceFilm && r_weatherRunoff && r_weatherRunoff->integer)
 		state->consumerMask |= PRECIP_CONSUMER_RUNOFF;
 	if (state->current && r_rainSplashes && r_rainSplashes->integer && ws.depthMapValid)
 		state->consumerMask |= PRECIP_CONSUMER_SPLASHES;
@@ -2667,8 +2668,9 @@ static void RB_WeatherRippleChannel(persistentRippleState_t& state, bool waterPa
 
 void RB_WeatherRippleUpdate(void)
 {
-	RB_WeatherRippleChannel(s_persistentRipple, false, tr.weatherRippleImpulseImage,
-		tr.weatherRippleFieldImage, tr.weatherRippleImpulseFbo, tr.weatherRippleFieldFbo);
+	if (!R_WeatherWetnessFilmEnabled())
+		RB_WeatherRippleChannel(s_persistentRipple, false, tr.weatherRippleImpulseImage,
+			tr.weatherRippleFieldImage, tr.weatherRippleImpulseFbo, tr.weatherRippleFieldFbo);
 	RB_WeatherRippleChannel(s_persistentWaterRipple, true, tr.weatherWaterRippleImpulseImage,
 		tr.weatherWaterRippleFieldImage, tr.weatherWaterRippleImpulseFbo,
 		tr.weatherWaterRippleFieldFbo);
@@ -2694,7 +2696,7 @@ using each surface's geometric normal.
 
 qboolean R_WeatherWetnessPersistenceEnabled(void)
 {
-	return (qboolean)(r_weatherWetness && r_weatherWetness->integer &&
+	return (qboolean)(!R_WeatherWetnessFilmEnabled() && r_weatherWetness && r_weatherWetness->integer &&
 		r_weatherWetnessPersistence && r_weatherWetnessPersistence->integer);
 }
 
@@ -2835,10 +2837,16 @@ geometry and world-anchored stream channels.
 ==============================================================================
 */
 
+bool R_WeatherWetnessFilmEnabled(void)
+{
+	return r_weatherWetnessFilm && r_weatherWetnessFilm->integer;
+}
+
 qboolean R_WeatherWetnessEnabled(void)
 {
-	// r_weatherWetnessCompare 2: dry, without vid_restart
-	const bool weather = r_weatherWetness && r_weatherWetness->integer && !R_CompareOff(RC_WETNESS);
+	// Film uniforms stay live when Compare 2 selects the dry material.
+	const bool weather = R_WeatherWetnessFilmEnabled() ||
+		(r_weatherWetness && r_weatherWetness->integer && !R_CompareOff(RC_WETNESS));
 	const bool shore = r_waterShoreline && r_waterShoreline->integer;
 	if (!weather && !shore)
 		return qfalse;
@@ -3019,6 +3027,37 @@ void RB_WeatherWetnessBind(const shader_t *shader, const shaderStage_t *pStage,
 	// armor / metal get glossier
 	vec3_t response;
 	R_WetnessResponse(pStage, response);
+	if (R_WeatherWetnessFilmEnabled())
+	{
+		const vec4_t film = {
+			eligible ? (raining ? strength : 0.0f) : -1.0f,
+			Com_Clamp(0.0f, 1.0f, (1.0f - response[1]) * 2.0f),
+			Com_Clamp(0.0f, 1.0f, r_weatherWetnessDarkening->value),
+			Com_Clamp(0.0f, 1.0f, response[2] / 0.30f)
+		};
+		const vec4_t exposure = {
+			raining ? MAX(r_weatherWetnessBias->value, 0.0f) / ws->depthRangeWorld : 0.0f,
+			raining ? 0.5f * ws->texelSizeWorld : 0.0f,
+			(float)r_weatherSurfaceDebug->integer,
+			response[0]
+		};
+		const bool canLevel = !entity && response[2] > 0.0f;
+		const vec4_t materialFilm = {
+			canLevel ? Com_Clamp(0.0f, 1.0f, r_weatherWetnessNormal->value) : 0.0f,
+			pStage->weatherPorosity - 1.0f,
+			(float)pStage->materialClass,
+			pStage->materialClass == MATCLASS_METAL ? 1.0f : 0.0f
+		};
+		uniformDataWriter.SetUniformVec4(UNIFORM_WETNESSPARAMS, film);
+		uniformDataWriter.SetUniformVec4(UNIFORM_WETNESSPARAMS2, exposure);
+		uniformDataWriter.SetUniformVec4(UNIFORM_WETNESSPARAMS3, materialFilm);
+		if (raining)
+		{
+			uniformDataWriter.SetUniformMatrix4x4(UNIFORM_WEATHERMVP, ws->weatherMVP);
+			samplerBindingsWriter.AddStaticImage(tr.weatherDepthImage, TB_WEATHERDEPTH);
+		}
+		return;
+	}
 	const vec4_t params = { strength, response[1], response[0], response[2] };
 	// characters and props stand in the rain: their sides get almost as wet
 	// as their tops, world walls about half

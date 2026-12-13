@@ -172,6 +172,8 @@ static compareFeature_t& R_CompareFeature( rendererCompare_t feature )
 
 static cvar_t *R_CompareMaster( compareFeature_t& f )
 {
+	if ( &f == &s_compareFeatures[RC_WETNESS] && R_WeatherWetnessFilmEnabled() )
+		return r_weatherWetnessFilm;
 	if ( !f.master )
 		f.master = R_CvarFind(f.masterName);
 	return f.master;

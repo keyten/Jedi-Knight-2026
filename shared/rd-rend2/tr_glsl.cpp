@@ -1013,7 +1013,11 @@ static size_t GLSL_GetShaderHeader(
 
 	// lightall wets rain exposed surfaces, tr_weather.cpp
 	if (R_WeatherWetnessEnabled())
+	{
 		GLSL_HeaderCat(dest, size, "#define USE_WETNESS\n");
+		if (R_WeatherWetnessFilmEnabled())
+			GLSL_HeaderCat(dest, size, "#define USE_WEATHER_WET_FILM\n");
+	}
 	if (R_WeatherWetnessPersistenceEnabled())
 		GLSL_HeaderCat(dest, size, "#define USE_WETNESS_PERSISTENCE\n");
 
