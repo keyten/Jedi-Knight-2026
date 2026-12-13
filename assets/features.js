@@ -2228,6 +2228,41 @@ window.FEATURES = {
    }
   ]
  },
+ "weather/continuous-rain-wetness": {
+  "group": "Weather · Wet world",
+  "title": "Continuous rain wetness",
+  "cvar": "r_weatherWetnessFilm",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Continuous rain wetness",
+    "html": "<p>Set <code>r_weatherWetnessFilm 1</code> and run <code>vid_restart</code> to enable the continuous rain response in Rend2. It defaults to 0. It uses the existing rain occlusion map on world surfaces, props and NPCs. Fully exposed surfaces reach the maximum configured wetness while it rains. Under cover, surfaces stay dry. This mode uses a continuous film and bypasses procedural puddles, runoff and the persistent wetness field.</p>\n<p><code>r_weatherWetnessStrength</code> scales the whole response from absorption to film. <code>weatherResponse</code> still controls whether each shader or stage accepts wetness. <code>weatherPorosity &lt;0–1&gt;</code> optionally controls darkening at either scope. The stage value overrides the shader value. The automatic response uses the material's dry roughness and class.</p>\n<p><code>r_weatherWetnessCompare 1</code> compares dry and wet shading side by side. Use 2 for dry and 0 for film. <code>r_weatherSurfaceDebug 1</code>, <code>2</code>, <code>3</code>, and <code>20</code> show rain exposure, wetness, effective roughness, and the final shading normal.</p>\n<p><strong>Close-ups on Vjun.</strong> The landing-pad floor catches the amber lamps as rain forms a film across the panels. A stationary rectangular test light brings out the change in the stormtrooper’s helmet and breastplate highlights. Each dry/wet pair keeps the same camera, lights, exposure and active rain. The only setting changed within a pair is <code>r_weatherWetnessCompare</code> (2 for dry, 0 for wet).</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/continuous-rain-floor-before.jpg",
+    "caption": "Floor, dry"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/continuous-rain-floor-after.jpg",
+    "caption": "Floor, wet: the film catches the landing-pad lights"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/continuous-rain-npc-before.jpg",
+    "caption": "Stormtrooper armor, dry"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/continuous-rain-npc-after.jpg",
+    "caption": "Stormtrooper armor, wet: the same test light on the water film"
+   }
+  ]
+ },
  "weather/wet-surfaces": {
   "group": "Weather · Wet world",
   "title": "Wet surfaces",
