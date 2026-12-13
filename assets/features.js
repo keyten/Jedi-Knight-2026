@@ -2077,39 +2077,49 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Rain streaks",
-    "html": "<p>Original rain is thin bright lines that look the same in a lit street and a dark alley. Modern streaks are shaped by fall speed and wind, lit by the sun and the map's light, fade naturally up close and in the distance, and stop at roofs.</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium in rain.</p>\n<ul><li><code>r_rainStreaks 0</code> — 1 modern streaks.</li><li><code>r_rainStreakOpacity 1</code>, <code>r_rainStreakWidth 1</code>, <code>r_rainStreakLength 1</code> — opacity and size multipliers.</li><li><code>r_rainStreakLighting 1</code> — 0 fixed brightness, as originally; 1 lit by the sun and the map.</li><li><code>r_rainStreakProfiles 1</code> — use optional Columbia CAVE profiles for resolved modern streaks. Set to 0 to switch to the analytical profile at runtime.</li><li><code>r_rainDynamicLighting 1</code> — dynamic lights (sabers, blasters) on drops and splashes: <strong>0</strong> none, <strong>1</strong> the strongest nearby light, <strong>2</strong> several nearby lights.</li><li><code>r_rainDynamicMaxLights 4</code> — lights per drop in mode 2, 1–8.</li></ul>\n<p><strong>Compare:</strong> <code>r_rainStreaksCompare 2</code> — the original rain lines. No split screen: each rain chunk is drawn as lines or as streaks, with its own blending.</p>\n<h4>Debug</h4>\n<ul><li><code>r_rainStreakDebug 1..5</code> — coverage, distance fade, lighting, roof contact, variation.</li><li><code>r_rainDynamicDebug 1..3</code> — static light only, dynamic light only, number of lights used.</li></ul>\n<h3 class=\"sub\">Columbia rain streak profiles</h3>\n<p>The optional pack adds highlights that change with the viewing angle and the direction of the sun and dominant local light. Each particle keeps its oscillation variant as it falls. Short streaks smoothly return to the analytical profile. The analytical profile is also the fallback when the pack is absent.</p>\n<p>Download <code>databases.zip</code> from the <a href=\"https://www.cs.columbia.edu/CAVE/databases/rain_streak_db/rain_streak.php\" target=\"_blank\" rel=\"noopener\">Columbia CAVE Rain Streak Database</a> and build a local pack with Python and Pillow.</p>\n<pre><code>python tools/rend2/build_rain_streak_profiles.py databases.zip z_rend2_columbia_rain.pk3</code></pre>\n<p>Place the PK3 in your game or mod directory and restart the game. Enable <code>r_rainStreaks 1</code> to use modern streaks. The importer uses the original intensity coefficients and integrates the 16-bit images across their width. Rend2 handles the transverse pixel filter and the scene's light intensity.</p>\n<h4>Before and after on Vjun and t1_rail</h4>\n<p>Each pair toggles <code>r_rainStreakProfiles</code> from 0 to 1 with modern streaks enabled. The camera, frozen heavy rain, stock streak width and length, and test lights are fixed within each pair. Stock map fog is bypassed for these captures. Dynamic rain lighting stays on in both frames.</p>"
+    "html": "<p>Original rain is thin bright lines that look the same in a lit street and a dark alley. Modern streaks are shaped by fall speed and wind, lit by the sun and the map's light, fade naturally up close and in the distance, and stop at roofs.</p>\n<p class=\"cost\"><strong>Cost:</strong> light to medium in rain.</p>\n<ul><li><code>r_rainStreaks 0</code> — 1 modern streaks.</li><li><code>r_rainStreakOpacity 1</code>, <code>r_rainStreakWidth 1</code>, <code>r_rainStreakLength 1</code> — opacity and size multipliers.</li><li><code>r_rainStreakLighting 1</code> — 0 fixed brightness, as originally; 1 lit by the sun and the map.</li><li><code>r_rainStreakProfiles 1</code> — use optional Columbia CAVE profiles for resolved modern streaks. Set to 0 to switch to the analytical profile at runtime.</li><li><code>r_rainDynamicLighting 1</code> — dynamic lights (sabers, blasters) on drops and splashes: <strong>0</strong> none, <strong>1</strong> the strongest nearby light, <strong>2</strong> several nearby lights.</li><li><code>r_rainDynamicMaxLights 4</code> — lights per drop in mode 2, 1–8.</li></ul>\n<p><strong>Compare:</strong> <code>r_rainStreaksCompare 2</code> — the original rain lines. No split screen: each rain chunk is drawn as lines or as streaks, with its own blending.</p>\n<h4>Debug</h4>\n<ul><li><code>r_rainStreakDebug 1..5</code> — coverage, distance fade, lighting, roof contact, variation.</li><li><code>r_rainDynamicDebug 1..3</code> — static light only, dynamic light only, number of lights used.</li></ul>\n<h3 class=\"sub\">Columbia rain streak profiles</h3>\n<p>The optional pack adds highlights that change with the viewing angle and the direction of the sun and dominant local light. Each particle keeps its oscillation variant as it falls. Short streaks smoothly return to the analytical profile. The analytical profile is also the fallback when the pack is absent.</p>\n<p>Download <code>databases.zip</code> from the <a href=\"https://www.cs.columbia.edu/CAVE/databases/rain_streak_db/rain_streak.php\" target=\"_blank\" rel=\"noopener\">Columbia CAVE Rain Streak Database</a> and build a local pack with Python and Pillow.</p>\n<pre><code>python tools/rend2/build_rain_streak_profiles.py databases.zip z_rend2_columbia_rain.pk3</code></pre>\n<p>Place the PK3 in your game or mod directory and restart the game. Enable <code>r_rainStreaks 1</code> to use modern streaks. The importer uses the original intensity coefficients and integrates the 16-bit images across their width. Rend2 handles the transverse pixel filter and the scene's light intensity.</p>\n<h4>Vjun and t1_rail under a local light</h4>\n<p>These cropped frames keep the camera, particles, exposure and scene lighting fixed. Streak size and opacity use their defaults. The left frames use the analytical profile with dynamic rain lighting off. The right frames use Columbia profiles and enable the local light's contribution to the rain. The test light illuminates the scene in both frames.</p>\n<h4>Profile only, enlarged</h4>\n<p>The test light contributes to rain in both close-ups. The comparison switches <code>r_rainStreakProfiles</code> from 0 to 1. Compare the two bright vertical streaks left of the entrance on Vjun, and the bright segments near the lower tips of the long diagonal streaks on the train roof.</p>"
    }
   ],
   "media": [
    {
     "type": "image",
-    "src": "assets/media/gallery/weather/columbia-vjun-before.webp",
-    "caption": "Before: Vjun landing pad (vjun1), analytical streak profile."
+    "src": "assets/media/gallery/weather/columbia-vjun-local-before.webp",
+    "caption": "Before: Vjun entrance ramp (vjun1). Analytical streaks with dynamic rain lighting off."
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/weather/columbia-vjun-after.webp",
-    "caption": "After: Columbia profiles on the same Vjun frame. Look at the long foreground streaks against the bright sky."
+    "src": "assets/media/gallery/weather/columbia-vjun-local-after.webp",
+    "caption": "After: Vjun entrance ramp (vjun1). Columbia streaks with dynamic rain lighting on. The scene's test light stays fixed in both frames."
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/weather/columbia-t1-rail-before.webp",
-    "caption": "Before: Train roof (t1_rail), analytical streak profile."
+    "src": "assets/media/gallery/weather/columbia-t1-rail-local-before.webp",
+    "caption": "Before: Train roof (t1_rail). Analytical streaks with dynamic rain lighting off."
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/weather/columbia-t1-rail-after.webp",
-    "caption": "After: Columbia profiles on the same train-roof frame. The highlights in the blue-lit streaks show up against the dark sky."
+    "src": "assets/media/gallery/weather/columbia-t1-rail-local-after.webp",
+    "caption": "After: Train roof (t1_rail). Columbia streaks with dynamic rain lighting on. The scene's test light stays fixed in both frames."
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/weather/rain-streaks-before.jpg",
-    "caption": "Before: Original thin rain lines against the Vjun skyline. "
+    "src": "assets/media/gallery/weather/columbia-vjun-profile-before.webp",
+    "caption": "Before: Vjun entrance ramp (vjun1), enlarged. Analytical profile with rain lighting on."
    },
    {
     "type": "image",
-    "src": "assets/media/gallery/weather/rain-streaks-after.jpg",
-    "caption": "After: Long streaks with visible width and soft edges. Heavy rain, stock map fog disabled. Opacity 4, width 3 and length 2 make the particle shapes easy to compare."
+    "src": "assets/media/gallery/weather/columbia-vjun-profile-after.webp",
+    "caption": "After: Vjun entrance ramp (vjun1), enlarged. Columbia profile with the same rain lighting. Look at the two vertical streaks left of the entrance."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/columbia-t1-rail-profile-before.webp",
+    "caption": "Before: Train roof (t1_rail), enlarged. Analytical profile with rain lighting on."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/weather/columbia-t1-rail-profile-after.webp",
+    "caption": "After: Train roof (t1_rail), enlarged. Columbia profile with the same rain lighting. Look near the lower tips of the long diagonal streaks."
    }
   ]
  },

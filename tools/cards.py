@@ -499,33 +499,43 @@ MEDIA.update({
     "weather/rain-streaks": [
         {
             "type": "image",
-            "src": "assets/media/gallery/weather/columbia-vjun-before.webp",
-            "caption": "Before: Vjun landing pad (vjun1), analytical streak profile."
+            "src": "assets/media/gallery/weather/columbia-vjun-local-before.webp",
+            "caption": "Before: Vjun entrance ramp (vjun1). Analytical streaks with dynamic rain lighting off."
         },
         {
             "type": "image",
-            "src": "assets/media/gallery/weather/columbia-vjun-after.webp",
-            "caption": "After: Columbia profiles on the same Vjun frame. Look at the long foreground streaks against the bright sky."
+            "src": "assets/media/gallery/weather/columbia-vjun-local-after.webp",
+            "caption": "After: Vjun entrance ramp (vjun1). Columbia streaks with dynamic rain lighting on. The scene's test light stays fixed in both frames."
         },
         {
             "type": "image",
-            "src": "assets/media/gallery/weather/columbia-t1-rail-before.webp",
-            "caption": "Before: Train roof (t1_rail), analytical streak profile."
+            "src": "assets/media/gallery/weather/columbia-t1-rail-local-before.webp",
+            "caption": "Before: Train roof (t1_rail). Analytical streaks with dynamic rain lighting off."
         },
         {
             "type": "image",
-            "src": "assets/media/gallery/weather/columbia-t1-rail-after.webp",
-            "caption": "After: Columbia profiles on the same train-roof frame. The highlights in the blue-lit streaks show up against the dark sky."
+            "src": "assets/media/gallery/weather/columbia-t1-rail-local-after.webp",
+            "caption": "After: Train roof (t1_rail). Columbia streaks with dynamic rain lighting on. The scene's test light stays fixed in both frames."
         },
         {
             "type": "image",
-            "src": "assets/media/gallery/weather/rain-streaks-before.jpg",
-            "caption": "Before: Original thin rain lines against the Vjun skyline. "
+            "src": "assets/media/gallery/weather/columbia-vjun-profile-before.webp",
+            "caption": "Before: Vjun entrance ramp (vjun1), enlarged. Analytical profile with rain lighting on."
         },
         {
             "type": "image",
-            "src": "assets/media/gallery/weather/rain-streaks-after.jpg",
-            "caption": "After: Long streaks with visible width and soft edges. Heavy rain, stock map fog disabled. Opacity 4, width 3 and length 2 make the particle shapes easy to compare."
+            "src": "assets/media/gallery/weather/columbia-vjun-profile-after.webp",
+            "caption": "After: Vjun entrance ramp (vjun1), enlarged. Columbia profile with the same rain lighting. Look at the two vertical streaks left of the entrance."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/columbia-t1-rail-profile-before.webp",
+            "caption": "Before: Train roof (t1_rail), enlarged. Analytical profile with rain lighting on."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/weather/columbia-t1-rail-profile-after.webp",
+            "caption": "After: Train roof (t1_rail), enlarged. Columbia profile with the same rain lighting. Look near the lower tips of the long diagonal streaks."
         }
     ],
     "weather/water-running-down-walls": [
