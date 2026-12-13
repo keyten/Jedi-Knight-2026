@@ -1112,7 +1112,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Animated explosion smoke and steam",
-    "html": "<p>The optional <code>zzzzz_rend2_stock_smoke.pk3</code> updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.</p>\n<p>Copy the PK3 into <code>base</code> or the active mod directory. Run <code>exec rend2_stock_smoke.cfg</code>, then <code>vid_restart</code>. The preset enables <code>fx_modernMotion</code>, <code>r_fxFlipbook</code>, <code>r_fxSixWay</code>, <code>r_volumetricFog 2</code> and <code>r_particleLighting</code>. Set <code>r_fxFlipbook 0</code> for a still image. To restore the original effect definitions, remove the PK3 and restart the game.</p>\n<p><strong>Lighting and light shafts.</strong> The animated layer uses camera-facing sprites. They pick up the direction, color and shadows of scene lighting, while their opacity hides the background in the camera view. Attenuating a beam through smoke requires density in the <a href=\"#f/effects/volumetric-smoke\">fog grid</a>. The build based on the project's installed assets preserves an optional <code>volumetricMedia</code> block for rocket smoke. Turn on <code>r_volumetricParticles 1</code> to use that layer with <code>r_volumetricFog 2</code>. The thermal smoke and steam replacements supply sprite layers only.</p>\n<p>With <a href=\"#f/fog/shadows-inside-thick-fog\">media self-shadowing</a>, that density can dim light traveling through it. <code>r_volumetricSelfShadow 1</code> handles sunlight, and mode <code>2</code> also handles a limited set of dynamic lights. Apply the mode with <code>vid_restart</code>. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.</p>\n<p><strong>Measured cost.</strong> In hidden SP on Hoth3 at 960×540 on an RTX 2060, two 100-frame runs per configuration measured 3.12–3.24 → 4.50–5.04 ms for the GPU main view with 12 explosions, and 3.14–3.25 → 4.77–5.09 ms with 12 steam bursts. The captures and timings use sprite lighting with volumetric FX particle injection disabled.</p>"
+    "html": "<p>The optional <code>zzzzz_rend2_stock_smoke.pk3</code> updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.</p>\n<p>Copy the PK3 into <code>base</code> or the active mod directory. Run <code>exec rend2_stock_smoke.cfg</code>, then <code>vid_restart</code>. The preset enables motion, flipbooks, six-way sprite lighting, <code>r_volumetricFog 2</code>, <code>r_volumetricParticles 1</code> and <code>r_volumetricSelfShadow 2</code>. Set <code>r_volumetricParticles 0</code> for lit sprites alone, or <code>r_fxFlipbook 0</code> for a still image. To restore the original effect definitions, remove the PK3 and restart the game.</p>\n<p><strong>Lighting and light shafts.</strong> The animated layer uses camera-facing sprites that pick up the direction, color and shadows of scene lighting. The same puffs contribute density to the <a href=\"#f/effects/volumetric-smoke\">fog grid</a>. Each volume is a soft ellipsoid that follows its sprite's motion, size and alpha fade. The existing rocket volume is carried forward, thermal smoke has denser and darker media, and steam has lighter, cooler media with more forward scattering.</p>\n<p>With <a href=\"#f/fog/shadows-inside-thick-fog\">media self-shadowing</a>, that density can dim light traveling through it. <code>r_volumetricSelfShadow 1</code> handles sunlight, and mode <code>2</code> also handles a limited set of dynamic lights. Apply the mode with <code>vid_restart</code>. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.</p>\n<p><strong>Measured cost.</strong> Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.</p>"
    }
   ],
   "media": [
@@ -1145,6 +1145,36 @@ window.FEATURES = {
     "type": "image",
     "src": "assets/media/gallery/effects/stock-pressurized-steam-after.jpg",
     "caption": "After: Running pressurized steam emitter (Hoth3). Animated smoke and steam PK3."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-rocket-light-shaft-before.jpg",
+    "caption": "Before: Rocket smoke (Hoth3). Lit sprites. Fixed test spotlight and background fog, media self-shadowing enabled."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-rocket-light-shaft-after.jpg",
+    "caption": "After: Rocket smoke (Hoth3). Density and scattering from the same animated puffs. Fixed test spotlight and background fog, media self-shadowing enabled."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-thermal-light-shaft-before.jpg",
+    "caption": "Before: Thermal detonator smoke (Hoth3). Lit sprites. Fixed test spotlight and background fog, media self-shadowing enabled."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-thermal-light-shaft-after.jpg",
+    "caption": "After: Thermal detonator smoke (Hoth3). Density and scattering from the same animated puffs. Fixed test spotlight and background fog, media self-shadowing enabled."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-steam-light-shaft-before.jpg",
+    "caption": "Before: Steam (Hoth3). Lit sprites. Fixed test spotlight and background fog, media self-shadowing enabled."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/stock-steam-light-shaft-after.jpg",
+    "caption": "After: Steam (Hoth3). Density and scattering from the same animated puffs. Fixed test spotlight and background fog, media self-shadowing enabled."
    }
   ]
  },
