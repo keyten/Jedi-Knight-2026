@@ -2207,6 +2207,20 @@
     "reason": "",
     "media": [
       {
+        "type": "video",
+        "src": "assets/media/gallery/weather/columbia-vjun-motion.mp4",
+        "poster": "assets/media/gallery/weather/columbia-vjun-motion-poster.webp",
+        "lead": true,
+        "caption": "Vjun entrance ramp (vjun1) in motion. The same moving drops under the same light, with the analytical profile on the left and Columbia on the right. The lower panel amplifies the pixel difference."
+      },
+      {
+        "type": "video",
+        "src": "assets/media/gallery/weather/columbia-t1-rail-motion.mp4",
+        "poster": "assets/media/gallery/weather/columbia-t1-rail-motion-poster.webp",
+        "lead": true,
+        "caption": "Train roof (t1_rail) in motion. The same moving drops under the same light, with the analytical profile on the left and Columbia on the right. The lower panel amplifies the pixel difference."
+      },
+      {
         "type": "image",
         "src": "assets/media/gallery/weather/columbia-vjun-local-before.webp",
         "caption": "Before: Vjun entrance ramp (vjun1). Analytical streaks with dynamic rain lighting off."

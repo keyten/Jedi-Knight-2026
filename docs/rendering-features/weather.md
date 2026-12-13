@@ -46,6 +46,26 @@ Place the PK3 in your game or mod directory and restart the game. Enable
 intensity coefficients and integrates the 16-bit images across their width.
 Rend2 handles the transverse pixel filter and the scene's light intensity.
 
+**In motion**
+
+Each 3.2-second comparison uses the same camera, point light and moving drops on both sides. The left side uses the analytical profile and the right side uses Columbia. Each pair captures one state of the rain simulation, then the rain advances between pairs. The lower panel amplifies the absolute pixel difference 48 times on Vjun and 12 times on `t1_rail` to make small highlights visible.
+
+<!-- video:weather/rain-streaks -->
+
+**Vjun entrance ramp (`vjun1`).**
+
+[![Synchronized rain comparison on vjun1](../rendering-gallery/weather/columbia-vjun-motion-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-vjun-motion.mp4)
+
+[Play the MP4 at 25 fps](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-vjun-motion.mp4)
+
+**Train roof (`t1_rail`).**
+
+[![Synchronized rain comparison on t1_rail](../rendering-gallery/weather/columbia-t1-rail-motion-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-t1-rail-motion.mp4)
+
+[Play the MP4 at 25 fps](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-t1-rail-motion.mp4)
+
+<!-- /video:weather/rain-streaks -->
+
 **Vjun and t1_rail under a local light**
 
 These cropped frames keep the camera, particles, exposure and scene lighting fixed. Streak size and opacity use their defaults. The left frames use the analytical profile with dynamic rain lighting off. The right frames use Columbia profiles and enable the local light's contribution to the rain. The test light illuminates the scene in both frames.
