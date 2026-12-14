@@ -29,6 +29,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "../ui/ui_shared.h"
 
 #include "client.h"
+#include "../../shared/qcommon/map_config.h"
 #include "vmachine.h"
 #include "qcommon/stringed_ingame.h"
 #include "sys/sys_loadlib.h"
@@ -1655,6 +1656,12 @@ void CL_FirstSnapshot( void ) {
 	// set the timedelta so we are exactly on this first frame
 	cl.serverTimeDelta = cl.frame.serverTime - cls.realtime;
 	cl.oldServerTime = cl.frame.serverTime;
+
+	if ( cl.mapConfigPending ) {
+		cl.mapConfigPending = qfalse;
+		const char *serverInfo = cl.gameState.stringData + cl.gameState.stringOffsets[CS_SERVERINFO];
+		Cmd_ExecMapConfig( Info_ValueForKey( serverInfo, "mapname" ) );
+	}
 
 	// if this is the first frame of active play,
 	// execute the contents of activeAction now

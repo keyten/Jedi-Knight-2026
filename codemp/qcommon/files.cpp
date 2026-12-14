@@ -31,6 +31,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
  *****************************************************************************/
 
 #include "qcommon/qcommon.h"
+#include "../../shared/qcommon/map_config.h"
 
 #ifndef DEDICATED
 #ifndef FINAL_BUILD
@@ -1355,7 +1356,8 @@ long FS_FOpenFileRead( const char *filename, fileHandle_t *file, qboolean unique
 		return -1;
 	}
 
-	isUserConfig = !Q_stricmp( filename, "autoexec.cfg" ) || !Q_stricmp( filename, Q3CONFIG_CFG );
+	isUserConfig = !Q_stricmp( filename, "autoexec.cfg" ) || !Q_stricmp( filename, Q3CONFIG_CFG ) ||
+		!Q_stricmpn( filename, MAP_CONFIG_DIRECTORY, sizeof( MAP_CONFIG_DIRECTORY ) - 1 );
 
 	//
 	// search through the path, one element at a time
@@ -1387,7 +1389,7 @@ long FS_FOpenFileRead( const char *filename, fileHandle_t *file, qboolean unique
 					continue;
 				}
 
-				// autoexec.cfg and openjk.cfg can only be loaded outside of pk3 files.
+				// User configs, including map configs, must be loose files.
 				if ( isUserConfig ) {
 					continue;
 				}
