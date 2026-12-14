@@ -25,8 +25,8 @@ void GetParams(vec4_t params)
 {
 	const viewParms_t& view = backEnd.viewParms;
 	const float *proj = view.projectionMatrix;
-	VectorSet4(params, (float)Com_Clampi(1, 5, r_rockEdgeWidth->integer),
-		0.5f * view.viewportWidth * proj[0], proj[10], proj[14]);
+	VectorSet4(params, (float)Com_Clampi(1, 10, r_rockEdgeWidth->integer),
+		r_rockEdgeContrast->value, proj[10], proj[14]);
 }
 
 void LoadMaterials()
@@ -201,7 +201,7 @@ void RB_RockEdgeComposite()
 	const viewParms_t& view = backEnd.viewParms;
 	const vec4_t viewport = { (float)view.viewportX, (float)view.viewportY,
 		(float)view.viewportWidth, (float)view.viewportHeight };
-	const vec4_t control = { (float)mip, 0, 0, 0 };
+	const vec4_t control = { (float)mip, r_rockEdgeSharpness->value, 0, 0 };
 	GLSL_SetUniformVec4(sp, UNIFORM_SSDMPARAMS, params);
 	GLSL_SetUniformVec4(sp, UNIFORM_SSDMVIEWPORT, viewport);
 	GLSL_SetUniformVec4(sp, UNIFORM_SSDMCONTROL, control);

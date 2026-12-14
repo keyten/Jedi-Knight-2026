@@ -791,7 +791,7 @@ extern cvar_t  *r_deluxeMapping;
 extern cvar_t  *r_deluxeSpecular;
 extern cvar_t  *r_parallaxMapping;
 extern cvar_t *r_ssdmSilhouette, *r_reliefFadeStart, *r_reliefFadeEnd;
-extern cvar_t *r_rockEdge, *r_rockEdgeWidth;
+extern cvar_t *r_rockEdge, *r_rockEdgeWidth, *r_rockEdgeContrast, *r_rockEdgeSharpness;
 extern cvar_t *r_reliefMapping, *r_ssdmLevels, *r_ssdmIterations, *r_ssdmStrength, *r_ssdmMaxDisplacement, *r_ssdmDebug;
 extern cvar_t  *r_pomSelfShadow;
 extern cvar_t  *r_pomSelfShadowLightMode;

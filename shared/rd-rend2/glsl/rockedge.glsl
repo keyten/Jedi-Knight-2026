@@ -20,7 +20,7 @@ void main()
 #endif
 
 /*[Fragment]*/
-uniform vec4 u_SSDMParams; // maximum radius in pixels, focal length, depth projection A and B
+uniform vec4 u_SSDMParams; // maximum radius in pixels, height contrast, depth projection A and B
 out vec4 out_Color;
 
 #ifdef ROCK_EDGE_CAPTURE
@@ -31,7 +31,7 @@ void main()
 	// A few pixels of footprint remove isolated texel peaks before the
 	// contour is filtered in screen space.
 	float height = textureGrad(u_NormalMap, var_RockUV,
-		4.0 * dFdx(var_RockUV), 4.0 * dFdy(var_RockUV)).r;
+		2.5 * dFdx(var_RockUV), 2.5 * dFdy(var_RockUV)).r;
 	out_Color = vec4(height, 1.0, 0.0, 1.0);
 }
 #else
@@ -46,11 +46,11 @@ float ViewDepth(float d)
 	return u_SSDMParams.w / min(2.0 * d - 1.0 + u_SSDMParams.z, -1e-8);
 }
 
-vec2 Field(vec2 p, vec2 scale)
+vec2 Field(vec2 p, vec2 scale, float lod)
 {
 	vec2 lo = u_SSDMViewport.xy + 0.5;
 	vec2 hi = u_SSDMViewport.xy + u_SSDMViewport.zw - 0.5;
-	return textureLod(u_SSDMFieldMap, clamp(p, lo, hi) * scale, min(1.0, float(u_SSDMControl.x))).rg;
+	return textureLod(u_SSDMFieldMap, clamp(p, lo, hi) * scale, lod).rg;
 }
 
 void main()
@@ -77,21 +77,27 @@ void main()
 	// Shape a single continuous contour from filtered coverage. Height only
 	// adjusts its threshold. A lone pixel or thin triangle cannot raise the
 	// neighbourhood coverage enough to create another piece of silhouette.
+	float filterLod = clamp(log2(max(width * 0.50, 1.0)), 0.0, u_SSDMControl.x);
 	vec2 filtered = vec2(0.0);
 	vec2 gradient = vec2(0.0);
 	for (int y = -1; y <= 1; ++y)
 		for (int x = -1; x <= 1; ++x)
 		{
 			vec2 offset = vec2(x, y);
-			vec2 field = Field(p + offset * (0.50 * width), scale);
+			vec2 field = Field(p + offset * (0.55 * width), scale, filterLod);
 			float weight = (2.0 - abs(offset.x)) * (2.0 - abs(offset.y));
 			filtered += weight * field;
 			gradient += weight * field.g * offset;
 		}
 	filtered *= 1.0 / 16.0;
 	float height = filtered.r / max(filtered.g, 0.001);
-	float threshold = mix(0.385, 0.225, height);
-	float coverage = smoothstep(threshold - 0.035, threshold + 0.09, filtered.g);
+	float relief = clamp(0.5 + u_SSDMParams.y * (height - 0.5), 0.0, 1.0);
+	// Both ends of the height range grow the edge. The lower bound on
+	// coverage keeps thin silhouettes from spawning independent fragments.
+	float threshold = mix(0.37, 0.165, relief);
+	float transition = 0.17 / u_SSDMControl.y;
+	float coverage = smoothstep(threshold - 0.35 * transition,
+		threshold + 0.65 * transition, filtered.g);
 	if (coverage == 0.0 || dot(gradient, gradient) < 0.01)
 		discard;
 
@@ -101,7 +107,7 @@ void main()
 	ivec2 viewLo = ivec2(u_SSDMViewport.xy);
 	ivec2 viewHi = ivec2(u_SSDMViewport.xy + u_SSDMViewport.zw) - 1;
 	float targetZ = ViewDepth(texelFetch(u_SSDMDepthMap, pixel, 0).r);
-	for (int distance = 1; distance <= 5; ++distance)
+	for (int distance = 1; distance <= int(width) + 2; ++distance)
 	{
 		ivec2 source = clamp(ivec2(p + float(distance) * inward), viewLo, viewHi);
 		if (texelFetch(u_SSDMFieldMap, source, 0).g < 0.5)

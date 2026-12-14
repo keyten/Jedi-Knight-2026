@@ -662,7 +662,7 @@ cvar_t  *r_deluxeMapping;
 cvar_t  *r_deluxeSpecular;
 cvar_t  *r_parallaxMapping;
 cvar_t *r_ssdmSilhouette, *r_reliefFadeStart, *r_reliefFadeEnd;
-cvar_t *r_rockEdge, *r_rockEdgeWidth;
+cvar_t *r_rockEdge, *r_rockEdgeWidth, *r_rockEdgeContrast, *r_rockEdgeSharpness;
 cvar_t *r_reliefMapping, *r_ssdmLevels, *r_ssdmIterations, *r_ssdmStrength, *r_ssdmMaxDisplacement, *r_ssdmDebug;
 cvar_t  *r_pomSelfShadow;
 cvar_t  *r_pomSelfShadowLightMode;
@@ -3731,8 +3731,12 @@ void R_Register( void )
 
 	r_parallaxMapping = R_Cvar("r_parallaxMapping", "0", CVAR_ARCHIVE, "Disable/enable parallax mapping");
  r_rockEdge = R_Cvar("r_rockEdge", "0", CVAR_ARCHIVE | CVAR_LATCH, "Texture-driven outward rock silhouettes on opted-in materials; MSAA off; vid_restart");
- r_rockEdgeWidth = R_Cvar("r_rockEdgeWidth", "4", CVAR_ARCHIVE, "Maximum rock silhouette extension in pixels, 0-5; 0 disables the pass");
- R_CvarRange(r_rockEdgeWidth, 0, 5, qtrue);
+ r_rockEdgeWidth = R_Cvar("r_rockEdgeWidth", "8", CVAR_ARCHIVE, "Maximum rock silhouette extension in pixels, 0-10; 0 disables the pass");
+ R_CvarRange(r_rockEdgeWidth, 0, 10, qtrue);
+ r_rockEdgeContrast = R_Cvar("r_rockEdgeContrast", "3.5", CVAR_ARCHIVE, "Height variation along the rock silhouette, 1-5");
+ R_CvarRange(r_rockEdgeContrast, 1, 5, qfalse);
+ r_rockEdgeSharpness = R_Cvar("r_rockEdgeSharpness", "2", CVAR_ARCHIVE, "Sharpness of the rock silhouette transition, 1-3");
+ R_CvarRange(r_rockEdgeSharpness, 1, 3, qfalse);
  r_reliefMapping = R_Cvar("r_reliefMapping", "-1", CVAR_ARCHIVE | CVAR_LATCH, "Surface relief: -1 legacy r_parallaxMapping, 0 normal mapping, 1 POM, 2 SSDM, 3 adaptive displacement tracing, 4 Silhouette POM; vid_restart");
  r_reliefFadeStart = R_Cvar("r_reliefFadeStart", "-1", CVAR_ARCHIVE, "Relief distance fade start (POM and SSDM); -1 inherits r_pomFadeStart");
  r_reliefFadeEnd = R_Cvar("r_reliefFadeEnd", "-1", CVAR_ARCHIVE, "Relief distance fade end (POM and SSDM); -1 inherits r_pomFadeEnd; end <= start disables fade");
