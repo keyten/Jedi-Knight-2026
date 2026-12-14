@@ -597,6 +597,7 @@ void FBO_Init(void)
 	// screen-space reflection / GI targets (tr_screenspace.cpp)
 	R_CreateScreenSpaceFBOs();
 	R_CreateSSDMFBOs();
+	R_CreateRockEdgeFBOs();
 
 	// modern water surface: copy of the scene under the water (tr_watersurface.cpp)
 	R_CreateWaterSurfaceFBOs();

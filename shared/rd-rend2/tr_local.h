@@ -791,6 +791,7 @@ extern cvar_t  *r_deluxeMapping;
 extern cvar_t  *r_deluxeSpecular;
 extern cvar_t  *r_parallaxMapping;
 extern cvar_t *r_ssdmSilhouette, *r_reliefFadeStart, *r_reliefFadeEnd;
+extern cvar_t *r_rockEdge, *r_rockEdgeWidth;
 extern cvar_t *r_reliefMapping, *r_ssdmLevels, *r_ssdmIterations, *r_ssdmStrength, *r_ssdmMaxDisplacement, *r_ssdmDebug;
 extern cvar_t  *r_pomSelfShadow;
 extern cvar_t  *r_pomSelfShadowLightMode;
@@ -2353,6 +2354,7 @@ enum stoneReliefProfile_t : uint8_t
 };
 
 typedef struct shader_s {
+	image_t *rockEdgeHeight;
 	char		name[MAX_QPATH];		// game path, including extension
 	Rend2Material::Result surfaceMaterial; // registration-time semantic classification
 	image_t *voronoiRelief;
@@ -5044,6 +5046,7 @@ typedef struct trGlobals_s {
 	shaderProgram_t aoCompositeShader;
 	shaderProgram_t aoDebugShader;
 	shaderProgram_t ssdmCaptureShader;
+	shaderProgram_t rockEdgeCaptureShader, rockEdgeCompositeShader;
 	shaderProgram_t ssdmShader[4]; // downsample, inverse, depth, velocity
 	shaderProgram_t motionBlurShader[MOTIONBLURDEF_COUNT];
 	shaderProgram_t rainLensShader[RAINLENSDEF_COUNT];
@@ -7584,6 +7587,21 @@ void RB_SSDMEndCapture(void);
 void RB_SSDMResolve(void);
 void RB_SSDMSetupDraw(const shader_t *shader, const shaderStage_t *stage, int fogNum,
  UniformDataWriter& uniforms, SamplerBindingsWriter& samplers);
+
+// Texture-driven exterior coverage (tr_rockedge.cpp).
+bool R_RockEdgeResources();
+void R_CreateRockEdgeImages(int width, int height, int hdrFormat);
+void R_CreateRockEdgeFBOs();
+image_t *R_RockEdgeHeight(const char *shader);
+bool RB_RockEdgeWantsView();
+bool RB_RockEdgeEligible(const shader_t *shader, surfaceType_t surface, int entityNum);
+void RB_RockEdgeBeginView();
+bool RB_RockEdgeCapturing();
+bool RB_RockEdgeReady();
+void RB_RockEdgeBeginCapture();
+void RB_RockEdgeEndCapture();
+void RB_RockEdgeSetupDraw(const shader_t *shader, UniformDataWriter& uniforms, SamplerBindingsWriter& samplers);
+void RB_RockEdgeComposite();
 
 void R_CreateScreenSpaceImages(int width, int height, int hdrFormat);
 void R_AttachScreenSpaceRenderTargets(FBO_t *fbo, int multisample);

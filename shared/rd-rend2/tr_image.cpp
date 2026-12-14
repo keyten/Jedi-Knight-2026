@@ -5291,6 +5291,7 @@ void R_CreateBuiltinImages( void ) {
 	// screen-space reflection / GI targets (tr_screenspace.cpp)
 	R_CreateScreenSpaceImages(width, height, hdrFormat);
 	R_CreateSSDMImages(width, height);
+	R_CreateRockEdgeImages(width, height, hdrFormat);
 
 	// modern water surface: scene / depth copies, wave slopes (tr_watersurface.cpp)
 	R_CreateWaterSurfaceImages(width, height, hdrFormat);

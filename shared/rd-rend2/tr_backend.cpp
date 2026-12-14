@@ -1950,6 +1950,8 @@ static void RB_SubmitDrawSurfsForDepthFill(
 			 weatherMaterial == MATERIAL_GREENLEAVES ||
 			 shader->foliageHint != FOLIAGE_NONE);
 
+		if (RB_RockEdgeCapturing() && !RB_RockEdgeEligible(shader, *drawSurf->surface, entityNum))
+			continue;
 		if (RB_SSDMCapturing() && !RB_SSDMEligible(shader, shader->stages[0]))
 			continue;
 
@@ -1965,7 +1967,7 @@ static void RB_SubmitDrawSurfsForDepthFill(
 		}
 
 		// Displaced world surfaces need the same height field in both passes.
-		if (shader->depthPrepass == DEPTHPREPASS_SIMPLE && !RB_SSDMCapturing() && !alphaShadowDepth &&
+		if (shader->depthPrepass == DEPTHPREPASS_SIMPLE && !RB_RockEdgeCapturing() && !RB_SSDMCapturing() && !alphaShadowDepth &&
 			!RB_WeatherImpactPass() &&
 			!(shader->voronoiRelief && entityNum == REFENTITYNUM_WORLD &&
 			  r_voronoiFracturingGeometry->integer && RB_UsesVoronoiFracturing(shader)) &&
@@ -2333,7 +2335,8 @@ static void RB_SubmitRenderPass(
 					break;
 				}
 		}
-	if (!ssr && !froxelFog && !atmosphere && !clouds && !water && !particleDepth)
+	const bool rockEdge = RB_RockEdgeReady();
+	if (!ssr && !froxelFog && !atmosphere && !clouds && !water && !particleDepth && !rockEdge)
 	{
 		RB_DrawItems(renderPass.numDrawItems, renderPass.drawItems, drawOrder);
 		return;
@@ -2370,7 +2373,7 @@ static void RB_SubmitRenderPass(
 	// The water slot follows the same layers: the water reads the opaque scene,
 	// decals and fog volume passes, and writes depth before the composites.
 	uint32_t numFoggedItems = numOpaqueItems;
-	if (froxelFog || atmosphere || clouds || water || particleDepth)
+	if (froxelFog || atmosphere || clouds || water || particleDepth || rockEdge)
 	{
 		numFoggedItems = numDrawItems;
 		for ( uint32_t i = numOpaqueItems; i < numDrawItems; ++i )
@@ -2388,6 +2391,8 @@ static void RB_SubmitRenderPass(
 	if (ssr)
 		RB_RenderScreenSpaceOpaque();
 	RB_DrawItems(numFoggedItems - numOpaqueItems, renderPass.drawItems, drawOrder + numOpaqueItems);
+	if (rockEdge)
+		RB_RockEdgeComposite();
 	if (water)
 	{
 		RB_WaterSurfacePrepare();
@@ -3380,7 +3385,18 @@ static void RB_RenderAllDepthRelatedPasses( drawSurf_t *drawSurfs, int numDrawSu
 		return;
 	}
 
-	if ( !r_depthPrepass->integer && !RB_SSDMWantsView() &&
+	bool rockEdge = false;
+	if (RB_RockEdgeWantsView())
+	{
+		for (int i = 0; i < numDrawSurfs && !rockEdge; ++i)
+		{
+			shader_t *shader;
+			int entity, cubemap, postRender;
+			R_DecomposeSort(drawSurfs[i].sort, &entity, &shader, &cubemap, &postRender);
+			rockEdge = RB_RockEdgeEligible(shader, *drawSurfs[i].surface, entity);
+		}
+	}
+	if ( !r_depthPrepass->integer && !RB_SSDMWantsView() && !rockEdge &&
 		!(r_ltcSaberShadows->integer == 2 &&
 			backEnd.viewParms.viewParmType == VPT_MAIN) &&
 		!(backEnd.viewParms.flags & VPF_DEPTHSHADOW) )
@@ -3411,6 +3427,16 @@ static void RB_RenderAllDepthRelatedPasses( drawSurf_t *drawSurfs, int numDrawSu
 		RB_ScreenEndTimer(timer);
 		FBO_Bind(oldFbo);
 		SetViewportAndScissor();
+	}
+	if (rockEdge)
+	{
+		const int timer = RB_ScreenBeginTimer("Rock edge capture");
+		RB_RockEdgeBeginCapture();
+		backEnd.depthFill = qtrue;
+		RB_RenderDrawSurfList(drawSurfs, numDrawSurfs);
+		backEnd.depthFill = qfalse;
+		RB_RockEdgeEndCapture();
+		RB_ScreenEndTimer(timer);
 	}
 	RB_ScreenPrepareSaberDepth();
 
@@ -5490,6 +5516,7 @@ static const void *RB_DrawSurfs(const void *data) {
 
 	// clear the z buffer, set the modelview, etc
 	RB_SSDMBeginView();
+	RB_RockEdgeBeginView();
 	RB_BeginDrawingView();
 	phaseEnd(SHADOWPROF_BEGINVIEW);
 

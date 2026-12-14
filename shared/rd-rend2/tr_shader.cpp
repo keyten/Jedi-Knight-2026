@@ -4815,6 +4815,7 @@ static shader_t *GeneratePermanentShader( void ) {
 	newShader = (shader_t *)Hunk_Alloc( sizeof( shader_t ), h_low );
 
 	*newShader = shader;
+	newShader->rockEdgeHeight = R_RockEdgeHeight(shader.name);
 
 	if ( shader.sort <= SS_SEE_THROUGH ) {
 		newShader->fogPass = FP_EQUAL;

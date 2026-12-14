@@ -1693,6 +1693,8 @@ static shaderProgram_t *SelectShaderProgram( int stageIndex, shaderStage_t *stag
 	uint32_t index;
 	shaderProgram_t *result = nullptr;
 
+	if (RB_RockEdgeCapturing())
+		return &tr.rockEdgeCaptureShader;
 	if (RB_SSDMCapturing())
 		return &tr.ssdmCaptureShader;
 
@@ -2211,12 +2213,12 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		}
 
 		sp = SelectShaderProgram(stage, pStage, pStage->glslShaderGroup, useAlphaTestGE192, forceRefraction);
-		if (!RB_SSDMEligible(input->shader, pStage))
+		if (!RB_RockEdgeCapturing() && !RB_SSDMEligible(input->shader, pStage))
 			sp = RB_SurfaceProgram(sp, input, !forceRefraction && pStage->glslShaderGroup == tr.lightallShader);
 		assert(sp);
 		if (input->pomMode != POM_MODE_NONE)
 			stateBits = RB_PomSilhouetteStateBits(stateBits, qfalse);
-		if (RB_SSDMCapturing())
+		if (RB_RockEdgeCapturing() || RB_SSDMCapturing())
 			stateBits = GLS_DEPTHFUNC_EQUAL; // capture visible flat geometry, leave depth intact
 		else if (!backEnd.depthFill && RB_SSDMWantsView() && RB_SSDMEligible(input->shader, pStage))
 			// Exact depth was committed before AO. Colour uses a comparison bias,
@@ -2509,7 +2511,10 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		const float parallaxBias = r_forceParallaxBias->value > 0.0f ? r_forceParallaxBias->value : pStage->parallaxBias;
 		uniformDataWriter.SetUniformFloat(UNIFORM_PARALLAXBIAS, parallaxBias);
 		R_PomSetUniforms(pStage, uniformDataWriter);
-		RB_SSDMSetupDraw(input->shader, pStage, input->fogNum, uniformDataWriter, samplerBindingsWriter);
+		if (RB_RockEdgeCapturing())
+			RB_RockEdgeSetupDraw(input->shader, uniformDataWriter, samplerBindingsWriter);
+		else
+			RB_SSDMSetupDraw(input->shader, pStage, input->fogNum, uniformDataWriter, samplerBindingsWriter);
 
 		AlphaTestType alphaTestType =
 			useAlphaTestGE192 ? ALPHA_TEST_GE192 : pStage->alphaTestType;
@@ -2549,7 +2554,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 				samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[TB_COLORMAP], TB_COLORMAP);
 
 			// TODO: remove light requirement
-			if ((R_UseParallaxMapping() || RB_SSDMCapturing()) &&
+			if (!RB_RockEdgeCapturing() && (R_UseParallaxMapping() || RB_SSDMCapturing()) &&
 				pStage->glslShaderGroup == tr.lightallShader &&
 				pStage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP &&
 				pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&

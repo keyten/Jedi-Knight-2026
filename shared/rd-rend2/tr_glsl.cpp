@@ -5528,6 +5528,35 @@ static int GLSL_LoadGPUProgramSSDM(ShaderProgramBuilder& builder, Allocator& scr
  return 5;
 }
 
+static int GLSL_LoadGPUProgramRockEdge(ShaderProgramBuilder& builder, Allocator& scratchAlloc)
+{
+	if (!R_RockEdgeResources())
+		return 0;
+	Allocator allocator(scratchAlloc.Base(), scratchAlloc.GetSize());
+	const GPUProgramDesc *desc = LoadProgramSource("rockedge", allocator, fallback_rockedgeProgram);
+	shaderProgram_t *capture = &tr.rockEdgeCaptureShader;
+	if (!GLSL_LoadGPUShader(builder, capture, "rockedge_capture", ATTR_POSITION | ATTR_TEXCOORD0,
+		NO_XFB_VARS, "#define ROCK_EDGE_CAPTURE\n", *desc, nullptr))
+		ri.Error(ERR_FATAL, "Could not load rock edge capture shader");
+	GLSL_InitUniforms(capture);
+	qglUseProgram(capture->program);
+	GLSL_SetUniformInt(capture, UNIFORM_NORMALMAP, TB_NORMALMAP);
+	qglUseProgram(0);
+	GLSL_FinishGPUShader(capture);
+
+	shaderProgram_t *composite = &tr.rockEdgeCompositeShader;
+	GLSL_LoadGPUProgramBasicWithDefinitions(builder, scratchAlloc, composite, "rockedge",
+		fallback_rockedgeProgram, "");
+	GLSL_InitUniforms(composite);
+	qglUseProgram(composite->program);
+	GLSL_SetUniformInt(composite, UNIFORM_SSDMFIELDMAP, 0);
+	GLSL_SetUniformInt(composite, UNIFORM_SSDMHITMAP, 1);
+	GLSL_SetUniformInt(composite, UNIFORM_SSDMDEPTHMAP, 2);
+	qglUseProgram(0);
+	GLSL_FinishGPUShader(composite);
+	return 2;
+}
+
 // Screen-space passes: the shared depth pyramid (tr_screenspace.cpp),
 // reflections (tr_ssr.cpp) and diffuse GI (tr_ssgi.cpp). Every program gets
 // the fragment block of ssr_common.glsl (encodings, view space
@@ -7502,6 +7531,8 @@ static int GLSL_CountStartupPrograms()
 	// highpass/SSAO (2), foliage field (2), depth/gaussian blur (4), glow/bloom (3),
 	// weather (4), real weather ripple injection/update (2).
 	count += 27;
+	if (R_RockEdgeResources())
+		count += 2;
 	if (R_WeatherWetnessPersistenceEnabled())
 		++count;
 	if (R_AOResourcesEnabled())
@@ -7651,6 +7682,7 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 	numEtc += GLSL_LoadGPUProgramRainLens(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramFxUpgrades(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramSSDM(builder, allocator);
+	numEtc += GLSL_LoadGPUProgramRockEdge(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramScreenSpace(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramRtShadows(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramVolumetric(builder, allocator);
@@ -7871,6 +7903,8 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_BindNullProgram();
 
 	GLSL_DeleteGPUShader(&tr.ssdmCaptureShader);
+	GLSL_DeleteGPUShader(&tr.rockEdgeCaptureShader);
+	GLSL_DeleteGPUShader(&tr.rockEdgeCompositeShader);
 	for (int j=0;j<4;++j) GLSL_DeleteGPUShader(&tr.ssdmShader[j]);
 	GLSL_DeleteGPUShader(&tr.splashScreenShader);
 

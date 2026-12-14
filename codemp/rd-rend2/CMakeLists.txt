@@ -79,6 +79,7 @@ set(MPRend2Files
 	"${SharedDir}/rd-rend2/tr_pom_silhouette.cpp"
 	"${SharedDir}/rd-rend2/tr_pom.cpp"
 	"${SharedDir}/rd-rend2/tr_ssdm.cpp"
+	"${SharedDir}/rd-rend2/tr_rockedge.cpp"
 	"${SharedDir}/rd-rend2/tr_ssr.cpp"
 	"${SharedDir}/rd-rend2/tr_bakedlighting.cpp"
 	"${SharedDir}/rd-rend2/tr_bakedlighting.h"
