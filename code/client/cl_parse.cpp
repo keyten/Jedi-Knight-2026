@@ -424,6 +424,7 @@ void CL_ParseGamestate( msg_t *msg ) {
 	}
 #endif
 
+	cl.mapConfigPending = qtrue;
 	// let the client game init and load data
 	cls.state = CA_LOADING;
 

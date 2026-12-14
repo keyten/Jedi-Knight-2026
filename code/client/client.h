@@ -87,6 +87,7 @@ typedef struct {
 
 	gameState_t	gameState;			// configstrings
 	char		mapname[MAX_QPATH];	// extracted from CS_SERVERINFO
+	qboolean	mapConfigPending;	// run once on the first active snapshot of a new gamestate
 
 	int			parseEntitiesNum;	// index (not anded off) into cl_parse_entities[]
 
