@@ -247,6 +247,7 @@ cvar_t *r_waterRainRippleMicro, *r_waterRainRippleQuality, *r_waterRainRippleDeb
 cvar_t *r_waterIntersectionFoam, *r_waterIntersectionFoamWidth, *r_waterIntersectionFoamStrength;
 cvar_t *r_waterIntersectionFoamPersistence, *r_waterIntersectionFoamDebug;
 cvar_t *r_waterFoamField, *r_waterFoamResolution, *r_waterFoamDecay, *r_waterFoamAdvection;
+cvar_t *r_waterFlux, *r_waterSolidBanks;
 cvar_t *r_waterFoamDiffusion, *r_waterFoamWaterfall, *r_waterFoamIntersection;
 cvar_t *r_waterFoamImpact, *r_waterFoamShoreline, *r_waterFoamSteepness, *r_waterFoamDebug;
 cvar_t *r_waterWhitewater, *r_waterWhitewaterThreshold, *r_waterWhitewaterStrength;
@@ -3302,6 +3303,7 @@ void R_Register( void )
 	R_CvarRange(r_waterFlowDetail, 0.0f, 4.0f, qfalse);
 	r_waterFlowDebug = R_Cvar("r_waterFlowDebug", "0", CVAR_CHEAT, "Water flow debug: 1 direction, 2 magnitude, 3 confidence/source, 4 advected detail, 5 field speed, 6 wall impingement, 7 field shore distance");
 	R_CvarRange(r_waterFlowDebug, 0, 7, qtrue);
+	r_waterSolidBanks = R_Cvar("r_waterSolidBanks", "0", CVAR_ARCHIVE | CVAR_LATCH, "Clip wave, foam and flow grids to solid obstacles at the waterline");
 	r_waterFlowField = R_Cvar("r_waterFlowField", "0", CVAR_ARCHIVE | CVAR_LATCH, "Spatial per-body flow field baked at map load: slower water at banks, flow turning along walls (requires r_waterFlow 1)");
 	r_waterFlowImpact = R_Cvar("r_waterFlowImpact", "0", CVAR_ARCHIVE | CVAR_LATCH, "Flow running into a wall piles up, sloshes, foams and wets the wall (requires r_waterFlowField 1)");
 	r_waterInteraction = R_Cvar("r_waterInteraction", "0", CVAR_ARCHIVE | CVAR_LATCH, "Per-body interactive water disturbances; requires r_waterSurface and vid_restart");
@@ -3339,6 +3341,8 @@ void R_Register( void )
 	R_CvarRange(r_waterIntersectionFoamPersistence, 0.0f, 30.0f, qfalse);
 	R_CvarRange(r_waterIntersectionFoamDebug, 0, 1, qtrue);
 	r_waterFoamField = R_Cvar("r_waterFoamField", "0", CVAR_ARCHIVE | CVAR_LATCH, "Persistent body-local water foam fields; requires r_waterSurface and vid_restart (never ocean foam)");
+	r_waterFlux = R_Cvar("r_waterFlux", "0", CVAR_ARCHIVE, "Strength of wave-aligned foam and waterfall bubble plumes (0..1)");
+	R_CvarRange(r_waterFlux, 0.0f, 1.0f, qfalse);
 	r_waterFoamResolution = R_Cvar("r_waterFoamResolution", "128", CVAR_ARCHIVE | CVAR_LATCH, "Longest side of each active local foam field");
 	r_waterFoamDecay = R_Cvar("r_waterFoamDecay", "0.55", CVAR_ARCHIVE, "Persistent foam concentration decay per second");
 	r_waterFoamAdvection = R_Cvar("r_waterFoamAdvection", "1", CVAR_ARCHIVE, "Foam advection multiplier for resolved body flow");
@@ -3348,7 +3352,7 @@ void R_Register( void )
 	r_waterFoamImpact = R_Cvar("r_waterFoamImpact", "1", CVAR_ARCHIVE, "Impact-pool and wake foam source strength (0 disables this source)");
 	r_waterFoamShoreline = R_Cvar("r_waterFoamShoreline", "1", CVAR_ARCHIVE, "Enabled shoreline foam source strength (0 disables this source)");
 	r_waterFoamSteepness = R_Cvar("r_waterFoamSteepness", "0", CVAR_ARCHIVE, "Optional local wave-steepness foam source strength");
-	r_waterFoamDebug = R_Cvar("r_waterFoamDebug", "0", CVAR_CHEAT, "Persistent foam debug: 1 concentration, 2 velocity, 3 sources");
+	r_waterFoamDebug = R_Cvar("r_waterFoamDebug", "0", CVAR_CHEAT, "Foam debug: 1 concentration, 2 velocity, 3 sources, 4 coverage, 5 coordinates, 6 breaking crests");
 	R_CvarRange(r_waterFoamField, 0, 1, qtrue);
 	R_CvarRange(r_waterFoamResolution, 32, 512, qtrue);
 	R_CvarRange(r_waterFoamDecay, 0.0f, 8.0f, qfalse);
@@ -3359,7 +3363,7 @@ void R_Register( void )
 	R_CvarRange(r_waterFoamImpact, 0.0f, 4.0f, qfalse);
 	R_CvarRange(r_waterFoamShoreline, 0.0f, 4.0f, qfalse);
 	R_CvarRange(r_waterFoamSteepness, 0.0f, 4.0f, qfalse);
-	R_CvarRange(r_waterFoamDebug, 0, 3, qtrue);
+	R_CvarRange(r_waterFoamDebug, 0, 6, qtrue);
 	r_waterWhitewater = R_Cvar("r_waterWhitewater", "0", CVAR_ARCHIVE | CVAR_LATCH, "Advected stream/rapid aeration; requires r_waterSurface and vid_restart");
 	r_waterWhitewaterThreshold = R_Cvar("r_waterWhitewaterThreshold", "0.45", CVAR_ARCHIVE, "Turbulence source threshold for whitewater formation");
 	r_waterWhitewaterStrength = R_Cvar("r_waterWhitewaterStrength", "1", CVAR_ARCHIVE, "Whitewater bulk optical strength");

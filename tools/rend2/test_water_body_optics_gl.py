@@ -65,6 +65,26 @@ def main():
                      error < .002 and np.all(aerated[covered, :3] <= suspended[covered, :3] + 1e-6),
                      f'max error {error:.3g}') and ok
 
+        plume_params = params.copy()
+        waterfall = T.WATER_SLOTS['WATER_U_WATERFALL']
+        plume_params[waterfall + 2] = [1500, -300, 1 / 420, .88]
+        plume_params[waterfall + 3] = [0, 1, .80, 1]
+        probe = T.probe_program('vec4(transmittance.r, pathLength, flux, max(dot(-viewInLiquid, Ng), .02))')
+        clear = draw(probe, [0, 0, 0, 0], plume_params)
+        plume = draw(probe, [0, 0, 0, 1], plume_params)
+        footprint, vertical = plume[..., 2], plume[..., 3]
+        depth = 4.5 + 6.5 * footprint
+        air_path = -np.expm1(-plume[..., 1] * vertical / depth) * depth / np.maximum(vertical, 1e-6)
+        expected = clear[..., 0] * np.exp(-(.050 + .055 * .75) * footprint * air_path)
+        local = covered & (footprint > .1)
+        offsite = covered & (footprint == 0)
+        error = float(np.max(np.abs(plume[..., 0] - expected)[covered]))
+        drop = float(np.max((clear[..., 0] - plume[..., 0])[covered]))
+        ok = T.check('water flux integrates a depth-decaying bubble plume only at the impact',
+                     local.sum() > 100 and offsite.sum() > 100 and drop > .05 and error < .002,
+                     f'{local.sum()} in-plume pixels, transmission drop {drop:.3g}, max error {error:.3g}') and ok
+        T.gl('glDeleteProgram', None, T.U)(probe)
+
         # Black bed and no base scattering: only the new, lit medium remains.
         rig.color = T.tex2d(*rig.size, T.RGBA16F, data=np.zeros((rig.size[1], rig.size[0], 4), dtype=np.float32))
         neutral = params.copy()

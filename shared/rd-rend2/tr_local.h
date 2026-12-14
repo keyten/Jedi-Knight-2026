@@ -377,6 +377,7 @@ extern cvar_t *r_waterBathymetry, *r_waterBathymetryDebug, *r_waterInteractionVa
 extern cvar_t *r_waterIntersectionFoam, *r_waterIntersectionFoamWidth, *r_waterIntersectionFoamStrength;
 extern cvar_t *r_waterIntersectionFoamPersistence, *r_waterIntersectionFoamDebug;
 extern cvar_t *r_waterFoamField, *r_waterFoamResolution, *r_waterFoamDecay, *r_waterFoamAdvection;
+extern cvar_t *r_waterFlux, *r_waterSolidBanks;
 extern cvar_t *r_waterFoamDiffusion, *r_waterFoamWaterfall, *r_waterFoamIntersection;
 extern cvar_t *r_waterFoamImpact, *r_waterFoamShoreline, *r_waterFoamSteepness, *r_waterFoamDebug;
 extern cvar_t *r_waterWhitewater, *r_waterWhitewaterThreshold, *r_waterWhitewaterStrength;
@@ -3277,6 +3278,7 @@ typedef enum
 	UNIFORM_WATERGLOWMAP,
 
 	UNIFORM_WATERPARTICLES,		// vec4[2] r_waterParticles draw parameters, see waterparticles.glsl
+	UNIFORM_WATERFOAMFRAGMENTS,	// vec4[17] launch footprint, plane, flow and ten contact samples
 
 	UNIFORM_WATERINTERSECTION,	// vec4[11] GL 4.3 depth contact kernel, see water_intersection.glsl
 	UNIFORM_WATERINTERSECTIONMAP,	// interaction step: GL 4.3 depth contacts (R16F), black otherwise
@@ -5034,6 +5036,8 @@ typedef struct trGlobals_s {
 	shaderProgram_t weatherRippleUpdateShader;
 	shaderProgram_t weatherWetnessShader;		// low-frequency persistent world water update
 	shaderProgram_t waterParticleShader;		// underwater motes / micro-bubbles (r_waterParticles)
+	shaderProgram_t waterFluxParticleShader;
+	shaderProgram_t waterFoamFragmentsUpdateShader;
 	shaderProgram_t smaaEdgeShader;
 	shaderProgram_t smaaBlendShader;
 	shaderProgram_t smaaResolveShader;
@@ -7145,6 +7149,24 @@ void R_Liquids_f(void);
 // underwater suspended particles and micro-bubbles (r_waterParticles, tr_waterparticles.cpp)
 void R_WaterParticlesWorldLoaded(void);	// water bodies and env.json profiles of tr.world
 void R_WaterParticlesShutdown(void);
+struct waterParticleVertex_t
+{
+	vec4_t position;	// world position, radius in w (negative for a micro-bubble)
+	vec4_t color;	// scene-linear light, opacity in w
+};
+
+struct waterFoamFragmentVertex_t
+{
+	vec4_t positionLife;
+	vec4_t velocityLifetime;
+	vec4_t foam;
+};
+
+int R_BuildWaterFluxBubbles(const trRefdef_t *refdef, const viewParms_t *view,
+	waterParticleVertex_t *vertices, int capacity);
+bool R_WaterFoamFragmentsEnabled(void);
+void RB_WaterFoamFragmentAttributes(VBO_t *vbo, vertexAttribute_t *attributes);
+VBO_t *RB_SimulateWaterFoamFragments(int *count);
 void R_AddWaterParticleSurfaces(const trRefdef_t *refdef, const viewParms_t *view);
 void RB_SurfaceWaterParticles(surfaceType_t *surface);
 

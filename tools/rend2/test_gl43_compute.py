@@ -523,10 +523,13 @@ def water_case(prog, flow=(80.0, 120.0), velocity=0.0):
 
 # ---------------------------------------------------------------- consumers (GLSL 150 raster programs)
 
-def raster_program(name):
+def raster_program(name, fragment_library=None):
     text = (ROOT / f'shared/rd-rend2/glsl/{name}.glsl').read_text()
     vertex = text.split('/*[Vertex]*/')[1].split('/*[Fragment]*/')[0]
     fragment = text.split('/*[Fragment]*/')[1]
+    if fragment_library:
+        library = (ROOT / f'shared/rd-rend2/glsl/{fragment_library}.glsl').read_text()
+        fragment = library.split('/*[Fragment]*/')[1] + fragment
     prog = gl('glCreateProgram', U)()
     for kind, body in [(0x8B31, vertex), (0x8B30, fragment)]:
         shader = gl('glCreateShader', U, U)(kind)
@@ -611,8 +614,37 @@ def consumers_case():
     assert np.all(results[0.0] == 0.0), 'contact map read without its flag'
     gl('glDeleteProgram', None, U)(step)
 
+    # A single right-moving Gaussian packet must return from a one-cell
+    # rock face. No sources, background flow or synthetic bank events.
+    step = raster_program('water_interaction_field')
+    x = np.arange(64) - 18
+    wave = np.zeros((8, 64, 4), dtype=np.float32)
+    wave[:, :, 0] = np.exp(-x*x / 12.5)
+    wave[:, :, 1] = 24 * x / 6.25 * wave[:, :, 0]
+    wave[:, 36:, :] = 0
+    wave[:, 36, 3] = -1
+    bank_params = dict(common, u_WaterInteractionSim0=(1 / 60, 24, 0, -1),
+                       u_WaterInteractionSim1=(1, 1, 0, 0), u_WaterFlowFieldParams=(0, 0, 1, 0),
+                       u_WaterInteractionDomain=(0, 0, 1.5, 0), u_WaterBathymetryParams=(0, 8, 800, 0))
+    impact = []
+    for tick in range(80):
+        packet = float_texture(64, 8, wave)
+        wave = render(step, 64, 8, {'u_WaterInteractionState': packet}, bank_params)
+        gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(packet))
+        assert np.all(wave[:, 37:, :3] == 0), 'wave leaked behind the wall'
+        if tick == 15:
+            assert wave[4, 35, 2] == 0, 'foam preceded impact'
+        if 38 <= tick <= 50:
+            impact.append(wave[4, 35].copy())
+    crest = max(impact, key=lambda sample: sample[0])
+    assert crest[0] > 1.4 and crest[2] > 0.01, crest
+    peak = np.argmax(wave[4, :, 0])
+    assert 19 <= peak <= 24 and 0.55 < wave[4, peak, 0] < 1, (peak, wave[4, peak])
+    print('PASS: reflected wave at', peak, 'height', wave[4, peak, 0], 'no leakage')
+    gl('glDeleteProgram', None, U)(step)
+
     # foam update: green source from the nearest interaction cell, scaled, only with the scale set
-    foam = raster_program('water_foam_field')
+    foam = raster_program('water_foam_field', 'water_breaking_common')
     m = 32
     foam_state = np.zeros((m, m, 4))
     foam_state[..., 1] = 1.0
@@ -639,6 +671,122 @@ def consumers_case():
             else:
                 assert outs[2.0][y, x] == 0.0, (x, y, outs[2.0][y, x])
     assert np.all(outs[0.0] == 0.0), 'foam read the contact map at scale 0'
+
+    # A fast backtrace would skip a one-cell obstruction in a single step.
+    wall = foam_state.copy()
+    wall[:, 12, 1] = 0
+    wall[:, 10, 0] = wall[:, 10, 2] = 0.75
+    wall_tex = float_texture(m, m, wall)
+    for clip in (0, 1):
+        params = dict(vec4s, u_WaterFoamParams=(0.1, 0, 0, 1),
+                      u_WaterFoamIntersectionParams=(0, clip, 0, 0),
+                      u_WaterFoamFlow=(40 / m, 0, 0, 0))
+        moved = render(foam, m, m, {'u_WaterFoamMap': wall_tex, 'u_WaterFoamSourceMap': small_tex}, params)
+        assert np.all(moved[16, 14, [0, 2]] == (0 if clip else 0.75)), moved[16, 14]
+    gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(wall_tex))
+
+    # Deposit a single cell, stop depositing, and advect both channels.
+    # The local jet carries only the patch within its footprint.
+    patch = foam_state.copy()
+    patch[[4, 16], 12, 0] = patch[[4, 16], 12, 2] = 0.75
+    patch_tex = float_texture(m, m, patch)
+    for speed in (80, 0):
+        params = dict(vec4s, u_WaterFoamParams=(0.1, 0, 0, 1),
+                      u_WaterFlowFieldParams=(0, 0, 1 / (8 * m), 1 / (8 * m)),
+                      u_WaterFoamFlow=(0, 0, 0, 1))
+        params['u_WaterFlowParams[0]'] = (12.5 / m, 16.5 / m, 1, 0)
+        params['u_WaterFlowParams[1]'] = (40, 128, speed, 0)
+        moved = render(foam, m, m, {'u_WaterFoamMap': patch_tex, 'u_WaterFoamSourceMap': small_tex,
+                                     'u_WaterFoamInteraction': zero_tex, 'u_WaterFlowField': zero_tex,
+                                     'u_WaterFoamIntersectionMap': zero_tex}, params)
+        assert np.all(moved[16, 13 if speed else 12, [0, 2]] == 0.75)
+        assert np.all(moved[4, 12, [0, 2]] == 0.75)
+    gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(patch_tex))
+
+    # Ramp tracers recover both axes of the GPU backtrace. The eddy
+    # must recirculate foam against the jet and turn it across the stream.
+    tracer = foam_state.copy()
+    tracer[..., 0] = np.arange(m)[None, :] / m
+    tracer[..., 2] = np.arange(m)[:, None] / m
+    tracers = float_texture(m, m, tracer)
+    params['u_WaterFlowParams[0]'] = (4.5 / m, 16.5 / m, 1, 0)
+    for t in (1.2, 2.1, 0.0):
+        params['u_WaterFlowParams[1]'] = (55, 100, 80 if t else 0, t)
+        moved = render(foam, m, m, {'u_WaterFoamMap': tracers, 'u_WaterFoamSourceMap': small_tex,
+                                    'u_WaterFoamInteraction': zero_tex, 'u_WaterFlowField': zero_tex,
+                                    'u_WaterFoamIntersectionMap': zero_tex}, params)
+        drift = (tracer - moved)[..., [0, 2]] * m
+        if t == 1.2:
+            assert drift[..., 0].min() < 0 < drift[..., 0].max()
+            assert drift[..., 1].min() < 0 < drift[..., 1].max()
+            first = drift
+        elif t:
+            assert np.count_nonzero(first != drift) > 10, 'stationary eddy'
+        else:
+            assert not np.any(drift), 'disabled jet still advects'
+    gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(tracers))
+
+    # A fast uniform current alone must remain clear. Slow its right half
+    # and check for fresh foam where the velocity field compresses.
+    for compressed in (False, True):
+        field = np.zeros((m, m, 4))
+        field[..., 0] = 1
+        if compressed:
+            field[:, m // 2:, 0] = 0.5
+        water_flow = float_texture(m, m, field)
+        made = render(foam, m, m, {'u_WaterFoamMap': foam_tex, 'u_WaterFoamSourceMap': small_tex,
+                                  'u_WaterFoamInteraction': zero_tex, 'u_WaterFlowField': water_flow,
+                                  'u_WaterFoamIntersectionMap': zero_tex},
+                      dict(vec4s, u_WaterFlowFieldParams=(1, 64, 1 / (8 * m), 1 / (8 * m)),
+                           u_WaterFoamFlow=(0, 0, 0, 1)))[..., 0]
+        assert bool(np.any(made[:, m // 2 - 1:m // 2 + 1] > 0)) == compressed
+        assert not np.any(made[:, 2:m // 2 - 1])
+        gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(water_flow))
+
+    ridge = np.zeros((m, m, 4))
+    ridge[..., 3] = 1.0
+    ridge[:, m // 2, 0] = 0.65
+    ridge[:, m // 2 - 1, 1] = 0.09
+    ridge[:, m // 2 + 1, 1] = -0.09
+    ridge_tex = float_texture(m, m, ridge)
+    for strength in (0.0, 1.0):
+        result = render(foam, m, m, {'u_WaterFoamMap': foam_tex, 'u_WaterFoamSourceMap': small_tex,
+                                    'u_WaterFoamInteraction': ridge_tex, 'u_WaterFlowField': zero_tex,
+                                    'u_WaterFoamIntersectionMap': zero_tex},
+                        dict(vec4s, u_WaterFoamInteractionRect=(0.5 / m, 0.5 / m, 1 - 1 / m, 1 - 1 / m),
+                             u_WaterFlowFieldParams=(0, 0, 1 / (8 * m), 1 / (8 * m)),
+                             u_WaterFoamFlow=(0, 0, 0, strength)))[..., 0]
+        assert np.all(result[:, :m // 2] == 0.0) and np.all(result[:, m // 2 + 1:] == 0.0)
+        assert np.all(result[:, m // 2] > 0.0 if strength else result[:, m // 2] == 0.0)
+    gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(ridge_tex))
+
+    # Two separate crests in a 56 u/s current. After four seconds their
+    # peaks should have moved 14 cells, without a fresh deposit or a jet.
+    peaks = []
+    for flux in (0, 1):
+        state = foam_state.copy()
+        state[11:21, 3:6, 0] = state[11:21, 12:15, 0] = 0.55
+        for tick in range(80):
+            state_tex = float_texture(m, m, state)
+            for key in (0x2801, 0x2800):
+                gl('glTexParameteri', None, U, U, I)(GL_TEXTURE_2D, key, 0x2601)
+            for key in (0x2802, 0x2803):
+                gl('glTexParameteri', None, U, U, I)(GL_TEXTURE_2D, key, 0x812F)
+            state = render(foam, m, m, {'u_WaterFoamMap': state_tex, 'u_WaterFoamSourceMap': small_tex,
+                                        'u_WaterFoamInteraction': zero_tex, 'u_WaterFlowField': zero_tex,
+                                        'u_WaterFoamIntersectionMap': zero_tex},
+                           dict(vec4s, u_WaterFoamParams=(0.05, 0.55, 0.12, 1),
+                                u_WaterFlowFieldParams=(0, 0, 1 / (16 * m), 1 / (16 * m)),
+                                u_WaterFoamFlow=(56 / (16 * m), 0, tick * 0.05, flux)))
+            gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(state_tex))
+        row = state[16, :, 0]
+        peaks.append(min(row[18], row[27]))
+        if flux:
+            assert row[22] < 0.45 * peaks[-1], ('crests merged', row)
+            assert np.max(row[:9]) < 0.01, ('foam stuck at the source', row)
+            assert np.max(row) < 0.55, ('foam grew in uniform flow', row)
+    assert peaks[1] > 2 * peaks[0] and peaks[1] > 0.1, ('short-lived river foam', peaks)
+    print('PASS: separated crests after 224 units of advection, concentrations:', peaks)
 
     # A sustained falling column must form a dense boil in its footprint,
     # while quiet water stays clear and old bubbles decay after it stops.

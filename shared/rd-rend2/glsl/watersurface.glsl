@@ -1012,7 +1012,7 @@ uniform sampler2D u_WaterFlowField;      // r_waterFlowField: velocity / body sp
 uniform vec4 u_WaterFlowParams[2];
 // [0] receiving plane; [1] shared foam velocity XY, unshadowed radiance, ambient fraction
 uniform vec4 u_WaterSpillway[3];
-uniform vec4 u_WaterBodyOptics; // enabled, suspended extinction, bubble extinction, reserved
+uniform vec4 u_WaterBodyOptics; // medium enabled, suspended extinction, bubble extinction, water flux strength
 #if defined(USE_WATER_BAKED_LIGHTMAP)
 uniform sampler2D u_LightMap;
 uniform vec4 u_WaterBakedLight;
@@ -1753,10 +1753,45 @@ void WaterFroxelSegment(vec3 Ps, vec3 Pb, out vec3 S, out vec3 T)
 // concentration.  Dense foam is solid, thinning foam opens into membranes,
 // lace and finally specks (the coverage approach of shipped ocean renderers)
 // instead of fading as a translucent white veil.
+// Smooth value noise has no connected cell walls. Evaluate the four
+// corners together, using a bounded hash for large world coordinates.
+float RiverFoamNoise(vec2 p)
+{
+	vec2 cell = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 h = fract((cell.x + vec4(0, 1, 0, 1)) * 0.1031 +
+		(cell.y + vec4(0, 0, 1, 1)) * 0.11369);
+	h *= h + 33.33;
+	h = fract(h * (h + 3.17));
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+
+float RiverFoamPatches(vec2 uv, vec4 bubbles)
+{
+	float cloud = RiverFoamNoise(uv * vec2(3.1, 5.6));
+	vec2 folded = uv + 0.11 * vec2(cloud, bubbles.b);
+	float flecks = RiverFoamNoise(mat2(9.0, 6.0, -6.0, 9.0) * folded);
+	return 0.50 * cloud + 0.29 * flecks + 0.16 * bubbles.b + 0.05 * bubbles.g;
+}
+
 float WaterFoamStructure(vec4 pattern)
 {
 	// patches break the regular membrane net into clumps and streaks
 	return 0.32 * pattern.r + 0.18 * pattern.g + 0.5 * pattern.b * (0.6 + 0.4 * pattern.a);
+}
+
+float WaterFluxPlume(vec3 position)
+{
+	vec4 source = u_Water[WATER_U_WATERFALL + 2];
+	vec4 direction = u_Water[WATER_U_WATERFALL + 3];
+	if (direction.w <= 0.0) return 0.0;
+	vec2 offset = (position.xy - source.xy) * source.z;
+	float along = dot(offset, direction.xy);
+	float across = abs(dot(offset, vec2(-direction.y, direction.x)));
+	float width = max(0.15, direction.z) * (0.56 + 0.28 * max(along, 0.0));
+	return source.w * smoothstep(-0.19, 0.16, along) * (1.0 - smoothstep(0.48, 1.65, along)) *
+		(1.0 - smoothstep(0.12, width, across));
 }
 
 float WaterFoamCoverage(float structure, float concentration, float sharpness)
@@ -1976,17 +2011,39 @@ void main()
 	float foamStructure0 = 0.0, foamStructure1 = 0.0;
 	float foamSharp0 = 1.0, foamSharp1 = 1.0;
 	float foamPhaseWeight = flowField ? flowWeight0 : 0.5;
+	float breakerFoam = 0.0;
+	float filament = 0.0;
+	float frothGaps = 1.0;
+	float streamFoam = 0.0;
 	if (!waterfall)
 	{
 		interactionField = WaterInteractionSample(var_BasePosition, interactionWorldSlope);
 		rainField = WaterRainSample(var_BasePosition, rainWorldSlope);
+		float film = !inside && !R_CompareOriginal(RC_WATERFOAM) ? u_WaterBodyOptics.w : 0.0;
+		if (film > 0.0 && interactionField.a > 0.5 && !R_CompareOriginal(RC_WATERINTERACTION))
+		{
+			vec4 rect = u_Water[WATER_U_BODY_MAPPING + 3];
+			vec2 worldCell = u_Water[WATER_U_BODY_MAPPING + 1].xy;
+			WaterBreaker breaking = SampleWaterBreaker(u_WaterInteractionMap, rect.xy + bodyUV * rect.zw, rect, worldCell);
+			breakerFoam = film * breaking.strength * mix(0.43, 1.0, breaking.convergence);
+		}
 		// The persistent field is coarse (tens of units per texel); warp its lookup
 		// by about two texels of low-frequency noise so iso-lines of a bilinear
 		// patch never show the grid as square foam edges.
 		vec2 foamWarp = texture(u_WaterFoamPattern, var_BasePosition.xy * (1.0 / 384.0)).ba - 0.5;
-		float foamWarpScale = mix(4.0, 0.8, smoothstep(700.0, 1800.0, cameraDistance));
+		float foamWarpScale = mix(mix(4.0, 0.8, smoothstep(700.0, 1800.0, cameraDistance)), 0.85, film);
 		vec2 foamUV = bodyUV + foamWarp * foamWarpScale * u_Water[WATER_U_FOAM].zw * u_Water[WATER_U_BODY_MAPPING].zw;
 		foamSample = texture(u_WaterFoamMap, clamp(foamUV, vec2(0.0), vec2(1.0)));
+		float height = waves.height + var_GeometryDisplacement.z;
+		float crest = smoothstep(-0.08, 0.48, height);
+		foamSample.r *= mix(1.0, mix(0.74, 1.14, crest), film);
+		vec2 current = flowField ? flowWorld : u_Water[WATER_U_FLOW].xy;
+		streamFoam = film * (1.0 - spillwayPool) * u_Water[WATER_U_FLOW].w *
+			smoothstep(5.0, 30.0, max(length(current), length(u_Water[WATER_U_FLOW].xy)));
+		// The transported concentration survives between wave fronts. Expose
+		// it most strongly where the simulated surface gathers into a crest.
+		float lifted = smoothstep(-0.16, 0.34, interactionField.r + 0.35 * height);
+		foamSample.r *= mix(1.0, mix(0.64, 1.34, lifted), streamFoam * (1.0 - smoothstep(0.38, 0.8, foamSample.r)));
 		// Foam pattern coordinates travel with the water: the same two phases as
 		// the normal bands under a flow field, a plain scroll under uniform flow.
 		vec2 foamWorldFlow = u_Water[WATER_U_FLOW].w > 0.5 ?
@@ -2006,16 +2063,79 @@ void main()
 			// still water: a slow independent drift keeps the bubbles alive
 			foamUV1 = foamUV0 * 1.13 + vec2(0.013, -0.009) * u_Water[WATER_U_FRAME].z + 0.5;
 		}
+		vec2 ribbonUV = vec2(0.0);
+		// Follow the same shed eddies as the concentration field. Sample
+		// stretched, unequal bands in the unwound material coordinates.
+		vec4 jet = u_WaterSpillway[2];
+		if (film > 0.0 && spillwayPool < 0.5 && jet.z > 0.0)
+		{
+			vec2 forward = u_Water[WATER_U_WATERFALL + 3].xy;
+			vec2 delta = var_BasePosition.xy - u_Water[WATER_U_WATERFALL + 2].xy;
+			vec2 local = vec2(dot(delta, forward), dot(delta, vec2(-forward.y, forward.x)));
+			vec2 material;
+			float wake;
+			WaterJetFlow(local, jet, material, wake);
+			filament = film * smoothstep(48.0, 130.0, local.x) *
+				(1.0 - smoothstep(1.55, 2.65, local.x / jet.y)) *
+				(1.0 - smoothstep(0.95, 1.65, abs(local.y) / jet.x));
+			float travel = jet.w * (jet.z + 0.35 * length(u_Water[WATER_U_FLOW].xy));
+			material.x -= travel;
+			material.y += 9.0 * sin(material.x * 0.032 + material.y * 0.019) +
+				4.0 * sin(material.x * 0.081 - material.y * 0.057);
+			// Keep local breakup at water scale even in the stretched core.
+			ribbonUV = material + vec2(12.0, 5.0) * foamWarp + interactionWorldSlope * 7.0;
+			foamPhaseWeight = mix(foamPhaseWeight, 0.68, filament);
+		}
 		// Both sides of the contact use these world-space foam coordinates.
 		// Larger resolved clusters and two unaligned phases avoid distant moire.
 		vec2 spillwayUV = WaterSpillwayFoamUV(P);
 		foamUV0 = mix(foamUV0, spillwayUV, spillwayPool);
 		foamUV1 = mix(foamUV1, WaterSpillwayFoamSecondUV(spillwayUV), spillwayPool);
+		vec2 waveWarp = clamp(macroGradient.xy + interactionWorldSlope, vec2(-0.35), vec2(0.35));
+		waveWarp *= film * foamScale * 36.0;
+		foamUV0 += waveWarp;
+		foamUV1 += waveWarp * 0.73;
 		foamPhaseWeight = mix(foamPhaseWeight, 0.5, spillwayPool);
 		vec4 foamPattern0 = texture(u_WaterFoamPattern, foamUV0);
 		vec4 foamPattern1 = texture(u_WaterFoamPattern, foamUV1);
 		foamStructure0 = WaterFoamStructure(foamPattern0);
 		foamStructure1 = WaterFoamStructure(foamPattern1);
+		vec2 dxRibbon = dFdx(ribbonUV), dyRibbon = dFdy(ribbonUV);
+		if (filament > 0.0)
+		{
+			vec2 mainScale = 1.0 / vec2(273.0, 98.0);
+			vec2 fineScale = 1.0 / vec2(146.0, 62.0);
+			vec4 strands = textureGrad(u_WaterFoamPattern, ribbonUV * mainScale, dxRibbon * mainScale, dyRibbon * mainScale);
+			vec4 fine = textureGrad(u_WaterFoamPattern, ribbonUV * fineScale + 0.36, dxRibbon * fineScale, dyRibbon * fineScale);
+			float clump = 0.55 * foamPattern0.b + 0.45 * foamPattern1.a;
+			float ribbon = smoothstep(0.26, 0.76, 0.54 * strands.b + 0.25 * fine.a + 0.21 * clump);
+			float pores = smoothstep(0.15, 0.70, 0.42 * foamPattern1.r + 0.33 * foamPattern0.g + 0.25 * clump);
+			frothGaps = mix(1.0, (0.26 + 0.74 * pores) * smoothstep(0.035, 0.21, foamSample.r), filament);
+			foamStructure0 = mix(foamStructure0, 0.28 * WaterFoamStructure(strands) +
+				0.28 * foamStructure0 + 0.44 * ribbon, filament);
+			foamStructure1 = mix(foamStructure1, 0.36 * WaterFoamStructure(fine) +
+				0.32 * foamStructure1 + 0.32 * ribbon, filament);
+		}
+		// Transport large features continuously with the mean current.
+		// Only fine detail uses the local, cross-faded flow phases. This
+		// keeps patches moving past a fixed camera across phase resets.
+		if (streamFoam > 0.0 && (foamSample.r > 0.002 || breakerFoam > 0.0 || interactionField.b > 0.0))
+		{
+			vec2 axis = u_Water[WATER_U_FLOW].xy;
+			axis /= max(0.001, length(axis));
+			mat2 basis = mat2(axis.x, -axis.y, axis.y, axis.x);
+			vec2 advected = var_BasePosition.xy - foamWorldFlow;
+			vec2 uvPatch = basis * (advected + 9.0 * foamWarp + 18.0 * interactionWorldSlope) *
+				vec2(0.007, 0.014);
+			vec4 detail = mix(foamPattern1, foamPattern0, foamPhaseWeight);
+			float patches = RiverFoamPatches(uvPatch, detail);
+			float weight = streamFoam * (1.0 - 0.62 * filament);
+			float broken = smoothstep(0.30, 0.80, patches);
+			foamStructure0 = mix(foamStructure0, broken, 0.42 * weight);
+			foamStructure1 = mix(foamStructure1, broken, 0.42 * weight);
+			float pores = 0.23 + 0.77 * smoothstep(0.28, 0.69, 0.65 * patches + 0.35 * detail.g);
+			frothGaps *= mix(1.0, pores, weight * (1.0 - smoothstep(0.40, 0.85, foamSample.r)));
+		}
 		spillwayMottle = WaterSpillwayFoamMottle(foamPattern0, foamPattern1);
 		foamSharp0 = clamp(0.35 / max(fwidth(foamStructure0), 1e-3), 1.5, 8.0);
 		foamSharp1 = clamp(0.35 / max(fwidth(foamStructure1), 1e-3), 1.5, 8.0);
@@ -2031,6 +2151,7 @@ void main()
 	whitewater *= clamp(1.0 - var_GeometrySkirt, 0.0, 1.0);
 	float waterfallTurbulence = 0.0, waterfallThickness = 0.0, waterfallAeration = 0.0;
 	float waterfallFoamSource = 0.0, waterfallSpraySource = 0.0, waterfallImpact = 0.0;
+	float curtain = waterfall && spillway < 0.5 ? u_WaterSpillway[1].w : 0.0;
 	float waterfallEdge = 1.0;
 	float waterfallTailCoverage = 1.0, waterfallTailThreshold = 0.0;
 	if (waterfall)
@@ -2073,6 +2194,18 @@ void main()
 				contactHeight + (waterfallNoise - 0.5) * 48.0);
 			waterfallImpact = mix(waterfallImpact, contact * u_Water[WATER_U_WATERFALL + 4].z, spillway);
 			waterfallFoamSource = max(waterfallFoamSource, contact * 0.98 * spillway);
+			if (curtain > 0.0)
+			{
+				// Same downward packet phase as R_WaterFallPacket.
+				float side = dot(var_BasePosition.xy, u_WaterSpillway[2].xy);
+				float phase = -(var_BasePosition.z + u_Water[WATER_U_FRAME].z *
+					u_Water[WATER_U_WATERFALL + 1].w) * 0.105 + side * 0.045 + 1.4 * sin(side * 0.074);
+				float pulse = max(0.0, cos(phase));
+				float toe = curtain * (1.0 - smoothstep(0.0, 38.0 + 32.0 * pulse * pulse * pulse,
+					contactHeight + (waterfallNoise - 0.5) * 24.0));
+				waterfallImpact = toe;
+				waterfallFoamSource = max(waterfallFoamSource, toe);
+			}
 		}
 		whitewater = waterfallAeration;
 		persistentFoam = waterfallFoamSource;
@@ -2080,6 +2213,8 @@ void main()
 	}
 	else
 	{
+		// Sparse crests keep a few flecks until their concentration fades.
+		persistentFoam = mix(persistentFoam, sqrt(persistentFoam) * 0.73, streamFoam * (1.0 - smoothstep(0.22, 0.6, persistentFoam)));
 		float detailedFoam = mix(WaterFoamCoverage(foamStructure1, persistentFoam, foamSharp1),
 			WaterFoamCoverage(foamStructure0, persistentFoam, foamSharp0), foamPhaseWeight);
 		// Distant bubbles become a broad coverage signal instead of a fine net.
@@ -2088,6 +2223,14 @@ void main()
 		persistentFoam = mix(detailedFoam, clamp((persistentFoam - 0.12) * 1.4, 0.0, 1.0), distantCoverage);
 		// Close the membranes in the dense boil; retain lace only as it thins.
 		persistentFoam = mix(persistentFoam, 1.0, spillwayPool * smoothstep(0.60, 0.88, foamSample.r));
+		// Gate the material by the amount of transported air, especially
+		// in the thin tails where texture alone would read as white paint.
+		persistentFoam *= frothGaps * mix(1.0, smoothstep(0.055, 0.38, foamSample.r), streamFoam);
+		// Fresh whitewater shares its crest footprint with the breaking spray.
+		float freshFilm = breakerFoam * mix(0.42, 0.92, foamStructure0);
+		freshFilm *= mix(1.0, smoothstep(0.10, 0.76,
+			mix(foamStructure1, foamStructure0, foamPhaseWeight)), streamFoam);
+		persistentFoam += freshFilm * (1.0 - persistentFoam) * clamp(1.0 - var_GeometrySkirt, 0.0, 1.0);
 	}
 	vec3 interactionGradient = vec3(interactionWorldSlope, 0.0);
 	float profileShore = clamp(u_Water[WATER_U_BODY_BOUNDS].w, 0.0, 1.5);
@@ -2176,8 +2319,9 @@ void main()
 		vec3 debugColor = foamDebug == 1 ? vec3(foamSample.r) :
 			(foamDebug == 2 ? vec3(0.5 + 0.5 * normalize(vec3(u_Water[WATER_U_FLOW].xy, 0.001)).xy, 0.15) :
 			(foamDebug == 4 ? vec3(persistentFoam) :
+			(foamDebug == 6 ? vec3(breakerFoam) :
 			(foamDebug == 5 ? vec3(fract(foamUV0), foamPhaseWeight) :
-			clamp(foamSample.rgb + vec3(foamSample.a, 0.5 * foamSample.a, 0.0), 0.0, 1.0))));
+			clamp(foamSample.rgb + vec3(foamSample.a, 0.5 * foamSample.a, 0.0), 0.0, 1.0)))));
 		out_Color = vec4(LinearToScene(debugColor), sceneHere.a);
 		out_Glow = vec4(0.0);
 		return;
@@ -2849,6 +2993,26 @@ void main()
 		transmitted = transmitted * mediumT + mediumS;
 		transmittedGlow *= mediumT;
 	}
+	float flux = 0.0;
+	if (!waterfall && !inside && u_WaterBodyOptics.w > 0.0 && !R_CompareOriginal(RC_WATERFOAM))
+	{
+		flux = u_WaterBodyOptics.w * WaterFluxPlume(var_BasePosition);
+		float air = max(foamSample.b, 0.55 * foamSample.r);
+		float surfaceDensity = flux * mix(0.050, 0.105, clamp(air, 0.0, 1.0));
+		// Integrate air concentration that decays exponentially below the
+		// interface. At a given depth the refracted ray angle determines the path.
+		float vertical = max(dot(-viewInLiquid, Ng), 0.02);
+		float falloffDepth = mix(4.5, 11.0, flux);
+		float normalizedDepth = pathLength * vertical / falloffDepth;
+		float airPath = (1.0 - exp(-normalizedDepth)) * falloffDepth / vertical;
+		float plumeT = exp(-surfaceDensity * airPath);
+		vec3 plumeLight = 0.72 * ambient;
+		if (sun)
+			plumeLight += sunIrradiance * sunShadow * WaterPhase(0.52, dot(viewInLiquid, -sunInLiquid));
+		transmitted = transmitted * plumeT + plumeLight * vec3(0.88, 0.92, 0.94) * (1.0 - plumeT);
+		transmittedGlow *= plumeT;
+		transmittance *= plumeT;
+	}
 
 	vec3 foamColor = mix(vec3(0.80, 0.84, 0.86), vec3(0.93, 0.97, 0.99), spillway) * foamIrradiance;
 	if (!waterfall)
@@ -2893,7 +3057,7 @@ void main()
 		// Derivatives outside the varying contact branch keep its boundary filtered.
 		vec2 contactDx = dFdx(contactUV), contactDy = dFdy(contactUV);
 		vec2 contactDx1 = dFdx(contactUV1), contactDy1 = dFdy(contactUV1);
-		if (spillway > 0.5 && waterfallImpact > 0.001)
+		if ((spillway > 0.5 || curtain > 0.0) && waterfallImpact > 0.001)
 		{
 			// Two extra reads only in the narrow contact band: the same moving
 			// froth as the pool, so the intersection has no material seam.
@@ -2904,7 +3068,7 @@ void main()
 			// as the pool. Reuse these filtered reads; keep discard outside the
 			// divergent texture branch for older GL drivers.
 			float tailHeight = dot(P, u_WaterSpillway[0].xyz) - u_WaterSpillway[0].w;
-			waterfallTailCoverage = smoothstep(4.0, 64.0, tailHeight);
+			waterfallTailCoverage = mix(1.0, smoothstep(4.0, 64.0, tailHeight), spillway);
 			waterfallTailThreshold = mix(0.03, 0.97,
 				smoothstep(0.22, 0.72, 0.6 * first.b + 0.4 * second.b));
 		}
@@ -2914,7 +3078,14 @@ void main()
 	{
 		// The body-optics path already integrated the advected bubbles above.
 		if (u_WaterBodyOptics.x < 0.5 || inside) color = mix(color, whitewaterColor, whitewater * 0.72);
-		color = mix(color, foamColor, persistentFoam * mix(0.92, 0.98, spillwayPool));
+		float foamOpacity = mix(0.92, 0.98, spillwayPool);
+		if (flux > 0.0)
+		{
+			float thickness = mix(0.34, 2.4, smoothstep(0.15, 0.76, foamSample.r));
+			float filmT = exp(-thickness / max(dot(Nwater, V), 0.24));
+			foamOpacity = mix(foamOpacity, 1.0 - filmT, flux);
+		}
+		color = mix(color, foamColor, persistentFoam * foamOpacity);
 	}
 	// Channel B of the body-local interaction field is short-lived foam laid
 	// down by energetic physical splash events.  It remains surface-local,

@@ -22,7 +22,7 @@ uniform vec4 u_WaterInteractionSim1; // texel world X/Y, flow world X/Y
 uniform vec4 u_WaterInteractionDomain; // viewport origin, intersection persistence, apply source
 uniform vec4 u_WaterBathymetryParams; // enabled, fallback depth, effective gravity, GL 4.3 contact map
 uniform sampler2D u_WaterFlowField;     // r_waterFlowField: velocity / body speed (rg), same body UV
-uniform vec4 u_WaterFlowFieldParams;    // field enabled, body flow speed (world units/s), unused, unused
+uniform vec4 u_WaterFlowFieldParams;    // field enabled, body flow speed (world units/s), solid banks, unused
 out vec4 out_Color;
 
 vec4 Source(ivec2 p)
@@ -193,13 +193,16 @@ void main()
 		texelFetch(u_WaterInteractionState, clamp(p + ivec2(1, 0), ivec2(0), size - 1), 0).a < 0.0 ||
 		texelFetch(u_WaterInteractionState, clamp(p + ivec2(0, -1), ivec2(0), size - 1), 0).a < 0.0 ||
 		texelFetch(u_WaterInteractionState, clamp(p + ivec2(0, 1), ivec2(0), size - 1), 0).a < 0.0;
+	bool solidBank = boundary && u_WaterFlowFieldParams.z > 0.5;
+	if (solidBank) velocity *= exp(-2.5 * dt);
 	if (boundary && u_WaterInteractionSim0.w < 0.0)
 	{
 		// Only a disturbance that actually breaks on the edge foams it.  Steady
 		// flow along a bank is not agitation (it used to foam every edge cell
 		// as soon as a stream exceeded ~15 u/s).  Foam accumulates as a
 		// saturating rate instead of being forced to a constant.
-		float agitation = clamp((abs(velocity) - 40.0) / 120.0, 0.0, 1.0);
+		float agitation = solidBank ? clamp((velocity * velocity - 4.0) / 192.0, 0.0, 1.0) :
+			clamp((abs(velocity) - 40.0) / 120.0, 0.0, 1.0);
 		foam += -u_WaterInteractionSim0.w * agitation * 4.0 * dt * (1.0 - foam);
 	}
 

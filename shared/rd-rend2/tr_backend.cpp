@@ -4694,7 +4694,7 @@ static const void	*RB_SwapBuffers( const void *data ) {
 
 	// A hidden in-game frame is complete in the offscreen buffer. Readbacks
 	// already use that buffer, and the normal GPU fence still owns this slot.
-	static cvar_t *hiddenWindow = ri.Cvar_Get("r_hiddenWindow", "0", CVAR_LATCH);
+	static cvar_t *hiddenWindow = R_Cvar("r_hiddenWindow", "0", CVAR_LATCH);
 	const bool offscreenOnly = tr.presentFbo && hiddenWindow->integer && s_presentWorldDrawn && tr.world;
 	s_presentWorldDrawn = false;
 	if ( tr.presentFbo && !offscreenOnly )

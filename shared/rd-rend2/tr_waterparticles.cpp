@@ -58,6 +58,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "tr_pbr_contract.h"
 #include "json.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <string>
@@ -106,12 +107,6 @@ struct waterParticle_t
 	int		lightFrame;		// frame of the last light grid sample, -1 = none
 	byte	state;
 	byte	bubble;
-};
-
-struct waterParticleVertex_t
-{
-	vec4_t	position;		// xyz, w radius (negative: bubble)
-	vec4_t	color;			// rgb lit color, a opacity
 };
 
 // env.json "WaterParticles" rules of the current map
@@ -168,6 +163,15 @@ static struct
 } s_wp;
 
 static surfaceType_t s_wpSurface = SF_WATER_PARTICLES;
+static surfaceType_t s_fluxSurface = SF_WATER_PARTICLES;
+static struct
+{
+	waterParticleVertex_t vertices[384];
+	int count;
+	bool bubbles;
+	vec4_t drawParams[2];
+	VBO_t vbo;
+} s_flux;
 
 /*
 ============================================================
@@ -372,6 +376,13 @@ void R_WaterParticlesWorldLoaded( void )
 
 void R_WaterParticlesShutdown( void )
 {
+	if ( s_flux.vbo.vertexesVBO )
+	{
+		if ( glState.currentVBO == &s_flux.vbo )
+			glState.currentVBO = NULL;
+		qglDeleteBuffers(1, &s_flux.vbo.vertexesVBO);
+	}
+	s_flux = {};
 	if ( s_wp.vboValid )
 	{
 		if ( glState.currentVBO == &s_wp.vbo )
@@ -891,15 +902,36 @@ frame) and adds the draw surface.
 */
 void R_AddWaterParticleSurfaces( const trRefdef_t *refdef, const viewParms_t *view )
 {
-	if ( !r_waterParticles->integer || R_CompareOff(RC_WATERPARTICLES) || !tr.world || !tr.waterParticleInternalShader )
-	{
-		if ( s_wp.activeBody >= 0 )
-			WP_Deactivate("r_waterParticles 0");
-		return;
-	}
+	const bool motes = r_waterParticles->integer && !R_CompareOff(RC_WATERPARTICLES) && tr.world && tr.waterParticleInternalShader;
+	if ( !motes && s_wp.activeBody >= 0 )
+		WP_Deactivate("r_waterParticles 0");
+	if ( !tr.world || !tr.waterParticleInternalShader ) return;
 	if ( view->viewParmType != VPT_MAIN || backEndData->currentFrame->currentScene != 0 ||
 		(refdef->rdflags & (RDF_NOWORLDMODEL | RDF_HYPERSPACE)) )
 		return;
+
+	const float pixel = 2.0f * tanf(DEG2RAD(view->fovY) * 0.5f) / (float)MAX(view->viewportHeight, 1);
+	if ( r_waterFlux->value > 0.0f )
+	{
+		s_flux.bubbles = R_LiquidPointClass(view->ori.origin) == LIQUID_WATER;
+		s_flux.count = s_flux.bubbles ? R_BuildWaterFluxBubbles(refdef, view, s_flux.vertices, ARRAY_LEN(s_flux.vertices)) : 0;
+		if ( s_flux.count > 0 )
+		{
+			std::sort(s_flux.vertices, s_flux.vertices + s_flux.count,
+				[view](const waterParticleVertex_t& a, const waterParticleVertex_t& b) {
+					return DotProduct(a.position, view->ori.axis[0]) > DotProduct(b.position, view->ori.axis[0]);
+				});
+		}
+		if ( s_flux.count > 0 || R_WaterFoamFragmentsEnabled() )
+		{
+			VectorSet4(s_flux.drawParams[0], pixel, s_flux.bubbles ? 2.0f : 16.0f,
+				s_flux.bubbles ? 8.0f : 46.0f, 1350.0f);
+			VectorSet4(s_flux.drawParams[1], 0.20f, 0.0f, 0.50f, s_flux.bubbles ? 0.0f : r_waterFlux->value);
+			R_AddDrawSurf(&s_fluxSurface, REFENTITYNUM_WORLD, tr.waterParticleInternalShader, 0,
+				qfalse, qfalse, 0);
+		}
+	}
+	if ( !motes ) return;
 
 	if ( s_wp.world != tr.world )
 		R_WaterParticlesWorldLoaded();
@@ -927,7 +959,6 @@ void R_AddWaterParticleSurfaces( const trRefdef_t *refdef, const viewParms_t *vi
 	}
 
 	// shader parameters of the frame
-	const float pixel = 2.0f * tanf(DEG2RAD(view->fovY) * 0.5f) / (float)MAX(view->viewportHeight, 1);
 	VectorSet4(s_wp.drawParams[0], pixel, 2.0f, 10.0f, Com_Clamp(32.0f, 1024.0f, r_waterParticlesDistance->value));
 	VectorSet4(s_wp.drawParams[1], 0.2f, (float)r_waterParticlesDebug->integer, 0.75f, s_wp.bubbleImage ? 1.0f : 0.0f);
 
@@ -945,58 +976,70 @@ Back end
 
 void RB_SurfaceWaterParticles( surfaceType_t *surface )
 {
-	(void)surface;
 	RB_EndSurface();
 
-	if ( s_wp.numVertices <= 0 || backEnd.depthFill || backEnd.refractionFill ||
+	const bool flux = surface == &s_fluxSurface;
+	const bool volume = flux && !s_flux.bubbles;
+	if ( backEnd.depthFill || backEnd.refractionFill ||
 		(backEnd.viewParms.flags & VPF_DEPTHSHADOW) || backEnd.projection2D )
 		return;
 
-	// stream the vertices of this frame (orphaned, the size is small)
-	const size_t bytes = s_wp.numVertices * sizeof(waterParticleVertex_t);
-	if ( !s_wp.vboValid )
+	int foamCount = 0;
+	VBO_t *foamVbo = flux ? RB_SimulateWaterFoamFragments(&foamCount) : nullptr;
+	const int count = volume ? foamCount : (flux ? s_flux.count : s_wp.numVertices);
+	if ( count <= 0 || (volume && (!foamVbo || r_waterFoamDebug->integer == 6)) ) return;
+	VBO_t& vbo = volume ? *foamVbo : (flux ? s_flux.vbo : s_wp.vbo);
+	if ( !volume )
 	{
-		Com_Memset(&s_wp.vbo, 0, sizeof(s_wp.vbo));
-		qglGenBuffers(1, &s_wp.vbo.vertexesVBO);
-		s_wp.vbo.vertexesSize = sizeof(s_wp.vertices);
-		s_wp.vboValid = qtrue;
+		// Stream only the CPU-driven motes and underwater bubbles.
+		const size_t limit = flux ? sizeof(s_flux.vertices) : sizeof(s_wp.vertices);
+		const waterParticleVertex_t *vertices = flux ? s_flux.vertices : s_wp.vertices;
+		if ( !vbo.vertexesVBO )
+		{
+			Com_Memset(&vbo, 0, sizeof(vbo));
+			qglGenBuffers(1, &vbo.vertexesVBO);
+			vbo.vertexesSize = limit;
+			if ( !flux ) s_wp.vboValid = qtrue;
+		}
+		R_BindVBO(&vbo);
+		qglBufferData(GL_ARRAY_BUFFER, limit, NULL, GL_STREAM_DRAW);
+		qglBufferSubData(GL_ARRAY_BUFFER, 0, count * sizeof(*vertices), vertices);
 	}
-	R_BindVBO(&s_wp.vbo);
-	qglBufferData(GL_ARRAY_BUFFER, sizeof(s_wp.vertices), NULL, GL_STREAM_DRAW);
-	qglBufferSubData(GL_ARRAY_BUFFER, 0, bytes, s_wp.vertices);
 
 	Allocator& frameAllocator = *backEndData->perFrameMemory;
-	shaderProgram_t *program = &tr.waterParticleShader;
+	shaderProgram_t *program = volume ? &tr.waterFluxParticleShader : &tr.waterParticleShader;
 
 	DrawItem item = {};
 	item.renderState.stateBits = GLS_DEPTHFUNC_LESS | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
-	if ( r_waterParticlesDebug->integer == 1 )
+	if ( !flux && r_waterParticlesDebug->integer == 1 )
 		item.renderState.stateBits = GLS_DEPTHFUNC_LESS | GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO;
 	item.renderState.cullType = CT_TWO_SIDED;
 	item.renderState.depthRange = { 0.0f, 1.0f };
 	item.program = program;
 
-	item.numAttributes = 2;
-	item.attributes = ojkAllocArray<vertexAttribute_t>(frameAllocator, 2);
-	Com_Memset(item.attributes, 0, sizeof(vertexAttribute_t) * 2);
-	item.attributes[0].vbo = &s_wp.vbo;
-	item.attributes[0].index = ATTR_INDEX_POSITION;
-	item.attributes[0].numComponents = 4;
-	item.attributes[0].type = GL_FLOAT;
-	item.attributes[0].stride = sizeof(waterParticleVertex_t);
-	item.attributes[0].offset = offsetof(waterParticleVertex_t, position);
-	item.attributes[1].vbo = &s_wp.vbo;
-	item.attributes[1].index = ATTR_INDEX_COLOR;
-	item.attributes[1].numComponents = 4;
-	item.attributes[1].type = GL_FLOAT;
-	item.attributes[1].stride = sizeof(waterParticleVertex_t);
-	item.attributes[1].offset = offsetof(waterParticleVertex_t, color);
+	item.numAttributes = volume ? 3 : 2;
+	item.attributes = ojkAllocArray<vertexAttribute_t>(frameAllocator, item.numAttributes);
+	if ( volume )
+		RB_WaterFoamFragmentAttributes(&vbo, item.attributes);
+	else
+	{
+		Com_Memset(item.attributes, 0, sizeof(vertexAttribute_t) * item.numAttributes);
+		item.attributes[0].vbo = &vbo;
+		item.attributes[0].index = ATTR_INDEX_POSITION;
+		item.attributes[0].numComponents = 4;
+		item.attributes[0].type = GL_FLOAT;
+		item.attributes[0].stride = sizeof(waterParticleVertex_t);
+		item.attributes[0].offset = offsetof(waterParticleVertex_t, position);
+		item.attributes[1] = item.attributes[0];
+		item.attributes[1].index = ATTR_INDEX_COLOR;
+		item.attributes[1].offset = offsetof(waterParticleVertex_t, color);
+	}
 
 	item.draw.type = DRAW_COMMAND_ARRAYS;
 	item.draw.numInstances = 1;
 	item.draw.primitiveType = GL_POINTS;
 	item.draw.params.arrays.firstVertex = 0;
-	item.draw.params.arrays.numVertices = s_wp.numVertices;
+	item.draw.params.arrays.numVertices = count;
 
 	const byte currentFrameScene = backEndData->currentFrame->currentScene;
 	const GLuint currentFrameUbo = backEndData->currentFrame->ubo[currentFrameScene];
@@ -1009,10 +1052,17 @@ void RB_SurfaceWaterParticles( surfaceType_t *surface )
 	UniformDataWriter uniformDataWriter;
 	SamplerBindingsWriter samplerBindingsWriter;
 	uniformDataWriter.Start(program);
-	uniformDataWriter.SetUniformVec4(UNIFORM_WATERPARTICLES, s_wp.drawParams[0], 2);
-	// x: r_waterParticlesCompare 1, no specks left of this window x
-	uniformDataWriter.SetUniformVec4(UNIFORM_COMPAREPARAMS, R_CompareSplitX(RC_WATERPARTICLES), 0.0f, 0.0f, 0.0f);
-	samplerBindingsWriter.AddStaticImage(s_wp.bubbleImage ? s_wp.bubbleImage : tr.whiteImage, TB_DIFFUSEMAP);
+	uniformDataWriter.SetUniformVec4(UNIFORM_WATERPARTICLES, flux ? s_flux.drawParams[0] : s_wp.drawParams[0], 2);
+	const float compareSplit = R_CompareSplitX(flux ? RC_WATERFOAM : RC_WATERPARTICLES);
+	uniformDataWriter.SetUniformVec4(UNIFORM_COMPAREPARAMS,
+		volume ? MAX(compareSplit, R_CompareSplitX(RC_WATERINTERACTION)) : compareSplit, 0.0f, 0.0f, 0.0f);
+	if ( volume )
+	{
+		uniformDataWriter.SetUniformVec4(UNIFORM_LIGHTORIGIN, backEnd.refdef.sunDir);
+		samplerBindingsWriter.AddStaticImage(tr.waterFoamPatternImage ? tr.waterFoamPatternImage : tr.whiteImage, TB_DIFFUSEMAP);
+	}
+	else
+		samplerBindingsWriter.AddStaticImage(!flux && s_wp.bubbleImage ? s_wp.bubbleImage : tr.whiteImage, TB_DIFFUSEMAP);
 	// the medium in front of the particles: the froxel volume lookup of the
 	// transparent layers (mode 1, 3 with RGB extinction), else none
 	uniformDataWriter.SetUniformInt(UNIFORM_FROXELFOGMODE, 0);

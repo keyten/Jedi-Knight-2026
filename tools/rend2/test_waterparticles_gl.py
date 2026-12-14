@@ -1,4 +1,4 @@
-"""GPU checks of the underwater particles (r_waterParticles, glsl/waterparticles.glsl, tr_waterparticles.cpp).
+"""GPU checks of underwater particles and detached waterfall foam.
 
 Run from any directory: python tools/rend2/test_waterparticles_gl.py   (NVIDIA Optimus: set SHIM_MCCOMPAT=0x800000001)
 
@@ -29,12 +29,12 @@ def stage(name, kind):
     return (ROOT / f'shared/rd-rend2/glsl/{name}.glsl').read_text().split(f'/*[{kind}]*/')[1].split('/*[')[0]
 
 
-def program(froxel, rgb):
+def program(froxel, rgb, flux=False):
     constants = (ROOT / 'shared/rd-rend2/tr_local.h').read_text()
     import re
-    defines = ''
+    defines = '#define USE_WATER_FLUX\n' if flux else ''
     if froxel:
-        defines = ''.join(f'#define {key} {value}\n' for key, value in re.findall(
+        defines += ''.join(f'#define {key} {value}\n' for key, value in re.findall(
             r'^#define\s+(MAX_GPU_\w+|FROXEL_\w+|VOL_PARTICLE_POOL)\s+(\d+)\b', constants, re.M))
         defines += '#define MAX_DLIGHTS 32\n#define M_PI 3.14159265358979323846\n#define USE_FROXEL_FOG\n'
         defines += '#define r_FBufScale vec2(1.0 / 7.0, 1.0 / 5.0)\n'
@@ -43,6 +43,10 @@ def program(froxel, rgb):
     frag = (fragment('volumetric_common') if froxel else '') + stage('waterparticles', 'Fragment')
     sources = [(0x8B31, stage('waterparticles', 'Vertex')), (0x8DD9, stage('waterparticles', 'Geometry')),
                (0x8B30, frag)]
+    return link_program(sources, defines, extra_attribute=flux)
+
+
+def link_program(sources, defines='', extra_attribute=False, feedback=False):
     prog = gl('glCreateProgram', U)()
     for kind, text in sources:
         shader = gl('glCreateShader', U, U)(kind)
@@ -52,13 +56,19 @@ def program(froxel, rgb):
         ok, log = I(), C.create_string_buffer(16384)
         gl('glGetShaderiv', None, U, U, C.POINTER(I))(shader, 0x8B81, C.byref(ok))
         gl('glGetShaderInfoLog', None, U, I, P, P)(shader, len(log), None, log)
-        assert ok.value, (froxel, rgb, kind, log.value.decode())
+        assert ok.value, (kind, log.value.decode())
         gl('glAttachShader', None, U, U)(prog, shader)
         gl('glDeleteShader', None, U)(shader)
     gl('glBindAttribLocation', None, U, U, C.c_char_p)(prog, 0, b'attr_Position')
     gl('glBindAttribLocation', None, U, U, C.c_char_p)(prog, 1, b'attr_Color')
-    gl('glBindFragDataLocation', None, U, U, C.c_char_p)(prog, 0, b'out_Color')
-    gl('glBindFragDataLocation', None, U, U, C.c_char_p)(prog, 1, b'out_Glow')
+    if extra_attribute:
+        gl('glBindAttribLocation', None, U, U, C.c_char_p)(prog, 2, b'attr_TexCoord0')
+    if feedback:
+        names = (C.c_char_p * 3)(b'var_Position', b'var_Velocity', b'var_Impact')
+        gl('glTransformFeedbackVaryings', None, U, I, C.POINTER(C.c_char_p), U)(prog, 3, names, 0x8C8C)
+    else:
+        gl('glBindFragDataLocation', None, U, U, C.c_char_p)(prog, 0, b'out_Color')
+        gl('glBindFragDataLocation', None, U, U, C.c_char_p)(prog, 1, b'out_Glow')
     gl('glLinkProgram', None, U)(prog)
     ok, log = I(), C.create_string_buffer(16384)
     gl('glGetProgramiv', None, U, U, C.POINTER(I))(prog, 0x8B82, C.byref(ok))
@@ -90,7 +100,7 @@ def texture3d(size, rgba):
 
 
 class Target:
-    def __init__(self):
+    def __init__(self, with_depth=False):
         self.fbo = U()
         gl('glGenFramebuffers', None, I, C.POINTER(U))(1, C.byref(self.fbo))
         gl('glBindFramebuffer', None, U, U)(0x8D40, self.fbo)
@@ -99,6 +109,12 @@ class Target:
             tex = texture2d(SIZE, SIZE, [0.0, 0.0, 0.0, 0.0])
             gl('glFramebufferTexture2D', None, U, U, U, U, I)(0x8D40, 0x8CE0 + attachment, 0x0DE1, tex, 0)
             self.textures.append(tex)
+        if with_depth:
+            depth = U()
+            gl('glGenRenderbuffers', None, I, C.POINTER(U))(1, C.byref(depth))
+            gl('glBindRenderbuffer', None, U, U)(0x8D41, depth)
+            gl('glRenderbufferStorage', None, U, U, I, I)(0x8D41, 0x81A6, SIZE, SIZE)
+            gl('glFramebufferRenderbuffer', None, U, U, U, U)(0x8D40, 0x8D00, 0x8D41, depth)
         bufs = (U * 2)(0x8CE0, 0x8CE1)
         gl('glDrawBuffers', None, I, P)(2, bufs)
         assert gl('glCheckFramebufferStatus', U, U)(0x8D40) == 0x8CD5
@@ -128,12 +144,19 @@ CAMERA_FAR = 4096.0	# camera block axis length at 90 degrees FOV
 PARAMS = [PIXEL, 2.0, 10.0, 160.0, 0.2, 0.0, 0.75, 1.0]
 
 
-def draw(prog, target, points, params=PARAMS, fog_mode=None, textures=None):
+def draw(prog, target, points, params=PARAMS, fog_mode=None, textures=None, camera_above=None, scene_depth=None,
+         fragments=False):
     """points: (x, y, z, signed radius, r, g, b, a)"""
     target.clear()
     gl('glUseProgram', None, U)(prog)
+    matrix = projection()
+    eye = 0.0 if camera_above is None else camera_above
+    forward = 1.0 if camera_above is None else -1.0
+    if camera_above is not None:
+        matrix[14] += matrix[10] * eye
+        matrix[10], matrix[11], matrix[15] = -matrix[10], -1.0, eye
     buffers = [uniform_buffer(prog, 'Camera', {
-        'u_viewProjectionMatrix': projection(), 'u_ViewOrigin': [0, 0, 0], 'u_ViewForward': [0, 0, 1],
+        'u_viewProjectionMatrix': matrix, 'u_ViewOrigin': [0, 0, eye], 'u_ViewForward': [0, 0, forward],
         # RB_UpdateCameraConstants scales the axes by zFar * tan(fov / 2)
         'u_ViewLeft': [-CAMERA_FAR, 0, 0], 'u_ViewUp': [0, CAMERA_FAR, 0]}, 0)]
     if fog_mode is not None:
@@ -145,6 +168,8 @@ def draw(prog, target, points, params=PARAMS, fog_mode=None, textures=None):
         gl('glUniform1i', None, I, I)(gl('glGetUniformLocation', I, U, C.c_char_p)(prog, b'u_FroxelFogMode'), fog_mode)
     loc = gl('glGetUniformLocation', I, U, C.c_char_p)(prog, b'u_WaterParticles')
     gl('glUniform4fv', None, I, I, P)(loc, 2, (F * 8)(*params))
+    loc = gl('glGetUniformLocation', I, U, C.c_char_p)(prog, b'u_LightOrigin')
+    gl('glUniform4f', None, I, F, F, F, F)(loc, 0.2, 0.3, 1.0, 0.0)
     # one unit per sampler, as GLSL_SetFroxelLookupUnits: samplers of different types on one unit make
     # the draw an error on NVIDIA (u_FroxelTransmittance of the RGB build is declared even when unused)
     for unit, name in enumerate(SAMPLER_UNITS):
@@ -161,13 +186,24 @@ def draw(prog, target, points, params=PARAMS, fog_mode=None, textures=None):
     gl('glBindBuffer', None, U, U)(0x8892, vbo)
     flat = [v for p in points for v in p]
     gl('glBufferData', None, U, C.c_ssize_t, P, U)(0x8892, 4 * len(flat), (F * len(flat))(*flat), 0x88E0)
-    for index in range(2):
+    attributes = (4, 4, 4) if fragments else (4, 4)
+    offset = 0
+    for index, size in enumerate(attributes):
         gl('glEnableVertexAttribArray', None, U)(index)
-        gl('glVertexAttribPointer', None, U, I, U, C.c_ubyte, I, P)(index, 4, 0x1406, 0, 32, index * 16)
+        gl('glVertexAttribPointer', None, U, I, U, C.c_ubyte, I, P)(index, size, 0x1406, 0, 4 * sum(attributes), offset)
+        offset += 4 * size
     gl('glViewport', None, I, I, I, I)(0, 0, SIZE, SIZE)
     gl('glEnable', None, U)(0x0BE2)
     gl('glBlendFunc', None, U, U)(1, 0x0303)
+    if scene_depth is not None:
+        proj = projection()
+        depth = (proj[10] + proj[14] / scene_depth) * 0.5 + 0.5
+        gl('glClearBufferfv', None, U, I, P)(0x1801, 0, (F * 1)(depth))
+        gl('glEnable', None, U)(0x0B71)
+        gl('glDepthFunc', None, U)(0x0201)
     gl('glDrawArrays', None, U, I, I)(0, 0, len(points))
+    if scene_depth is not None:
+        gl('glDisable', None, U)(0x0B71)
     gl('glDisable', None, U)(0x0BE2)
     gl('glFinish', None)()
     gl('glDeleteBuffers', None, I, C.POINTER(U))(1, C.byref(vbo))
@@ -358,6 +394,142 @@ def context(title):
     return window, ctx
 
 
+def interaction_atlas(profile):
+    tex = texture2d(9, 9, [0, 0, 0, 1])
+    cells = []
+    for y in range(-4, 5):
+        for x in range(-4, 5):
+            if profile == 'flat':
+                cells.extend((0.0, 0.0, 0.0, 1.0))
+                continue
+            along = 0.075 if profile == 'crossing' else 0.0
+            cells.extend((2.0 - 0.18 * y * y - along * x * x, -0.075 * x if along else 0.0, -0.14 * y, 1.0))
+    gl('glTexSubImage2D', None, U, I, I, I, I, I, U, U, P)(
+        0x0DE1, 0, 0, 0, 9, 9, 0x1908, 0x1406, (F * len(cells))(*cells))
+    return tex
+
+
+def check_detachment():
+    source = fragment('water_breaking_common') + stage('water_foam_fragments_update', 'Vertex')
+    prog = link_program([(0x8B31, source)], extra_attribute=True, feedback=True)
+    atlases = {name: interaction_atlas(name) for name in ('flat', 'ridge', 'crossing')}
+    flow = texture2d(1, 1, [0.1, 0.60, 0.0, 1.0])
+    vao = U()
+    gl('glGenVertexArrays', None, I, C.POINTER(U))(1, C.byref(vao))
+    gl('glBindVertexArray', None, U)(vao)
+    buffers = (U * 2)()
+    gl('glGenBuffers', None, I, P)(2, buffers)
+    slots = 12 * 10
+    state = (F * (slots * 12))()
+    for buffer in buffers:
+        gl('glBindBuffer', None, U, U)(0x8892, buffer)
+        gl('glBufferData', None, U, C.c_ssize_t, P, U)(0x8892, C.sizeof(state), state, 0x88E2)
+    gl('glUseProgram', None, U)(prog)
+    uniform = gl('glGetUniformLocation', I, U, C.c_char_p)
+    set_vec4 = gl('glUniform4fv', None, I, I, P)
+    atlas_rect = (F * 4)(0.5 / 9, 0.5 / 9, 8 / 9, 8 / 9)
+    set_vec4(uniform(prog, b'u_WaterFoamInteractionRect'), 1, atlas_rect)
+    set_int = gl('glUniform1i', None, I, I)
+    set_int(uniform(prog, b'u_WaterInteractionMap'), 0)
+    set_int(uniform(prog, b'u_WaterFlowField'), 1)
+    gl('glActiveTexture', None, U)(0x84C1)
+    gl('glBindTexture', None, U, U)(0x0DE1, flow)
+    gl('glActiveTexture', None, U)(0x84C0)
+
+    def advance(frame, profile, reset=False, drive=None):
+        dt = 1 / 30
+        lanes = [0.0] * 40
+        if drive is not None:
+            lanes = [-6, 0, 10, drive] * 10
+        uniforms = (F * 68)(
+            dt, frame * dt, 0, float(reset),
+            -12, 0, 24, 24,
+            1, 0, 0, 1,
+            -128, -128, 1 / 256, 1 / 256,
+            0, 0, 30, 1,
+            0, -50, 78, 0.8,
+            256 / 9, 256 / 9, 1, 12, *lanes)
+        set_vec4(uniform(prog, b'u_WaterFoamFragments'), 17, uniforms)
+        gl('glBindTexture', None, U, U)(0x0DE1, atlases[profile])
+        gl('glBindBuffer', None, U, U)(0x8892, buffers[frame % 2])
+        for index in range(3):
+            gl('glEnableVertexAttribArray', None, U)(index)
+            gl('glVertexAttribPointer', None, U, I, U, C.c_ubyte, I, P)(index, 4, 0x1406, 0, 48, index * 16)
+        next_buffer = buffers[1 - frame % 2]
+        gl('glBindBufferBase', None, U, U, U)(0x8C8E, 0, next_buffer)
+        gl('glEnable', None, U)(0x8C89)
+        gl('glBeginTransformFeedback', None, U)(0)
+        gl('glDrawArrays', None, U, I, I)(0, 0, slots)
+        gl('glEndTransformFeedback', None)()
+        gl('glDisable', None, U)(0x8C89)
+        gl('glBindBufferBase', None, U, U, U)(0x8C8E, 0, 0)
+        gl('glBindBuffer', None, U, U)(0x8892, next_buffer)
+        gl('glGetBufferSubData', None, U, C.c_ssize_t, C.c_ssize_t, P)(0x8892, 0, C.sizeof(state), state)
+        return [state[offset:offset + 12] for offset in range(0, len(state), 12)]
+
+    for frame in range(12):
+        profile = 'flat' if frame < 6 else 'ridge'
+        assert all(vertex[3] == 0.0 for vertex in advance(frame, profile)), profile
+
+    for frame in range(12, 23):
+        particles = advance(frame, 'crossing')
+        spawned = [index for index, vertex in enumerate(particles) if vertex[3] > 0.0]
+        if spawned:
+            break
+    assert spawned, 'no birth at crossed wave fronts'
+    tracked = spawned[0]
+    birth = particles[tracked]
+    flight = []
+    for step in range(frame + 1, frame + 45):
+        vertex = advance(step, 'flat')[tracked]
+        if vertex[3] <= 0.0:
+            break
+        flight.append(vertex)
+    assert max(v[2] for v in flight) > birth[2] + 3.0, 'foam did not lift after the crest disappeared'
+    assert max(v[1] for v in flight) > birth[1] + 10.0, 'foam did not follow the mapped current'
+    assert any(v[11] > 0.0 and abs(v[2] - 30.35) < 0.1 and v[5] > 20.0 for v in flight), 'foam did not return to the flowing surface'
+    assert vertex[3] == 0.0, 'foam did not expire'
+    for tick in range(60, 68):
+        assert not any(v[3] for v in advance(tick, 'crossing', reset=True, drive=0)), 'idle curtain emitted foam'
+        flat = advance(tick, 'flat', reset=True, drive=1)
+        assert all(v[11] == -3 for v in flat if v[3]), 'flat water launched airborne foam'
+        assert any(v[3] for v in flat), 'missing entrainment at the contact'
+    births = [v for tick in range(68, 76) for v in advance(tick, 'ridge', reset=True, drive=1) if v[3] and v[11] != -3]
+    assert births and all(abs(v[0]) < 10 for v in births), 'driven curtain missed the contact crest'
+    print('PASS: curtain requires a pressure packet and a displaced receiving surface')
+    assert gl('glGetError', U)() == 0
+    gl('glDeleteBuffers', None, I, P)(2, buffers)
+    gl('glDeleteVertexArrays', None, I, C.POINTER(U))(1, C.byref(vao))
+    gl('glDeleteProgram', None, U)(prog)
+    print('PASS: crossed fronts launch foam, the foam persists, rises, advects, settles and expires')
+
+
+def check_fragments_draw():
+    target = Target(with_depth=True)
+    center = ((SIZE // 2) * SIZE + SIZE // 2) * 4
+    foam_texture = texture2d(1, 1, [0.75, 0.64, 0.70, 1.0])
+    tex = [('u_DiffuseMap', foam_texture, 0x0DE1)]
+    whole = [(0, 0, 38, 0.68, 35, 20, 43, 0.80, 8, 0.55, 0.83, 0.0)]
+    split = [(0, 0, 38, 0.35, 35, 20, -7, 0.80, 8, 0.55, 0.83, 0.0)]
+
+    def width(image):
+        columns = {pixel % SIZE for pixel in range(SIZE * SIZE) if image[pixel * 4] > BACKGROUND[0] + 0.04}
+        return max(columns) - min(columns) if columns else 0
+
+    for froxel, rgb in ((False, False), (True, False), (True, True)):
+        prog = program(froxel, rgb, flux=True)
+        kw = {'camera_above': 80.0, 'fog_mode': 0 if froxel else None, 'fragments': True, 'textures': tex}
+        first, _ = draw(prog, target, whole, scene_depth=44.0, **kw)
+        second, _ = draw(prog, target, split, scene_depth=44.0, **kw)
+        assert first[center] > BACKGROUND[0] + 0.15, 'rising foam should have a visible body'
+        assert width(second) > width(first) * 1.25 and second[center] < first[center] - 0.1, 'pieces must separate out of the parent'
+        occluded, _ = draw(prog, target, split, scene_depth=29.0, **kw)
+        assert width(occluded) == 0, 'opaque scene depth must occlude every fragment'
+        gl('glDeleteProgram', None, U)(prog)
+    assert gl('glGetError', U)() == 0
+    print('PASS: separate foam volumes render in every fog variant and respect scene depth')
+
+
 def main():
     window, ctx = context(b'Water particles test')
     try:
@@ -371,6 +543,8 @@ def main():
             gl('glDeleteProgram', None, U)(prog)
         print(f'PASS: 3 waterparticles programs compiled and linked, {checks} raster checks, '
               f'worst pixel error {worst:.2e}')
+        check_detachment()
+        check_fragments_draw()
     finally:
         SDL.SDL_GL_DeleteContext(ctx)
         SDL.SDL_DestroyWindow(window)

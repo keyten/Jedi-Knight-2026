@@ -178,7 +178,7 @@ def water_sources(deform=False, shadows2=False, ssr=False, froxel=0, cubemap=Fal
         defines.append('USE_DEFORM_VERTEXES')
     if motion:
         defines.append('USE_WATER_MOTION_REPROJECTION')
-    library = fragment('pbr_common') + '\n' + fragment('atmosphere_common') + '\n'
+    library = fragment('pbr_common') + '\n' + fragment('atmosphere_common') + '\n' + fragment('water_breaking_common') + '\n'
     library += (fragment('volumetric_common') + '\n' if froxel else '') + (fragment('ssr_common') + '\n' if ssr else '')
     src = read('watersurface')
     vs, fs = src.split('/*[Fragment]*/')

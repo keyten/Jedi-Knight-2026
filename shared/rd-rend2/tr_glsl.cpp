@@ -548,6 +548,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_GlowMap", GLSL_INT, 1 },
 
 	{ "u_WaterParticles",		GLSL_VEC4, 2 },
+	{ "u_WaterFoamFragments",	GLSL_VEC4, 17 },
 
 	{ "u_WaterIntersection",	GLSL_VEC4, 11 },
 	{ "u_WaterIntersectionMap",	GLSL_INT, 1 },
@@ -3486,6 +3487,16 @@ static const GPUShaderDesc *LoadWaterSurfaceCommonLibrary( Allocator& allocator,
 	return nullptr;
 }
 
+static const GPUShaderDesc *LoadWaterBreakingLibrary(Allocator& allocator)
+{
+	const GPUProgramDesc *desc = LoadProgramSource("water_breaking_common", allocator,
+		fallback_water_breaking_commonProgram);
+	for (size_t i = 0; i < desc->numShaders; ++i)
+		if (desc->shaders[i].type == GPUSHADER_FRAGMENT) return &desc->shaders[i];
+	ri.Error(ERR_FATAL, "Could not load water_breaking_common shader library!");
+	return nullptr;
+}
+
 // Liquid media (glsl/liquid_common.glsl, tr_liquid.cpp): the Liquids block,
 // the brush clipping and the underwater sun, for the volumetric programs and
 // lightall. nullptr unless r_volumetricWater (latched) is available.
@@ -4079,6 +4090,7 @@ static int GLSL_LoadGPUProgramWaterSurface(
 		LoadWaterSurfaceCommonLibrary(allocator, GPUSHADER_FRAGMENT), LoadVolumetricLibrary(allocator));
 	const GPUShaderDesc *library = GLSL_CombineLibraries(allocator,
 		waterAndVolumeLibrary, LoadPBRCommonLibrary(allocator));
+	library = GLSL_CombineLibraries(allocator, library, LoadWaterBreakingLibrary(allocator));
 	if (r_waterSnellOptics->integer >= 2)
 	{
 		const GPUProgramDesc *atmosphereDesc =
@@ -5758,7 +5770,7 @@ static int GLSL_LoadGPUProgramWaterFoamField(
 	const GPUProgramDesc *programDesc =
 		LoadProgramSource("water_foam_field", allocator, fallback_water_foam_fieldProgram);
 	if (!GLSL_LoadGPUShader(builder, &tr.waterFoamFieldShader, "water_foam_field",
-			ATTR_POSITION | ATTR_TEXCOORD0, NO_XFB_VARS, "", *programDesc))
+			ATTR_POSITION | ATTR_TEXCOORD0, NO_XFB_VARS, "", *programDesc, LoadWaterBreakingLibrary(allocator)))
 		ri.Error(ERR_FATAL, "Could not load water foam field shader!");
 	GLSL_InitUniforms(&tr.waterFoamFieldShader);
 	qglUseProgram(tr.waterFoamFieldShader.program);
@@ -6584,7 +6596,37 @@ static int GLSL_LoadGPUProgramWaterParticles(
 	GLSL_SetFroxelLookupUnits(&tr.waterParticleShader);
 	qglUseProgram(0);
 	GLSL_FinishGPUShader(&tr.waterParticleShader);
-	return 1;
+	if (!GLSL_LoadGPUShader(builder, &tr.waterFluxParticleShader, "waterfluxparticles",
+			ATTR_POSITION | ATTR_COLOR | ATTR_TEXCOORD0,
+			NO_XFB_VARS, "#define USE_WATER_FLUX\n", *programDesc,
+			LoadVolumetricLibrary(allocator)))
+	{
+		ri.Error(ERR_FATAL, "Could not load water flux particle shader!");
+	}
+	GLSL_InitUniforms(&tr.waterFluxParticleShader);
+	qglUseProgram(tr.waterFluxParticleShader.program);
+	GLSL_SetUniformInt(&tr.waterFluxParticleShader, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
+	GLSL_SetFroxelLookupUnits(&tr.waterFluxParticleShader);
+	qglUseProgram(0);
+	GLSL_FinishGPUShader(&tr.waterFluxParticleShader);
+
+	const GPUProgramDesc *foamUpdate = LoadProgramSource("water_foam_fragments_update", allocator,
+		fallback_water_foam_fragments_updateProgram);
+	GPUShaderDesc breakingVertex = *LoadWaterBreakingLibrary(allocator);
+	breakingVertex.type = GPUSHADER_VERTEX;
+	const uint32_t feedback = (1u << XFB_VAR_POSITION) | (1u << XFB_VAR_VELOCITY) | (1u << XFB_VAR_IMPACT);
+	if (!GLSL_LoadGPUShader(builder, &tr.waterFoamFragmentsUpdateShader, "water_foam_fragments_update",
+			ATTR_POSITION | ATTR_COLOR | ATTR_TEXCOORD0, feedback, nullptr, *foamUpdate, nullptr, &breakingVertex))
+	{
+		ri.Error(ERR_FATAL, "Could not load water foam fragments update shader!");
+	}
+	GLSL_InitUniforms(&tr.waterFoamFragmentsUpdateShader);
+	qglUseProgram(tr.waterFoamFragmentsUpdateShader.program);
+	GLSL_SetUniformInt(&tr.waterFoamFragmentsUpdateShader, UNIFORM_WATERINTERACTIONMAP, TB_WATERFOAMSOURCE);
+	GLSL_SetUniformInt(&tr.waterFoamFragmentsUpdateShader, UNIFORM_WATERFLOWFIELDMAP, TB_NORMALMAP);
+	qglUseProgram(0);
+	GLSL_FinishGPUShader(&tr.waterFoamFragmentsUpdateShader);
+	return 3;
 }
 
 static int GLSL_LoadGPUProgramSMAA(
@@ -8023,6 +8065,8 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_DeleteGPUShader(&tr.weatherRippleImpulseShader);
 	GLSL_DeleteGPUShader(&tr.weatherRippleUpdateShader);
 	GLSL_DeleteGPUShader(&tr.waterParticleShader);
+	GLSL_DeleteGPUShader(&tr.waterFluxParticleShader);
+	GLSL_DeleteGPUShader(&tr.waterFoamFragmentsUpdateShader);
 
 	GLSL_DeleteGPUShader(&tr.smaaEdgeShader);
 	GLSL_DeleteGPUShader(&tr.smaaBlendShader);
