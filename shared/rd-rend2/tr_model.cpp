@@ -1194,6 +1194,8 @@ static qboolean R_LoadMD3(model_t * mod, int lod, void *buffer, const char *modN
 		surf++;
 	}
 
+	R_RefineRockModel(mdvModel, mod->name);
+
 	// FOLIAGE_PLANT / GRASS map objects: fronds and per vertex skin
 	// (tr_plantskel.cpp), before the VBO that carries the skin
 	R_BuildPlantSkeleton(mdvModel);
@@ -1813,6 +1815,7 @@ R_ModelInit
 ===============
 */
 void R_ModelInit( void ) {
+	R_InitRockModelProfiles();
 	model_t		*mod;
 
 	// leave a space for NULL model
