@@ -25,7 +25,7 @@ void GetParams(vec4_t params)
 {
 	const viewParms_t& view = backEnd.viewParms;
 	const float *proj = view.projectionMatrix;
-	VectorSet4(params, (float)Com_Clampi(2, 24, r_rockEdgeWidth->integer),
+	VectorSet4(params, (float)Com_Clampi(1, 5, r_rockEdgeWidth->integer),
 		0.5f * view.viewportWidth * proj[0], proj[10], proj[14]);
 }
 
@@ -76,7 +76,7 @@ void R_CreateRockEdgeImages(int width, int height, int hdrFormat)
 	while (mip && (width >> mip < 1 || height >> mip < 1))
 		--mip;
 	field = R_ScreenCreateMipImage("*rockEdgeField", width, height, GL_RG16F,
-		GL_RG, GL_FLOAT, mip + 1, qfalse);
+		GL_RG, GL_FLOAT, mip + 1, qtrue);
 	depth = R_ScreenCreateImage("*rockEdgeDepth", width, height, GL_DEPTH24_STENCIL8, qfalse);
 	scene = R_ScreenCreateImage("*rockEdgeScene", width, height, hdrFormat, qfalse);
 }

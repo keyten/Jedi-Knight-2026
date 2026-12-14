@@ -140,7 +140,7 @@ def main():
 seta r_ext_framebuffer_multisample 0
 seta r_reliefMapping 0
 seta r_rockEdge 1
-seta r_rockEdgeWidth 18
+seta r_rockEdgeWidth 4
 vid_restart
 """)
     print(f"{len(MATERIALS) - len(missing)} height images, {len(manifest)} material entries")
