@@ -2660,10 +2660,12 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 			Com_Clamp(1.0f, 1024.0f, r_rainVolumeGroundHeight->value),
 			MAX(tr.weatherSystem->depthRangeWorld, 1.0f), ground ? 1.0f : 0.0f);
 		VectorSet4(block.rainColor, rain.optical.atmosphericMediumTint[0],
-			rain.optical.atmosphericMediumTint[1], rain.optical.atmosphericMediumTint[2], intensity);
+			rain.optical.atmosphericMediumTint[1], rain.optical.atmosphericMediumTint[2],
+			rain.rawParticleCount > 5000 ? refdef->floatTime : -1.0f);
 		const float lodNear = MAX(0.0f, r_rainLODNear->value);
 		const float lodMid = MAX(lodNear + 1.0f, r_rainLODMid->value);
 		const qboolean lodActive = (qboolean)(r_rainLOD->integer != 0 && !R_CompareOff(RC_RAINLOD));
+		VectorSet4(block.rainFlow, rain.wind[0], rain.wind[1], r_rainWindEffects->value, refdef->floatTime);
 		VectorSet4(block.rainLod, lodNear, lodMid,
 			Com_Clamp(0.0f, 1.0f, r_rainLODFarVolumeCoupling->value), lodActive ? 1.0f : 0.0f);
 	}

@@ -896,6 +896,8 @@ cvar_t *r_waterParticlesBubbles;
 cvar_t *r_waterParticlesDistance;
 cvar_t *r_waterParticlesProfile;
 cvar_t *r_waterParticlesDebug;
+cvar_t *r_rainDensity;
+cvar_t *r_rainWindEffects;
 cvar_t *r_rainStreakWidth;
 cvar_t *r_rainStreakLength;
 cvar_t *r_rainStreakOpacity;
@@ -2254,6 +2256,12 @@ void R_Register( void )
 	R_CvarRange(r_rainLODMid, 1.0f, 32768.0f, qfalse);
 	R_CvarRange(r_rainLODDensityFloor, 0.05f, 1.0f, qfalse);
 	R_CvarRange(r_rainLODFarVolumeCoupling, 0.0f, 1.0f, qfalse);
+	r_rainDensity = R_Cvar("r_rainDensity", "1", CVAR_ARCHIVE,
+		"Heavy rain particle multiplier (1-6), applied on the next heavyrain command");
+	R_CvarRange(r_rainDensity, 1, 6, qtrue);
+	r_rainWindEffects = R_Cvar("r_rainWindEffects", "0", CVAR_ARCHIVE,
+		"Wind-driven rain sheets, surface shear, spray and wet-film normals (0-1)");
+	R_CvarRange(r_rainWindEffects, 0, 1, qfalse);
 	r_rainStreakWidth = R_Cvar("r_rainStreakWidth", "1", CVAR_ARCHIVE,
 		"r_rainStreaks: streak width scale");
 	r_rainStreakLength = R_Cvar("r_rainStreakLength", "1", CVAR_ARCHIVE,

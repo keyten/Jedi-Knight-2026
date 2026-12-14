@@ -168,6 +168,7 @@ uniform sampler2D u_ShadowMap;
 uniform int u_WeatherType;
 uniform vec4 u_RainStreak;	// width scale, length scale, weather depth range
 uniform vec4 u_RainShade;	// opacity, lighting mix, world size of a pixel at distance 1, debug
+uniform vec4 u_RainFlow;
 uniform vec4 u_RainLod;		// near distance, mid/far distance, density floor, active/debug
 uniform vec4 u_RainLight;	// light without a grid, light grid valid
 uniform int u_RainProfileEnabled;
@@ -275,6 +276,30 @@ void EmitRain()
 	}
 
 	vec3 axis = vec3(var_Velocity[0].xy, 1.0);
+	float sheetWeight = 1.0;
+	if (u_RainStreak.w >= 0.0)
+	{
+		vec2 sheet = P.xy + P.z * vec2(0.31, -0.23);
+		float gust = sin(sheet.x * 0.014 + sheet.y * 0.009 - u_RainStreak.w * 2.2);
+		axis.xy += vec2(0.12, -0.07) * gust;
+		sheetWeight = (1.0 + 0.36 * gust) * mix(0.65, 1.35, smoothstep(80.0, 550.0, viewDistance));
+	}
+	if (u_RainFlow.z > 0.0)
+	{
+		vec2 drift = u_RainFlow.xy / (1.0 + length(u_RainFlow.xy));
+		vec2 q = P.xy + drift * (P.z * 0.65 - u_RainFlow.w * 180.0);
+		float wave = sin(dot(q, vec2(0.026, 0.018)) + sin(q.y * 0.012));
+		sheetWeight *= mix(1.0, 0.4 + 2.1 * smoothstep(-0.5, 1.0, wave), u_RainFlow.z);
+		vec4 depth = u_ShadowMvp * vec4(P, 1.0);
+		float surface = textureLod(u_ShadowMap, depth.xy / depth.w * 0.5 + 0.5, 0.0).r;
+		float height = (surface - WeatherDepth(P)) * u_RainStreak.z;
+		float shear = u_RainFlow.z * (1.0 - smoothstep(0.0, 100.0, height));
+		vec4 upstream = u_ShadowMvp * vec4(P - vec3(drift * 65.0, 0.0), 1.0);
+		float upDepth = textureLod(u_ShadowMap, upstream.xy / upstream.w * 0.5 + 0.5, 0.0).r;
+		float wake = smoothstep(4.0, 50.0, abs(surface - upDepth) * u_RainStreak.z);
+		axis.xy += vec2(-drift.y, drift.x) * shear * wake * 0.35 * sin(dot(q, vec2(0.09, 0.13)));
+		axis.xy -= drift * shear * (0.6 + 0.25 * wave);
+	}
 	vec3 across = cross(V, axis);
 	float acrossSquared = dot(across, across);
 	if (acrossSquared < 1e-5)
@@ -296,12 +321,16 @@ void EmitRain()
 	// Broaden the profile by the pixel filter and a little foreground defocus.
 	// Reduce its peak by the same ratio to preserve integrated coverage.
 	float filterWidth = pixelSize * mix(0.90, 0.62, smoothstep(25.0, 110.0, viewDistance));
+	if (u_RainStreak.w >= 0.0)
+		radius = min(radius, 0.72 * pixelSize);
+	if (rand.w > 0.94)
+		filterWidth *= 1.0 + u_RainFlow.z * 1.8 * (1.0 - smoothstep(40.0, 145.0, viewDistance));
 	float profileWidth = length(vec2(radius, filterWidth));
 	// Keep the ribbon inside the CPU chunk bounds, including at low resolutions.
 	float halfWidth = min(2.4 * profileWidth, max(1.15 * presetWidth, 0.5 * pixelSize) + 4.0);
 	float subPixel = radius / profileWidth;
 
-	float brightness = mix(0.52, 1.48, rand.z * rand.z);
+	float brightness = sheetWeight * mix(0.52, 1.48, rand.z * rand.z);
 	float projectedLength = 2.0 * verticalExtent * sqrt(acrossSquared) / viewDistance;
 	float motionFade = smoothstep(0.0, 1.25 * pixelSize, projectedLength);
 	float opacity = u_Color.a * u_RainShade.x * mix(0.72, 1.0, rand.w) * subPixel * lodAlpha * motionFade;

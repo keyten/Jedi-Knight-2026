@@ -576,12 +576,32 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 			float ground = 1.0 - smoothstep(0.0, u_FroxelRainGround.y, clearance);
 			e += u_FroxelRainGround.x * exposure * distanceFade * ground * lodWeight;
 		}
+		if (u_FroxelRainColor.w >= 0.0)
+		{
+			// Sloping sheets move across the view, with fine structure near the ground.
+			float t = u_FroxelRainColor.w;
+			vec2 sheet = p.xy + p.z * vec2(0.31, -0.23);
+			float gust = sin(sheet.x * 0.014 + sheet.y * 0.009 - t * 2.2);
+			float spray = sin(sheet.y * 0.038 - sheet.x * 0.024 + gust * 2.0 - t * 4.3);
+			e *= 0.78 + 0.38 * gust + 0.20 * spray;
+		}
+		float flow = u_FroxelRainFlow.z;
+		if (flow > 0.0 && e > 0.0)
+		{
+			vec2 wind = u_FroxelRainFlow.xy;
+			vec2 drift = wind / (1.0 + length(wind));
+			vec2 q = p.xy + drift * (p.z * 0.65 - u_FroxelRainFlow.w * 180.0);
+			float wave = sin(dot(q, vec2(0.026, 0.018)) + sin(q.y * 0.012));
+			float bands = sin(dot(q, vec2(-0.041, 0.055)) + wave * 1.8);
+			e *= mix(1.0, 0.76 + 0.48 * wave + 0.22 * bands, flow);
+		}
 		plainExtinction += e;
 		extinction += e;
 #if defined(USE_FROXEL_RGB)
 		extinctionRGB += vec3(e); // neutral extinction; scattering is slightly cool
 #endif
-		FroxelAddScattering(lobes, e, u_FroxelRainColor.rgb, u_FroxelRainParams.y);
+		vec3 rainTint = u_FroxelRainColor.rgb * mix(vec3(1.0), vec3(0.58, 0.66, 0.85), flow);
+		FroxelAddScattering(lobes, e, rainTint, u_FroxelRainParams.y);
 	}
 #endif
 

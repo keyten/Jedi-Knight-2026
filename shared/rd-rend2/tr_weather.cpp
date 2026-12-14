@@ -50,6 +50,14 @@ namespace
 		}
 	}
 
+	void RB_RainFlowUniform(UniformDataWriter& writer)
+	{
+		const precipitationState_t& rain = backEnd.refdef.precipitation;
+		const vec4_t flow = { rain.wind[0], rain.wind[1],
+			rain.current ? r_rainWindEffects->value : 0.0f, backEnd.refdef.floatTime };
+		writer.SetUniformVec4(UNIFORM_RAINFLOW, flow);
+	}
+
 	void RB_WeatherDynamicUniform(UniformDataWriter& uniforms, bool active)
 	{
 		const vec4_t params = {
@@ -1045,6 +1053,7 @@ namespace
 			uniformDataWriter.SetUniformVec4(UNIFORM_COLOR, backEnd.refdef.precipitation.tint);
 			uniformDataWriter.SetUniformMatrix4x4(UNIFORM_WEATHERMVP, weather.weatherMVP);
 			uniformDataWriter.SetUniformVec4(UNIFORM_SPLASHPARAMS, params);
+			RB_RainFlowUniform(uniformDataWriter);
 			uniformDataWriter.SetUniformVec4(UNIFORM_SPLASHPARAMS2, params2);
 			uniformDataWriter.SetUniformVec4(UNIFORM_RAINLIGHT, light);
 			RB_WeatherDynamicUniform(uniformDataWriter, true);
@@ -1512,7 +1521,9 @@ void RE_WorldEffectCommand(const char *command)
 		if (!tr.weatherSystem->weatherSlots[WEATHER_RAIN].active)
 			tr.weatherSystem->activeWeatherTypes++;
 
-		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount = 5000;
+		// Extra samples improve coverage without changing the precipitation rate.
+		tr.weatherSystem->weatherSlots[WEATHER_RAIN].particleCount =
+			MIN(5000 * r_rainDensity->integer, maxWeatherTypeParticles[WEATHER_RAIN]);
 		tr.weatherSystem->weatherSlots[WEATHER_RAIN].active = true;
 		tr.weatherSystem->rainSubtype = RAIN_WEATHER_HEAVY;
 		tr.weatherSystem->weatherSlots[WEATHER_RAIN].gravity = 2.8f;
@@ -2014,11 +2025,10 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 		if (rainStreaks)
 		{
 			RB_RainCameraVelocity(cameraVelocity);
-			const image_t *rainImage = weatherObject->drawImage;
 			rainStreak[0] = r_rainStreakWidth->value;
 			rainStreak[1] = r_rainStreakLength->value;
 			rainStreak[2] = tr.weatherSystem->depthRangeWorld;
-			rainStreak[3] = (rainImage && (rainImage->flags & IMGFLAG_SRGB)) ? 1.0f : 0.0f;
+			rainStreak[3] = weatherObject->particleCount > 5000 ? backEnd.refdef.floatTime : -1.0f;
 			rainShade[0] = r_rainStreakOpacity->value;
 			rainShade[1] = r_rainStreakLighting->value;
 			// world size of one pixel at distance 1
@@ -2142,6 +2152,7 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 					uniformDataWriter.SetUniformInt(UNIFORM_RAINPROFILEENABLED, rainProfiles ? 1 : 0);
 					uniformDataWriter.SetUniformVec4(UNIFORM_RAINSTREAK, rainStreak);
 					uniformDataWriter.SetUniformVec4(UNIFORM_RAINSHADE, rainShade);
+					RB_RainFlowUniform(uniformDataWriter);
 					uniformDataWriter.SetUniformVec4(UNIFORM_RAINLOD, rainLodParams);
 					uniformDataWriter.SetUniformVec4(UNIFORM_RAINLIGHT, rainLight);
 					uniformDataWriter.SetUniformVec3(UNIFORM_CAMERAVELOCITY, cameraVelocity);
@@ -2308,7 +2319,7 @@ void R_ResolvePrecipitationState(const trRefdef_t *refdef, const viewParms_t *vi
 	state->opticalProfile = state->subtype;
 	state->rawParticleCount = rain.active ? rain.particleCount : 0;
 	state->normalizedIntensity = rain.active ?
-		Com_Clamp(0.0f, 2.0f, rain.particleCount / 5000.0f) : 0.0f;
+		Com_Clamp(0.0f, 2.0f, MIN(rain.particleCount, 5000) / 5000.0f) : 0.0f;
 	VectorCopy(ws.windDirection, state->wind);
 	if (rain.active)
 	{
@@ -3038,6 +3049,7 @@ void RB_WeatherWetnessBind(const shader_t *shader, const shaderStage_t *pStage,
 		// Both sample depth from B; the raw depth fallback samples R.
 		persistentMap ? (persistentWorld ? 1.0f : -1.0f) : 0.0f
 	};
+	RB_RainFlowUniform(uniformDataWriter);
 	uniformDataWriter.SetUniformVec4(UNIFORM_WETNESSPARAMS3, params3);
 	if (!wetnessActive)
 	{

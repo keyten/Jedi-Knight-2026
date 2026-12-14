@@ -13,6 +13,8 @@ Original rain is thin bright lines that look the same in a lit street and a dark
 **Cost:** light to medium in rain.
 
 - `r_rainStreaks 0` — 1 modern streaks.
+- `r_rainWindEffects 0` - blend from 0 (off) to 1 for moving rain bands, wind shear near exposed surfaces, directional spray and wet ripples. Uses the current weather wind. Edge turbulence is estimated from the weather depth map.
+- Try [wind-rain.cfg](../samples/wind-rain.cfg) after loading any outdoor map. Enable `r_volumetricFog 2` and `r_weatherWetness 1` before `vid_restart` for mist and wet surfaces. The preset starts heavy rain at six times the base particle count. Lower `r_rainDensity` and reissue `r_we heavyrain` to reduce GPU load. Toggle `r_rainWindEffects` live to compare at fixed density.
 - `r_rainStreakOpacity 1`, `r_rainStreakWidth 1`, `r_rainStreakLength 1` — opacity and size multipliers.
 - `r_rainStreakLighting 1` — 0 fixed brightness, as originally; 1 lit by the sun and the map.
 - `r_rainStreakProfiles 1` — use optional Columbia CAVE profiles for resolved modern streaks. Set to 0 to switch to the analytical profile at runtime.

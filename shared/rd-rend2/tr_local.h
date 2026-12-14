@@ -1770,7 +1770,8 @@ struct VolumetricFogBlock
 	vec4_t heightFogTop;			// x: top above the base (0 = no cutoff), yzw: extinction color (r_volumetricFogRGBExtinction, 1 1 1)
 	vec4_t rainParams;				// rain medium: extinction, anisotropy, max distance, enabled
 	vec4_t rainGround;				// near-ground extinction, height, weather depth range, active
-	vec4_t rainColor;				// rgb scattering albedo, w: normalized intensity (debug)
+	vec4_t rainColor;				// rgb scattering albedo, w: dense rain time or -1
+	vec4_t rainFlow; // wind xy, strength, shader seconds
 	vec4_t rainLod;					// streak handoff: near distance, mid/far distance, volume coupling, active
 	vec4_t noiseParams;				// density noise: 1 / macro period, 1 / detail period, macro contrast, detail contrast
 	vec4_t noiseMacroOffset;		// wind offset of the macro noise (tile units), w: 1 = height fog is noisy
@@ -3162,6 +3163,7 @@ typedef enum
 	UNIFORM_WEATHERTYPE,		// weather.glsl: 0 legacy particle (snow, dust, sand, fog), 1 rain streak (r_rainStreaks)
 	UNIFORM_RAINSTREAK,			// width scale, length scale, depth range of the weather map (world units), sRGB coverage (0/1)
 	UNIFORM_RAINSHADE,			// opacity, lighting mix, world size of a pixel at distance 1, debug mode
+	UNIFORM_RAINFLOW,
 	UNIFORM_RAINLOD,				// near distance, mid/far distance, density floor, LOD active
 	UNIFORM_RAINLIGHT,			// rgb = light without a grid, w = light grid valid (0/1)
 	UNIFORM_RAINPROFILEENABLED,
@@ -5416,6 +5418,7 @@ extern cvar_t	*r_waterParticlesBubbles;
 extern cvar_t	*r_waterParticlesDistance;
 extern cvar_t	*r_waterParticlesProfile;
 extern cvar_t	*r_waterParticlesDebug;
+extern cvar_t	*r_rainDensity, *r_rainWindEffects;
 extern cvar_t	*r_rainStreakWidth;
 extern cvar_t	*r_rainStreakLength;
 extern cvar_t	*r_rainStreakOpacity;

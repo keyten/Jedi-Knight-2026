@@ -998,6 +998,7 @@ uniform vec4 u_LiquidSurface;
 // rain wetness, tr_weather.cpp RB_WeatherWetnessBind
 uniform sampler2D u_WeatherDepthMap; // static depth, or persistent water/depth (rg)
 uniform mat4 u_WeatherMvp;
+uniform vec4 u_RainFlow;
 uniform vec4 u_WetnessParams;  // strength (< 0: excluded draw), roughness scale, darkening, normal flattening
 uniform vec4 u_WetnessParams2; // depth bias, normal offset (world), debug view, split x
 uniform vec4 u_WetnessParams3; // facing floor, physical porosity (0/1), material class, persistent world (0/1)
@@ -5269,6 +5270,17 @@ void main()
 				vec3 tilt = vec3(-rippleSlope, 0.0);
 				N = normalize(N + tilt - wetGeoNormal * dot(wetGeoNormal, tilt));
 			}
+		}
+
+		// Filter the wind ripples before the projected wavelength becomes subpixel.
+		if (u_RainFlow.z > 0.0 && wetness > 0.0 && wetGeoNormal.z > 0.5)
+		{
+			vec2 wind = u_RainFlow.xy / (1.0 + length(u_RainFlow.xy));
+			vec2 q = (u_ViewOrigin - var_ViewDir.xyz).xy - wind * (u_RainFlow.w * 42.0);
+			float fade = 1.0 - smoothstep(0.7, 3.0, rippleFootprint);
+			vec2 waves = vec2(PuddleValueNoise(q * 0.71), PuddleValueNoise(q * 0.93 + 31.7)) - 0.5;
+			vec3 tilt = vec3(waves, 0.0) * (0.12 * wetness * fade * u_RainFlow.z);
+			N = normalize(N + tilt - wetGeoNormal * dot(wetGeoNormal, tilt));
 		}
 
 		// Runoff: where puddles fade out with the slope, a film runs down.
