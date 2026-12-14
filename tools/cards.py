@@ -9,6 +9,11 @@ reports them so new docs don't go unnoticed.
 `MEDIA` holds screenshots and videos per card id (`<page>/<section anchor>`):
 
     MEDIA = {
+    'water/river-foam-and-waves-at-rocky-banks': [
+        {'type': 'image', 'src': 'assets/media/gallery/water/river-foam-waterfall.webp', 'caption': 'The southern waterfall on yavin1b. Foam spreads from the plunge pool.'},
+        {'type': 'image', 'src': 'assets/media/gallery/water/river-foam-downstream.webp', 'caption': 'Farther down yavin1b. Foam follows the current between rocks.'},
+        {'type': 'image', 'src': 'assets/media/gallery/water/river-wave-reflection-comparison.webp', 'caption': 'The same test wave with the rock mask disabled (left) and enabled (right). Red shows crests and blue shows troughs.'},
+    ],
 
         "post-processing/tone-mapping": [
             {"type": "image", "src": "assets/media/tonemap/aces.jpg", "caption": "ACES"},
@@ -192,6 +197,7 @@ SECTIONS = [
         ]),
         ("Waterfalls", "water", [
             ("Waterfalls and rapids", "Falling water with streaks, white aeration, mist and a churning pool.", "r_waterfall"),
+            ('River foam and waves at rocky banks', 'Waterfall foam drifts downstream as waves rebound from rocks.', 'r_waterSolidBanks'),
         ]),
     ]),
     ("vegetation", "Vegetation",

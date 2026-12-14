@@ -2822,6 +2822,36 @@ window.FEATURES = {
    }
   ]
  },
+ "water/river-foam-and-waves-at-rocky-banks": {
+  "group": "Water · Waterfalls",
+  "title": "River foam and waves at rocky banks",
+  "cvar": "r_waterSolidBanks",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "River foam and waves at rocky banks",
+    "html": "<p>Waves from the southern waterfall on <code>yavin1b</code> travel down the channel. At a rocky bank, part of a wave reflects and part of its motion dissipates. Foam forms where the falling water hits the pool and where waves break, then follows the current around rocks.</p>\n<ul><li><code>r_waterFlux 1</code> enables wave-aligned foam and waterfall aeration. Values from 0 to 1 control the strength.</li><li><code>r_waterSolidBanks 1</code> includes static rock and bank geometry in the wave, foam and current grids. Run <code>vid_restart</code> and reload the map after changing it.</li><li>Enable <code>r_waterSurface</code>, <code>r_waterInteraction</code>, <code>r_waterFoamField</code>, <code>r_waterFlow</code>, <code>r_waterFlowField</code>, <code>r_waterFlowImpact</code>, <code>r_waterfall</code> and <code>r_waterfallImpact</code> for the complete effect. Both new settings default to 0.</li></ul>\n<p>The bank mask is built at map load. Moving objects can disturb the water through the interaction system. Rock wakes are approximated with stationary circulation in the current field.</p>\n<p>The waterfall and downstream clips show the rendered effect. The wave-height comparison uses the same single impulse on both sides. Red shows crests and blue shows troughs.</p>\n<p>Technical notes and settings are in the <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/42124f10a/docs/rend2-water-flux.md\" target=\"_blank\" rel=\"noopener\">river foam reference</a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/river-foam-waterfall.webp",
+    "caption": "The southern waterfall on yavin1b. Foam spreads from the plunge pool."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/river-foam-downstream.webp",
+    "caption": "Farther down yavin1b. Foam follows the current between rocks."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/water/river-wave-reflection-comparison.webp",
+    "caption": "The same test wave with the rock mask disabled (left) and enabled (right). Red shows crests and blue shows troughs."
+   }
+  ]
+ },
  "foliage/fuller-grass": {
   "group": "Vegetation · Grass",
   "title": "Fuller grass",
