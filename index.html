@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=a9231dddc40f">
+<link rel="stylesheet" href="assets/style.css?v=b97fa9e2b9be">
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
@@ -129,6 +129,8 @@
         <p class="subgroup">Look</p>
         <div class="grid">
           <article class="card" data-feature="characters/light-across-the-body" tabindex="0" role="button" aria-haspopup="dialog"><h4>Light across the body</h4><p>Characters are lit at several points of the body or per pixel instead of one point.</p><code>r_entityLightGrid</code></article>
+          <article class="card" data-feature="characters/multiple-lights-on-characters" tabindex="0" role="button" aria-haspopup="dialog"><h4>Multiple lights on characters</h4><p>See a blue blade, warm panels and sunlight pick out different parts of the same suit of armor.</p><code>r_characterLighting</code></article>
+          <article class="card" data-feature="characters/armor-detail-in-bright-flashes" tabindex="0" role="button" aria-haspopup="dialog"><h4>Armor detail in bright flashes</h4><p>Keep panel lines and seams visible during a close blaster shot or explosion.</p><code>r_characterPointLimit</code></article>
           <article class="card" data-feature="characters/sun-on-characters" tabindex="0" role="button" aria-haspopup="dialog"><h4>Sun on characters</h4><p>Characters are lit from the real sun direction, matching their shadow on the ground.</p><code>r_entitySunLight</code></article>
           <article class="card" data-feature="characters/ambient-light-from-the-surroundings" tabindex="0" role="button" aria-haspopup="dialog"><h4>Ambient light from the surroundings</h4><p>Ambient light on characters differs by side, taken from nearby reflections.</p><code>r_diffuseIBL</code></article>
           <article class="card" data-feature="characters/skin-subsurface-scattering" tabindex="0" role="button" aria-haspopup="dialog"><h4>Skin (subsurface scattering)</h4><p>Light scatters under the skin, softening faces and hands.</p><code>r_skinSSS</code></article>
@@ -411,7 +413,7 @@ make_entity_physical &lt;entity_id&gt; &lt;mass&gt;</pre>
   <button class="modal-nav modal-next" type="button" aria-label="Next feature" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>
 
-<script src="assets/features.js?v=75d277c85aef"></script>
+<script src="assets/features.js?v=027b7bd7d871"></script>
 <script src="assets/main.js?v=0370731ac793"></script>
 </body>
 </html>

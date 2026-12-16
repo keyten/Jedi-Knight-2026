@@ -294,6 +294,25 @@ body.modal-open { overflow: hidden; }
   background: rgba(11,15,25,.78); border: 2px solid rgba(255,255,255,.9); box-shadow: 0 4px 14px rgba(0,0,0,.45);
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); transition: transform .15s;
 }
+/* Keep the grip clear of the armor. Scale both frames around the same
+   horizontal center and convert the divider position back to image space. */
+.ba-frame:has(.ba-after[src*="/characters/armor-detail-in-bright-flashes-"]) {
+  --zoom: 1.85;
+  --focus-y: 68%;
+}
+.ba-frame:has(.ba-after[src*="/characters/armor-detail-in-bright-flashes-explosion-"]) {
+  --zoom: 2.25;
+  --focus-y: 38%;
+}
+.ba-frame:has(.ba-after[src*="/characters/armor-detail-in-bright-flashes-"]) img {
+  transform: scale(var(--zoom));
+  transform-origin: 50% var(--focus-y);
+}
+.ba-frame:has(.ba-after[src*="/characters/armor-detail-in-bright-flashes-"]) .ba-before {
+  clip-path: inset(0 calc(50% + (50% - var(--pos)) / var(--zoom)) 0 0);
+}
+.ba-after[src*="/characters/armor-detail-in-bright-flashes-"] ~ .ba-handle span,
+.ba-after[src*="/characters/multiple-lights-on-characters-"] ~ .ba-handle span { top: 86%; }
 .ba-handle span::before, .ba-handle span::after {
   content: ""; position: absolute; top: 50%; width: 0; height: 0; margin-top: -5px;
   border-top: 5px solid transparent; border-bottom: 5px solid transparent;

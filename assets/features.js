@@ -831,6 +831,76 @@ window.FEATURES = {
    }
   ]
  },
+ "characters/multiple-lights-on-characters": {
+  "group": "Characters · Look",
+  "title": "Multiple lights on characters",
+  "cvar": "r_characterLighting",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Multiple lights on characters",
+    "html": "<p>A trooper next to a glowing panel can catch warm light on one arm and blue light from a passing saber on the other. Each character samples the lights around their own body. A blaster bolt or explosion contributes when the game effect submits a light. A bright sprite alone may have no light attached.</p>\n<h4>Getting started</h4>\n<p>Use a build with the character lighting controls. Enable Forward+, the depth prepass and local lights together. Reload the map after the restart.</p>\n<pre><code>set r_forwardPlus 1\nset r_depthPrepass 1\nset r_dlightMode 2\nset r_ltcAreaLights 1\nset r_ltcAutoAreaLights 1\nset r_ltcSaberAreaLights 1\nset r_sunlightMode 1\nset r_characterLightSources 31\nset r_characterLighting 1\nvid_restart</code></pre>\n<ul><li><code>r_characterLighting 0</code> <em>(restart)</em> — <strong>0</strong> keeps the existing grid settings. <strong>1</strong> samples emissive materials at three heights on each Ghoul2 model. Forward+ shades local lights and the extended shape of area lights per pixel. Start here for close views.</li><li><strong>2</strong> also blends diffuse light from eligible unshadowed points, rectangles and lines through those three directional samples (L1 spherical harmonics). Nearby light can look softer. Specular highlights stay separate per light. Spotlights, the sun and shadowed blades retain per-pixel visibility.</li></ul>\n<h4>Choose the sources</h4>\n<p>Add the values for the sources you want in <code>r_characterLightSources 31</code> <em>(restart)</em>.</p>\n<ul><li><strong>1</strong> — emissive surfaces such as wall panels.</li><li><strong>2</strong> — area lights (LTC), including ceiling lamps and saber blades.</li><li><strong>4</strong> — points and spotlights, including blaster fire and explosions.</li><li><strong>8</strong> — direct sunlight on maps with a sun.</li><li><strong>16</strong> — reflected light, environment maps and fallback fill.</li></ul>\n<p>Modes 1 and 2 bypass the original baked light grid for these characters. To use a prepared reflected field, enable <code>r_lightReconUse 1</code> and <code>r_lightReconEntities 1</code>. Without it, <code>r_characterAmbient 0.14</code> supplies neutral fill. Set it to 0 to inspect individual sources. Enabling this feature does not bake a new field. Unlit surfaces and menu models keep their existing appearance.</p>\n<p><strong>Compare</strong> — use mask 27 to remove point lights and spots from characters, or 23 to remove the sun. Return to 31 for all five groups. See <a href=\"#f/characters/armor-detail-in-bright-flashes\">Armor detail in bright flashes</a> to adjust intense nearby lights.</p>\n<h4>Cost and diagnostics</h4>\n<ul><li><code>r_characterEmitterCache 1</code> reuses unchanged emitter calculations and sampled texture masks. Moving models still update light positions and directions. Use 0 for a timing baseline or 2 to verify cached results against a fresh calculation.</li><li><code>r_characterLightProfile 0</code> — 1 logs CPU timings in microseconds. Mode 2 logs scene light counts, summed point colors and sun availability. Turn profiling off for frame benchmarks.</li></ul>\n<p>In a fixed t1_danger view with 43 character receivers at 960 × 540, the sum of the median CPU times for collecting level and model emitters fell from 3.06 to 0.89 ms with caching. A second comparison gave 4.44 to 1.03 ms. Total frame times varied substantially. These figures cover only emitter collection.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/multiple-lights-on-characters-saber-before.png",
+    "caption": "Original character lighting on t1_danger (mode 0)."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/multiple-lights-on-characters-saber-after.png",
+    "caption": "Mode 1, mask 31. Compare the blue edge of the left arm and the warmer right side."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/multiple-lights-on-characters-sun-before.png",
+    "caption": "Hoth with direct sun disabled on characters (mask 23)."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/multiple-lights-on-characters-sun-after.png",
+    "caption": "Mask 31 restores highlights on the helmet, shoulder and thighs. Snow moves between captures."
+   }
+  ]
+ },
+ "characters/armor-detail-in-bright-flashes": {
+  "group": "Characters · Look",
+  "title": "Armor detail in bright flashes",
+  "cvar": "r_characterPointLimit",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Armor detail in bright flashes",
+    "html": "<p>Look at the rectangular panel on the trooper’s back during a shot. A nearby light can turn the whole plate white. A soft limit keeps the red tint while revealing the panel edge, belt and shoulder seams.</p>\n<ul><li><code>r_characterPointLimit 0.5</code> works immediately in <code>r_characterLighting</code> modes 1 and 2. Set it to <strong>0</strong> to disable the limit. Try <strong>0.95</strong> for brighter peaks.</li></ul>\n<p>The renderer scales all three color channels together before shading the material or projecting light into the body probes. Light below one quarter of the limit keeps its original intensity. Brighter point lights gradually approach the limit. This applies to each point light on the character, including lights unrelated to combat. Several lights and glossy highlights can still add up.</p>\n<p>The blade, spotlights, sunlight, level lighting and full-screen damage flash keep their original brightness. The bright core of the bolt is still visible.</p>\n<p><strong>Compare</strong> — both pairs use <a href=\"#f/characters/multiple-lights-on-characters\">Multiple lights on characters</a> in mode 1 with mask 31 on t1_danger. Each pair holds the game time and light inputs fixed while the limit changes from 0 to 0.5. Camera shake can shift the explosion view slightly.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/armor-detail-in-bright-flashes-blaster-before.png",
+    "caption": "Blaster shot with the limit off. The back plate washes out."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/armor-detail-in-bright-flashes-blaster-after.png",
+    "caption": "Limit 0.5. Red light still reaches the belt and shoulders. The bolt stays bright."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/armor-detail-in-bright-flashes-explosion-before.png",
+    "caption": "Explosion with the limit off. Large areas of armor turn white."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/characters/armor-detail-in-bright-flashes-explosion-after.png",
+    "caption": "Limit 0.5. The plates remain distinct through the damage flash. Camera shake shifts the view slightly."
+   }
+  ]
+ },
  "characters/sun-on-characters": {
   "group": "Characters · Look",
   "title": "Sun on characters",
