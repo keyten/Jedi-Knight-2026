@@ -375,6 +375,14 @@ Ordinary POM only fakes depth inside a surface; its outline stays flat. This dra
 
 Design notes: [rend2-silhouette-pom.md](../rend2-silhouette-pom.md).
 
+<!-- gallery:materials/relief-silhouettes -->
+A close view of the tile edge in t3_hevil. The same optional PBR textures and height maps are used in both images. A camera-attached spotlight makes the edge readable. The dark strip stays in place as the tile outline starts to follow the relief.
+
+![Ordinary POM leaves a straight outer edge along the dark strip](../rendering-gallery/materials/relief-silhouettes-before.jpg)
+
+![Silhouette POM breaks the edge along the joints between tiles](../rendering-gallery/materials/relief-silhouettes-after.jpg)
+<!-- /gallery:materials/relief-silhouettes -->
+
 ## Glass optics
 
 Close-up glass reflects its room with angle-dependent Fresnel, local prefiltered cubemaps and subtle surface detail: micro roughness, wipe marks and sparse abrasions. Frosted panes blur the background; curved Hoth glass refracts it. The new shader activates when projected surface bounds cover at least 25% of the view.

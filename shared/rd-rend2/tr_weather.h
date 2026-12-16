@@ -125,6 +125,7 @@ struct weatherWindState_t
 struct weatherSystem_t
 {
 	weatherObject_t weatherSlots[NUM_WEATHER_TYPES];
+	image_t *rainStreakProfiles;
 	VBO_t *debugBoundsVBO;
 	windObject_t windSlots[MAX_WINDOBJECTS];
 	weatherBrushes_t weatherBrushes[MAX_WEATHER_ZONES * 2];

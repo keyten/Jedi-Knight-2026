@@ -78,6 +78,8 @@ A value a renderer cvar can't take — a word where it needs a number, a value o
   - *Smoke:* soft smoke contact, smoke and glass ordering, volumetric smoke, lit smoke sprites
   - *Fire, sparks and explosions:* light from sparks and fire, heat haze, extra sparks and embers, fuller impacts and explosions, motion-blurred sparks
   - *Destruction:* breaking objects (fracture)
+  - *Stock FX:* [fire, exhaust and explosions](rendering-features/effects.md#stock-fire-exhaust-and-explosions), [arcs, sparks, water and dust](rendering-features/effects.md#stock-arcs-sparks-water-and-dust), [material impacts and weapon effects](rendering-features/effects.md#material-impacts-and-weapon-effects)
+  - *Authoring and performance:* [particle motion and materials](rendering-features/effects.md#authored-particle-motion-and-materials), [ribbon batching](rendering-features/effects.md#particle-ribbon-batching), [dense volumetric steam](rendering-features/effects.md#dense-volumetric-steam)
 
 ### Fog, sky and atmosphere
 

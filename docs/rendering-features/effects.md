@@ -53,6 +53,50 @@ All four settings need `vid_restart`:
 
 Design notes: [particle rendering](../rend2-particles.md), [measured costs and limitations](../rend2-smoke-volume-benchmark.md).
 
+## Animated explosion smoke and steam
+
+The optional `zzzzz_rend2_stock_smoke.pk3` updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.
+
+Copy the PK3 into `base` or the active mod directory. Run `exec rend2_stock_smoke.cfg`, then `vid_restart`. The preset enables motion, flipbooks, six-way sprite lighting, `r_volumetricFog 2`, `r_volumetricParticles 1` and `r_volumetricSelfShadow 2`. Set `r_volumetricParticles 0` for lit sprites alone, or `r_fxFlipbook 0` for a still image. To restore the original effect definitions, remove the PK3 and restart the game.
+
+**Lighting and light shafts.** The animated layer uses camera-facing sprites that pick up the direction, color and shadows of scene lighting. The same puffs contribute density to the [fog grid](#volumetric-smoke). Each volume is a soft ellipsoid that follows its sprite's motion, size and alpha fade. The existing rocket volume is carried forward, thermal smoke has denser and darker media, and steam has lighter, cooler media with more forward scattering.
+
+With [media self-shadowing](fog.md#shadows-inside-thick-fog), that density can dim light traveling through it. `r_volumetricSelfShadow 1` handles sunlight, and mode `2` also handles a limited set of dynamic lights. Apply the mode with `vid_restart`. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.
+
+**Measured cost.** Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.
+
+The newer [stock FX pack](#stock-fire-exhaust-and-explosions) includes these assets. [Dense volumetric steam](#dense-volumetric-steam) covers the expanded upload path.
+
+<!-- gallery:effects/animated-explosion-smoke-and-steam -->
+**Before / after, animated sprites:** Hoth3, with the same camera and effect seed for the rocket and thermal detonator. The third pair shows the map's running pressurized steam emitter. Volumetric FX particle injection was disabled in these captures.
+
+![Original lingering rocket smoke](../rendering-gallery/effects/stock-rocket-smoke-before.jpg)
+
+![Animated rocket smoke curls away from the blast](../rendering-gallery/effects/stock-rocket-smoke-after.jpg)
+
+![Original lingering thermal detonator smoke](../rendering-gallery/effects/stock-thermal-smoke-before.jpg)
+
+![Animated thermal detonator smoke rises and disperses](../rendering-gallery/effects/stock-thermal-smoke-after.jpg)
+
+![Original pressurized steam on Hoth3](../rendering-gallery/effects/stock-pressurized-steam-before.jpg)
+
+![Animated pressurized steam on Hoth3](../rendering-gallery/effects/stock-pressurized-steam-after.jpg)
+
+**Before / after, light shafts:** Hoth3 in hidden SP with a fixed test spotlight and a thin background haze. Each pair holds the same animated puffs, camera, light, and media self-shadowing setting while FX particle density switches off and on. Three overlapping rocket bursts, one thermal blast and one steam jet illuminate the near side of the volume and dim the beam beyond it. A separate control switches self-shadowing with and without particle density to account for attenuation by the background haze. The spotlight and haze are test fixtures.
+
+![Rocket smoke sprites in the spotlight](../rendering-gallery/effects/stock-rocket-light-shaft-before.jpg)
+
+![Rocket smoke with particle volume in the spotlight](../rendering-gallery/effects/stock-rocket-light-shaft-after.jpg)
+
+![Thermal detonator smoke sprites in the spotlight](../rendering-gallery/effects/stock-thermal-light-shaft-before.jpg)
+
+![Thermal detonator smoke with particle volume in the spotlight](../rendering-gallery/effects/stock-thermal-light-shaft-after.jpg)
+
+![Steam sprites in the spotlight](../rendering-gallery/effects/stock-steam-light-shaft-before.jpg)
+
+![Steam with particle volume in the spotlight](../rendering-gallery/effects/stock-steam-light-shaft-after.jpg)
+<!-- /gallery:effects/animated-explosion-smoke-and-steam -->
+
 ## Volumetric smoke
 
 Original smoke is a stack of flat transparent pictures. It doesn't block what is behind it in proportion to its thickness, lamps don't color it, and sun beams don't enter it. With this, smoke from effects also becomes real fog in the volumetric fog grid: it is lit and shadowed like the rest of the fog, hides the background according to its depth, and sabers glow inside it. The original sprites are still drawn on top.
@@ -88,7 +132,7 @@ volumetricMedia
 
 **How it works.** Each accepted particle adds a soft 3D blob of density to the fog cells it covers, every frame. Authored data wins; automatic matching is conservative and only accepts effects it recognizes. The most important particles are uploaded first, up to a limit.
 
-- `r_volumetricParticlesMax 128` — particles uploaded per frame.
+- `r_volumetricParticlesMax 128` controls the upload budget. With [expanded storage](#dense-volumetric-steam), 128 selects the expanded budget and lower values set an explicit cap.
 - `r_volumetricParticlesScale 1` — density multiplier.
 - `r_volumetricParticlesHistory 0.3` — how much frame averaging is kept where smoke changes; lower reduces smearing behind moving smoke.
 - `fx_physicalizationAggregate 0` — experimental: merge exactly overlapping automatic clouds.
@@ -111,6 +155,26 @@ Design notes: [legacy-fx-physicalization.md](../legacy-fx-physicalization.md).
 
 ![Authored smoke scatters light in the fog grid](../rendering-gallery/effects/volumetric-smoke-after.jpg)
 <!-- /gallery:effects/volumetric-smoke -->
+
+## Dense volumetric steam
+
+Many overlapping jets can exhaust the uniform-buffer budget of 128 uploaded smoke volumes. Set `r_volumetricParticlesStorage 1` and run `vid_restart` to use expanded shader storage on the OpenGL 4.3 compute fog path. It can hold up to 1,024 live submissions and the history required for recently expired particles. The renderer retains each particle's ellipsoid, density and lighting. The default setting is `0`. OpenGL 3.2 and configurations without the compute fog path use the uniform-buffer path.
+
+The default `r_volumetricParticlesMax 128` admits the expanded budget when expanded storage is active. An explicit value below 128 still lowers the budget. `r_volparticles` reports uploaded and capped volumes and the per-slice list pool.
+
+In hidden SP on Hoth3, twelve jets produced 257 live volumes. Expanded storage uploaded all 257 and dropped none. The uniform path uploaded 128. The same 96-volume budget produced pixel-identical frames in the checked region. Combined fog passes took 4.000 → 4.022 ms on the equal-budget comparison and 4.298–4.310 → 5.363 ms with 129 additional volumes. These RTX 2060 runs used a fixed spotlight and a thin background haze at 960 × 540. The GPU reported its P8 power state. [Storage details](../rend2-volumetric-fog.md#expanded-particle-storage) · [Smoke and steam light shafts](#animated-explosion-smoke-and-steam).
+
+<!-- gallery:effects/dense-volumetric-steam -->
+Hoth3 with the same camera, scene, puffs and spotlight. Only the volume budget and storage mode vary between the two pairs.
+
+![Before: Twelve steam jets with 128 volumes uploaded.](../rendering-gallery/effects/fx-public-steam-storage-before.jpg)
+
+![After: The same jets with all 257 volumes uploaded.](../rendering-gallery/effects/fx-public-steam-storage-after.jpg)
+
+![Before: Uniform storage with a 96-volume budget.](../rendering-gallery/effects/fx-public-steam-equal-budget-before.jpg)
+
+![After: Expanded storage with the same 96 volumes. The checked image region matched exactly.](../rendering-gallery/effects/fx-public-steam-equal-budget-after.jpg)
+<!-- /gallery:effects/dense-volumetric-steam -->
 
 ## Lit smoke sprites
 
@@ -258,6 +322,153 @@ Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#5-particle-motion-b
 
 ![Animated before / after](../rendering-gallery/effects/motion-blurred-sparks-comparison.gif)
 <!-- /gallery:effects/motion-blurred-sparks -->
+
+## Stock fire, exhaust and explosions
+
+The optional `~rend2_stock_fx.pk3` updates 66 stock effect definitions and includes the earlier [smoke and steam pack](#animated-explosion-smoke-and-steam). Warm and cool torches have distinct flame shapes and rising smoke. The early fireball uses its own atlas. Mines, detpacks and large scripted blasts have separately tuned lingering smoke. An additive hot trail and detached smoke puffs give rocket and jetpack exhaust different lifetimes. Ship exhaust and swoop boost use tuned age curves.
+
+Put the PK3 in `GameData/base` or the active mod directory and keep the `~` prefix for load priority. Run `exec rend2_stock_fx.cfg` and `vid_restart` to enable the render and client switches. The original authored pack supplies the Korriban entity override that selects the baked-light torch variant.
+
+In the hidden SP stress test with 24 emitters, main-view GPU time for the mini flame jet went from 3.31–3.34 to 2.97–3.03 ms. Rocket exhaust reduced recorded draw-list entries from 120–127 to 79–91. Its GPU ranges overlapped. [Installation, pack coverage and all four stress tests](../rend2-stock-fx-upgrade.md).
+
+<!-- gallery:effects/stock-fire-exhaust-and-explosions -->
+Hoth3 with the previous authored FX and stock smoke packages on the left, and the new package on the right.
+
+![Before: Warm torch using the previous authored pack.](../rendering-gallery/effects/fx-public-torch-before.jpg)
+
+![After: The updated flame silhouette and rolling smoke.](../rendering-gallery/effects/fx-public-torch-after.jpg)
+
+![Before: Blue torch using the previous authored pack.](../rendering-gallery/effects/fx-public-blue-torch-before.jpg)
+
+![After: Blue flame atlas and a separately fading plume.](../rendering-gallery/effects/fx-public-blue-torch-after.jpg)
+
+![Before: A staged mini flame jet using the previous pack.](../rendering-gallery/effects/fx-public-mini-jet-before.jpg)
+
+![After: The same jet with an animated hot core and fewer particles.](../rendering-gallery/effects/fx-public-mini-jet-after.jpg)
+
+![Before: A stress bank of staged rocket exhaust emitters.](../rendering-gallery/effects/fx-public-exhaust-before.jpg)
+
+![After: The same bank with detached soot puffs and a shorter hot trace.](../rendering-gallery/effects/fx-public-exhaust-after.jpg)
+
+![Before: Detpack explosion with the previous authored effects.](../rendering-gallery/effects/fx-public-detpack-before.jpg)
+
+![After: Detpack explosion with the updated fireball and lingering smoke.](../rendering-gallery/effects/fx-public-detpack-after.jpg)
+<!-- /gallery:effects/stock-fire-exhaust-and-explosions -->
+
+## Stock arcs, sparks, water and dust
+
+Power bolts keep their bright core and add short electric forks. Blue sparks use fewer redundant sprites and can use the GPU spark pool. The spark explosion's smoke children now point to their stock files.
+
+Water splashes pair short-lived spray with a ring aligned to the contact plane. Projectile impacts reuse the water entry event and ripple impulse. Waterfall contact spray works alongside the existing mist. Acid and lava retain their own color and fading. Rock impacts, falling dust and cold breath use animated puffs.
+
+With 24 emitters in hidden SP on Hoth3, main-view GPU time for blue sparks went from 3.13–3.80 to 2.90–2.99 ms on an RTX 2060. The water scene went from 3.05–3.11 to 3.31–3.44 ms with the new ring and animated spray cloud. [Stock effect pack and test setup](../rend2-stock-fx-upgrade.md).
+
+<!-- gallery:effects/stock-arcs-sparks-water-and-dust -->
+Hoth3 with the same effect paths staged with the previous and updated packages.
+
+![Before: Staged power bolt with its previous light and two lines.](../rendering-gallery/effects/fx-public-powerbolt-before.jpg)
+
+![After: Short electrical forks along the same core.](../rendering-gallery/effects/fx-public-powerbolt-after.jpg)
+
+![Before: A stress bank of 24 blue spark emitters.](../rendering-gallery/effects/fx-public-blue-sparks-before.jpg)
+
+![After: The same bank with fewer redundant CPU sprite particles.](../rendering-gallery/effects/fx-public-blue-sparks-after.jpg)
+
+![Before: Staged stock water impact.](../rendering-gallery/effects/fx-public-water-impact-before.jpg)
+
+![After: Shorter spray and an aligned expanding ring.](../rendering-gallery/effects/fx-public-water-impact-after.jpg)
+
+![Before: Staged dustfall effect with its stock smoke texture.](../rendering-gallery/effects/fx-public-falling-dust-before.jpg)
+
+![After: The same effect with animated drifting dust.](../rendering-gallery/effects/fx-public-falling-dust-after.jpg)
+<!-- /gallery:effects/stock-arcs-sparks-water-and-dust -->
+
+## Material impacts and weapon effects
+
+The impact trace selects directional metal sparks, a mineral dust puff or a short glass glint. Weapon-specific contact flashes, sounds and marks still play. The pack also updates saber contact sparks and steam, Force Lightning and Drain accents, and the Disruptor impact ring.
+
+- `fx_stockMaterialImpacts 1` adds material-specific details to supported blaster and projectile wall hits.
+- `fx_stockSaberTrail 1` fades the older edge, avoids stretched segments after large steps, and clips the SP blade to a solid hit.
+- `fx_stockSaberCore 1` stabilizes the glow and core width during ignition.
+- `fx_stockDisruptor 1` adds a brief warm halo between the existing start and impact positions of primary and charged shots.
+
+The four client controls default to off and apply live. Hidden SP captured live saber swings and Disruptor shots. Material-specific sprites were also staged directly for inspection. Both SP and MP client modules built in Release x64. [Compatibility and supported wall hits](../rend2-stock-fx-upgrade.md#client-controls).
+
+<!-- gallery:effects/material-impacts-and-weapon-effects -->
+Hoth3 live and staged captures. The last three images show direct previews of the individual material recipes.
+
+![Before: Live Disruptor shot at a console.](../rendering-gallery/effects/fx-public-disruptor-before.jpg)
+
+![After: The same shot with the warm halo on the traced beam.](../rendering-gallery/effects/fx-public-disruptor-after.jpg)
+
+![Before: Live swing with the legacy blade and trail.](../rendering-gallery/effects/fx-public-saber-before.jpg)
+
+![After: Live swing with the revised blade and trail settings.](../rendering-gallery/effects/fx-public-saber-after.jpg)
+
+![Before: Staged saber block using the original effects.](../rendering-gallery/effects/fx-public-saber-contact-before.jpg)
+
+![After: Revised spark trails and soft contact smoke.](../rendering-gallery/effects/fx-public-saber-contact-after.jpg)
+
+![Directional metal sparks. Direct EFX preview on Hoth3.](../rendering-gallery/effects/fx-public-impact-metal.jpg)
+
+![Mineral impact dust. Direct EFX preview on Hoth3.](../rendering-gallery/effects/fx-public-impact-stone.jpg)
+
+![Short glint for glass impacts. Direct EFX preview on Hoth3.](../rendering-gallery/effects/fx-public-impact-glass.jpg)
+<!-- /gallery:effects/material-impacts-and-weapon-effects -->
+
+## Authored particle motion and materials
+
+An EFX can give a smoke puff its own drag, curl, lift and wind response. Age curves control its size, opacity and brightness. The renderer blends adjacent frames of an authored sprite atlas. Six baked direction maps make the changing smoke shape respond to the scene's main light direction.
+
+- `fx_modernMotion 1` enables the authored forces and age curves.
+- `r_fxFlipbook 1` plays and blends the atlas. With the switch off the material uses its still frame.
+- `r_fxSixWay 1` enables directional shading when the material supplies the maps.
+- `fx_modernWorld 1` lets particles with `worldResponse` react to nearby motion and a Force Push. It also enables the separate surface-aware blaster detail.
+- `r_fxGpuParticleRange 1` lets the existing OpenGL 4.3 GPU spark, ember and dust pool skip inactive blocks at its ends. Overlapping bursts and pool wrap can keep the range wide.
+
+These switches default to off. The sample PK3 contains opt-in recipes and original art. The separate stock FX pack applies selected techniques to the stock effect paths. [Authoring syntax and SP preview commands](../rend2-modern-vfx.md) · [Stock FX pack](#stock-fire-exhaust-and-explosions).
+
+<!-- gallery:effects/authored-particle-motion-and-materials -->
+Controlled single-player Hoth3 captures of the sample PK3. Each pair isolates one switch.
+
+![Before: Sample smoke with stock particle motion.](../rendering-gallery/effects/fx-public-motion-before.jpg)
+
+![After: The same sample recipe with authored flow and age curves enabled.](../rendering-gallery/effects/fx-public-motion-after.jpg)
+
+![Before: Still fallback on the sample smoke material.](../rendering-gallery/effects/fx-public-flipbook-before.jpg)
+
+![After: Age-driven flipbook playback on the same effect.](../rendering-gallery/effects/fx-public-flipbook-after.jpg)
+
+![Before: Sample smoke under the fixed test light, directional masks off.](../rendering-gallery/effects/fx-public-six-way-before.jpg)
+
+![After: Six-way shading enabled under the same light.](../rendering-gallery/effects/fx-public-six-way-after.jpg)
+
+![Before: Sample smoke without world response.](../rendering-gallery/effects/fx-public-force-field-before.jpg)
+
+![After: The same sample smoke responding to a staged Force Push field.](../rendering-gallery/effects/fx-public-force-field-after.jpg)
+
+![Before: Sample sparks with particle history trails off.](../rendering-gallery/effects/fx-public-trail-shape-before.jpg)
+
+![After: The same sparks with their authored trails enabled.](../rendering-gallery/effects/fx-public-trail-shape-after.jpg)
+<!-- /gallery:effects/authored-particle-motion-and-materials -->
+
+## Particle ribbon batching
+
+An authored trail connects recent particle positions into a tapered ribbon. With batching enabled, compatible additive ribbons share a vertex pair between adjacent segments and send each ribbon as one indexed surface. The original UVs, colors, widths and triangles are retained.
+
+Set `fx_modernTrails 1` to draw authored ribbons and `r_fxTrailBatching 1` to batch them. Both default to off and apply live. Alpha-blended, depth-writing, multi-pass and cross-fog ribbons keep segment submission. Each batched ribbon sorts as one surface. The existing 192-segment budget still applies.
+
+On Hoth3 at 960 × 540 on an RTX 2060, 24 staged trails filled that budget with 192 segments from 18 ribbons. Two runs per mode collected 118 frames per run. Total draw-list items fell from 334 to 160. CPU main-view record and submission fell from 3.830–4.051 ms to 2.323–2.351 ms. Main-view GPU time fell from 4.793–5.056 ms to 3.202–3.249 ms.
+
+Six pixels in the trail region changed by one display code. The alpha fallback matched exactly. In a separate OpenGL 3.2 run with per-surface transparency sorting off, the original additive draws were already coalesced. In that case total draw items stayed at 120 and polygon submissions dropped from 197 to 23. [Benchmark and capture commands](../rend2-modern-vfx.md#ribbon-draw-batching).
+
+<!-- gallery:effects/particle-ribbon-batching -->
+Hoth3 with the same frozen trail history, camera and shader in each image.
+
+![Before: 24 staged ribbons with segment submission.](../rendering-gallery/effects/fx-public-ribbon-batch-before.jpg)
+
+![After: The same frozen ribbons with one indexed surface per compatible ribbon.](../rendering-gallery/effects/fx-public-ribbon-batch-after.jpg)
+<!-- /gallery:effects/particle-ribbon-batching -->
 
 ## Breaking objects (fracture)
 

@@ -16,6 +16,7 @@ in vec3 attr_Color;  // velocity
 out vec3 var_Velocity;
 out int var_Culled;
 out vec4 var_Rand;
+out vec3 var_RainUp;
 
 #if defined(USE_LIQUIDS)
 // r_volumetricWater (tr_liquid.cpp RB_LiquidWeatherSetupDraw): no weather inside a liquid brush.
@@ -88,6 +89,8 @@ void main()
 	{
 		uint h = HashUint(uint(gl_VertexID) * 747796405u + 2891336453u);
 		var_Rand = vec4(uvec4(h, h >> 8, h >> 16, h >> 24) & uvec4(255u)) / 255.0;
+		// Camera motion changes the trail alignment, not the drop's optical axis.
+		var_RainUp = vec3(-attr_Color.xy, max(-attr_Color.z, 0.05));
 
 		// velocity relative to the moving camera, never degenerating to a
 		// horizontal velocity (spawned particles start at rest)
@@ -117,6 +120,7 @@ void main()
 	}
 
 	var_Rand = vec4(0.0);
+	var_RainUp = vec3(0.0, 0.0, 1.0);
 
 	var_Velocity = attr_Color;
 	var_Velocity.z = min(-0.00001, var_Velocity.z);
@@ -164,8 +168,10 @@ uniform sampler2D u_ShadowMap;
 uniform int u_WeatherType;
 uniform vec4 u_RainStreak;	// width scale, length scale, weather depth range
 uniform vec4 u_RainShade;	// opacity, lighting mix, world size of a pixel at distance 1, debug
+uniform vec4 u_RainFlow;
 uniform vec4 u_RainLod;		// near distance, mid/far distance, density floor, active/debug
 uniform vec4 u_RainLight;	// light without a grid, light grid valid
+uniform int u_RainProfileEnabled;
 uniform sampler3D u_VolumetricLightMap;
 uniform vec3 u_LightGridOrigin;
 uniform vec3 u_LightGridCellInverseSize;
@@ -173,11 +179,15 @@ uniform vec3 u_LightGridCellInverseSize;
 in vec3 var_Velocity[];
 in int  var_Culled[];
 in vec4 var_Rand[];
+in vec3 var_RainUp[];
 
 out vec3 var_TexCoordAlpha;
 out vec3 var_RainContact;		// clearance above the rain occluder (world units), near fade, far fade
 flat out vec4 var_RainColor;	// tint * light, contact fade length
 flat out vec4 var_RainDebug;
+flat out vec3 var_RainProfile;	// view slice, profile fade, oscillation channel
+flat out vec3 var_RainSunProfile;
+flat out vec3 var_RainLocalProfile;
 
 float Luminance(vec3 color)
 {
@@ -186,7 +196,7 @@ float Luminance(vec3 color)
 
 // Lightmap equivalent light at the particle: 1 = a surface at full texture
 // brightness, which is the brightness the legacy tint assumed.
-vec3 RainLight(vec3 position)
+vec3 RainStaticLight(vec3 position, out vec3 directional)
 {
 	vec3 light = u_RainLight.rgb;
 	if (u_RainLight.w > 0.5)
@@ -199,16 +209,33 @@ vec3 RainLight(vec3 position)
 	// Droplets transmit light strongly when viewed toward the source. Use
 	// the grid irradiance to limit the forward lobe in shaded areas.
 	float sunLuminance = Luminance(u_PrimaryLightAmbient + u_PrimaryLightColor);
+	directional = vec3(0.0);
 	if (sunLuminance > 1e-4)
 	{
 		float sunVisibility = clamp(Luminance(light) / sunLuminance, 0.0, 1.0);
 		vec3 viewDir = normalize(position - u_ViewOrigin);
 		float forward = max(dot(viewDir, u_PrimaryLightOrigin.xyz), 0.0);
-		light += u_PrimaryLightColor * sunVisibility *
+		directional = u_PrimaryLightColor * sunVisibility *
 			(0.24 * pow(forward, 4.0) + 0.76 * pow(forward, 24.0));
 	}
-	light = mix(vec3(1.0), light, u_RainShade.y);
-	return WeatherApplyDynamicLight(light, position, vec3(0.0, 0.0, 1.0), 0.0);
+	light = mix(vec3(1.0), light + directional, u_RainShade.y);
+	directional *= u_RainShade.y;
+	return light;
+}
+
+// CAVE's angles are measured in the drop's vertical frame. The horizontal
+// profiles are mirrored about the view plane, and we integrate across width.
+vec3 RainProfileSource(vec3 up, vec3 viewPlane, vec3 light, float weight)
+{
+	if (weight <= 0.0)
+		return vec3(0.0);
+	float vertical = clamp(dot(up, light), -1.0, 1.0);
+	vec3 lightPlane = light - up * vertical;
+	float relative = dot(viewPlane, lightPlane) *
+		inversesqrt(max(dot(lightPlane, lightPlane), 1e-8));
+	float elevation = (degrees(asin(vertical)) + 90.0) / 20.0;
+	float azimuth = clamp((degrees(acos(clamp(relative, -1.0, 1.0))) - 10.0) / 20.0, 0.0, 8.0);
+	return vec3(elevation, azimuth, weight);
 }
 
 float WeatherDepth(vec3 position)
@@ -249,6 +276,30 @@ void EmitRain()
 	}
 
 	vec3 axis = vec3(var_Velocity[0].xy, 1.0);
+	float sheetWeight = 1.0;
+	if (u_RainStreak.w >= 0.0)
+	{
+		vec2 sheet = P.xy + P.z * vec2(0.31, -0.23);
+		float gust = sin(sheet.x * 0.014 + sheet.y * 0.009 - u_RainStreak.w * 2.2);
+		axis.xy += vec2(0.12, -0.07) * gust;
+		sheetWeight = (1.0 + 0.36 * gust) * mix(0.65, 1.35, smoothstep(80.0, 550.0, viewDistance));
+	}
+	if (u_RainFlow.z > 0.0)
+	{
+		vec2 drift = u_RainFlow.xy / (1.0 + length(u_RainFlow.xy));
+		vec2 q = P.xy + drift * (P.z * 0.65 - u_RainFlow.w * 180.0);
+		float wave = sin(dot(q, vec2(0.026, 0.018)) + sin(q.y * 0.012));
+		sheetWeight *= mix(1.0, 0.4 + 2.1 * smoothstep(-0.5, 1.0, wave), u_RainFlow.z);
+		vec4 depth = u_ShadowMvp * vec4(P, 1.0);
+		float surface = textureLod(u_ShadowMap, depth.xy / depth.w * 0.5 + 0.5, 0.0).r;
+		float height = (surface - WeatherDepth(P)) * u_RainStreak.z;
+		float shear = u_RainFlow.z * (1.0 - smoothstep(0.0, 100.0, height));
+		vec4 upstream = u_ShadowMvp * vec4(P - vec3(drift * 65.0, 0.0), 1.0);
+		float upDepth = textureLod(u_ShadowMap, upstream.xy / upstream.w * 0.5 + 0.5, 0.0).r;
+		float wake = smoothstep(4.0, 50.0, abs(surface - upDepth) * u_RainStreak.z);
+		axis.xy += vec2(-drift.y, drift.x) * shear * wake * 0.35 * sin(dot(q, vec2(0.09, 0.13)));
+		axis.xy -= drift * shear * (0.6 + 0.25 * wave);
+	}
 	vec3 across = cross(V, axis);
 	float acrossSquared = dot(across, across);
 	if (acrossSquared < 1e-5)
@@ -270,16 +321,46 @@ void EmitRain()
 	// Broaden the profile by the pixel filter and a little foreground defocus.
 	// Reduce its peak by the same ratio to preserve integrated coverage.
 	float filterWidth = pixelSize * mix(0.90, 0.62, smoothstep(25.0, 110.0, viewDistance));
+	if (u_RainStreak.w >= 0.0)
+		radius = min(radius, 0.72 * pixelSize);
+	if (rand.w > 0.94)
+		filterWidth *= 1.0 + u_RainFlow.z * 1.8 * (1.0 - smoothstep(40.0, 145.0, viewDistance));
 	float profileWidth = length(vec2(radius, filterWidth));
 	// Keep the ribbon inside the CPU chunk bounds, including at low resolutions.
 	float halfWidth = min(2.4 * profileWidth, max(1.15 * presetWidth, 0.5 * pixelSize) + 4.0);
 	float subPixel = radius / profileWidth;
 
-	float brightness = mix(0.52, 1.48, rand.z * rand.z);
+	float brightness = sheetWeight * mix(0.52, 1.48, rand.z * rand.z);
 	float projectedLength = 2.0 * verticalExtent * sqrt(acrossSquared) / viewDistance;
 	float motionFade = smoothstep(0.0, 1.25 * pixelSize, projectedLength);
 	float opacity = u_Color.a * u_RainShade.x * mix(0.72, 1.0, rand.w) * subPixel * lodAlpha * motionFade;
-	vec3 light = RainLight(P);
+	vec3 sun;
+	vec3 staticLight = RainStaticLight(P, sun);
+	WeatherDynamicResult dynamic = WeatherDynamicLight(P, vec3(0.0, 0.0, 1.0), 0.0);
+	vec3 light = WeatherComposeLighting(staticLight, dynamic);
+	vec3 profile = vec3(0.0);
+	vec3 sunProfile = vec3(0.0);
+	vec3 localProfile = vec3(0.0);
+	if (u_RainProfileEnabled != 0 && u_RainDynamic.z == 0.0)
+	{
+		// Fade with projected length so unresolved highlights converge to
+		// the analytical profile before they can alias.
+		profile.y = smoothstep(8.0, 24.0, projectedLength / pixelSize);
+		if (profile.y > 0.0)
+		{
+			vec3 up = normalize(var_RainUp[0]);
+			vec3 view = V / viewDistance;
+			float vertical = clamp(dot(up, view), -1.0, 1.0);
+			vec3 viewPlane = view - up * vertical;
+			viewPlane *= inversesqrt(max(dot(viewPlane, viewPlane), 1e-8));
+			// The downloadable database covers one camera hemisphere.
+			profile.x = min(degrees(asin(abs(vertical))) / 20.0, 4.0);
+			profile.z = floor(fract(dot(rand, vec4(53.0, 101.0, 167.0, 197.0))) * 4.0);
+			float energy = max(Luminance(light), 1e-4);
+			sunProfile = RainProfileSource(up, viewPlane, u_PrimaryLightOrigin.xyz, Luminance(sun) / energy);
+			localProfile = RainProfileSource(up, viewPlane, dynamic.primaryDirection, dynamic.primaryImportance / energy);
+		}
+	}
 	vec3 tint = u_Color.rgb / max(u_Color.a, 1e-4);
 	vec3 scatter = tint * light * brightness / (1.0 + 0.35 * Luminance(light));
 	vec4 rainColor = vec4(scatter, clamp(halfTrail.z * 0.4, 1.0, 5.0));
@@ -310,6 +391,9 @@ void EmitRain()
 		var_RainContact = vec3(clearance, nearFade, farFade);
 		var_RainColor = rainColor;
 		var_RainDebug = debugColor;
+		var_RainProfile = profile;
+		var_RainSunProfile = sunProfile;
+		var_RainLocalProfile = localProfile;
 		EmitVertex();
 	}
 	EndPrimitive();
@@ -360,6 +444,9 @@ void main()
 			var_RainContact = vec3(0.0);
 			var_RainColor = vec4(0.0);
 			var_RainDebug = vec4(0.0);
+			var_RainProfile = vec3(0.0);
+			var_RainSunProfile = vec3(0.0);
+			var_RainLocalProfile = vec3(0.0);
 			EmitVertex();
 		}
 		EndPrimitive();
@@ -369,6 +456,7 @@ void main()
 /*[Fragment]*/
 uniform vec4 u_Color;
 uniform sampler2D u_DiffuseMap;
+uniform sampler2D u_DeluxeMap;	// optional CAVE streak profiles
 
 uniform int u_WeatherType;
 uniform vec4 u_RainShade;	// opacity, lighting mix, world size of a pixel at distance 1, debug
@@ -377,9 +465,37 @@ in vec3 var_TexCoordAlpha;
 in vec3 var_RainContact;
 flat in vec4 var_RainColor;
 flat in vec4 var_RainDebug;
+flat in vec3 var_RainProfile;
+flat in vec3 var_RainSunProfile;
+flat in vec3 var_RainLocalProfile;
 
 out vec4 out_Color;
 out vec4 out_Glow;
+
+// Layout produced by build_rain_streak_profiles.py: 9 azimuth rows per
+// elevation, 10 elevations per view, then 5 environment rows. Linear texture
+// filtering interpolates along the streak and across adjacent azimuth rows.
+float SampleRainProfile(float along, float row, int channel)
+{
+	vec2 uv = vec2((along * 63.0 + 0.5) / 64.0, (row + 0.5) / 512.0);
+	return textureLod(u_DeluxeMap, uv, 0.0)[channel] * 2.5;
+}
+
+float RainProfileAtView(float along, float baseRow, vec2 source, int channel)
+{
+	float elevation = floor(source.x);
+	float row = baseRow + source.y;
+	float lower = SampleRainProfile(along, row + elevation * 9.0, channel);
+	float upper = SampleRainProfile(along, row + min(elevation + 1.0, 9.0) * 9.0, channel);
+	return mix(lower, upper, fract(source.x));
+}
+
+float DirectionalRainProfile(float along, float view, vec2 source, int channel)
+{
+	float lower = RainProfileAtView(along, floor(view) * 90.0, source, channel);
+	float upper = RainProfileAtView(along, min(floor(view) + 1.0, 4.0) * 90.0, source, channel);
+	return mix(lower, upper, fract(view));
+}
 
 void main()
 {
@@ -399,7 +515,20 @@ void main()
 
 		// A blurred drop primarily scatters light. Keep extinction small so
 		// unlit drops do not paint dark lines across the sky.
-		out_Color = vec4(var_RainColor.rgb * exposure, min(0.045 * exposure, 1.0));
+		float profile = 1.0;
+		if (var_RainProfile.y > 0.0)
+		{
+			float view = var_RainProfile.x;
+			int channel = int(var_RainProfile.z);
+			float ambient = SampleRainProfile(along, 450.0 + view, channel);
+			profile = ambient;
+			if (var_RainSunProfile.z > 0.0)
+				profile += var_RainSunProfile.z * (DirectionalRainProfile(along, view, var_RainSunProfile.xy, channel) - ambient);
+			if (var_RainLocalProfile.z > 0.0)
+				profile += var_RainLocalProfile.z * (DirectionalRainProfile(along, view, var_RainLocalProfile.xy, channel) - ambient);
+			profile = mix(1.0, profile, var_RainProfile.y);
+		}
+		out_Color = vec4(var_RainColor.rgb * (exposure * profile), min(0.045 * exposure, 1.0));
 		// glow alpha 0 keeps the bloom buffer behind the rain untouched
 		out_Glow = vec4(0.0);
 

@@ -60,6 +60,8 @@ struct WeatherDynamicResult
 {
 	vec3 light;
 	float selected;
+	vec3 primaryDirection;
+	float primaryImportance;
 };
 
 float WeatherLuminance(vec3 color)
@@ -118,11 +120,12 @@ ivec2 WeatherFPlusList(vec3 position)
 vec3 WeatherLightResponse(vec3 position, vec3 normal, float surfaceResponse,
 	vec3 lightOrigin, vec3 lightColor, float radius, vec4 spot, float cosInner,
 	float sourceRadius,
-	out float importance)
+	out float importance, out vec3 direction)
 {
 	vec3 toLight = lightOrigin - position;
 	float attenuation = WeatherPointAttenuation(toLight, radius, sourceRadius, spot, cosInner);
 	vec3 L = toLight * inversesqrt(max(dot(toLight, toLight), 1.0));
+	direction = L;
 	// Streaks are tiny scattering cylinders; splashes also receive a broad
 	// diffuse response so crowns and sprays do not wink out as their cards turn.
 	float incidence = mix(0.55 + 0.45 * abs(dot(L, normalize(position - u_ViewOrigin))),
@@ -138,7 +141,7 @@ vec3 WeatherLightResponse(vec3 position, vec3 normal, float surfaceResponse,
 }
 
 vec3 WeatherEvaluateFPlus(vec3 position, vec3 normal, float surfaceResponse,
-	int lightIndex, out float importance)
+	int lightIndex, out float importance, out vec3 direction)
 {
 	int base = u_FPlusGrid.y + lightIndex * WEATHER_FPLUS_LIGHT_TEXELS;
 	vec4 t0 = texelFetch(u_FPlusLights, base);
@@ -170,16 +173,16 @@ vec3 WeatherEvaluateFPlus(vec3 position, vec3 normal, float surfaceResponse,
 	}
 	return WeatherLightResponse(position, normal, surfaceResponse, lightOrigin,
 		t1.rgb, t0.w, spot, cosInner,
-		t1.w == 0.0 ? texelFetch(u_FPlusLights, base + 4).y : 0.0, importance);
+		t1.w == 0.0 ? texelFetch(u_FPlusLights, base + 4).y : 0.0, importance, direction);
 }
 
 vec3 WeatherEvaluateUbo(vec3 position, vec3 normal, float surfaceResponse,
-	int lightIndex, out float importance)
+	int lightIndex, out float importance, out vec3 direction)
 {
 	WeatherLight light = u_Lights[lightIndex];
 	return WeatherLightResponse(position, normal, surfaceResponse,
 		light.origin.xyz, light.color, light.radius, light.spot, light.spot2.x,
-		light.physical.x, importance);
+		light.physical.x, importance, direction);
 }
 
 WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfaceResponse)
@@ -187,6 +190,8 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 	WeatherDynamicResult result;
 	result.light = vec3(0.0);
 	result.selected = 0.0;
+	result.primaryDirection = vec3(0.0);
+	result.primaryImportance = 0.0;
 	int mode = int(u_RainDynamic.x + 0.5);
 	if (mode <= 0)
 		return result;
@@ -195,7 +200,6 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 	ivec2 list = fplus ? WeatherFPlusList(position) : ivec2(0, u_NumLights);
 	int candidates = min(min(list.y, int(u_RainDynamic.w + 0.5)), WEATHER_MAX_CANDIDATES);
 	int outputLimit = mode == 1 ? 1 : clamp(int(u_RainDynamic.y + 0.5), 1, WEATHER_MAX_CANDIDATES);
-	float bestImportance = 0.0;
 	vec3 best = vec3(0.0);
 	for (int k = 0; k < WEATHER_MAX_CANDIDATES; ++k)
 	{
@@ -203,30 +207,32 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 			break;
 		int lightIndex = fplus ? int(texelFetch(u_FPlusIndexMap, list.x + k).x) : k;
 		float importance;
+		vec3 direction;
 		vec3 contribution;
 		if (fplus)
 			contribution = WeatherEvaluateFPlus(position, normal, surfaceResponse,
-				lightIndex, importance);
+				lightIndex, importance, direction);
 		else
 			contribution = WeatherEvaluateUbo(position, normal, surfaceResponse,
-				lightIndex, importance);
+				lightIndex, importance, direction);
 		if (importance <= 0.0)
 			continue;
-		if (mode == 1)
+		if (mode == 1 || int(result.selected) < outputLimit)
 		{
-			if (importance > bestImportance)
+			if (importance > result.primaryImportance)
 			{
-				bestImportance = importance;
+				result.primaryImportance = importance;
+				result.primaryDirection = direction;
 				best = contribution;
 			}
-		}
-		else if (int(result.selected) < outputLimit)
-		{
-			result.light += contribution;
-			result.selected += 1.0;
+			if (mode != 1)
+			{
+				result.light += contribution;
+				result.selected += 1.0;
+			}
 		}
 	}
-	if (mode == 1 && bestImportance > 0.0)
+	if (mode == 1 && result.primaryImportance > 0.0)
 	{
 		result.light = best;
 		result.selected = 1.0;
@@ -234,10 +240,8 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 	return result;
 }
 
-vec3 WeatherApplyDynamicLight(vec3 staticLight, vec3 position, vec3 normal,
-	float surfaceResponse)
+vec3 WeatherComposeLighting(vec3 staticLight, WeatherDynamicResult dynamic)
 {
-	WeatherDynamicResult dynamic = WeatherDynamicLight(position, normal, surfaceResponse);
 	int mode = int(u_RainDynamic.x + 0.5);
 	int debugMode = int(u_RainDynamic.z + 0.5);
 	if (debugMode == 1)
@@ -251,4 +255,10 @@ vec3 WeatherApplyDynamicLight(vec3 staticLight, vec3 position, vec3 normal,
 		return mix(vec3(0.02, 0.02, 0.08), vec3(0.1, 1.0, 0.2), count);
 	}
 	return staticLight + dynamic.light;
+}
+
+vec3 WeatherApplyDynamicLight(vec3 staticLight, vec3 position, vec3 normal,
+	float surfaceResponse)
+{
+	return WeatherComposeLighting(staticLight, WeatherDynamicLight(position, normal, surfaceResponse));
 }
