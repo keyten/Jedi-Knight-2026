@@ -466,7 +466,11 @@ extern cvar_t  *r_cameraAperture;
 extern cvar_t  *r_cameraShutterSeconds;
 extern cvar_t  *r_cameraAutoEVMin;
 extern cvar_t  *r_cameraAutoEVMax;
+extern cvar_t  *r_gameplayAutoExposure;
+extern cvar_t  *r_gameplayAutoExposureBoost;
+extern cvar_t  *r_gameplayAutoExposureHeadroom;
 extern cvar_t  *r_cameraDebug;
+extern cvar_t  *r_cameraDebugRegion;
 
 extern cvar_t  *r_hdr;
 extern cvar_t  *r_pbrPhysical;
@@ -3482,6 +3486,8 @@ typedef struct {
 	float       colorScale;
 
 	float       autoExposureMinMax[2];
+	int         autoExposureLimitsSource; // 0 default, 1 map, 2 forced debug
+	unsigned    exposureWorldGeneration;
 	float       toneMinAvgMaxLinear[3];
 	// r_<feature>Compare split line of this scene in window pixels, -1 when
 	// the scene is not split (no world, cubemap capture), RE_BeginScene
@@ -4702,6 +4708,15 @@ typedef struct {
 	uint8_t     cubeLayerMask;		// ... faces of the draw items being added
 	const float *cubeLayerViewProj;	// ... 6 face view projections (tr.shadowCubeLayerViewProj)
 	int         cubeLayerUnsupported;	// ... items dropped: their program has no layer output
+	struct
+	{
+		bool active;
+		int frame, sceneTime, sampleTime, mode, index, cinematic;
+		unsigned worldGeneration;
+		vec3_t origin, forward;
+		vec2_t bounds;
+		float headroom, bufferGain, physicalScale, stopScale;
+	} gameplayExposure;
 } backEndState_t;
 
 /*
@@ -4742,6 +4757,8 @@ typedef struct trGlobals_s {
 	qboolean				worldDeluxeMapping;
 	qboolean				worldInternalDeluxeMapping;
 	vec2_t                  autoExposureMinMax;
+	bool                    authoredExposureLimits;
+	unsigned                exposureWorldGeneration;
 	vec3_t                  toneMinAvgMaxLevel;
 	world_t					*world;
 	char					worldName[MAX_QPATH];
@@ -4774,6 +4791,9 @@ typedef struct trGlobals_s {
 	image_t					*calcLevelsImage;
 	image_t					*targetLevelsImage;
 	image_t					*fixedLevelsImage;
+	image_t                 *exposureHistogramImage;
+	image_t                 *exposureTargetImage;
+	image_t                 *exposureHistoryImages[2];
 	image_t					*identityLutImage;
 	image_t					*colorGradingLutImage;	// NULL when no LUT is used
 	char					colorGradingLutName[MAX_QPATH];
@@ -4914,6 +4934,9 @@ typedef struct trGlobals_s {
 	FBO_t					*textureScratchFbo[2];
 	FBO_t                   *quarterFbo[2];
 	FBO_t					*calcLevelsFbo;
+	FBO_t                   *exposureHistogramFbo;
+	FBO_t                   *exposureTargetFbo;
+	FBO_t                   *exposureHistoryFbos[2];
 	FBO_t					*targetLevelsFbo;
 	FBO_t					*sunShadowFbo[3];
 	FBO_t *foliageOpaqueShadowFbo[3];
@@ -5033,6 +5056,7 @@ typedef struct trGlobals_s {
 	shaderProgram_t bokehShader;
 	shaderProgram_t tonemapShader[2];
 	shaderProgram_t calclevels4xShader[2];
+	shaderProgram_t gameplayExposureShader[3];
 	shaderProgram_t ssaoShader;
 	shaderProgram_t highpassShader;
 	shaderProgram_t depthBlurShader[2];

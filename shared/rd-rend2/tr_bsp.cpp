@@ -3217,7 +3217,8 @@ void R_LoadEntities( world_t *worldData, lump_t *l ) {
 
 		// check for auto exposure
 		if (!Q_stricmp(keyname, "autoExposureMinMax")) {
-			sscanf(value, "%f %f", &tr.autoExposureMinMax[0], &tr.autoExposureMinMax[1]);
+			if (sscanf(value, "%f %f", &tr.autoExposureMinMax[0], &tr.autoExposureMinMax[1]) == 2)
+				tr.authoredExposureLimits = true;
 			continue;
 		}
 
@@ -5351,6 +5352,7 @@ void RE_LoadWorldMap( const char *name ) {
 	tr.sunParsed = qfalse;
 
 	// set default autoexposure settings
+	tr.authoredExposureLimits = false;
 	tr.autoExposureMinMax[0] = -3.0f;
 	tr.autoExposureMinMax[1] = 1.0f;
 
@@ -5371,6 +5373,7 @@ void RE_LoadWorldMap( const char *name ) {
 	}
 
 	tr.worldMapLoaded = qtrue;
+	++tr.exposureWorldGeneration;
 	tr.world = world;
 	R_InvalidateSunShadowCache();
 	const int postBspStart = ri.Milliseconds();

@@ -5380,6 +5380,20 @@ void R_CreateBuiltinImages( void ) {
 			IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, hdrFormat);
 	}
 
+	if (hdrFormat == GL_RGBA16F)
+	{
+		const int flags = IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE;
+		tr.exposureHistogramImage = R_CreateImage("*exposureHistogram", NULL,
+			8, 64, IMGTYPE_COLORALPHA, flags, GL_RGBA16F);
+		tr.exposureTargetImage = R_CreateImage("*exposureTarget", NULL,
+			1, 1, IMGTYPE_COLORALPHA, flags, GL_RGBA32F);
+		for (int i = 0; i < 2; ++i)
+		{
+			tr.exposureHistoryImages[i] = R_CreateImage(va("*exposureHistory%d", i), NULL,
+				1, 1, IMGTYPE_COLORALPHA, flags, GL_RGBA32F);
+		}
+	}
+
 	R_CreateColorGradingImages();
 
 	for (x = 0; x < 2; x++)

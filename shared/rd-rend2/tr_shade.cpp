@@ -2382,9 +2382,13 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			color[1] =
 			color[2] = R_CameraMode() == 0 ?
 				powf(2.0f, r_cameraExposure->value) : powf(2.0f, (float)tr.overbrightBits);
+			if (backEnd.gameplayExposure.active)
+				color[0] = color[1] = color[2] = RB_GetCameraBufferGain();
 			color[3] = 10.0f;
 			uniformDataWriter.SetUniformVec4(UNIFORM_COLOR, color);
-			uniformDataWriter.SetUniformVec2(UNIFORM_AUTOEXPOSUREMINMAX, tr.refdef.autoExposureMinMax);
+			vec2_t limits;
+			RB_GetExposureLimits(limits);
+			uniformDataWriter.SetUniformVec2(UNIFORM_AUTOEXPOSUREMINMAX, limits);
 			uniformDataWriter.SetUniformVec3(UNIFORM_TONEMINAVGMAXLINEAR, tr.refdef.toneMinAvgMaxLinear);
 
 			vec4_t toneMapParams;
@@ -2548,10 +2552,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			uniformDataWriter.SetUniformFloat(UNIFORM_CHROMATICABERRATIONDELTA,
 				R_CompareOff(RC_REFRACTIONCA) ? -1.0f : r_refractionChromaticAberration->value);
 
-			if (autoExposure)
-				samplerBindingsWriter.AddStaticImage(tr.calcLevelsImage, TB_LEVELSMAP);
-			else
-				samplerBindingsWriter.AddStaticImage(tr.fixedLevelsImage, TB_LEVELSMAP);
+			samplerBindingsWriter.AddStaticImage(RB_GetExposureLevels(autoExposure != 0), TB_LEVELSMAP);
 		}
 		else if ( backEnd.depthFill )
 		{

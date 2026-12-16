@@ -5214,6 +5214,30 @@ static int GLSL_LoadGPUProgramCalcLuminanceLevel(
 		++numPrograms;
 	}
 
+	const bool hdr = r_hdr->integer != 0;
+	if (hdr)
+	{
+		programDesc = LoadProgramSource("gameplay_exposure", allocator,
+			fallback_gameplay_exposureProgram);
+		const char *defines[] = {"#define HISTOGRAM_PASS\n", "#define TARGET_PASS\n", ""};
+		for (int i = 0; i < 3; ++i)
+		{
+			shaderProgram_t *program = &tr.gameplayExposureShader[i];
+			if (!GLSL_LoadGPUShader(builder, program, "gameplay_exposure", 0,
+				NO_XFB_VARS, defines[i], *programDesc))
+			{
+				ri.Error(ERR_FATAL, "Could not load gameplay exposure shader");
+			}
+			GLSL_InitUniforms(program);
+			qglUseProgram(program->program);
+			GLSL_SetUniformInt(program, UNIFORM_TEXTUREMAP, TB_COLORMAP);
+			GLSL_SetUniformInt(program, UNIFORM_LEVELSMAP, TB_LEVELSMAP);
+			qglUseProgram(0);
+			GLSL_FinishGPUShader(program);
+			++numPrograms;
+		}
+	}
+
 	return numPrograms;
 }
 
@@ -7971,6 +7995,9 @@ void GLSL_ShutdownGPUShaders(void)
 
 	for ( i = 0; i < 2; i++)
 		GLSL_DeleteGPUShader(&tr.calclevels4xShader[i]);
+
+	for (int i = 0; i < 3; ++i)
+		GLSL_DeleteGPUShader(&tr.gameplayExposureShader[i]);
 
 	GLSL_DeleteGPUShader(&tr.highpassShader);
 	GLSL_DeleteGPUShader(&tr.ssaoShader);

@@ -3363,6 +3363,7 @@ static qboolean ParseShader( const char **text )
 			tr.autoExposureMinMax[0] = atof( token );
 			token = COM_ParseExt( text, qfalse );
 			tr.autoExposureMinMax[1] = atof( token );
+			tr.authoredExposureLimits = true;
 
 			SkipRestOfLine( text );
 			continue;

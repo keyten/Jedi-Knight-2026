@@ -872,6 +872,24 @@ void FBO_Init(void)
 		R_CheckFBO(tr.targetLevelsFbo);
 	}
 
+	if (tr.exposureHistogramImage)
+	{
+		image_t *images[] = {tr.exposureHistogramImage, tr.exposureTargetImage,
+			tr.exposureHistoryImages[0], tr.exposureHistoryImages[1]};
+		FBO_t **fbos[] = {&tr.exposureHistogramFbo, &tr.exposureTargetFbo,
+			&tr.exposureHistoryFbos[0], &tr.exposureHistoryFbos[1]};
+		for (int pass = 0; pass < 4; ++pass)
+		{
+			image_t *image = images[pass];
+			FBO_t *fbo = FBO_Create(va("_gameplayExposure%d", pass), image->width, image->height);
+			*fbos[pass] = fbo;
+			FBO_Bind(fbo);
+			FBO_AttachTextureImage(image, 0);
+			FBO_SetupDrawBuffers();
+			R_CheckFBO(fbo);
+		}
+	}
+
 	for (i = 0; i < 2; i++)
 	{
 		tr.quarterFbo[i] = FBO_Create(

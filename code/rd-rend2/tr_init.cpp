@@ -338,7 +338,11 @@ cvar_t  *r_cameraAperture;
 cvar_t  *r_cameraShutterSeconds;
 cvar_t  *r_cameraAutoEVMin;
 cvar_t  *r_cameraAutoEVMax;
+cvar_t  *r_gameplayAutoExposure;
+cvar_t  *r_gameplayAutoExposureBoost;
+cvar_t  *r_gameplayAutoExposureHeadroom;
 cvar_t  *r_cameraDebug;
+cvar_t  *r_cameraDebugRegion;
 
 cvar_t  *r_externalGLSL;
 
@@ -2448,8 +2452,15 @@ void R_Register( void )
 	R_CvarRange( r_cameraAutoEVMin, -16.0f, 32.0f, qfalse );
 	r_cameraAutoEVMax = R_Cvar( "r_cameraAutoEVMax", "20", CVAR_ARCHIVE, "Maximum EV100 allowed in physical auto mode" );
 	R_CvarRange( r_cameraAutoEVMax, -16.0f, 32.0f, qfalse );
-	r_cameraDebug = R_Cvar( "r_cameraDebug", "0", CVAR_CHEAT, "Print calibrated camera/meter state once per second" );
-	R_CvarRange( r_cameraDebug, 0, 1, qtrue );
+	r_gameplayAutoExposure = R_Cvar( "r_gameplayAutoExposure", "0", CVAR_ARCHIVE, "Use gameplay HDR metering and adaptation for automatic cameras" );
+	R_CvarRange( r_gameplayAutoExposure, 0, 1, qtrue );
+	r_gameplayAutoExposureBoost = R_Cvar( "r_gameplayAutoExposureBoost", "1", CVAR_ARCHIVE, "Extra maximum legacy gain in linear stops for maps with default exposure bounds" );
+	R_CvarRange( r_gameplayAutoExposureBoost, 0, 2, qfalse );
+	r_gameplayAutoExposureHeadroom = R_Cvar( "r_gameplayAutoExposureHeadroom", "3", CVAR_ARCHIVE, "Upper-percentile highlight budget above metered grey in linear stops" );
+	R_CvarRange( r_gameplayAutoExposureHeadroom, 1, 6, qfalse );
+	r_cameraDebug = R_Cvar( "r_cameraDebug", "0", CVAR_CHEAT, "Exposure readback: 1 once per second, 2 every frame, 3 every frame plus HDR/LDR samples" );
+	R_CvarRange( r_cameraDebug, 0, 3, qtrue );
+	r_cameraDebugRegion = R_Cvar( "r_cameraDebugRegion", "0.4 0.4 0.6 0.6", CVAR_CHEAT, "Exposure HDR/LDR ROI: normalized x0 y0 x1 y1 from lower left" );
 
 	r_toneMapMode = R_Cvar( "r_toneMapMode", "0", CVAR_ARCHIVE, "Tone mapping operator: 0 = legacy Rend2 filmic, 1 = ACES (fitted approximation), 2 = AgX-like (approximation)" );
 	R_CvarRange( r_toneMapMode, 0, 2, qtrue );

@@ -1043,6 +1043,9 @@ void RE_BeginScene(const refdef_t *fd, int warmupFlags)
 		}
 	}
 
+	tr.refdef.exposureWorldGeneration = tr.exposureWorldGeneration;
+	tr.refdef.autoExposureLimitsSource = r_forceAutoExposure->integer ? 2 :
+		(tr.authoredExposureLimits ? 1 : 0);
 	if (r_forceAutoExposure->integer)
 	{
 		tr.refdef.autoExposureMinMax[0] = r_forceAutoExposureMin->value;

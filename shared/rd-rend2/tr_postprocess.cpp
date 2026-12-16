@@ -23,6 +23,8 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #include "tr_camera.h"
 
+#include <vector>
+
 /*
 =============
 RB_GetToneMapParams
@@ -81,34 +83,346 @@ float RB_GetCameraBufferGain(void)
 	return powf(2.0f, legacyCameraEV + tr.overbrightBits);
 }
 
-static void RB_CameraDebug(const float encodedLevels[4])
+// Keep the levels texture in the existing transform's encoding. The new
+// meter and adaptation use linear-equivalent stops up to this boundary.
+static float RB_ExposureStopScale()
+{
+	return tr.linearLight ? 1.0f : 2.2f;
+}
+
+void RB_GetExposureLimits(vec2_t limits)
+{
+	VectorCopy2(tr.refdef.autoExposureMinMax, limits);
+	if (backEnd.gameplayExposure.active && backEnd.gameplayExposure.mode == Rend2Camera::CAMERA_LEGACY)
+	{
+		limits[0] = -backEnd.gameplayExposure.bounds[1] / RB_ExposureStopScale();
+		limits[1] = -backEnd.gameplayExposure.bounds[0] / RB_ExposureStopScale();
+	}
+}
+
+image_t *RB_GetExposureLevels(bool automatic)
+{
+	if (backEnd.gameplayExposure.active)
+		return tr.exposureHistoryImages[backEnd.gameplayExposure.index];
+	return automatic ? tr.calcLevelsImage : tr.fixedLevelsImage;
+}
+
+static void RB_ExposurePass(FBO_t *destination, int pass, image_t *source, const vec4_t params)
+{
+	FBO_Bind(destination);
+	GL_SetViewportAndScissor(0, 0, destination->width, destination->height);
+	GL_Cull(CT_TWO_SIDED);
+	GL_State(GLS_DEPTHTEST_DISABLE);
+	GLSL_BindProgram(&tr.gameplayExposureShader[pass]);
+	GL_BindToTMU(source, TB_COLORMAP);
+	GLSL_SetUniformVec4(&tr.gameplayExposureShader[pass], UNIFORM_COLOR, params);
+}
+
+void RB_UpdateGameplayExposure(FBO_t *hdrFbo, const vec4i_t box, bool enabled)
+{
+	auto &history = backEnd.gameplayExposure;
+	if (backEnd.viewParms.viewParmType != VPT_MAIN || backEnd.viewParms.isPortal ||
+		(backEnd.refdef.rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL | RDF_AUTOMAP)))
+		return;
+
+	if (!enabled || !r_gameplayAutoExposure->integer || !hdrFbo || !tr.exposureHistogramFbo ||
+		!tr.gameplayExposureShader[0].program || box[2] <= 0 || box[3] <= 0 ||
+		(backEnd.refdef.rdflags & RDF_HYPERSPACE))
+	{
+		history.active = false;
+		return;
+	}
+
+	const int frame = tr.frameCount;
+	if (history.active && history.frame == frame)
+		return;
+	const int mode = R_CameraMode();
+	const bool physical = mode == Rend2Camera::CAMERA_PHYSICAL_AUTO;
+	const int sceneTime = backEnd.refdef.time;
+	const int elapsed = sceneTime - history.sceneTime;
+	const int cinematic = backEnd.refdef.rdflags & RDF_CINEMATIC;
+	const float scale = RB_ExposureStopScale();
+	const float encodingRange = (physical ? 24.0f : 10.0f) * scale;
+	const float bufferGain = scale * log2f(RB_GetCameraBufferGain());
+	const float physicalScale = Rend2Camera::PositiveFinite(r_pbrPhysicalToScene->value, 1e-12f);
+	float headroom = r_gameplayAutoExposureHeadroom->value;
+	vec4_t toneMapParams, compareParams;
+	RB_GetToneMapParams(toneMapParams);
+	RB_GetOutputCompareParams(compareParams);
+	if (toneMapParams[0] == 0.0f || compareParams[1] != 0.0f)
+	{
+		// The legacy filmic curve maps its map-defined white point to 1.
+		// Leave a quarter stop before that limit for a broad bright area,
+		// including when the legacy operator is shown in a comparison.
+		const float white = std::max(1e-6f, backEnd.refdef.toneMinAvgMaxLinear[2]);
+		const float grey = physical ?
+			Rend2Camera::kReflectedLightMeterK / (100.0f * Rend2Camera::kSaturationCalibration) :
+			std::max(1e-6f, backEnd.refdef.toneMinAvgMaxLinear[1]);
+		const float whiteStops = (physical ? 1.0f : scale) * log2f(white / grey);
+		headroom = std::min(headroom, whiteStops - 0.25f);
+	}
+	if (!physical)
+		headroom -= bufferGain;
+	float low, high, fallback;
+	if (physical)
+	{
+		const float evOffset = bufferGain - log2f(physicalScale) +
+			log2f(100.0f / Rend2Camera::kReflectedLightMeterK);
+		low = r_cameraAutoEVMin->value - evOffset;
+		high = r_cameraAutoEVMax->value - evOffset;
+		fallback = Rend2Camera::EV100(r_cameraISO->value, r_cameraAperture->value,
+			r_cameraShutterSeconds->value) - evOffset;
+	}
+	else
+	{
+		low = -backEnd.refdef.autoExposureMinMax[1] * scale;
+		high = -backEnd.refdef.autoExposureMinMax[0] * scale;
+		if (!backEnd.refdef.autoExposureLimitsSource)
+			low -= r_gameplayAutoExposureBoost->value;
+		fallback = tr.forcedLinearLight ? -2.2f : -scale;
+	}
+	if (!std::isfinite(low) || !std::isfinite(high))
+	{
+		low = -scale;
+		high = 3.0f * scale;
+	}
+	if (low > high)
+		std::swap(low, high);
+	low = Com_Clamp(-encodingRange, encodingRange, low);
+	high = Com_Clamp(-encodingRange, encodingRange, high);
+	fallback = Com_Clamp(low, high, fallback);
+
+	const bool reset = !history.active || history.frame != frame - 1 ||
+		history.worldGeneration != backEnd.refdef.exposureWorldGeneration ||
+		history.mode != mode || history.cinematic != cinematic || elapsed < 0 || elapsed > 250 ||
+		history.stopScale != scale || history.bufferGain != bufferGain ||
+		history.physicalScale != physicalScale || history.headroom != headroom ||
+		history.bounds[0] != low || history.bounds[1] != high ||
+		DistanceSquared(history.origin, backEnd.refdef.vieworg) > 256.0f * 256.0f ||
+		DotProduct(history.forward, backEnd.refdef.viewaxis[0]) < 0.17f;
+
+	if (!reset && elapsed == 0) // Paused or another draw of the same game tick.
+	{
+		history.frame = frame;
+		return;
+	}
+
+	FBO_t *oldFbo = glState.currentFBO;
+	const int timer = RB_ScreenBeginTimer("Gameplay exposure");
+	if (reset || sceneTime - history.sampleTime >= 50)
+	{
+		const vec4_t meter = {scale, 0, 0, 0};
+		const vec4_t viewport = {
+			box[0] / (float)hdrFbo->width, box[1] / (float)hdrFbo->height,
+			box[2] / (float)hdrFbo->width, box[3] / (float)hdrFbo->height
+		};
+		RB_ExposurePass(tr.exposureHistogramFbo, 0, hdrFbo->colorImage[0], meter);
+		GLSL_SetUniformVec4(&tr.gameplayExposureShader[0], UNIFORM_VIEWINFO, viewport);
+		RB_InstantTriangle();
+
+		const vec4_t target = {headroom, 0, 0, fallback};
+		RB_ExposurePass(tr.exposureTargetFbo, 1, tr.exposureHistogramImage, target);
+		RB_InstantTriangle();
+		// Keep the sampling clock aligned when a frame straddles 50 ms.
+		history.sampleTime = reset ? sceneTime : sceneTime - (sceneTime - history.sampleTime) % 50;
+	}
+
+	const int next = history.index ^ 1;
+	const vec4_t adapt = {reset ? 0.0f : 0.001f * elapsed, encodingRange, reset ? 1.0f : 0.0f, 0};
+	const vec2_t bounds = {low, high};
+	RB_ExposurePass(tr.exposureHistoryFbos[next], 2, tr.exposureTargetImage, adapt);
+	GL_BindToTMU(tr.exposureHistoryImages[history.index], TB_LEVELSMAP);
+	GLSL_SetUniformVec2(&tr.gameplayExposureShader[2], UNIFORM_AUTOEXPOSUREMINMAX, bounds);
+	RB_InstantTriangle();
+	RB_ScreenEndTimer(timer);
+	FBO_Bind(oldFbo);
+	GL_SetViewportAndScissor(box[0], box[1], box[2], box[3]);
+
+	history.active = true;
+	history.frame = frame;
+	history.sceneTime = sceneTime;
+	history.mode = mode;
+	history.index = next;
+	history.cinematic = cinematic;
+	history.worldGeneration = backEnd.refdef.exposureWorldGeneration;
+	history.headroom = headroom;
+	history.bufferGain = bufferGain;
+	history.physicalScale = physicalScale;
+	history.stopScale = scale;
+	VectorCopy2(bounds, history.bounds);
+	VectorCopy(backEnd.refdef.vieworg, history.origin);
+	VectorCopy(backEnd.refdef.viewaxis[0], history.forward);
+}
+
+// Screenshots can keep a pixel pack buffer bound across rendering commands.
+class ExposureReadbackPack
+{
+public:
+	ExposureReadbackPack()
+	{
+		qglGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &buffer);
+		qglGetIntegerv(GL_PACK_ALIGNMENT, &alignment);
+		qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+		qglPixelStorei(GL_PACK_ALIGNMENT, 4);
+	}
+
+	~ExposureReadbackPack()
+	{
+		qglPixelStorei(GL_PACK_ALIGNMENT, alignment);
+		qglBindBuffer(GL_PIXEL_PACK_BUFFER, buffer);
+	}
+
+private:
+	GLint buffer, alignment;
+};
+
+static void RB_CameraDebug(bool automatic, bool hasLegacyTarget)
 {
 	static int lastPrintTime;
+	if (!r_cameraDebug->integer)
+		return;
 	const int now = ri.Milliseconds();
-	if (!r_cameraDebug->integer || now - lastPrintTime < 1000)
+	if (r_cameraDebug->integer == 1 && now - lastPrintTime < 1000)
 		return;
 	lastPrintTime = now;
 
-	const float logBufferLum = encodedLevels[1] * 48.0f - 24.0f;
-	const float logSceneLum = (tr.linearLight ? logBufferLum : 2.2f * logBufferLum) +
-		(tr.linearLight ? (float)tr.overbrightBits : 2.2f * (float)tr.overbrightBits);
-	const float sceneLum = exp2f(logSceneLum);
-	const float physicalLum = sceneLum / r_pbrPhysicalToScene->value;
-	const float manualEV = Rend2Camera::EV100(r_cameraISO->value,
-		r_cameraAperture->value, r_cameraShutterSeconds->value);
-	const float targetEV = R_CameraMode() == Rend2Camera::CAMERA_PHYSICAL_AUTO ?
-		Rend2Camera::AutoEV100(physicalLum, r_cameraAutoEVMin->value,
-			r_cameraAutoEVMax->value) : manualEV;
-	const float finalExposure = Rend2Camera::SceneExposure(targetEV,
-		r_pbrPhysicalToScene->value, r_exposureCompensation->value);
-	const char *modeName = R_CameraMode() == Rend2Camera::CAMERA_PHYSICAL_AUTO ?
-		"physical-auto" : "physical-manual";
+	const int mode = R_CameraMode();
+	const bool physical = mode != Rend2Camera::CAMERA_LEGACY;
+	const bool gameplay = backEnd.gameplayExposure.active;
+	const float scale = RB_ExposureStopScale();
+	const float range = physical ? 24.0f : 10.0f;
+	const float buffer = log2f(RB_GetCameraBufferGain()) * scale;
+	const float unitScale = Rend2Camera::PositiveFinite(r_pbrPhysicalToScene->value, 1e-12f);
+	float adapted = (tr.forcedLinearLight ? -2.2f : -scale);
+	float raw = adapted, requested = adapted;
+	float p92 = 0.0f, black = -1.0f;
+	FBO_t *oldFbo = glState.currentFBO;
+	if (gameplay || hasLegacyTarget)
+	{
+		ExposureReadbackPack pack;
+		float values[4] = {};
+		FBO_Bind(gameplay ? tr.exposureTargetFbo : tr.targetLevelsFbo);
+		qglReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, values);
+		raw = gameplay ? values[0] : (2.0f * values[1] - 1.0f) * range * scale;
+		requested = gameplay ? values[1] : raw;
+		if (gameplay)
+		{
+			p92 = values[2];
+			black = values[3];
+		}
+		FBO_Bind(gameplay ? tr.exposureHistoryFbos[backEnd.gameplayExposure.index] : tr.calcLevelsFbo);
+		qglReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, values);
+		adapted = (2.0f * values[1] - 1.0f) * range * scale;
+		FBO_Bind(oldFbo);
+	}
 
+	const char *modeName = physical ? (automatic ? "physical-auto" : "physical-manual") :
+		(automatic ? "legacy-auto" : "legacy-fixed");
+	const char *source = "manual";
+	float current, target, low, high, gain;
+	if (physical)
+	{
+		source = automatic ? "camera-EV" : "manual";
+		const float evOffset = buffer - log2f(unitScale) +
+			log2f(100.0f / Rend2Camera::kReflectedLightMeterK);
+		low = std::min(r_cameraAutoEVMin->value, r_cameraAutoEVMax->value);
+		high = std::max(r_cameraAutoEVMin->value, r_cameraAutoEVMax->value);
+		current = automatic ? Com_Clamp(low, high, adapted + evOffset) :
+			Rend2Camera::EV100(r_cameraISO->value, r_cameraAperture->value, r_cameraShutterSeconds->value);
+		target = automatic ? Com_Clamp(low, high, requested + evOffset) : current;
+		gain = log2f(Rend2Camera::SceneExposure(current, unitScale, r_exposureCompensation->value));
+	}
+	else
+	{
+		const int limitsSource = backEnd.refdef.autoExposureLimitsSource;
+		source = limitsSource == 2 ? "override" : (limitsSource == 1 ? "map" : "default");
+		vec2_t limits;
+		RB_GetExposureLimits(limits);
+		low = -limits[1] * scale;
+		high = -limits[0] * scale;
+		current = Com_Clamp(low, high, adapted);
+		target = Com_Clamp(low, high, requested);
+		gain = scale * log2f(std::max(backEnd.refdef.toneMinAvgMaxLinear[1], 1e-10f)) -
+			current + r_exposureCompensation->value;
+	}
+
+	const auto &ref = backEnd.refdef;
 	ri.Printf(PRINT_ALL,
-		"camera: %s ISO %.0f f/%.2f %.6fs EV100 %.2f comp %+.2f EV | meter %.4f cd/m^2 auto-target %.2f EV100 exposure %.8g\n",
-		modeName, r_cameraISO->value, r_cameraAperture->value,
-		r_cameraShutterSeconds->value, manualEV, r_exposureCompensation->value,
-		physicalLum, targetEV, finalExposure);
+		"EXPOSURE|t=%d frame=%d dtMs=%.3f mode=%s meter=%s limits=%s low=%.4f high=%.4f "
+		"raw=%.4f requested=%.4f adapted=%.4f target=%.4f applied=%.4f gain=%.4f bound=%d "
+		"p92=%.4f weightedBlack=%.4f buffer=%.4f gamma=%.1f overbright=%d sceneScale=%.8g physicalLighting=%d "
+		"comp=%.3f cinematic=%d origin=%.3f,%.3f,%.3f forward=%.5f,%.5f,%.5f\n",
+		ref.time, tr.frameCount, ref.frameTime, modeName, gameplay ? "gameplay" : "old", source,
+		low, high, raw, requested, adapted, target, current, gain,
+		int(automatic && (current <= low + 0.001f || current >= high - 0.001f)),
+		p92, black, buffer, scale, tr.overbrightBits, unitScale, r_pbrPhysical->integer,
+		r_exposureCompensation->value, (ref.rdflags & RDF_CINEMATIC) != 0,
+		ref.vieworg[0], ref.vieworg[1], ref.vieworg[2],
+		ref.viewaxis[0][0], ref.viewaxis[0][1], ref.viewaxis[0][2]);
+}
+
+static float RB_ExposureDecode(float value)
+{
+	if (!std::isfinite(value) || value <= 0.0f)
+		return 0.0f;
+	return value <= 0.04045f ? value / 12.92f : powf((value + 0.055f) / 1.055f, 2.4f);
+}
+
+void RB_ExposureDebugPixels(FBO_t *hdrFbo, const vec4i_t box)
+{
+	if (r_cameraDebug->integer < 3 || !hdrFbo || box[2] <= 0 || box[3] <= 0)
+		return;
+
+	const int width = box[2], height = box[3];
+	const size_t pixels = size_t(width) * height;
+	std::vector<float> hdr(pixels * 4);
+	std::vector<byte> ldr(pixels * 4);
+	ExposureReadbackPack pack;
+	FBO_Bind(hdrFbo);
+	qglReadPixels(box[0], box[1], width, height, GL_RGBA, GL_FLOAT, hdr.data());
+	FBO_Bind(NULL);
+	qglReadPixels(box[0], box[1], width, height, GL_RGBA, GL_UNSIGNED_BYTE, ldr.data());
+
+	vec4_t roi;
+	if (sscanf(r_cameraDebugRegion->string, "%f %f %f %f", &roi[0], &roi[1], &roi[2], &roi[3]) != 4 ||
+		!std::isfinite(roi[0]) || !std::isfinite(roi[1]) || !std::isfinite(roi[2]) || !std::isfinite(roi[3]))
+		VectorSet4(roi, 0.4f, 0.4f, 0.6f, 0.6f);
+	const int x0 = int(Com_Clamp(0.0f, 1.0f, roi[0]) * (width - 1));
+	const int y0 = int(Com_Clamp(0.0f, 1.0f, roi[1]) * (height - 1));
+	const int x1 = int(Com_Clamp(0.0f, 1.0f, roi[2]) * (width - 1));
+	const int y1 = int(Com_Clamp(0.0f, 1.0f, roi[3]) * (height - 1));
+	const float blackLevel = exp2f(-15.0f / RB_ExposureStopScale());
+	size_t black = 0, hdrClipped = 0, ldrClipped = 0, roiCount = 0;
+	double hdrRoi = 0.0, ldrRoi = 0.0;
+	const vec3_t luminance = {0.2126f, 0.7152f, 0.0722f};
+	for (int y = 0; y < height; ++y)
+	{
+		for (int x = 0; x < width; ++x)
+		{
+			const size_t i = 4 * (size_t(y) * width + x);
+			const float *rgb = &hdr[i];
+			const byte *display = &ldr[i];
+			black += !(DotProduct(rgb, luminance) > blackLevel);
+			hdrClipped += !std::isfinite(rgb[0]) || !std::isfinite(rgb[1]) || !std::isfinite(rgb[2]) ||
+				std::max(rgb[0], std::max(rgb[1], rgb[2])) >= 65504.0f;
+			ldrClipped += std::max(display[0], std::max(display[1], display[2])) >= 254;
+			if (x < x0 || x > x1 || y < y0 || y > y1)
+				continue;
+
+			for (int channel = 0; channel < 3; ++channel)
+			{
+				const float input = std::isfinite(rgb[channel]) ? std::max(rgb[channel], 0.0f) : 0.0f;
+				hdrRoi += luminance[channel] * (tr.linearLight ? input : RB_ExposureDecode(input));
+				ldrRoi += luminance[channel] * RB_ExposureDecode(display[channel] / 255.0f);
+			}
+			++roiCount;
+		}
+	}
+	ri.Printf(PRINT_ALL,
+		"EXPOSURE_PIXELS|t=%d frame=%d black=%.7f hdrClip=%.7f ldrClip=%.7f roi=%d,%d,%d,%d hdrY=%.8g ldrY=%.8g\n",
+		backEnd.refdef.time, tr.frameCount, double(black) / pixels, double(hdrClipped) / pixels,
+		double(ldrClipped) / pixels, x0, y0, x1, y1, hdrRoi / std::max<size_t>(1, roiCount),
+		ldrRoi / std::max<size_t>(1, roiCount));
 }
 
 /*
@@ -185,8 +499,17 @@ void RB_ToneMap(FBO_t *hdrFbo, vec4i_t hdrBox, FBO_t *ldrFbo, vec4i_t ldrBox, in
 	static qboolean warnedCameraExposure = qfalse;
 	const qboolean physicalCamera = (qboolean)(R_CameraMode() !=
 		Rend2Camera::CAMERA_LEGACY);
-	const qboolean meterScene = (qboolean)(autoExposure ||
+	const bool gameplay = backEnd.gameplayExposure.active;
+	const bool meterScene = !gameplay && (autoExposure ||
 		(physicalCamera && r_cameraDebug->integer));
+	static bool usedGameplay;
+	if (usedGameplay && !gameplay)
+	{
+		// Force a fresh legacy sample instead of resuming its dormant target.
+		lastFrameCount = 0;
+		lastMeterCameraMode = -2;
+	}
+	usedGameplay = gameplay;
 
 	if (physicalCamera && r_cameraExposure->value != 0.0f && !warnedCameraExposure)
 	{
@@ -244,20 +567,15 @@ void RB_ToneMap(FBO_t *hdrFbo, vec4i_t hdrBox, FBO_t *ldrFbo, vec4i_t ldrBox, in
 		// incompatible encodings across a live mode switch.
 		const qboolean resetMeter = (qboolean)(
 			(lastMeterCameraMode >= 0 && lastMeterCameraMode != R_CameraMode()) ||
-			(lastMeterCameraMode < 0 && physicalCamera));
+			(lastMeterCameraMode == -1 && physicalCamera) || lastMeterCameraMode == -2);
 		color[3] = resetMeter ? 1.0f :
 			Com_Clamp(0.0f, 1.0f, 0.001f * backEnd.refdef.frameTime);
 		FBO_Blit(tr.targetLevelsFbo, srcBox, NULL, tr.calcLevelsFbo, NULL,  NULL, color, GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA);
 		lastMeterCameraMode = R_CameraMode();
 
-		if (physicalCamera && r_cameraDebug->integer)
-		{
-			float encodedLevels[4];
-			FBO_Bind(tr.calcLevelsFbo);
-			qglReadPixels(0, 0, 1, 1, GL_RGBA, GL_FLOAT, encodedLevels);
-			RB_CameraDebug(encodedLevels);
-		}
 	}
+
+	RB_CameraDebug(autoExposure != 0, meterScene);
 
 	// tonemap
 	color[0] =
@@ -265,10 +583,7 @@ void RB_ToneMap(FBO_t *hdrFbo, vec4i_t hdrBox, FBO_t *ldrFbo, vec4i_t ldrBox, in
 	color[2] = RB_GetCameraBufferGain();
 	color[3] = 1.0f;
 
-	if (autoExposure)
-		GL_BindToTMU(tr.calcLevelsImage,  TB_LEVELSMAP);
-	else
-		GL_BindToTMU(tr.fixedLevelsImage, TB_LEVELSMAP);
+	GL_BindToTMU(RB_GetExposureLevels(autoExposure != 0), TB_LEVELSMAP);
 
 	vec4_t toneMapParams;
 	RB_GetToneMapParams(toneMapParams);
@@ -315,7 +630,9 @@ void RB_ToneMap(FBO_t *hdrFbo, vec4i_t hdrBox, FBO_t *ldrFbo, vec4i_t ldrBox, in
 	RB_GetOutputCompareParams(compareParams);
 	GLSL_SetUniformVec4(shader, UNIFORM_COMPAREPARAMS, compareParams);
 	GLSL_SetUniformVec4(shader, UNIFORM_COLOR, color);
-	GLSL_SetUniformVec2(shader, UNIFORM_AUTOEXPOSUREMINMAX, tr.refdef.autoExposureMinMax);
+	vec2_t limits;
+	RB_GetExposureLimits(limits);
+	GLSL_SetUniformVec2(shader, UNIFORM_AUTOEXPOSUREMINMAX, limits);
 	GLSL_SetUniformVec3(shader, UNIFORM_TONEMINAVGMAXLINEAR, tr.refdef.toneMinAvgMaxLinear);
 	GLSL_SetUniformVec4(shader, UNIFORM_TONEMAPPARAMS, toneMapParams);
 	GLSL_SetUniformVec4(shader, UNIFORM_CAMERAPARAMS, cameraParams);

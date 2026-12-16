@@ -5026,6 +5026,11 @@ const void *RB_PostProcess(const void *data)
 	dstBox[2] = backEnd.viewParms.viewportWidth;
 	dstBox[3] = backEnd.viewParms.viewportHeight;
 
+	autoExposure = (qboolean)(R_CameraMode() == 2 ||
+		(R_CameraMode() == 0 && (r_autoExposure->integer || r_forceAutoExposure->integer)));
+	const bool toneMap = r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer);
+	RB_UpdateGameplayExposure(srcFbo, dstBox, toneMap && autoExposure && !RB_AODebugBypassesToneMap());
+
 #if 0
 	if (r_ssao->integer)
 	{
@@ -5118,12 +5123,10 @@ const void *RB_PostProcess(const void *data)
 			// AO and sun-shadow visibility debug modes are already display values.
 			FBO_FastBlit(srcFbo, srcBox, NULL, dstBox, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 		}
-		else if (r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer))
+		else if (toneMap)
 		{
-			autoExposure = (qboolean)(R_CameraMode() == 2 ||
-				(R_CameraMode() == 0 &&
-					(r_autoExposure->integer || r_forceAutoExposure->integer)));
 			RB_ToneMap(srcFbo, srcBox, NULL, dstBox, autoExposure);
+			RB_ExposureDebugPixels(depthFbo, srcBox);
 		}
 		else if (R_SMAAMode() == 1)
 		{
