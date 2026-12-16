@@ -111,7 +111,7 @@ A value a renderer cvar can't take — a word where it needs a number, a value o
 
 ### Image and camera
 
-- [Image and camera](rendering-features/post-processing.md) — tone mapping, brightness and exposure *(Rend2, with a physical camera)*, bloom, color grading, motion blur, anti-aliasing, distortion color fringes, linear lighting (experimental)
+- [Image and camera](rendering-features/post-processing.md) — tone mapping, brightness and exposure, [gameplay auto exposure](rendering-features/post-processing.md#gameplay-auto-exposure), bloom, color grading, motion blur, anti-aliasing, distortion color fringes, linear lighting (experimental)
 
 ### Under the hood
 

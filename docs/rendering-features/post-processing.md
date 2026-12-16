@@ -28,11 +28,9 @@ Design notes: [rend2-tonemapping.md](../rend2-tonemapping.md).
 
 ## Brightness and exposure
 
-Like your eyes, the renderer adapts to the scene: dark rooms are brightened, sunny exteriors darkened. This is on by default. Everything in this section needs `r_hdr 1` and `r_toneMap 1`; without them brightness is fixed.
+Rend2's original auto exposure is on by default. HDR tone mapping needs `r_hdr 1` and `r_toneMap 1`. For smoother indoor and outdoor transitions, see [Gameplay auto exposure](#gameplay-auto-exposure).
 
-*Original Rend2 feature:* the adaptation is Rend2's; this build adds the physical camera below.
-
-- `r_autoExposure 1` — 0 fixed brightness, 1 adapt to the scene.
+- `r_autoExposure 1` — in camera mode 0, 0 uses fixed brightness and 1 adapts to the scene.
 - `r_exposureCompensation 0` — the simplest brightness control, in stops: `1` is twice as bright, `-1` half. Works in every mode below.
 
 ### Physical camera (optional)
@@ -64,6 +62,37 @@ Design notes: [rend2-physical-camera.md](../rend2-physical-camera.md).
 
 ![Exposure compensation +1.5](../rendering-gallery/post-processing/brightness-and-exposure-after.jpg)
 <!-- /gallery:post-processing/brightness-and-exposure -->
+
+## Gameplay auto exposure
+
+Entering a dark passage can take a moment to get used to. Stepping back into bright light reduces exposure faster, so the sky and other broad highlights recover their detail. Small lights and nearly black areas have less influence on the meter.
+
+- `r_gameplayAutoExposure 0` — **0** original meter (default), **1** gameplay meter. Changes immediately. Needs `r_hdr 1` and `r_toneMap 1`.
+- `r_gameplayAutoExposureBoost 1` — allow up to one extra stop in dark scenes in legacy mode on maps using the default bounds. Range 0–2 stops. Map-authored bounds and debug overrides still take priority.
+- `r_gameplayAutoExposureHeadroom 3` — limit the exposure requested by a broad bright area. The value is expressed in stops above the metered gray.
+
+To try it with the usual camera, use `r_cameraMode 0`, `r_autoExposure 1` and `r_gameplayAutoExposure 1`. Physical auto mode 2 can use the same meter within its EV100 limits. Physical manual exposure and the HUD keep their existing behavior.
+
+In the train carriage, the door area was about 1.9 times as bright in the final linearized image, with almost the same HDR input. On the roof, about 0.8% of pixels reached the display clipping threshold with the gameplay meter, compared with 49.7% when the old exposure range was extended for debugging. These SP captures use matching camera poses and diagnostic previews with the original baked lighting disabled.
+
+<!-- gallery:post-processing/gameplay-auto-exposure -->
+**Train carriage (t1_rail 100)**
+
+![Original auto exposure in the train carriage](../rendering-gallery/post-processing/gameplay-auto-exposure-carriage-before.jpg)
+![Gameplay auto exposure in the train carriage](../rendering-gallery/post-processing/gameplay-auto-exposure-carriage-after.jpg)
+
+**Train roof (t1_rail 017)**
+
+![Extended legacy debug range on the roof](../rendering-gallery/post-processing/gameplay-auto-exposure-roof-before.jpg)
+![Gameplay auto exposure on the roof](../rendering-gallery/post-processing/gameplay-auto-exposure-roof-after.jpg)
+
+**Rift stairs (t3_rift 149)**
+
+![Original auto exposure on the rift stairs](../rendering-gallery/post-processing/gameplay-auto-exposure-rift-before.jpg)
+![Gameplay auto exposure on the rift stairs](../rendering-gallery/post-processing/gameplay-auto-exposure-rift-after.jpg)
+
+[Technical notes and measurement setup](../rend2-gameplay-exposure.md).
+<!-- /gallery:post-processing/gameplay-auto-exposure -->
 
 ## Bloom
 

@@ -58,6 +58,19 @@ levels and bounds. HUD and cinematic bars draw after this stage. A zero
 HDR signal remains zero after exposure. Dark art should be evaluated with
 its intended lighting, including sky diffuse and bounces where applicable.
 
+## In-game comparisons
+
+[See the carriage, roof and stair screenshot pairs in the rendering guide](rendering-features/post-processing.md#gameplay-auto-exposure).
+
+The SP comparisons used matched poses at horizontal FOV 80 after a 260-frame hold. The diagnostic previews remove the original baked lighting. The roof control uses `r_forceAutoExposure 1`, with debug limits of −3 and +3 in the legacy range.
+
+| View | Original auto LDR Y | Gameplay auto LDR Y |
+| --- | ---: | ---: |
+| `t1_rail` 100, carriage door | 0.0259 | 0.0487 |
+| `t3_rift` 149, stairs | 0.000638 | 0.001016 |
+
+These are relative, linearized display luminances in the selected regions. The roof clipping check counts pixels with any RGB channel at 254 or higher. It measured 0.11% in original auto, 0.81% in gameplay auto and 49.69% with the extended debug range.
+
 ## Checking changes
 
 Run `python tools/rend2/test_gameplay_exposure_gl.py` with SDL2 and NumPy
