@@ -6,7 +6,7 @@ It also sets the compatibility radiance scale to 4. Physical PBR continues
 to use `r_ltcSaberLuminance` in cd/m².
 
 The archived, latched `r_ltcSaberRange` is shared by SP and MP. Set it to
-0 and run `vid_restart` for the original range, shader selection and history
+0 together with `r_ltcSaberGrid 0` and run `vid_restart` for the original range, shader selection and history
 rules. Restore `r_ltcSaberIntensityScale 1` separately if using the preset
 with otherwise default settings. Other preset switches keep their values.
 
@@ -23,6 +23,23 @@ remain unchanged. Hybrid shadows (`r_ltcSaberShadows 2`, `r_dlightMode 2`,
 depth prepass and enough texture units) use the larger endpoint motion to
 reduce history and blend toward the filtered shadow cube. Fast motion and
 receivers beyond the bounding sphere can skip the screen ray.
+
+## Character fill
+
+`r_ltcSaberGrid` is independently latched and archived. It defaults to
+0 and accepts fractional strengths up to 4. The preset uses 1. This
+adds a soft ambient approximation to Ghoul2 light-grid samples. It uses
+the same blade radiance as the line source and interpolates between three
+heights before ambient occlusion. The baked BSP grid stays unchanged.
+Direct highlights and directional shadows still come from LTC.
+
+Each nearby blade can require three collision traces per model. Each
+sample tests the closest point on the blade against solid collision
+geometry. MP uses the static collision world. Thin objects without solid
+collision, partial occlusion and changes in visibility between sample
+heights may produce leaks or abrupt changes. This is an artistic fill,
+not a simulation of bounced light. Reconstructed SH, grid debug views,
+fullbright and light amplification goggles bypass the overlay.
 
 ## Checking the scene
 

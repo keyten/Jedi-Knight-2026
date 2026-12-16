@@ -5838,6 +5838,20 @@ void main()
 	vec3 specularAO = specular.rgb * AO;
 	float specOcclusion = 1.0;
 	bool unoccludedIBL = false;
+	#if defined(USE_SABER_GRID) && !defined(USE_MD3_INSTANCING)
+	// Same three heights as SampleEntityMultiPoint, evaluated after the
+	// baked grid/probe selection and before ambient occlusion.
+	if (u_GridMinimum.w >= 0.0 && u_GridParams.y > 0.0)
+	{
+		float height = (u_ViewOrigin.z - viewDir.z - u_GridParams.x) * u_GridParams.y;
+		float t = clamp((height - 0.12) / 0.38, 0.0, 2.0);
+		int a = min(int(t), 1);
+		int b = a + 1;
+		vec3 low = vec3(u_GridAmbient[a].w, u_GridDirected[a].w, u_GridDirection[a].w);
+		vec3 high = vec3(u_GridAmbient[b].w, u_GridDirected[b].w, u_GridDirection[b].w);
+		ambientColor += mix(low, high, t - float(a)) * var_Color.rgb;
+	}
+	#endif
 	vec3 unoccludedLighting = lightColor + ambientColor;
 	// direction of indirect (environment) light: bent towards the unoccluded
 	// directions by GTAO, never used for direct light

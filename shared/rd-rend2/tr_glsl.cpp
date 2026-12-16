@@ -4440,7 +4440,7 @@ static int GLSL_LoadGPUProgramLightAll(
 	const GPUShaderDesc *pomPbrLiquidLibrary = nullptr;
 	const bool useFastLight =
 		(!r_normalMapping->integer && !r_specularMapping->integer &&
-		 !(r_ltcSaberRange->integer && r_ltcAreaLights->integer));
+		 !((r_ltcSaberRange->integer || r_ltcSaberGrid->value > 0.0f) && r_ltcAreaLights->integer));
 	GLint maxFragmentSamplers = 0;
 	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentSamplers);
 	const bool useEntityGpuGrid =
@@ -4552,6 +4552,8 @@ static int GLSL_LoadGPUProgramLightAll(
 				{
 					Q_strcat(name, sizeof(name), "_GRID");
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHT_VECTOR\n");
+					if (r_ltcSaberGrid->value > 0.0f && r_ltcAreaLights->integer)
+						Q_strcat(extradefines, sizeof(extradefines), "#define USE_SABER_GRID\n");
 					if (r_emitterLightProbes->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
 					if (r_lightReconEntities->integer)

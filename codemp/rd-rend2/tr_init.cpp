@@ -647,6 +647,7 @@ cvar_t  *r_ltcMaxLights;
 cvar_t  *r_ltcAutoAreaLights;
 cvar_t  *r_ltcSaberAreaLights;
 cvar_t  *r_ltcSaberRange;
+cvar_t  *r_ltcSaberGrid;
 cvar_t  *r_ltcStaticShadows;
 cvar_t  *r_ltcShadowBaked;
 cvar_t  *r_ltcSaberShadows;
@@ -2970,6 +2971,9 @@ void R_Register( void )
 	r_ltcSaberRange = R_Cvar("r_ltcSaberRange", "0", CVAR_ARCHIVE | CVAR_LATCH,
 		"LTC saber reach in world units (try 240), per-pixel lighting and motion-aware hybrid shadows. 0 keeps legacy behaviour");
 	R_CvarRange(r_ltcSaberRange, 0, 2048, qtrue);
+	r_ltcSaberGrid = R_Cvar("r_ltcSaberGrid", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"Soft LTC saber fill in Ghoul2 entity light grid samples: 0 off, 1 normal strength");
+	R_CvarRange(r_ltcSaberGrid, 0, 4, qfalse);
 	r_ltcSaberAreaLights = R_Cvar( "r_ltcSaberAreaLights", "0", CVAR_ARCHIVE, "Saber lighting: 0 dynamic point; 1 LTC line for surfaces and fog; 2 LTC line for surfaces, dynamic point shadow for fog" );
 	R_CvarRange( r_ltcSaberAreaLights, 0, 2, qtrue );
 	r_ltcStaticShadows = R_Cvar( "r_ltcStaticShadows", "0", CVAR_ARCHIVE, "Static rectangle LTC shadows: 0 off, 1 cached world, 2 cached world plus dynamic characters" );
