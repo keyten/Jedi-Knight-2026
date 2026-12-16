@@ -101,6 +101,7 @@ static void GLSL_StartupProgramReady()
 
 static void GLSL_PresentStartupIfDue()
 {
+	GLimp_PumpLoadingEvents();
 	if (!s_startupProgramsTotal)
 		return;
 	const int now = ri.Milliseconds();
@@ -115,7 +116,7 @@ static void GLSL_PresentStartupIfDue()
 // so the window thread continues to service messages during a cold start.
 static void GLSL_WaitForShader(GLuint shader)
 {
-	if (!s_parallelShaderCompile || !s_startupProgramsTotal)
+	if (!s_parallelShaderCompile)
 		return;
 	GLint complete = GL_FALSE;
 	while (!complete)
@@ -130,7 +131,7 @@ static void GLSL_WaitForShader(GLuint shader)
 
 static void GLSL_WaitForProgram(GLuint program)
 {
-	if (!s_parallelShaderCompile || !s_startupProgramsTotal)
+	if (!s_parallelShaderCompile)
 		return;
 	GLint complete = GL_FALSE;
 	while (!complete)
@@ -1652,6 +1653,7 @@ static void GLSL_CacheReadFile( bool merge )
 		uint32_t numRead = 0;
 		for ( uint32_t i = 0; i < header.numEntries; ++i )
 		{
+			GLimp_PumpLoadingEvents();
 			glslCacheFileEntry_t fileEntry;
 			if ( (size_t)fileLength - offset < sizeof(fileEntry) )
 				break;
@@ -2171,6 +2173,7 @@ bool ShaderProgramBuilder::AddShader( const GPUShaderDesc& shaderDesc, const cha
 
 bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 {
+	GLimp_PumpLoadingEvents();
 	if ( s_glslDryRun )
 	{
 		if ( !GLSL_CacheFind(cacheKey) )
@@ -2206,6 +2209,7 @@ bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 	{
 		qglProgramBinary(program, entry->format, entry->data.data(), (GLsizei)entry->data.size());
 		GLSL_PresentStartupIfDue();
+		GLSL_WaitForProgram(program);
 		GLint linked = GL_FALSE;
 		qglGetProgramiv(program, GL_LINK_STATUS, &linked);
 		if ( linked == GL_TRUE )
@@ -3127,6 +3131,7 @@ bool GLSL_InitComputeShader(shaderProgram_t *program, const char *name,
 		{
 			qglProgramBinary(cachedProgram, entry->format, entry->data.data(), (GLsizei)entry->data.size());
 			GLSL_PresentStartupIfDue();
+			GLSL_WaitForProgram(cachedProgram);
 			qglGetProgramiv(cachedProgram, GL_LINK_STATUS, &linked);
 		}
 		if ( linked == GL_TRUE )

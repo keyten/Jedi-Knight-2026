@@ -45,6 +45,7 @@ while no task is queued, and is joined in RE_Shutdown.
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
@@ -246,8 +247,11 @@ void R_JobWait( R_Job *task ) {
 	while (!task->done) {
 		if (!pool.tasks.empty())
 			RunTask(lock);	// help instead of idling (may be this very task)
-		else
-			pool.done.wait(lock);
+		else if (pool.done.wait_for(lock, std::chrono::milliseconds(16)) == std::cv_status::timeout) {
+			lock.unlock();
+			GLimp_PumpLoadingEvents();
+			lock.lock();
+		}
 	}
 	--pool.outstanding;
 	lock.unlock();

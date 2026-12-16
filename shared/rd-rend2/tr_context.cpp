@@ -2,6 +2,32 @@
 #include "tr_local.h"
 #include <SDL.h>
 
+// Called from the window thread between loading tasks, including shader
+// helper waits where no frame is presented. Leave input and quit events
+// queued for IN_ProcessEvents so game code cannot re-enter the loader.
+void GLimp_PumpLoadingEvents()
+{
+	static Uint32 lastPump;
+	const Uint32 now = SDL_GetTicks();
+	if (now - lastPump < 16)
+		return;
+	lastPump = now;
+
+	SDL_Window *window = SDL_GL_GetCurrentWindow();
+	if (!window)
+		return;
+
+	const Uint32 before = SDL_GetWindowFlags(window);
+	SDL_PumpEvents();
+	// SDL usually minimizes exclusive fullscreen on focus loss itself.
+	// Only intervene on the transition, never while restoring the window.
+	if ((before & SDL_WINDOW_INPUT_FOCUS) &&
+		(before & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN &&
+		!(SDL_GetWindowFlags(window) & (SDL_WINDOW_INPUT_FOCUS | SDL_WINDOW_MINIMIZED)) &&
+		SDL_GetHintBoolean(SDL_HINT_VIDEO_MINIMIZE_ON_FOCUS_LOSS, SDL_TRUE))
+		SDL_MinimizeWindow(window);
+}
+
 void GLimp_ConfigureContext(windowDesc_t *desc)
 {
 	if (desc->gl.majorVersion != 4 || desc->gl.minorVersion != 3)

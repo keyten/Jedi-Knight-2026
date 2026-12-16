@@ -5791,6 +5791,7 @@ QINLINE void GLimp_LogComment( char *comment ) {}
 void GLimp_InitExtensions();
 void GLimp_InitCoreFunctions();
 void GLimp_ConfigureContext(windowDesc_t *desc);
+void GLimp_PumpLoadingEvents();
 void GLimp_InitModernFunctions();
 
 /*
