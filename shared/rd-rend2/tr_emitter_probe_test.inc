@@ -50,6 +50,16 @@ void R_EmitterProbeTest_f()
 		}
 	};
 	{
+		const vec3_t red = {2, .2f, .2f};
+		const vec3_t white = {1, 1, 1};
+		check(CharacterPointAttenuation(40, red, 0) == 40, "point limit disabled");
+		check(CharacterPointAttenuation(.125f, red, 1) == .125f, "point limit knee");
+		const float bright = CharacterPointAttenuation(4, white, 1);
+		const float flash = CharacterPointAttenuation(40, white, 1);
+		check(.25f < bright && bright < flash && flash < 1, "point limit preserves ordering");
+		check(CharacterPointAttenuation(2, red, 1) * 2 == bright, "point limit uses peak channel");
+	}
+	{
 		const bool previous = s_probeEmitterCollection;
 		s_probeEmitterCollection = true;
 		shaderStage_t reflection = {};

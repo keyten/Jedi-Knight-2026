@@ -389,6 +389,18 @@ int R_EmitterShadowCube(const trRefdef_t *scene, const dlight_t *light, float *f
 // The diffuse of a plain unshadowed point has the same finite source and
 // range window as CalcPointLightAttenuation. Shadowed lights, spots, cookies
 // and traced views stay in the fragment loop. No per-camera light ranking.
+// Match CharacterPointAttenuation in lightall.glsl before projecting to SH.
+static float CharacterPointAttenuation(float attenuation, const vec3_t color, float limit)
+{
+	const float peak = attenuation * Q_max(color[0], Q_max(color[1], color[2]));
+	const float knee = .25f * limit;
+	if (limit <= 0 || peak <= knee)
+		return attenuation;
+	const float excess = peak - knee;
+	const float span = limit - knee;
+	return attenuation * ((knee + span * (excess / (span + excess))) / peak);
+}
+
 static void CharacterPointSH(float coeff[3][4], const vec3_t point, const trRefdef_t *scene)
 {
 	const float meters = R_PBRMetersPerWorldUnit();
@@ -410,6 +422,7 @@ static void CharacterPointSH(float coeff[3][4], const vec3_t point, const trRefd
 			attenuation = (1 - edge * edge * (3 - 2 * edge)) /
 				(Q_max(1e-8f, Q_max(d2, l.emitterRadius * l.emitterRadius)) * meters * meters);
 		}
+		attenuation = CharacterPointAttenuation(attenuation, l.color, r_characterPointLimit->value);
 		EmitterProbe::Add(coeff, l.color, dir, EmitterProbe::Pi, attenuation);
 		++s_probeStats.pointSamples;
 	}

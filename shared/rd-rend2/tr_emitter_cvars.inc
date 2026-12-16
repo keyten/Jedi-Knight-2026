@@ -32,6 +32,7 @@ EMITTER_CVAR(r_emitterShadowMaxTriangles, "65536", CVAR_ARCHIVE, 0, 1048576, qtr
 // Character lighting uses its own receiver path. No import of BSP samples.
 EMITTER_CVAR(r_characterLighting, "0", CVAR_ARCHIVE | CVAR_LATCH, 0, 2, qtrue, "Ghoul2 lighting: 0 original, 1 material SH and analytic direct, 2 also project unshadowed local diffuse into body SH")
 EMITTER_CVAR(r_characterLightSources, "31", CVAR_ARCHIVE | CVAR_LATCH, 0, 31, qtrue, "Character source mask: 1 materials, 2 LTC, 4 points/spots, 8 sun, 16 reflected environment")
+EMITTER_CVAR(r_characterPointLimit, "0.5", CVAR_ARCHIVE, 0, 16, qfalse, "Soft peak of each point light on characters in linear units (0 disables)")
 EMITTER_CVAR(r_characterAmbient, "0.14", CVAR_ARCHIVE, 0, 1, qfalse, "Linear ambient fallback for characters without reflected SH (0 for strict source isolation)")
 
 EMITTER_CVAR(r_characterLightProfile, "0", CVAR_TEMP, 0, 2, qtrue, "Log character lighting CPU timings in microseconds (1) or scene light counts (2)")

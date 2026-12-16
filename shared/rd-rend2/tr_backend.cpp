@@ -4361,6 +4361,9 @@ static void RB_UpdateEntityConstants(
 		RB_UpdateEntityModelConstants(entityBlock, ent);
 		const auto probeStart = profileSH ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 		R_EmitterProbeEntity(entityBlock, refdef, ent, i);
+		// Keep the character flag even for receivers outside the SH budget.
+		if (entityBlock.emitterProbeParams[3] > 0)
+			entityBlock.emitterProbeParams[3] = 1.0f + r_characterPointLimit->value;
 		if (profileSH)
 			shUs += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - probeStart).count();
 		RB_Md3InstanceCacheEntity(i, *ent, entityBlock);

@@ -633,6 +633,19 @@ uniform sampler2D u_VoronoiHeight;
 // w selects only world Ghoul2 receivers. z is independent: 0 outside the
 // receiver budget, 1 material SH, 2 also LTC SH, 3 also plain point SH.
 bool CharacterReceiver() { return u_EmitterProbeParams.w > 0.5; }
+// w = 1 + linear peak limit on characters. Preserve hue, N.L and BRDF
+// detail by rolling off incident light before evaluating the material.
+float CharacterPointAttenuation(float attenuation, vec3 color)
+{
+	float limit = u_EmitterProbeParams.w - 1.0;
+	float peak = attenuation * max(color.r, max(color.g, color.b));
+	float knee = 0.25 * limit;
+	if (limit <= 0.0 || peak <= knee)
+		return attenuation;
+	float excess = peak - knee;
+	float span = limit - knee;
+	return attenuation * ((knee + span * (excess / (span + excess))) / peak);
+}
 bool CharacterSource(int family) { return (CHARACTER_SOURCES & family) != 0; }
 #endif
 
@@ -3294,6 +3307,10 @@ vec3 EvaluateDynamicLight(
 	}
 	#endif
 
+	#if defined(CHARACTER_SOURCES)
+	if (spot2.x < -0.5 && CharacterReceiver())
+		attenuation = CharacterPointAttenuation(attenuation, lightColor);
+	#endif
 	float NL = clamp(dot(s.N, L), 0.0, 1.0);
 	#if defined(USE_SPECULARMAP)
 	vec3  H  = normalize(L + s.E);
@@ -4027,6 +4044,12 @@ vec3 EvaluateDynamicLightSimple(
 	}
 	#endif
 	float NL = clamp(dot(N, L), 0.0, 1.0);
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(4))
+		return vec3(0.0);
+	if (spot2.x < -0.5 && CharacterReceiver())
+		attenuation = CharacterPointAttenuation(attenuation, lightColor);
+	#endif
 	return lightColor * cookie * attenuation * NL;
 }
 

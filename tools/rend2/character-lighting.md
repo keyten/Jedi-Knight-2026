@@ -99,3 +99,18 @@ Use the integration checks to distinguish these changes from light errors.
 For gameplay checks on `t1_danger`, compare source masks 31 and 27 during
 the same FX sequence. Mask 27 leaves the sprites and lighting on the world
 intact. On `hoth2`, compare 31 and 23 to isolate sunlight on Ghoul2.
+
+### Close point lights
+
+`r_characterPointLimit 0.5` is live in character modes 1 and 2. Zero
+restores the previous response. Each point light keeps its original hue
+and full strength up to one quarter of the limit in linear incident RGB.
+Above that level the peak channel approaches the limit smoothly. Scaling
+precedes the material response or point SH projection, so this is not a
+clamp on output pixels. Multiple lights and specular highlights can still
+add up. This also affects other bright point lights on characters.
+Spots, LTC, sun, world surfaces and the damage overlay are unchanged.
+
+To compare, pause on a nearby shot or explosion, freeze FX, then toggle
+between 0 and 0.5. Use `r_characterLightProfile 2` to verify matching
+source counts and RGB. Camera shake may still move the image.
