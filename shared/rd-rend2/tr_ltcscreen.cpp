@@ -111,6 +111,7 @@ void RB_RenderLtcSaberScreen(const screenViewInfo_t& info)
 	vec3_t axes[LTC_SCREEN_SABERS] = {};
 	float halfLengths[LTC_SCREEN_SABERS] = {};
 	int active = 0;
+	float traceRadius = 0.0f;
 	s_lastHistoryChannels = 0;
 	const qboolean cameraHistory = RB_ScreenHistoryValid(s_history, 0.5f);
 	for (int i = 0; i < backEnd.refdef.num_dlights; ++i)
@@ -121,13 +122,32 @@ void RB_RenderLtcSaberScreen(const screenViewInfo_t& info)
 			light->areaDynamicShadowSlot >= LTC_SCREEN_SABERS)
 			continue;
 		const int channel = light->areaDynamicShadowSlot;
+		traceRadius = Q_max(traceRadius, light->radius);
 		VectorCopy(light->origin, centers[channel]);
 		VectorCopy(light->areaRight, axes[channel]);
 		halfLengths[channel] = light->halfWidth;
 		VectorSet4(saber[channel * 2], light->origin[0], light->origin[1],
 			light->origin[2], light->halfWidth);
 		float historyWeight = 0.0f;
-		if (cameraHistory &&
+		if (r_ltcSaberRange->integer)
+		{
+			// A line has no preferred end. Match the nearest orientation,
+			// then use the faster endpoint to reject stale penumbrae.
+			if (cameraHistory && s_previousHalfLengths[channel] > 0.0f)
+			{
+				const float sign = DotProduct(axes[channel], s_previousAxes[channel]) < 0 ? -1.0f : 1.0f;
+				vec3_t delta, arm, first, second;
+				VectorSubtract(centers[channel], s_previousCenters[channel], delta);
+				VectorScale(axes[channel], halfLengths[channel], arm);
+				VectorMA(arm, -sign * s_previousHalfLengths[channel], s_previousAxes[channel], arm);
+				VectorAdd(delta, arm, first);
+				VectorSubtract(delta, arm, second);
+				const float travelSq = Q_max(VectorLengthSquared(first), VectorLengthSquared(second));
+				const float historyDistance = 12.0f; // world units per frame
+				historyWeight = 0.88f * expf(-travelSq / (historyDistance * historyDistance));
+			}
+		}
+		else if (cameraHistory &&
 			Distance(light->origin, s_previousCenters[channel]) < 48.0f &&
 			DotProduct(light->areaRight, s_previousAxes[channel]) > 0.8f &&
 			fabsf(light->halfWidth - s_previousHalfLengths[channel]) < 12.0f)
@@ -172,7 +192,11 @@ void RB_RenderLtcSaberScreen(const screenViewInfo_t& info)
 	GL_BindToTMU(tr.screenHiZImage, TB_SHADOWMAPARRAY);
 	RB_ScreenSetViewUniforms(sp, info);
 	GLSL_SetUniformVec4(sp, UNIFORM_SSRTEXELSIZE, texelSize);
+	const float historyMode = params[3];
+	if (r_ltcSaberRange->integer)
+		params[3] = traceRadius * traceRadius;
 	GLSL_SetUniformVec4(sp, UNIFORM_LTCSCREENPARAMS, params);
+	params[3] = historyMode;
 	GLSL_SetUniformVec4(sp, UNIFORM_LTCSABER0, saber[0]);
 	GLSL_SetUniformVec4(sp, UNIFORM_LTCSABERAXIS0, saber[1]);
 	GLSL_SetUniformVec4(sp, UNIFORM_LTCSABER1, saber[2]);

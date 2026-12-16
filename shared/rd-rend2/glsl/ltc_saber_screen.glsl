@@ -25,6 +25,13 @@ vec2 SaberTrace(vec3 receiver, vec4 saber, vec4 axis, ivec2 pixel, float z)
 {
 	if (saber.w <= 0.0)
 		return vec2(1.0, 0.0);
+#if defined(LTC_SABER_MOTION)
+	// Trace pass only: params.w holds the squared conservative cull radius.
+	// Outside it the receiver has no direct light to shadow.
+	vec3 toCenter = (u_SSRWorldToView * vec4(saber.xyz, 1.0)).xyz - receiver;
+	if (axis.w < 0.01 || dot(toCenter, toCenter) > u_LtcScreenParams.w)
+		return vec2(1.0, 0.0);
+#endif
 	float random = SSRInterleavedGradientNoise(vec2(pixel) +
 		vec2(u_LtcScreenParams.x * 0.7549, u_LtcScreenParams.x * 0.5698));
 	vec3 worldSample = saber.xyz + axis.xyz * ((2.0 * random - 1.0) * saber.w);
@@ -48,6 +55,10 @@ vec2 SaberTrace(vec3 receiver, vec4 saber, vec4 axis, ivec2 pixel, float z)
 	vec2 edge = min((uv - u_SSRViewport.xy) / u_SSRViewport.zw,
 		(u_SSRViewport.xy + u_SSRViewport.zw - uv) / u_SSRViewport.zw);
 	float confidence = clamp(min(edge.x, edge.y) * 20.0, 0.0, 1.0);
+#if defined(LTC_SABER_MOTION)
+	// Prefer the cube filter when motion invalidates stochastic samples.
+	confidence *= smoothstep(0.0, 0.75, axis.w);
+#endif
 	return vec2(hit && hitPosition < 0.99 ? 0.0 : 1.0, confidence);
 }
 

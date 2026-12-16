@@ -781,6 +781,8 @@ extern cvar_t  *r_ltcStaticDiffuse;
 extern cvar_t  *r_ltcMaxLights;
 extern cvar_t  *r_ltcAutoAreaLights;
 extern cvar_t  *r_ltcSaberAreaLights;
+extern cvar_t  *r_ltcSaberRange;
+extern cvar_t  *r_ltcSaberGrid;
 extern cvar_t  *r_ltcStaticShadows;
 extern cvar_t  *r_ltcShadowBaked;
 extern cvar_t  *r_ltcSaberShadows;

@@ -4204,11 +4204,81 @@ void RB_AddShaderToShaderInstanceUBO(shader_t *shader)
 	shader->ShaderInstanceUboOffset = RB_AddShaderInstanceBlock((void*)&shaderInstanceBlock);
 }
 
+// Dynamic ambient overlay on the entity grid. Keep the BSP textures and
+// dominant light direction intact. The three unused w components at each
+// height hold RGB, except when those slots contain reconstructed SH.
+static void RB_AddSaberGrid(EntityBlock& block, const trRefEntity_t& ent,
+	const dlight_t *const *blades, int count)
+{
+	if (!ent.e.ghoul2 || ent.e.reType != RT_MODEL || block.gridMinimum[3] < 0.0f)
+		return;
+
+	const float *origin = ent.e.renderfx & RF_LIGHTING_ORIGIN ? ent.e.lightingOrigin : ent.e.origin;
+	// Match the three CPU grid heights. Legacy and GPU grids need their
+	// own vertical coordinates for this model-local overlay.
+	if (block.gridParams[1] <= 0.0f)
+	{
+		const float radius = Com_Clamp(16.0f, 48.0f, ent.e.radius * R_MaxEntityAxisScale(&ent));
+		block.gridParams[0] = ent.e.origin[2] - radius;
+		block.gridParams[1] = 0.5f / radius;
+	}
+	const float spacing = 0.38f / block.gridParams[1];
+	for (int i = 0; i < count; ++i)
+	{
+		const dlight_t& blade = *blades[i];
+		const float reach = blade.radius + spacing;
+		if (DistanceSquared(origin, blade.origin) >= reach * reach)
+			continue;
+		const float range = blade.radius - blade.areaHalfDiagonal;
+		const float area = 4.0f * blade.halfWidth * blade.halfHeight;
+		for (int j = 0; j < 3; ++j)
+		{
+			vec3_t point, delta, closest;
+			VectorCopy(origin, point);
+			point[2] += block.gridParams[0] - ent.e.origin[2] + (0.12f + 0.38f * j) / block.gridParams[1];
+			VectorSubtract(point, blade.origin, delta);
+			const float along = Com_Clamp(-blade.halfWidth, blade.halfWidth, DotProduct(delta, blade.areaRight));
+			VectorMA(blade.origin, along, blade.areaRight, closest);
+			const float d2 = DistanceSquared(point, closest);
+			if (d2 >= range * range)
+				continue;
+			trace_t trace = {};
+#ifdef REND2_SP
+			ri.SV_Trace(&trace, point, vec3_origin, vec3_origin, closest, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+#else
+			ri.CM_BoxTrace(&trace, point, closest, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
+#endif
+			if (trace.startsolid || trace.allsolid || trace.fraction < 1.0f)
+				continue;
+			// Broad, bounded fill only. Direct diffuse and specular stay in LTC.
+			const float x = d2 / (range * range);
+			const float fade = 1.0f - x * x;
+			const float fill = r_ltcSaberGrid->value * 0.35f * area * fade * fade /
+				(d2 + 48.0f * 48.0f + area);
+			block.gridAmbient[j][3] += blade.color[0] * fill;
+			block.gridDirected[j][3] += blade.color[1] * fill;
+			block.gridDirection[j][3] += blade.color[2] * fill;
+		}
+	}
+}
+
 static void RB_UpdateEntityConstants(
 	gpuFrame_t *frame, const trRefdef_t *refdef)
 {
 	RB_Md3InstanceBeginScene();
 	R_UpdateEntityLightGridTextures(tr.world);
+	const dlight_t *blades[MAX_RENDER_DLIGHTS];
+	int bladeCount = 0;
+	if (r_ltcSaberGrid->value > 0.0f && tr.world && !(refdef->rdflags & RDF_NOWORLDMODEL) &&
+		!r_fullbright->integer && !refdef->doLAGoggles && !r_entityLightGridDebug->integer)
+	{
+		for (int i = 0; i < refdef->num_dlights; ++i)
+		{
+			const dlight_t& light = refdef->dlights[i];
+			if (light.areaType == DLIGHT_LINE && (light.areaFlags & AREALIGHT_DYNAMIC))
+				blades[bladeCount++] = &light;
+		}
+	}
 	Rend2LightRecon::Snapshot irradiance;
 	if (r_lightReconUse->integer && r_lightReconEntities->integer && tr.world &&
 		!(refdef->rdflags & RDF_NOWORLDMODEL) && !r_fullbright->integer &&
@@ -4255,6 +4325,8 @@ static void RB_UpdateEntityConstants(
 		if (useIrradiance)
 			RB_UpdateEntityIrradiance(entityBlock, *ent, irradiance, i);
 		RB_UpdateEntityLightConstants(entityBlock, ent);
+		if (bladeCount)
+			RB_AddSaberGrid(entityBlock, *ent, blades, bladeCount);
 		RB_UpdateEntityMatrixConstants(entityBlock, ent);
 		RB_UpdateEntityModelConstants(entityBlock, ent);
 		R_EmitterProbeEntity(entityBlock, refdef, ent, i);
@@ -4720,7 +4792,7 @@ static const void	*RB_SwapBuffers( const void *data ) {
 
 	// A hidden in-game frame is complete in the offscreen buffer. Readbacks
 	// already use that buffer, and the normal GPU fence still owns this slot.
-	static cvar_t *hiddenWindow = ri.Cvar_Get("r_hiddenWindow", "0", CVAR_LATCH);
+	static const cvar_t *hiddenWindow = R_Cvar("r_hiddenWindow", "0", CVAR_LATCH, "Render in a hidden window");
 	const bool offscreenOnly = tr.presentFbo && hiddenWindow->integer && s_presentWorldDrawn && tr.world;
 	s_presentWorldDrawn = false;
 	if ( tr.presentFbo && !offscreenOnly )
