@@ -4439,7 +4439,8 @@ static int GLSL_LoadGPUProgramLightAll(
 	const GPUShaderDesc *pomPbrLibrary = nullptr;
 	const GPUShaderDesc *pomPbrLiquidLibrary = nullptr;
 	const bool useFastLight =
-		(!r_normalMapping->integer && !r_specularMapping->integer);
+		(!r_normalMapping->integer && !r_specularMapping->integer &&
+		 !(r_ltcSaberRange->integer && r_ltcAreaLights->integer));
 	GLint maxFragmentSamplers = 0;
 	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentSamplers);
 	const bool useEntityGpuGrid =
@@ -5630,7 +5631,9 @@ static int GLSL_LoadGPUProgramScreenSpace(
 	if (R_LtcSaberScreenResourcesEnabled())
 	{
 		load(&tr.ltcSaberScreenShader[0], "ltc_saber_trace", "ltc_saber_screen",
-			fallback_ltc_saber_screenProgram, "#define LTC_SABER_TRACE\n#define USE_HIZ\n");
+			fallback_ltc_saber_screenProgram, r_ltcSaberRange->integer ?
+				"#define LTC_SABER_TRACE\n#define USE_HIZ\n#define LTC_SABER_MOTION\n" :
+				"#define LTC_SABER_TRACE\n#define USE_HIZ\n");
 		load(&tr.ltcSaberScreenShader[1], "ltc_saber_temporal", "ltc_saber_screen",
 			fallback_ltc_saber_screenProgram, "#define LTC_SABER_TEMPORAL\n");
 		load(&tr.ltcSaberScreenShader[2], "ltc_saber_filter", "ltc_saber_screen",

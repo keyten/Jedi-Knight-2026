@@ -652,6 +652,7 @@ cvar_t  *r_ltcStaticDiffuse;
 cvar_t  *r_ltcMaxLights;
 cvar_t  *r_ltcAutoAreaLights;
 cvar_t  *r_ltcSaberAreaLights;
+cvar_t  *r_ltcSaberRange;
 cvar_t  *r_ltcStaticShadows;
 cvar_t  *r_ltcShadowBaked;
 cvar_t  *r_ltcSaberShadows;
@@ -3010,6 +3011,9 @@ void R_Register( void )
 	r_ltcMaxLights = R_Cvar( "r_ltcMaxLights", "64", CVAR_ARCHIVE, "LTC area lights: map lights per scene, nearest first" );
 	R_CvarRange( r_ltcMaxLights, 0, MAX_RENDER_DLIGHTS, qtrue );
 	r_ltcAutoAreaLights = R_Cvar( "r_ltcAutoAreaLights", "1", CVAR_ARCHIVE, "LTC area lights from the emissive surfaces of maps without an .arealights.json (at map load, r_ltcReloadLights): 0 off, 1 confident lamp shapes, 2 also loosely fitted ones (glow / emissive / surfacelight surfaces)" );
+	r_ltcSaberRange = R_Cvar("r_ltcSaberRange", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"LTC saber reach in world units (try 240), per-pixel lighting and motion-aware hybrid shadows. 0 keeps legacy behaviour");
+	R_CvarRange(r_ltcSaberRange, 0, 2048, qtrue);
 	r_ltcSaberAreaLights = R_Cvar( "r_ltcSaberAreaLights", "0", CVAR_ARCHIVE, "Saber lighting: 0 dynamic point; 1 LTC line for surfaces and fog; 2 LTC line for surfaces, dynamic point shadow for fog" );
 	R_CvarRange( r_ltcSaberAreaLights, 0, 2, qtrue );
 	r_ltcStaticShadows = R_Cvar( "r_ltcStaticShadows", "0", CVAR_ARCHIVE, "Static rectangle LTC shadows: 0 off, 1 cached world, 2 cached world plus dynamic characters" );
