@@ -330,6 +330,7 @@ extern cvar_t	*r_volumetricWaterCaustics;
 extern cvar_t	*r_volumetricWaterCausticScale;
 extern cvar_t	*r_volumetricWaterCausticSpeed;
 extern cvar_t	*r_volumetricWaterCausticFocus;
+extern cvar_t  *r_waterReflectionCaustics;
 extern cvar_t	*r_waterCausticsMode;
 extern cvar_t	*r_waterCausticsQuality;
 extern cvar_t	*r_waterCausticsMaxDepth;
@@ -1789,7 +1790,8 @@ struct VolumetricFogBlock
 	vec4_t heightFogTop;			// x: top above the base (0 = no cutoff), yzw: extinction color (r_volumetricFogRGBExtinction, 1 1 1)
 	vec4_t rainParams;				// rain medium: extinction, anisotropy, max distance, enabled
 	vec4_t rainGround;				// near-ground extinction, height, weather depth range, active
-	vec4_t rainColor;				// rgb scattering albedo, w: normalized intensity (debug)
+	vec4_t rainColor;				// rgb scattering albedo, w: dense rain time or -1
+	vec4_t rainFlow; // wind xy, strength, shader seconds
 	vec4_t rainLod;					// streak handoff: near distance, mid/far distance, volume coupling, active
 	vec4_t noiseParams;				// density noise: 1 / macro period, 1 / detail period, macro contrast, detail contrast
 	vec4_t noiseMacroOffset;		// wind offset of the macro noise (tile units), w: 1 = height fog is noisy
@@ -1867,6 +1869,9 @@ static_assert(sizeof(VolumetricParticlesBlock) <= 16384, "VolumetricParticles bl
 // Liquid media of the froxel fog and the underwater sun of lightall
 // (r_volumetricWater, tr_liquid.cpp). Same layout as the Liquids block of
 // glsl/liquid_common.glsl (std140).
+#define MAX_GPU_WATER_REFLECTORS 12
+#define WATER_REFLECTION_REACH 512.0f
+
 struct LiquidsBlock
 {
 	vec4_t params;							// visible brushes, camera liquid class (-1 none), sun path on, class mask (1 water, 2 slime, 4 lava)
@@ -1887,6 +1892,9 @@ struct LiquidsBlock
 	vec4_t waveOmega[MAX_GPU_LIQUIDS][2];
 	int slices[FROXEL_MAX_SLICES];			// visible brushes that may touch a slice, bit i = brush i (ivec4[32])
 	liquidSpatialNode_t spatial[LIQUID_SPATIAL_NODES];
+	vec4_t reflection; // reflector count, strength
+	vec4_t reflectionMins[MAX_GPU_WATER_REFLECTORS]; // XY mins, water height, first plane
+	vec4_t reflectionMaxs[MAX_GPU_WATER_REFLECTORS]; // XY maxs, plane count, reserved
 };
 
 static_assert(sizeof(LiquidsBlock) <= 16384, "Liquids block above the GL 3.2 minimum UBO size");
@@ -2067,7 +2075,8 @@ enum
 	TB_CLOUDSHADOW         = 31,
 	TB_FOLIAGEOPAQUESHADOW = 33, // combined unit; independent of weather and plant bones
 	TB_DETAILTEXTURE      = 32, // combined texture unit for the lightall detail array
-	MAX_TEXTURE_UNITS = 34	// glstate_t bookkeeping, GL_SelectTexture limit
+	TB_WATERREFLECTIONCAUSTIC = 34, // combined unit, lightmapped receivers only
+	MAX_TEXTURE_UNITS = 35	// glstate_t bookkeeping, GL_SelectTexture limit
 };
 
 // linear depth mip levels of the GTAO depth chain (tr_ao.cpp)
@@ -3151,6 +3160,7 @@ typedef enum
 	UNIFORM_FROXELEXTINCTION,		// injected RGB extinction (history / source)
 	UNIFORM_FROXELCARRYT,			// RGB transmittance of the previous slice
 	UNIFORM_LIQUIDPLANES,			// planes of the liquid brushes (buffer texture, tr_liquid.cpp)
+	UNIFORM_WATERREFLECTIONCAUSTICMAP,
 	UNIFORM_LIQUIDCAUSTICMAP,		// tiling sun caustic pattern, mean 1
 	UNIFORM_LIQUIDSURFACE,			// lightall: x 1 = this draw takes underwater direct-light liquid modulation
 
@@ -3209,8 +3219,10 @@ typedef enum
 	UNIFORM_WEATHERTYPE,		// weather.glsl: 0 legacy particle (snow, dust, sand, fog), 1 rain streak (r_rainStreaks)
 	UNIFORM_RAINSTREAK,			// width scale, length scale, depth range of the weather map (world units), sRGB coverage (0/1)
 	UNIFORM_RAINSHADE,			// opacity, lighting mix, world size of a pixel at distance 1, debug mode
+	UNIFORM_RAINFLOW,
 	UNIFORM_RAINLOD,				// near distance, mid/far distance, density floor, LOD active
 	UNIFORM_RAINLIGHT,			// rgb = light without a grid, w = light grid valid (0/1)
+	UNIFORM_RAINPROFILEENABLED,
 	UNIFORM_RAINDYNAMIC,			// dynamic mode, light limit, debug mode, candidate cap
 	UNIFORM_CAMERAVELOCITY,		// smoothed view origin velocity, world units per ms
 
@@ -4222,6 +4234,8 @@ typedef struct {
 	// liquid brushes of the world model (r_volumetricWater, tr_liquid.cpp)
 	int			numLiquids;
 	struct liquidBrush_s	*liquids;
+	int			numFogWaterReflectors; // BSP fog water, reflection only
+	struct liquidBrush_s *fogWaterReflectors;
 	int			numLiquidPlanes;
 	vec4_t		*liquidPlanes;			// normal, dist: inside is dot(n, p) - dist <= 0
 	int			liquidClassMask;		// 1 << LIQUID_* of the brushes
@@ -5493,6 +5507,7 @@ extern cvar_t	*r_debugWeather;
 extern cvar_t	*r_weatherCull;
 extern cvar_t	*r_weatherDebugChunks;
 extern cvar_t	*r_rainStreaks;
+extern cvar_t	*r_rainStreakProfiles;
 extern cvar_t	*r_rainVolume, *r_rainVolumeStrength, *r_rainVolumeHeavyMultiplier;
 extern cvar_t	*r_rainVolumeAnisotropy, *r_rainVolumeGroundStrength, *r_rainVolumeGroundHeight;
 extern cvar_t	*r_rainVolumeMaxDistance;
@@ -5506,6 +5521,7 @@ extern cvar_t	*r_waterParticlesBubbles;
 extern cvar_t	*r_waterParticlesDistance;
 extern cvar_t	*r_waterParticlesProfile;
 extern cvar_t	*r_waterParticlesDebug;
+extern cvar_t	*r_rainDensity, *r_rainWindEffects;
 extern cvar_t	*r_rainStreakWidth;
 extern cvar_t	*r_rainStreakLength;
 extern cvar_t	*r_rainStreakOpacity;
@@ -7172,12 +7188,14 @@ int R_LiquidClassMask(void);				// LIQUID_* classes handled this map (r_volumetr
 int R_LiquidMediumSlotMask(void);		// LIQUID_* media (optics) of the brushes drawn this map
 int R_LiquidProfileForShader(const char *name);	// env.json "Liquids" profile of a shader name, -1 none
 qboolean R_LiquidsAvailable(void);		// latched r_volumetricWater with the texture units for it
+qboolean R_WaterReflectionCausticsEnabled(void);
 qboolean R_LiquidSurfacesEnabled(void);	// USE_LIQUID_SUN in lightall
 void R_LiquidsLatchPrograms(void);		// GLSL_LoadGPUShaders: decide liquids for this program set
 void R_LiquidsUnlatchPrograms(void);	// GLSL_ShutdownGPUShaders
 int R_LiquidPointClass(const vec3_t p);	// collision contents at p as LIQUID_* (world model), -1 = none
 int R_LiquidPointBrush(const vec3_t p, int liquidClass);	// kept brush of a drawn class holding p, -1 none
 qboolean R_LiquidsInFrustum(const viewParms_t *view, const vec3_t forward, float farZ);
+int R_LiquidsBuildReflection(LiquidsBlock *block, const viewParms_t *view, float farZ, float time);
 int R_LiquidsBuild(LiquidsBlock *block, const viewParms_t *view, const vec3_t forward, float farZ,
 	int numSlices, int (*depthSlice)(float depth), int cameraClass, float time);
 void R_LiquidsMaterial(int liquidClass, vec4_t extinction, vec4_t albedo);

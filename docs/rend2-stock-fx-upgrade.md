@@ -1,5 +1,7 @@
 # Stock effects upgrade
 
+[In-game comparisons for the stock FX upgrade](rendering-features/effects.md#stock-fire-exhaust-and-explosions) · [Stock arcs, sparks, water and dust](rendering-features/effects.md#stock-arcs-sparks-water-and-dust) · [Material impacts and weapon effects](rendering-features/effects.md#material-impacts-and-weapon-effects).
+
 `~rend2_stock_fx.pk3` overrides stock EFX paths and supplies their render materials. Put it in the same `base` directory as the game PK3s. Keep the tilde prefix. Jedi Academy compares PK3 names after converting ASCII letters to uppercase, so the tilde places this pack after the existing `zzzz_rend2_authored_fx.pk3` and `zzzzz_rend2_stock_smoke.pk3`.
 
 The pack includes the previous smoke and steam assets. The existing authored FX pack supplies the entity overrides and the other authored effects on the installation. In particular, its `maps/kor1.ent` routes the baked torches to the updated `env/small_fire_kor1` without an extra light. The new pack preserves the waterfall mist EFX and its existing volume recognition.

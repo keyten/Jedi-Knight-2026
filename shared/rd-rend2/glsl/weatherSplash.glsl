@@ -92,6 +92,7 @@ layout(std140) uniform Scene
 uniform vec4 u_Color;			// weather tint (legacy color, rgb * a)
 uniform mat4 u_WeatherMvp;
 uniform sampler2D u_ShadowMap;	// weather depth
+uniform vec4 u_RainFlow;
 uniform vec4 u_SplashParams;	// size (world units), opacity, fade distance, debug mode
 uniform vec4 u_SplashParams2;	// weather map texel (world units), depth range (world units), frame time (ms), 1 / lifetime (1/ms)
 uniform vec4 u_RainLight;		// rgb = light without a grid, w = light grid valid
@@ -333,10 +334,16 @@ void main()
 	vec3 b = cross(n, t);
 	float angle = rand.y * 2.0 * PI;
 	vec3 tangent = cos(angle) * t + sin(angle) * b;
+	vec3 wind = vec3(u_RainFlow.xy, 0.0);
+	wind -= n * dot(n, wind);
+	float speed = length(wind);
+	float shear = u_RainFlow.z * speed / (1.0 + speed);
+	if (shear > 0.0)
+		tangent = wind / speed;
 	vec3 bitangent = cross(n, tangent);
 	float radius = size * (0.35 + 0.65 * sqrt(age));
-	EmitQuad(hit + n * 0.5, tangent * radius, bitangent * radius, vec2(-1.0), vec2(1.0),
-		vec4(0.0, age, opacity, rand.z), light, vec2(radius));
+	EmitQuad(hit + n * 0.5, tangent * radius * (1.0 + shear), bitangent * radius, vec2(-1.0), vec2(1.0),
+		vec4(0.0, age, opacity * (1.0 - 0.8 * shear), rand.z), light, vec2(radius));
 
 	// spray: a short camera facing sheet along the normal, up and down again;
 	// a few pixels at most beyond half the fade distance, the crown alone
@@ -353,7 +360,7 @@ void main()
 		float sideLength = length(side);
 		side = sideLength > 1e-3 ? side / sideLength : tangent;
 		float width = size * 0.35;
-		EmitQuad(hit + n * 0.3, side * width, n * height, vec2(-1.0, 0.0), vec2(1.0),
+		EmitQuad(hit + n * 0.3, side * width, (n + tangent * shear * 2.0) * height, vec2(-1.0, 0.0), vec2(1.0),
 			vec4(1.0, age, opacity, rand.z), light, vec2(width, height));
 	}
 }

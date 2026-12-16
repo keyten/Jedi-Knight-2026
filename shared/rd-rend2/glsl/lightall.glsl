@@ -1023,7 +1023,7 @@ uniform float u_LeafFlutterDebug;	// r_leafFlutterDebug 8: color by var_LeafFlut
 uniform vec4 u_SpecularAAParams;
 #endif
 
-#if defined(USE_LIQUID_SUN) || defined(USE_LIQUID_LOCAL) || defined(USE_LIQUID_BAKED)
+#if defined(USE_LIQUID_SUN) || defined(USE_LIQUID_LOCAL) || defined(USE_LIQUID_BAKED) || defined(USE_WATER_REFLECTION_CAUSTICS)
 // underwater direct light (tr_liquid.cpp RB_LiquidSurfaceSetupDraw): x 1 = this draw takes it
 uniform vec4 u_LiquidSurface;
 #endif
@@ -1032,6 +1032,7 @@ uniform vec4 u_LiquidSurface;
 // rain wetness, tr_weather.cpp RB_WeatherWetnessBind
 uniform sampler2D u_WeatherDepthMap; // static depth, or persistent water/depth (rg)
 uniform mat4 u_WeatherMvp;
+uniform vec4 u_RainFlow;
 // Film shares the weather bindings. Its response fields carry film strength,
 // absorption strength and normal flattening. Params2.w carries the automatic
 // absorption scale. Params3 carries world leveling, authored porosity
@@ -5527,6 +5528,17 @@ void main()
 			}
 		}
 
+		// Filter the wind ripples before the projected wavelength becomes subpixel.
+		if (u_RainFlow.z > 0.0 && wetness > 0.0 && wetGeoNormal.z > 0.5)
+		{
+			vec2 wind = u_RainFlow.xy / (1.0 + length(u_RainFlow.xy));
+			vec2 q = (u_ViewOrigin - var_ViewDir.xyz).xy - wind * (u_RainFlow.w * 42.0);
+			float fade = 1.0 - smoothstep(0.7, 3.0, rippleFootprint);
+			vec2 waves = vec2(PuddleValueNoise(q * 0.71), PuddleValueNoise(q * 0.93 + 31.7)) - 0.5;
+			vec3 tilt = vec3(waves, 0.0) * (0.12 * wetness * fade * u_RainFlow.z);
+			N = normalize(N + tilt - wetGeoNormal * dot(wetGeoNormal, tilt));
+		}
+
 		// Runoff: where puddles fade out with the slope, a film runs down.
 		// Classes blend smoothly: up facing flat -> puddle (puddleSlope),
 		// sloped / near vertical -> runoff (the exact complement), down
@@ -7118,6 +7130,22 @@ void main()
 		#endif
 		if (any(greaterThan(u_SkyDiffuseSunRgb.rgb, vec3(0.0))))
 			out_Color.rgb += u_SkyDiffuseSunRgb.rgb * SkyDiffuseSun(origin, shadingN) * reflectance;
+	}
+#endif
+
+#if defined(USE_WATER_REFLECTION_CAUSTICS)
+	if (u_LiquidSurface.y > 0.5)
+	{
+#if defined(PER_PIXEL_LIGHTING)
+		float reflectedCaustic = WaterReflectionCaustic(u_ViewOrigin - viewDir, vertexNormal);
+#else
+		float reflectedCaustic = WaterReflectionCaustic(var_Position, normalize(var_Normal));
+#endif
+		vec3 reflectedLight = lightmapColor.rgb * var_Color.rgb * diffuse.rgb;
+#if defined(PER_PIXEL_LIGHTING) && defined(USE_PHYSICAL_PBR)
+		reflectedLight *= u_PBRParams.z;
+#endif
+		out_Color.rgb += reflectedLight * reflectedCaustic;
 	}
 #endif
 	out_Color.a = diffuse.a;

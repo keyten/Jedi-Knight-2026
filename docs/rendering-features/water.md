@@ -151,6 +151,16 @@ Rivers and streams move along their channel, carrying ripples and foam with them
 
 Design notes: [rend2-water-flow.md](../rend2-water-flow.md).
 
+<!-- gallery:water/flowing-water -->
+The stone-lined pool in t3_hevil places the near bank and moving water in the same view. Waves remain enabled. The flow field, wall interaction and directional detail are active in the second frame. The animation compares equal shader-time steps.
+
+![Water waves with directional flow bypassed](../rendering-gallery/water/flowing-water-before.jpg)
+
+![Directional flow carries surface detail along the channel](../rendering-gallery/water/flowing-water-after.jpg)
+
+![Animated comparison. Before on the left, after on the right.](../rendering-gallery/water/flowing-water-comparison.gif)
+<!-- /gallery:water/flowing-water -->
+
 ## Foam
 
 White foam where water meets objects, along shores, behind wakes and under waterfalls. It drifts with the flow and fades over time. Needs modern water.

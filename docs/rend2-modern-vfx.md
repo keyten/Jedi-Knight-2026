@@ -1,5 +1,7 @@
 # Modern EFX for Jedi Academy
 
+[In-game comparisons for the authoring controls](rendering-features/effects.md#authored-particle-motion-and-materials) · [Indexed ribbon benchmark](rendering-features/effects.md#particle-ribbon-batching).
+
 These extensions use the SP and MP EFX schedulers and the shared Rend2 renderer. The sample PK3 contains original procedural art and new effect names. Copy it to the active game directory to try the effects.
 
 | Switch | Default | Effect |
@@ -84,6 +86,50 @@ disabled, Rend2 already coalesced the original additive draws. Polygon
 submissions still went from 197 to 23, while draw items stayed at 120.
 
 ## Preview in SP
+
+### Stock explosions and steam
+
+`zzzzz_rend2_stock_smoke.pk3` upgrades the lingering smoke in `rocket/explosion`
+and `thermal/explosion`, six `volumetric` steam effects, and the mist in
+`env/water_steam2` and `env/water_steam3`. It replaces the smoke sprites with
+straight-alpha soot and vapor materials, each with an original 16-frame atlas
+and six directional light masks. The EFX keep their existing emission counts and
+timing. Other primitives stay intact, including stock sounds and the authored
+layers already present in the input PK3s. The archive includes a source manifest.
+
+Copy the PK3 to the active `base` or mod directory, start the game, run
+`exec rend2_stock_smoke.cfg` in the console, then run `vid_restart`. The config
+enables motion, animated atlases, directional masks, froxel particle lighting,
+particle media and mode-2 media self-shadowing.
+With `r_fxFlipbook 0` the materials use a still frame. Remove the archive and
+restart the game to restore the input EFX. This pack overrides entire `.efx`
+files by name, so a mod that changes the same files should be part of the inputs
+when rebuilding it. The generator stops if it cannot identify the intended layers.
+
+```powershell
+python tools/fx/build_stock_smoke_pk3.py --base <installed-base> --baseline build/stock-smoke/qa-baseline.pk3
+python tools/fx/capture_stock_smoke.py --native <release> --base <stock-base> --baseline build/stock-smoke/qa-baseline.pk3 --pack build/stock-smoke/zzzzz_rend2_stock_smoke.pk3 --out build/stock-smoke/review
+```
+
+Add `--stock-only` to the build if the inputs should come exclusively from the
+four retail archives. The optional baseline is for local verification. The
+capture helper exercises the normal EFX scheduler on Hoth3 and freezes 12
+concurrent instances per workload to compare rendering costs under a fixed load.
+
+See [in-game comparisons and lighting behavior](rendering-features/effects.md#animated-explosion-smoke-and-steam)
+for both explosions and a stock Hoth3 steam emitter. Six-way masks shade the
+billboards. A `volumetricMedia` block adds separate fog-grid density for both
+explosions and all eight steam effects. The pack retains any authored density
+blocks and supplies the rocket block when built from retail archives alone. The
+media self-shadow pass attenuates direct light along its path through the density.
+
+For spotlight validation, use `capture_stock_smoke_rays.py` with the same
+`--native` and `--base` inputs. Pass the previous sprite pack as `--before` and
+the current PK3 as `--pack`. The harness checks density upload and captures
+four matched states with FX density and media self-shadowing switched separately.
+`--quick` runs the visual checks without a timing pass or a previous pack.
+
+### Sample effects
 
 With the included test pack in the active game directory, use the following commands on a loaded map.
 

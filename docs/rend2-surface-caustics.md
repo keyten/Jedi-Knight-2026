@@ -1,10 +1,39 @@
 # Surface-driven underwater caustics
 
+## Reflected caustics above water
+
+`r_waterReflectionCaustics` enables the animated light pattern on lightmapped
+walls and ceilings around BSP water pools. It defaults to `0` and accepts
+strengths up to `1`. Apply changes with `vid_restart`.
+
+```cfg
+set r_volumetricFog 2
+set r_volumetricWater 1
+set r_volumetricWaterSurfaces 1
+set r_waterReflectionCaustics 1
+vid_restart
+```
+
+The receivers project back to the horizontal water surface. Walls use an
+oblique projection, and ceilings project mostly straight down. The resulting
+light fades with height and uses the shared procedural texture. Its scale and
+speed follow `r_volumetricWaterCausticScale` and `r_volumetricWaterCausticSpeed`.
+The texture has its own sampler, so the surface-driven underwater caustic
+mode can bind its interaction atlas at the same time.
+
+This path approximates light reflected by the pool from the map's baked
+lighting. It works with realtime sun disabled and with the pool outside the
+camera frustum. BSP brush boundaries limit the projection. Water with authored BSP fog can
+reflect the pattern while keeping its authored in-water fog. Occlusion by
+intervening geometry, light from individual dynamic emitters, and wave-driven
+reflection are outside this approximation.
+
+## Transmitted caustics below water
+
 `r_waterCausticsMode 2` makes direct-light caustics consume the same resolved
 water-body surface state as the modern visible-water pass.  Mode 1 is the
 previous procedural caustic unchanged, and mode 0 disables caustic modulation.
-The default remains mode 1, so existing archived configurations and legacy
-Rend2 output do not silently change.
+The default is mode 0.
 
 ## Actual integration
 
@@ -95,7 +124,7 @@ uses those physical ideas, not their data structures or assets.
 
 | CVar | default | meaning |
 | --- | ---: | --- |
-| `r_waterCausticsMode` | 1 | 0 off, 1 original procedural path, 2 actual surface-driven path |
+| `r_waterCausticsMode` | 0 | 0 off, 1 original procedural path, 2 actual surface-driven path |
 | `r_volumetricWaterCaustics` | 0.35 | existing caustic strength, preserved for both paths |
 | `r_waterCausticsQuality` | 1 | base Jacobian spacing: 0 = 32, 1 = 16, 2 = 8 world units |
 | `r_waterCausticsMaxDepth` | 2048 | deepest receiver with surface-driven contrast |

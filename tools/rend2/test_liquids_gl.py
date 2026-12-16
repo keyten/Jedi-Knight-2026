@@ -567,7 +567,8 @@ def compile_caustic_light_programs():
     """The new independently enabled local/baked lightall paths, including GL 3.2 fast light."""
     from test_watersurface_gl import compile_program
     vertex_library = stage('leaf_flutter', 'Vertex') + stage('plant_skin', 'Vertex')
-    water_fragment = stage('pbr_common', 'Fragment') + stage('water_surface_common', 'Fragment') + stage('liquid_common', 'Fragment')
+    water_fragment = (stage('pbr_common', 'Fragment') + stage('foliage_transmission', 'Fragment')
+                      + stage('water_surface_common', 'Fragment') + stage('liquid_common', 'Fragment'))
     source = (ROOT / 'shared/rd-rend2/glsl/lightall.glsl').read_text().replace('\r\n', '\n')
     vertex, fragment_source = source.split('/*[Fragment]*/', 1)
     vertex = vertex.split('/*[Vertex]*/', 1)[1]
@@ -581,8 +582,14 @@ def compile_caustic_light_programs():
         ['USE_LIGHT', 'USE_NORMALMAP', 'USE_SPECULARMAP', 'USE_DLIGHTS',
          'USE_PHYSICAL_PBR'],
     ]
+    reflectors = re.search(r'^#define MAX_GPU_WATER_REFLECTORS (\d+)', CONSTANTS, re.M)[1]
+    reach = re.search(r'^#define WATER_REFLECTION_REACH ([\d.]+)f', CONSTANTS, re.M)[1]
+    reflection = ['USE_LIGHT', 'USE_LIGHTMAP', 'USE_LIQUIDS', 'USE_WATER_REFLECTION_CAUSTICS',
+                  f'MAX_GPU_WATER_REFLECTORS {reflectors}', f'WATER_REFLECTION_REACH {reach}']
+    variants += [reflection + ['USE_FAST_LIGHT'],
+                 reflection + ['USE_NORMALMAP', 'USE_SPECULARMAP', 'USE_LIQUID_SUN', 'USE_PHYSICAL_PBR']]
     for defines in variants:
-        h = render_header(defines)
+        h = render_header(defines) + '#define R_CompareOriginal(feature) false\n'
         prog = compile_program([(0x8B31, h + vertex_library + vertex),
                                 (0x8B30, h + water_fragment + fragment_source)],
                                'lightall liquid ' + ' '.join(defines))

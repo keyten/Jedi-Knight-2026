@@ -13,8 +13,11 @@ Original rain is thin bright lines that look the same in a lit street and a dark
 **Cost:** light to medium in rain.
 
 - `r_rainStreaks 0` — 1 modern streaks.
+- `r_rainWindEffects 0` - blend from 0 (off) to 1 for moving rain bands, wind shear near exposed surfaces, directional spray and wet ripples. Uses the current weather wind. Edge turbulence is estimated from the weather depth map.
+- Try [wind-rain.cfg](../samples/wind-rain.cfg) after loading any outdoor map. Enable `r_volumetricFog 2` and `r_weatherWetness 1` before `vid_restart` for mist and wet surfaces. The preset starts heavy rain at six times the base particle count. Lower `r_rainDensity` and reissue `r_we heavyrain` to reduce GPU load. Toggle `r_rainWindEffects` live to compare at fixed density.
 - `r_rainStreakOpacity 1`, `r_rainStreakWidth 1`, `r_rainStreakLength 1` — opacity and size multipliers.
 - `r_rainStreakLighting 1` — 0 fixed brightness, as originally; 1 lit by the sun and the map.
+- `r_rainStreakProfiles 1` — use optional Columbia CAVE profiles for resolved modern streaks. Set to 0 to switch to the analytical profile at runtime.
 - `r_rainDynamicLighting 1` — dynamic lights (sabers, blasters) on drops and splashes: **0** none, **1** the strongest nearby light, **2** several nearby lights.
 - `r_rainDynamicMaxLights 4` — lights per drop in mode 2, 1–8.
 
@@ -24,6 +27,112 @@ Original rain is thin bright lines that look the same in a lit street and a dark
 
 - `r_rainStreakDebug 1..5` — coverage, distance fade, lighting, roof contact, variation.
 - `r_rainDynamicDebug 1..3` — static light only, dynamic light only, number of lights used.
+
+### Full rainstorm on Vjun and t1_rail
+
+Both sides show the same heavy rain with the same camera, exposure, scene lights and matched particle steps. The left shows the streaks alone. The right adds wet surfaces, puddles and runoff, surface impacts, low spray mist and rain haze. Nearby streaks stay distinct, then gradually give way to the distant haze.
+
+On Vjun, watch the lit ramp and the entrance beyond it. On `t1_rail`, use the closest roof seams and the successive cars to judge depth.
+
+<!-- video:weather/rain-streaks -->
+
+**Vjun landing pad.**
+
+[![Wide comparison on vjun1](../rendering-gallery/weather/rainstorm-vjun-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-vjun.mp4)
+
+[Play the 5-second MP4](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-vjun.mp4)
+
+**Train roofs on t1_rail.**
+
+[![Wide comparison on t1_rail](../rendering-gallery/weather/rainstorm-t1-rail-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-t1-rail.mp4)
+
+[Play the 5-second MP4](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/rainstorm-t1-rail.mp4)
+
+<!-- /video:weather/rain-streaks -->
+
+To try the effect on either map, put [full-rainstorm.cfg](../samples/full-rainstorm.cfg) in your game or mod directory, run `exec full-rainstorm.cfg` and `vid_restart`, then use `r_we heavyrain` on the loaded map. The recordings use fixed test lights and reduce the map's original fog density on both sides.
+
+The train shot uses a splash radius of 10 world units, a 420 ms lifetime, 1.28 opacity and 1.4 metal response to make the roof impacts readable at this scale.
+
+### Columbia rain streak profiles
+
+The optional pack adds highlights that change with the viewing angle and the
+direction of the sun and dominant local light. Each particle keeps its
+oscillation variant as it falls. Short streaks smoothly return to the
+analytical profile. The analytical profile is also the fallback when the
+pack is absent.
+
+Download `databases.zip` from the [Columbia CAVE Rain Streak Database](https://www.cs.columbia.edu/CAVE/databases/rain_streak_db/rain_streak.php)
+and build a local pack with Python and Pillow.
+
+```sh
+python tools/rend2/build_rain_streak_profiles.py databases.zip z_rend2_columbia_rain.pk3
+```
+
+Place the PK3 in your game or mod directory and restart the game. Enable
+`r_rainStreaks 1` to use modern streaks. The importer uses the original
+intensity coefficients and integrates the 16-bit images across their width.
+Rend2 handles the transverse pixel filter and the scene's light intensity.
+
+**In motion**
+
+Each 3.2-second comparison uses the same camera, point light and moving drops on both sides. The left side uses the analytical profile and the right side uses Columbia. Each pair captures one state of the rain simulation, then the rain advances between pairs. The lower panel amplifies the absolute pixel difference 48 times on Vjun and 12 times on `t1_rail` to make small highlights visible.
+
+<!-- video:weather/rain-streaks -->
+
+**Vjun entrance ramp (`vjun1`).**
+
+[![Synchronized rain comparison on vjun1](../rendering-gallery/weather/columbia-vjun-motion-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-vjun-motion.mp4)
+
+[Play the MP4 at 25 fps](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-vjun-motion.mp4)
+
+**Train roof (`t1_rail`).**
+
+[![Synchronized rain comparison on t1_rail](../rendering-gallery/weather/columbia-t1-rail-motion-preview.webp)](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-t1-rail-motion.mp4)
+
+[Play the MP4 at 25 fps](https://keyten.github.io/Jedi-Knight-2026/assets/media/gallery/weather/columbia-t1-rail-motion.mp4)
+
+<!-- /video:weather/rain-streaks -->
+
+**Vjun and t1_rail under a local light**
+
+These cropped frames keep the camera, particles, exposure and scene lighting fixed. Streak size and opacity use their defaults. The left frames use the analytical profile with dynamic rain lighting off. The right frames use Columbia profiles and enable the local light's contribution to the rain. The test light illuminates the scene in both frames.
+
+<!-- gallery:weather/rain-streaks -->
+
+**Vjun entrance ramp (`vjun1`).**
+
+| Before · analytical streaks | After · Columbia with local rain lighting |
+| --- | --- |
+| ![Vjun entrance ramp with analytical streaks and local rain lighting off](../rendering-gallery/weather/columbia-vjun-local-before.webp) | ![Vjun entrance ramp with Columbia streaks and local rain lighting on](../rendering-gallery/weather/columbia-vjun-local-after.webp) |
+
+**Train roof (`t1_rail`).**
+
+| Before · analytical streaks | After · Columbia with local rain lighting |
+| --- | --- |
+| ![Train roof with analytical streaks and local rain lighting off](../rendering-gallery/weather/columbia-t1-rail-local-before.webp) | ![Train roof with Columbia streaks and local rain lighting on](../rendering-gallery/weather/columbia-t1-rail-local-after.webp) |
+
+<!-- /gallery:weather/rain-streaks -->
+
+**Profile only, enlarged**
+
+The test light contributes to rain in both close-ups. The comparison switches `r_rainStreakProfiles` from 0 to 1. Compare the two bright vertical streaks left of the entrance on Vjun, and the bright segments near the lower tips of the long diagonal streaks on the train roof.
+
+<!-- gallery:weather/rain-streaks -->
+
+**Vjun entrance ramp (`vjun1`).**
+
+| Before · analytical profile | After · Columbia profile |
+| --- | --- |
+| ![Enlarged vjun1 streaks with the analytical profile](../rendering-gallery/weather/columbia-vjun-profile-before.webp) | ![The same enlarged vjun1 streaks with the Columbia profile](../rendering-gallery/weather/columbia-vjun-profile-after.webp) |
+
+**Train roof (`t1_rail`).**
+
+| Before · analytical profile | After · Columbia profile |
+| --- | --- |
+| ![Enlarged t1_rail streaks with the analytical profile](../rendering-gallery/weather/columbia-t1-rail-profile-before.webp) | ![The same enlarged t1_rail streaks with the Columbia profile](../rendering-gallery/weather/columbia-t1-rail-profile-after.webp) |
+
+<!-- /gallery:weather/rain-streaks -->
 
 ## Rain haze
 
@@ -376,6 +485,16 @@ Thin streams of water run down exposed slopes and walls in the direction of grav
 - `r_weatherRunoffTrailDebug 1..2` — stored trails, final trail mask.
 
 Design notes: [rend2-weather-runoff.md](../rend2-weather-runoff.md).
+
+<!-- gallery:weather/water-running-down-walls -->
+Across the Vjun landing pad, animated water trails brighten the metal railing and the exposed vertical trim. The underlying wetness and heavy rain are identical. Runoff strength is 3 and streak scale is 28.
+
+![Wet railing with runoff bypassed](../rendering-gallery/weather/water-running-down-walls-before.jpg)
+
+![Water trails brighten the metal facing](../rendering-gallery/weather/water-running-down-walls-after.jpg)
+
+![Animated comparison. Before on the left, after on the right.](../rendering-gallery/weather/water-running-down-walls-comparison.gif)
+<!-- /gallery:weather/water-running-down-walls -->
 
 ## Weather on specific materials (mod authors)
 

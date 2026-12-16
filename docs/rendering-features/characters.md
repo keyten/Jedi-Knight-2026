@@ -23,6 +23,14 @@ To add current shader and area-light emission, see [Material lights on character
 
 Design notes: [rend2-grid-reconstruction-removal.md](../rend2-grid-reconstruction-removal.md).
 
+<!-- gallery:characters/light-across-the-body -->
+A stock Jedi stands in the doorway of t3_stamp. The fixed pose and doorway lighting make it possible to compare the shoulders, sleeves and boots. The prop in the foreground also responds to the per-entity light grid.
+
+![Single light-grid sample for the whole character](../rendering-gallery/characters/light-across-the-body-before.jpg)
+
+![Light-grid shading varies across the torso, sleeves and boots](../rendering-gallery/characters/light-across-the-body-after.jpg)
+<!-- /gallery:characters/light-across-the-body -->
+
 ## Multiple lights on characters
 
 A trooper next to a glowing panel can catch warm light on one arm and blue light from a passing saber on the other. Each character samples the lights around their own body. A blaster bolt or explosion contributes when the game effect submits a light. A bright sprite alone may have no light attached.
@@ -145,6 +153,14 @@ A character's ambient light from the grid is one color from every side. With thi
 **Debug**
 
 - `r_diffuseIBLDebug 1..5` — incoming light, modulation, old and new ambient, selected cubemap.
+
+<!-- gallery:characters/ambient-light-from-the-surroundings -->
+In the same t3_stamp doorway, ambient light changes the upper body and the top of the foreground prop. Per-pixel light-grid shading, the camera spotlight and exposure stay constant.
+
+![Flat ambient from the light grid](../rendering-gallery/characters/ambient-light-from-the-surroundings-before.jpg)
+
+![Directional ambient softens the transition across the lit shoulder and prop](../rendering-gallery/characters/ambient-light-from-the-surroundings-after.jpg)
+<!-- /gallery:characters/ambient-light-from-the-surroundings -->
 
 ## Skin (subsurface scattering)
 

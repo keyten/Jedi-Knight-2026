@@ -2504,6 +2504,15 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 
 	if ( !worldView )
 	{
+		// A ceiling can see the pool's reflection with the entire pool outside
+		// the camera frustum. Keep the receiver data without starting a fog pass.
+		if ( liquidsAvailable && R_WaterReflectionCausticsEnabled() &&
+			!(refdef->rdflags & (RDF_NOWORLDMODEL | RDF_HYPERSPACE)) )
+		{
+			Com_Memset(&liquids, 0, sizeof(liquids));
+			if ( R_LiquidsBuildReflection(&liquids, view, farZ, refdef->floatTime) )
+				tr.liquidsUboOffset = RB_AppendConstantsData(frame, &liquids, sizeof(liquids));
+		}
 		tr.volumetricFogUboOffset = RB_AppendConstantsData(frame, &block, sizeof(block));
 		return;
 	}
@@ -2794,10 +2803,12 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 			Com_Clamp(1.0f, 1024.0f, r_rainVolumeGroundHeight->value),
 			MAX(tr.weatherSystem->depthRangeWorld, 1.0f), ground ? 1.0f : 0.0f);
 		VectorSet4(block.rainColor, rain.optical.atmosphericMediumTint[0],
-			rain.optical.atmosphericMediumTint[1], rain.optical.atmosphericMediumTint[2], intensity);
+			rain.optical.atmosphericMediumTint[1], rain.optical.atmosphericMediumTint[2],
+			rain.rawParticleCount > 5000 ? refdef->floatTime : -1.0f);
 		const float lodNear = MAX(0.0f, r_rainLODNear->value);
 		const float lodMid = MAX(lodNear + 1.0f, r_rainLODMid->value);
 		const qboolean lodActive = (qboolean)(r_rainLOD->integer != 0 && !R_CompareOff(RC_RAINLOD));
+		VectorSet4(block.rainFlow, rain.wind[0], rain.wind[1], r_rainWindEffects->value, refdef->floatTime);
 		VectorSet4(block.rainLod, lodNear, lodMid,
 			Com_Clamp(0.0f, 1.0f, r_rainLODFarVolumeCoupling->value), lodActive ? 1.0f : 0.0f);
 	}
