@@ -23,6 +23,87 @@ To add current shader and area-light emission, see [Material lights on character
 
 Design notes: [rend2-grid-reconstruction-removal.md](../rend2-grid-reconstruction-removal.md).
 
+## Multiple lights on characters
+
+A trooper next to a glowing panel can catch warm light on one arm and blue light from a passing saber on the other. Each character samples the lights around their own body. A blaster bolt or explosion contributes when the game effect submits a light. A bright sprite alone may have no light attached.
+
+**Getting started**
+
+Use a build with the character lighting controls. Enable Forward+, the depth prepass and local lights together. Reload the map after the restart.
+
+```cfg
+set r_forwardPlus 1
+set r_depthPrepass 1
+set r_dlightMode 2
+set r_ltcAreaLights 1
+set r_ltcAutoAreaLights 1
+set r_ltcSaberAreaLights 1
+set r_sunlightMode 1
+set r_characterLightSources 31
+set r_characterLighting 1
+vid_restart
+```
+
+- `r_characterLighting 0` *(restart)* — **0** keeps the existing grid settings. **1** samples emissive materials at three heights on each Ghoul2 model. Forward+ shades local lights and the extended shape of area lights per pixel. Start here for close views.
+- **2** also blends diffuse light from eligible unshadowed points, rectangles and lines through those three directional samples (L1 spherical harmonics). Nearby light can look softer. Specular highlights stay separate per light. Spotlights, the sun and shadowed blades retain per-pixel visibility.
+
+**Choose the sources**
+
+Add the values for the sources you want in `r_characterLightSources 31` *(restart)*.
+
+- **1** — emissive surfaces such as wall panels.
+- **2** — area lights (LTC), including ceiling lamps and saber blades.
+- **4** — points and spotlights, including blaster fire and explosions.
+- **8** — direct sunlight on maps with a sun.
+- **16** — reflected light, environment maps and fallback fill.
+
+Modes 1 and 2 bypass the original baked light grid for these characters. To use a prepared reflected field, enable `r_lightReconUse 1` and `r_lightReconEntities 1`. Without it, `r_characterAmbient 0.14` supplies neutral fill. Set it to 0 to inspect individual sources. Enabling this feature does not bake a new field. Unlit surfaces and menu models keep their existing appearance.
+
+**Compare** — use mask 27 to remove point lights and spots from characters, or 23 to remove the sun. Return to 31 for all five groups. See [Armor detail in bright flashes](#armor-detail-in-bright-flashes) to adjust intense nearby lights.
+
+**Cost and diagnostics**
+
+- `r_characterEmitterCache 1` reuses unchanged emitter calculations and sampled texture masks. Moving models still update light positions and directions. Use 0 for a timing baseline or 2 to verify cached results against a fresh calculation.
+- `r_characterLightProfile 0` — 1 logs CPU timings in microseconds. Mode 2 logs scene light counts, summed point colors and sun availability. Turn profiling off for frame benchmarks.
+
+In a fixed t1_danger view with 43 character receivers at 960 × 540, the sum of the median CPU times for collecting level and model emitters fell from 3.06 to 0.89 ms with caching. A second comparison gave 4.44 to 1.03 ms. Total frame times varied substantially. These figures cover only emitter collection.
+
+<!-- gallery:characters/multiple-lights-on-characters -->
+
+![Before — Original character lighting on t1_danger (mode 0).](../rendering-gallery/characters/multiple-lights-on-characters-saber-before.png)
+
+![After — Mode 1, mask 31. Compare the blue edge of the left arm and the warmer right side.](../rendering-gallery/characters/multiple-lights-on-characters-saber-after.png)
+
+![Before — Hoth with direct sun disabled on characters (mask 23).](../rendering-gallery/characters/multiple-lights-on-characters-sun-before.png)
+
+![After — Mask 31 restores highlights on the helmet, shoulder and thighs. Snow moves between captures.](../rendering-gallery/characters/multiple-lights-on-characters-sun-after.png)
+
+<!-- /gallery:characters/multiple-lights-on-characters -->
+
+## Armor detail in bright flashes
+
+Look at the rectangular panel on the trooper’s back during a shot. A nearby light can turn the whole plate white. A soft limit keeps the red tint while revealing the panel edge, belt and shoulder seams.
+
+- `r_characterPointLimit 0.5` works immediately in `r_characterLighting` modes 1 and 2. Set it to **0** to disable the limit. Try **0.95** for brighter peaks.
+
+The renderer scales all three color channels together before shading the material or projecting light into the body probes. Light below one quarter of the limit keeps its original intensity. Brighter point lights gradually approach the limit. This applies to each point light on the character, including lights unrelated to combat. Several lights and glossy highlights can still add up.
+
+The blade, spotlights, sunlight, level lighting and full-screen damage flash keep their original brightness. The bright core of the bolt is still visible.
+
+**Compare** — both pairs use [Multiple lights on characters](#multiple-lights-on-characters) in mode 1 with mask 31 on t1_danger. Each pair holds the game time and light inputs fixed while the limit changes from 0 to 0.5. Camera shake can shift the explosion view slightly.
+
+<!-- gallery:characters/armor-detail-in-bright-flashes -->
+
+![Before — Blaster shot with the limit off. The back plate washes out.](../rendering-gallery/characters/armor-detail-in-bright-flashes-blaster-before.png)
+
+![After — Limit 0.5. Red light still reaches the belt and shoulders. The bolt stays bright.](../rendering-gallery/characters/armor-detail-in-bright-flashes-blaster-after.png)
+
+![Before — Explosion with the limit off. Large areas of armor turn white.](../rendering-gallery/characters/armor-detail-in-bright-flashes-explosion-before.png)
+
+![After — Limit 0.5. The plates remain distinct through the damage flash. Camera shake shifts the view slightly.](../rendering-gallery/characters/armor-detail-in-bright-flashes-explosion-after.png)
+
+<!-- /gallery:characters/armor-detail-in-bright-flashes -->
+
 ## Sun on characters
 
 Needs realtime sun shadows ([`r_forceSun 1`](shadows.md#sun-shadows) on stock maps). The sky shader must also declare a sun direction and brightness (`sun`, `q3map_sun` or `q3gl2_sun`), and the light grid must contain enough samples aligned with it. Otherwise the renderer keeps the original grid lighting; `r_forceSun` alone does not supply this calibration. Stock examples with sun metadata include `t1_rail`, `t3_hevil`, `hoth2` and `t3_rift`.
