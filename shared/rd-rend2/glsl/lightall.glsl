@@ -989,7 +989,7 @@ uniform float u_LeafFlutterDebug;	// r_leafFlutterDebug 8: color by var_LeafFlut
 uniform vec4 u_SpecularAAParams;
 #endif
 
-#if defined(USE_LIQUID_SUN) || defined(USE_LIQUID_LOCAL) || defined(USE_LIQUID_BAKED)
+#if defined(USE_LIQUID_SUN) || defined(USE_LIQUID_LOCAL) || defined(USE_LIQUID_BAKED) || defined(USE_WATER_REFLECTION_CAUSTICS)
 // underwater direct light (tr_liquid.cpp RB_LiquidSurfaceSetupDraw): x 1 = this draw takes it
 uniform vec4 u_LiquidSurface;
 #endif
@@ -6725,6 +6725,21 @@ void main()
     out_Color.rgb = diffuse.rgb * lightColor;
 #endif
 
+#if defined(USE_WATER_REFLECTION_CAUSTICS)
+	if (u_LiquidSurface.y > 0.5)
+	{
+#if defined(PER_PIXEL_LIGHTING)
+		float reflectedCaustic = WaterReflectionCaustic(u_ViewOrigin - viewDir, vertexNormal);
+#else
+		float reflectedCaustic = WaterReflectionCaustic(var_Position, normalize(var_Normal));
+#endif
+		vec3 reflectedLight = lightmapColor.rgb * var_Color.rgb * diffuse.rgb;
+#if defined(PER_PIXEL_LIGHTING) && defined(USE_PHYSICAL_PBR)
+		reflectedLight *= u_PBRParams.z;
+#endif
+		out_Color.rgb += reflectedLight * reflectedCaustic;
+	}
+#endif
 	out_Color.a = diffuse.a;
 #if defined(USE_SSGI)
 	vec3 ssgiLitColor = out_Color.rgb;

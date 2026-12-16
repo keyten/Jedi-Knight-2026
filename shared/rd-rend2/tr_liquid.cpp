@@ -235,6 +235,8 @@ void R_LoadLiquidBrushes( world_t *world, const byte *fileBase, const lump_t *mo
 	const int start = ri.Milliseconds();
 	world->numLiquids = 0;
 	world->liquids = NULL;
+	world->numFogWaterReflectors = 0;
+	world->fogWaterReflectors = NULL;
 	world->numLiquidPlanes = 0;
 	world->liquidPlanes = NULL;
 	world->liquidClassMask = 0;
@@ -261,7 +263,9 @@ void R_LoadLiquidBrushes( world_t *world, const byte *fileBase, const lump_t *mo
 		return;
 
 	std::vector<liquidBrush_t> liquids;
+	std::vector<liquidBrush_t> fogWaterReflectors;
 	std::vector<float> planes;
+	std::vector<float> reflectorPlanes;
 	s_liquidSkips.clear();
 	auto skip = [&]( int reason, int brushNum, int shaderNum )
 	{
@@ -292,18 +296,24 @@ void R_LoadLiquidBrushes( world_t *world, const byte *fileBase, const lump_t *mo
 			skip(3, i, shaderNum);
 			continue;
 		}
-		// a fog volume brush already is a medium of the froxel fog (R_LoadFogs)
-		if ( contents & CONTENTS_FOG )
+		// BSP fog already owns the in-water medium. Its water interface can
+		// still reflect light without registering a second participating medium.
+		const bool fogMedium = (contents & CONTENTS_FOG) != 0;
+		if ( fogMedium )
 		{
 			skip(0, i, shaderNum);
-			continue;
+			if ( liquidClass != LIQUID_WATER || !R_WaterReflectionCausticsEnabled() )
+				continue;
 		}
+		auto &brushList = fogMedium ? fogWaterReflectors : liquids;
+		auto &brushPlanes = fogMedium ? reflectorPlanes : planes;
 
 		const int firstSide = LittleLong(brushes[i].firstSide);
 		const int brushSides = LittleLong(brushes[i].numSides);
 		if ( brushSides < 6 || brushSides > MAX_LIQUID_SIDES || firstSide < 0 || firstSide + brushSides > numSides )
 		{
-			skip(1, i, shaderNum);
+			if ( !fogMedium )
+				skip(1, i, shaderNum);
 			continue;
 		}
 
@@ -329,18 +339,20 @@ void R_LoadLiquidBrushes( world_t *world, const byte *fileBase, const lump_t *mo
 		if ( !axial || brush.bounds[0][0] >= brush.bounds[1][0] ||
 			brush.bounds[0][1] >= brush.bounds[1][1] || brush.bounds[0][2] >= brush.bounds[1][2] )
 		{
-			skip(1, i, shaderNum);
+			if ( !fogMedium )
+				skip(1, i, shaderNum);
 			continue;
 		}
 
-		if ( (int)liquids.size() >= MAX_LIQUID_BRUSHES ||
-			(int)(planes.size() / 4) + brushSides > MAX_LIQUID_PLANES )
+		if ( (int)brushList.size() >= MAX_LIQUID_BRUSHES ||
+			(int)(brushPlanes.size() / 4) + brushSides > MAX_LIQUID_PLANES )
 		{
-			skip(2, i, shaderNum);
+			if ( !fogMedium )
+				skip(2, i, shaderNum);
 			continue;
 		}
 
-		brush.firstPlane = (int)(planes.size() / 4);
+		brush.firstPlane = (int)(brushPlanes.size() / 4);
 		brush.liquidClass = liquidClass;
 		brush.mediumSlot = liquidClass;
 		brush.slotSource = LIQUIDSLOT_CONTENTS;
@@ -364,10 +376,10 @@ void R_LoadLiquidBrushes( world_t *world, const byte *fileBase, const lump_t *mo
 			{
 				brush.topShaderNum = sideShader;
 			}
-			planes.push_back(plane->normal[0]);
-			planes.push_back(plane->normal[1]);
-			planes.push_back(plane->normal[2]);
-			planes.push_back(plane->dist);
+			brushPlanes.push_back(plane->normal[0]);
+			brushPlanes.push_back(plane->normal[1]);
+			brushPlanes.push_back(plane->normal[2]);
+			brushPlanes.push_back(plane->dist);
 			brush.numPlanes++;
 		}
 
@@ -387,8 +399,9 @@ void R_LoadLiquidBrushes( world_t *world, const byte *fileBase, const lump_t *mo
 			brush.mediumSlot = LIQUID_SLIME;
 			brush.slotSource = LIQUIDSLOT_TOP_SLIME;
 		}
-		liquids.push_back(brush);
-		world->liquidClassMask |= 1 << liquidClass;
+		brushList.push_back(brush);
+		if ( !fogMedium )
+			world->liquidClassMask |= 1 << liquidClass;
 	}
 
 	if ( !liquids.empty() )
@@ -396,6 +409,20 @@ void R_LoadLiquidBrushes( world_t *world, const byte *fileBase, const lump_t *mo
 		world->numLiquids = (int)liquids.size();
 		world->liquids = (liquidBrush_t *)Hunk_Alloc(world->numLiquids * sizeof(liquidBrush_t), h_low);
 		Com_Memcpy(world->liquids, liquids.data(), world->numLiquids * sizeof(liquidBrush_t));
+	}
+	if ( !fogWaterReflectors.empty() )
+	{
+		const int firstReflectorPlane = (int)(planes.size() / 4);
+		for ( liquidBrush_t &brush : fogWaterReflectors )
+			brush.firstPlane += firstReflectorPlane;
+		world->numFogWaterReflectors = (int)fogWaterReflectors.size();
+		world->fogWaterReflectors = (liquidBrush_t *)Hunk_Alloc(world->numFogWaterReflectors * sizeof(liquidBrush_t), h_low);
+		Com_Memcpy(world->fogWaterReflectors, fogWaterReflectors.data(),
+			world->numFogWaterReflectors * sizeof(liquidBrush_t));
+		planes.insert(planes.end(), reflectorPlanes.begin(), reflectorPlanes.end());
+	}
+	if ( !planes.empty() )
+	{
 		world->numLiquidPlanes = (int)(planes.size() / 4);
 		world->liquidPlanes = (vec4_t *)Hunk_Alloc(world->numLiquidPlanes * sizeof(vec4_t), h_low);
 		Com_Memcpy(world->liquidPlanes, planes.data(), planes.size() * sizeof(float));
@@ -426,6 +453,12 @@ Availability
 // the shaders do not have (or feed liquid shaders no Liquids block).
 static int s_liquidsProgramState = -1;
 static int s_liquidSurfacesProgramState = -1;
+static qboolean s_waterReflectionCaustics = qfalse;
+
+qboolean R_WaterReflectionCausticsEnabled( void )
+{
+    return s_waterReflectionCaustics;
+}
 
 static qboolean R_LiquidsAvailableNow( void )
 {
@@ -468,15 +501,24 @@ void R_LiquidsLatchPrograms( void )
 	s_liquidSurfacesProgramState = -1;
 	const qboolean liquids = R_LiquidsAvailableNow();
 	s_liquidsProgramState = liquids ? 1 : 0;
+	s_waterReflectionCaustics = qfalse;
+	if ( liquids && r_volumetricWaterSurfaces->integer && (r_volumetricWater->integer & 1) &&
+		r_waterReflectionCaustics->value > 0.0f )
+	{
+		GLint combinedUnits = 0;
+		qglGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &combinedUnits);
+		s_waterReflectionCaustics = (qboolean)(combinedUnits > TB_WATERREFLECTIONCAUSTIC);
+	}
 	s_liquidSurfacesProgramState =
 		(liquids && r_volumetricWaterSurfaces->integer &&
-		(r_sunlightMode->integer || (r_waterCausticsLightMask->integer & 6))) ? 1 : 0;
+		(r_sunlightMode->integer || (r_waterCausticsLightMask->integer & 6) || s_waterReflectionCaustics)) ? 1 : 0;
 }
 
 void R_LiquidsUnlatchPrograms( void )
 {
 	s_liquidsProgramState = -1;
 	s_liquidSurfacesProgramState = -1;
+	s_waterReflectionCaustics = qfalse;
 }
 
 qboolean R_LiquidsAvailable( void )
@@ -936,7 +978,7 @@ unsigned int R_LiquidsMediumKey( unsigned int key )
 
 // a liquid brush the froxel volume may see: bounds against the four frustum
 // sides, then the view depth range (minDepth, maxDepth)
-static qboolean R_LiquidVisible( const liquidBrush_t *brush, const viewParms_t *view, const vec3_t forward,
+static qboolean R_LiquidVisible( const vec3_t bounds[2], const viewParms_t *view, const vec3_t forward,
 	float farZ, float *minDepth, float *maxDepth )
 {
 	for ( int p = 0; p < 4; p++ )
@@ -944,7 +986,7 @@ static qboolean R_LiquidVisible( const liquidBrush_t *brush, const viewParms_t *
 		const cplane_t *plane = &view->frustum[p];
 		vec3_t corner;
 		for ( int c = 0; c < 3; c++ )
-			corner[c] = brush->bounds[plane->normal[c] >= 0.0f ? 1 : 0][c];
+			corner[c] = bounds[plane->normal[c] >= 0.0f ? 1 : 0][c];
 		if ( DotProduct(corner, plane->normal) - plane->dist < 0.0f )
 			return qfalse;
 	}
@@ -953,7 +995,7 @@ static qboolean R_LiquidVisible( const liquidBrush_t *brush, const viewParms_t *
 	for ( int c = 0; c < 8; c++ )
 	{
 		const vec3_t corner = {
-			brush->bounds[c & 1][0], brush->bounds[(c >> 1) & 1][1], brush->bounds[(c >> 2) & 1][2] };
+			bounds[c & 1][0], bounds[(c >> 1) & 1][1], bounds[(c >> 2) & 1][2] };
 		vec3_t delta;
 		VectorSubtract(corner, view->ori.origin, delta);
 		const float depth = DotProduct(delta, forward);
@@ -974,10 +1016,68 @@ qboolean R_LiquidsInFrustum( const viewParms_t *view, const vec3_t forward, floa
 	{
 		const liquidBrush_t *brush = &tr.world->liquids[i];
 		float lo, hi;
-		if ( (mask & (1 << brush->liquidClass)) && R_LiquidVisible(brush, view, forward, farZ, &lo, &hi) )
+		if ( (mask & (1 << brush->liquidClass)) && R_LiquidVisible(brush->bounds, view, forward, farZ, &lo, &hi) )
 			return qtrue;
 	}
 	return qfalse;
+}
+
+int R_LiquidsBuildReflection( LiquidsBlock *block, const viewParms_t *view, float farZ, float time )
+{
+	if ( !s_waterReflectionCaustics || !view || !tr.world )
+		return 0;
+	struct Candidate { const liquidBrush_t *brush; float distance; };
+	Candidate candidates[2 * MAX_LIQUID_BRUSHES];
+	int count = 0;
+	const int numLiquids = tr.world->numLiquids;
+	const int numBrushes = numLiquids + tr.world->numFogWaterReflectors;
+	for ( int i = 0; i < numBrushes; ++i )
+	{
+		const liquidBrush_t &brush = i < numLiquids ? tr.world->liquids[i] :
+			tr.world->fogWaterReflectors[i - numLiquids];
+		if ( brush.liquidClass != LIQUID_WATER || brush.mediumSlot != LIQUID_WATER || brush.topShaderNum < 0 )
+			continue;
+
+		// Receivers can be on screen even when the water itself is below the frustum.
+		const float height = brush.bounds[1][2];
+		const float spread = WATER_REFLECTION_REACH * 0.75f;
+		const vec3_t bounds[2] = {
+			{ brush.bounds[0][0] - spread, brush.bounds[0][1] - spread, height },
+			{ brush.bounds[1][0] + spread, brush.bounds[1][1] + spread, height + WATER_REFLECTION_REACH }
+		};
+		float lo, hi;
+		if ( !R_LiquidVisible(bounds, view, view->ori.axis[0], farZ, &lo, &hi) )
+			continue;
+
+		vec3_t nearest;
+		for ( int axis = 0; axis < 2; ++axis )
+			nearest[axis] = Com_Clamp(brush.bounds[0][axis], brush.bounds[1][axis], view->ori.origin[axis]);
+		nearest[2] = height;
+		candidates[count++] = { &brush, DistanceSquared(view->ori.origin, nearest) };
+	}
+
+	const int reflectorCount = MIN(count, MAX_GPU_WATER_REFLECTORS);
+	std::partial_sort(candidates, candidates + reflectorCount, candidates + count,
+		[]( const Candidate &a, const Candidate &b ) { return a.distance < b.distance; });
+	if ( !reflectorCount )
+		return 0;
+
+	float lowest = 1e30f, highest = -1e30f;
+	for ( int i = 0; i < reflectorCount; ++i )
+	{
+		const liquidBrush_t &brush = *candidates[i].brush;
+		lowest = MIN(lowest, brush.bounds[1][2]);
+		highest = MAX(highest, brush.bounds[1][2]);
+		VectorSet4(block->reflectionMins[i], brush.bounds[0][0], brush.bounds[0][1],
+			brush.bounds[1][2], (float)brush.firstPlane);
+		VectorSet4(block->reflectionMaxs[i], brush.bounds[1][0], brush.bounds[1][1],
+			(float)brush.numPlanes, 0.0f);
+	}
+	VectorSet4(block->reflection, (float)reflectorCount, r_waterReflectionCaustics->value,
+		lowest, highest + WATER_REFLECTION_REACH);
+	block->caustics[0] = 1.0f / MAX(r_volumetricWaterCausticScale->value, 8.0f);
+	block->caustics[1] = fmodf(time * r_volumetricWaterCausticSpeed->value, 1024.0f);
+	return reflectorCount;
 }
 
 /*
@@ -1002,6 +1102,7 @@ int R_LiquidsBuild( LiquidsBlock *block, const viewParms_t *view, const vec3_t f
 	block->params[3] = (float)mask;
 	s_liq.lastVisible = 0;
 	s_liq.lastCandidates = 0;
+	R_LiquidsBuildReflection(block, view, farZ, time);
 	if ( !mask || !view )
 		return 0;
 
@@ -1014,7 +1115,7 @@ int R_LiquidsBuild( LiquidsBlock *block, const viewParms_t *view, const vec3_t f
 		if ( !(mask & (1 << brush->liquidClass)) )
 			continue;
 		float lo, hi;
-		if ( !R_LiquidVisible(brush, view, forward, farZ, &lo, &hi) )
+		if ( !R_LiquidVisible(brush->bounds, view, forward, farZ, &lo, &hi) )
 			continue;
 		float d2 = 0.0f;
 		for ( int c = 0; c < 3; c++ )
@@ -1115,18 +1216,24 @@ Draws
 
 void RB_LiquidSurfaceSetupDraw( const shaderStage_t *pStage, UniformDataWriter& uniforms, SamplerBindingsWriter& samplers )
 {
-	(void)pStage;
 	vec4_t params = { 0.0f, 0.0f, 0.0f, 0.0f };
 	if ( s_liq.planeImageValid && s_liq.causticImageValid && backEnd.volumetricView && !backEnd.depthFill &&
 		!(backEnd.viewParms.flags & VPF_DEPTHSHADOW) )
 	{
 		params[0] = 1.0f;
 	}
+	if ( s_waterReflectionCaustics && tr.liquidsUboOffset != -1 && s_liq.causticImageValid &&
+		!backEnd.depthFill && backEnd.viewParms.viewParmType == VPT_MAIN && !backEnd.viewParms.isPortal &&
+		!backEnd.viewParms.isSkyPortal && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW) )
+		params[1] = 1.0f;
 	uniforms.SetUniformVec4(UNIFORM_LIQUIDSURFACE, params);
 	if ( s_liq.planeImageValid )
 		samplers.AddStaticImage(&s_liq.planeImage, TB_LIQUIDPLANES);
 	if ( s_liq.causticImageValid )
 		samplers.AddStaticImage(R_LiquidsCausticSamplerImage(), TB_LIQUIDCAUSTICS);
+	if ( s_waterReflectionCaustics && s_liq.causticImageValid &&
+		(pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) == LIGHTDEF_USE_LIGHTMAP )
+		samplers.AddStaticImage(&s_liq.causticImage, TB_WATERREFLECTIONCAUSTIC);
 }
 
 /*
@@ -1504,7 +1611,8 @@ void R_Liquids_f( void )
 	// with its mips, the block of every scene, the hunk of the map
 	const int planeBytes = MAX(w->numLiquidPlanes, 1) * (int)sizeof(vec4_t);
 	const int causticBytes = s_liq.causticImageValid ? 256 * 256 * 2 * 4 / 3 : 0;
-	const int hunkBytes = w->numLiquids * (int)sizeof(liquidBrush_t) + w->numLiquidPlanes * (int)sizeof(vec4_t);
+	const int hunkBytes = (w->numLiquids + w->numFogWaterReflectors) * (int)sizeof(liquidBrush_t) +
+		w->numLiquidPlanes * (int)sizeof(vec4_t);
 
 	if ( dump )
 	{

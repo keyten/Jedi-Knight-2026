@@ -2371,6 +2371,15 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 
 	if ( !worldView )
 	{
+		// A ceiling can see the pool's reflection with the entire pool outside
+		// the camera frustum. Keep the receiver data without starting a fog pass.
+		if ( liquidsAvailable && R_WaterReflectionCausticsEnabled() &&
+			!(refdef->rdflags & (RDF_NOWORLDMODEL | RDF_HYPERSPACE)) )
+		{
+			Com_Memset(&liquids, 0, sizeof(liquids));
+			if ( R_LiquidsBuildReflection(&liquids, view, farZ, refdef->floatTime) )
+				tr.liquidsUboOffset = RB_AppendConstantsData(frame, &liquids, sizeof(liquids));
+		}
 		tr.volumetricFogUboOffset = RB_AppendConstantsData(frame, &block, sizeof(block));
 		return;
 	}

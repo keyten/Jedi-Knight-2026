@@ -199,6 +199,7 @@ cvar_t	*r_volumetricWaterCaustics;
 cvar_t	*r_volumetricWaterCausticScale;
 cvar_t	*r_volumetricWaterCausticSpeed;
 cvar_t	*r_volumetricWaterCausticFocus;
+cvar_t	*r_waterReflectionCaustics;
 cvar_t	*r_waterCausticsMode, *r_waterCausticsQuality, *r_waterCausticsMaxDepth;
 cvar_t	*r_waterCausticsSlope, *r_waterCausticsFilter, *r_waterCausticsDebug;
 cvar_t	*r_waterCausticsLightMask, *r_waterCausticsLocalMaxLights;
@@ -3228,6 +3229,9 @@ void R_Register( void )
 	R_CvarRange(r_volumetricWaterCausticSpeed, 0.0f, 4.0f, qfalse);
 	r_volumetricWaterCausticFocus = R_Cvar("r_volumetricWaterCausticFocus", "48", CVAR_ARCHIVE, "r_volumetricWater: depth below the surface where the caustics reach full contrast (world units)");
 	R_CvarRange(r_volumetricWaterCausticFocus, 1.0f, 4096.0f, qfalse);
+	r_waterReflectionCaustics = R_Cvar("r_waterReflectionCaustics", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"Reflect a procedural water caustic pattern onto lightmapped walls and ceilings (0 off, 1 full strength); requires froxel water");
+	R_CvarRange(r_waterReflectionCaustics, 0.0f, 1.0f, qfalse);
 	r_waterCausticsMode = R_Cvar("r_waterCausticsMode", "0", CVAR_ARCHIVE, "underwater caustics: 0 off, 1 original procedural, 2 actual water-surface driven");
 	R_CvarRange(r_waterCausticsMode, 0, 2, qtrue);
 	r_waterCausticsQuality = R_Cvar("r_waterCausticsQuality", "1", CVAR_ARCHIVE, "surface-driven caustic derivative quality: 0 32u, 1 16u, 2 8u base spacing");
