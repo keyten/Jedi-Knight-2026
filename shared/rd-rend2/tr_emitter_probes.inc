@@ -16,12 +16,15 @@ static bool s_probeWorldBuilt = false;
 static std::vector<emitterCaster_t> s_probeCasters;
 static struct
 {
+	int characters = 0, pointSamples = 0, areaSamples = 0;
 	int lights = 0, receivers = 0, shadowLights = 0, rays = 0, rayDrops = 0, casters = 0,
 		triangles = 0;
 } s_probeStats;
 static bool ProbeLightWanted()
 {
-	return r_emitterLightProbes->integer && !R_CompareOff(RC_EMITTER_PROBES);
+	return (r_emitterLightProbes->integer || (r_characterLighting->integer &&
+		(r_characterLightSources->integer & CHAR_MATERIAL)) || r_characterLighting->integer == 2) &&
+		!R_CompareOff(RC_EMITTER_PROBES);
 }
 static bool ProbeShadowsWanted()
 {
@@ -253,33 +256,44 @@ void R_EmitterPrepareScene(trRefdef_t *scene)
 	std::vector<dlight_t> gathered(256);
 	s_probeEmitterCollection = allFamilies;
 	s_probeReplaced.clear();
-	const int count = R_VolumetricEmitterLights(scene, scene->vieworg, gathered.data(), 256);
+	const bool materials = !allFamilies || r_emitterLightProbes->integer || ProbeShadowsWanted() ||
+		(r_characterLightSources->integer & CHAR_MATERIAL);
+	const int count = materials ? R_VolumetricEmitterLights(scene, scene->vieworg, gathered.data(), 256) : 0;
 	s_probeEmitterCollection = false;
 	gathered.resize(count);
 	struct source_t
 	{
 		dlight_t light;
 		int original;
+		const char *material;
 	};
 	std::vector<source_t> sources;
-	for (const auto &l : gathered)
-		sources.push_back({l, -1});
+	for (int i = 0; i < count; ++i)
+		sources.push_back({gathered[i], -1, s_probeMaterials[i]});
 	for (int i = 0; i < scene->num_dlights; ++i)
 	{
 		const dlight_t &l = scene->dlights[i];
 		if (l.areaType != DLIGHT_RECT && l.areaType != DLIGHT_LINE)
 			continue;
-		if (l.areaId >= 0 && l.areaId < (int)s_al.lights.size() &&
+		if (!r_emitterLightProbes->integer && !ProbeShadowsWanted() &&
+			(r_characterLighting->integer == 1 || !(r_characterLightSources->integer & CHAR_AREA)))
+			continue;
+		if ((!allFamilies || r_emitterLightProbes->integer) && l.areaId >= 0 && l.areaId < (int)s_al.lights.size() &&
 			s_al.lights[l.areaId].automatic &&
 			(allFamilies ? s_probeReplaced : s_fogReplaced).count(s_al.lights[l.areaId].name))
 			continue;
-		sources.push_back({l, i});
+		sources.push_back({l, i, nullptr});
 	}
 	std::stable_sort(sources.begin(), sources.end(), [&](const source_t &a, const source_t &b) {
 		return ProbeScore(a.light, scene->vieworg) > ProbeScore(b.light, scene->vieworg);
 	});
 	const int n = Q_min((int)sources.size(), r_emitterProbeMaxLights->integer);
-	if (!n)
+	// A point-only frame needs the receiver list, but an empty scene must
+	// never allocate one (including shadow-only compare views).
+	const bool pointScene = allFamilies && r_characterLighting->integer == 2 &&
+		(r_characterLightSources->integer & CHAR_POINT) && R_ForwardPlusActive() &&
+		r_dlightMode->integer != 3 && scene->num_dlights > 0;
+	if (!n && !pointScene)
 		return;
 	emitterScene_s *data = ojkAlloc<emitterScene_s>(*backEndData->perFrameMemory);
 	if (!data)
@@ -296,6 +310,28 @@ void R_EmitterPrepareScene(trRefdef_t *scene)
 		data->lights[i].areaShadowSlot = -1;
 		data->lights[i].areaDynamicShadowSlot = -1;
 	}
+	// Prefer the actual automatic LTC (including its shadow map) over
+	// material SH for the same lamp. Only suppress a nearby matching panel:
+	// the same shader can occur in several rooms. Keep the legacy SH list
+	// and world flags untouched for every other receiver.
+	if (r_characterLighting->integer && (r_characterLightSources->integer & CHAR_AREA))
+	{
+		for (int i = 0; i < scene->num_dlights; ++i)
+		{
+			const dlight_t &l = scene->dlights[i];
+			if (l.areaType != DLIGHT_RECT || l.areaId < 0 || l.areaId >= (int)s_al.lights.size() ||
+				!s_al.lights[l.areaId].automatic)
+				continue;
+			for (int j = 0; j < n; ++j)
+			{
+				dlight_t &panel = data->lights[j];
+				const float reach = l.areaHalfDiagonal + panel.areaHalfDiagonal + 2;
+				if (sources[j].material && DistanceSquared(l.origin, panel.origin) <= reach * reach &&
+					!Q_stricmp(s_al.lights[l.areaId].name, sources[j].material))
+					panel.areaFlags |= AREALIGHT_CHARACTER_MATERIAL;
+			}
+		}
+	}
 	if (ProbeShadowsWanted())
 		for (int i = 0; i < n && data->shadowCount < r_emitterShadowMaxLights->integer; ++i)
 			if (R_EmitterShadowEligible(data->lights[i]))
@@ -309,7 +345,8 @@ void R_EmitterPrepareScene(trRefdef_t *scene)
 	for (int i = 0; i < scene->num_entities && i < MAX_REFENTITIES; ++i)
 	{
 		const trRefEntity_t &e = scene->entities[i];
-		if (e.e.reType != RT_MODEL || (e.e.renderfx & RF_VOLUMETRIC))
+		if (e.e.reType != RT_MODEL || (e.e.renderfx & RF_VOLUMETRIC) ||
+			(!r_emitterLightProbes->integer && !R_CharacterReceiver(scene, &e)))
 			continue;
 		vec3_t anchor;
 		float height;
@@ -349,10 +386,43 @@ int R_EmitterShadowCube(const trRefdef_t *scene, const dlight_t *light, float *f
 	}
 	return -1;
 }
+// The diffuse of a plain unshadowed point has the same finite source and
+// range window as CalcPointLightAttenuation. Shadowed lights, spots, cookies
+// and traced views stay in the fragment loop. No per-camera light ranking.
+static void CharacterPointSH(float coeff[3][4], const vec3_t point, const trRefdef_t *scene)
+{
+	const float meters = R_PBRMetersPerWorldUnit();
+	for (int i = 0; i < scene->num_dlights; ++i)
+	{
+		const dlight_t &l = scene->dlights[i];
+		if (l.areaType != DLIGHT_POINT || l.spot || l.radius <= 0 || R_ForwardPlusLightShadowSlot(i) >= 0)
+			continue;
+		vec3_t dir;
+		VectorSubtract(l.origin, point, dir);
+		const float d2 = DotProduct(dir, dir);
+		if (d2 >= l.radius * l.radius)
+			continue;
+		const float d = VectorNormalize(dir);
+		float attenuation = Com_Clamp(0, 1, .5f * l.radius * l.radius / Q_max(d2, 1e-6f) - .5f);
+		if (r_pbrPhysical->integer)
+		{
+			const float edge = Com_Clamp(0, 1, (d / Q_max(l.radius, .0001f) - .8f) * 5);
+			attenuation = (1 - edge * edge * (3 - 2 * edge)) /
+				(Q_max(1e-8f, Q_max(d2, l.emitterRadius * l.emitterRadius)) * meters * meters);
+		}
+		EmitterProbe::Add(coeff, l.color, dir, EmitterProbe::Pi, attenuation);
+		++s_probeStats.pointSamples;
+	}
+}
+
 void R_EmitterProbeEntity(EntityBlock &block, const trRefdef_t *scene, const trRefEntity_t *entity,
 						  int entityIndex)
 {
-	if (!ProbeLightWanted() || !scene->emitterScene || entityIndex < 0 ||
+	const bool character = block.emitterProbeParams[3] > 0;
+	if (character)
+		++s_probeStats.characters;
+	if ((!character && !r_emitterLightProbes->integer) ||
+		!ProbeLightWanted() || !scene->emitterScene || entityIndex < 0 ||
 		entityIndex >= MAX_REFENTITIES || !scene->emitterScene->receivers[entityIndex] ||
 		r_fullbright->integer)
 		return;
@@ -360,6 +430,11 @@ void R_EmitterProbeEntity(EntityBlock &block, const trRefdef_t *scene, const trR
 	vec3_t anchor;
 	float height;
 	ProbeAnchor(*entity, anchor, height);
+	const bool project = character && r_characterLighting->integer == 2 && R_ForwardPlusActive();
+	const bool points = project && r_dlightMode->integer != 3 &&
+		(r_characterLightSources->integer & CHAR_POINT);
+	if (character)
+		height = Com_Clamp(8, 24, .35f * entity->e.radius * R_MaxEntityAxisScale(entity));
 	++s_probeStats.receivers;
 	const int side = Com_Clampi(2, 8, (int)floorf(sqrtf((float)r_emitterProbeSamples->integer)));
 	const float gain = r_emitterProbeScale->value;
@@ -369,9 +444,24 @@ void R_EmitterProbeEntity(EntityBlock &block, const trRefdef_t *scene, const trR
 		VectorCopy(anchor, point);
 		point[2] += (probe - 1) * height;
 		float(*coeff)[4] = &block.emitterSH[probe * 3];
+		if (points)
+			CharacterPointSH(coeff, point, scene);
 		for (int i = 0; i < data.numLights; ++i)
 		{
 			const dlight_t &l = data.lights[i];
+			if (character)
+			{
+				if (data.sceneLightIndices[i] < 0)
+				{
+					if (!(r_characterLightSources->integer & CHAR_MATERIAL) || (l.areaFlags & AREALIGHT_CHARACTER_MATERIAL))
+						continue;
+				}
+				else if (!project || !(r_characterLightSources->integer & CHAR_AREA) ||
+					(l.areaType == DLIGHT_LINE && r_ltcSaberShadows->integer) ||
+					(l.areaType == DLIGHT_RECT && scene->dlights[data.sceneLightIndices[i]].areaShadowSlot >= 0))
+					continue;
+				++s_probeStats.areaSamples;
+			}
 			bool shadow = false;
 			for (int j = 0; j < data.shadowCount; ++j)
 				shadow |= data.shadowLights[j] == i;
@@ -446,10 +536,15 @@ void R_EmitterProbeEntity(EntityBlock &block, const trRefdef_t *scene, const trR
 			}
 		}
 	}
-	VectorSet4(block.emitterProbeParams, anchor[2], 1.0f / height, 1, 0);
+	VectorSet4(block.emitterProbeParams, anchor[2], 1.0f / height,
+		points ? 3 : project ? 2 : 1, character ? 1 : 0);
 }
 void R_EmitterProbeInfo_f()
 {
+	if (r_characterLighting->integer)
+		ri.Printf(PRINT_ALL, "Character lighting: mode %d mask %d characters %d point samples %d area candidates %d\n",
+			r_characterLighting->integer, r_characterLightSources->integer, s_probeStats.characters,
+			s_probeStats.pointSamples, s_probeStats.areaSamples);
 	ri.Printf(PRINT_ALL,
 			  "Emitter probes: %d lights, %d receivers, %d shadow sources; %d moving casters / %d "
 			  "triangles; %d visibility rays, %d unshadowed budget fallbacks\n",

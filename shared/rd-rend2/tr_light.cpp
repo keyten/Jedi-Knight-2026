@@ -611,6 +611,22 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 	}
 	ent->lightingCalculated = qtrue;
 
+	// The independent path has no BSP input, even for legacy CPU consumers.
+	// The per-light and SH terms are evaluated when the entity block is drawn.
+	if (R_CharacterReceiver(refdef, ent))
+	{
+		const float fill = (r_characterLightSources->integer & CHAR_ENVIRONMENT) ?
+			255.0f * r_characterAmbient->value : 0.0f;
+		VectorSet(ent->ambientLight, fill, fill, fill);
+		VectorClear(ent->directedLight);
+		VectorSet(ent->lightDir, 0, 0, 1);
+		for (int axis = 0; axis < 3; ++axis)
+			ent->modelLightDir[axis] = ent->e.axis[axis][2];
+		ent->ambientLightInt = (Q_ftol(fill) * 0x010101) | 0xff000000u;
+		ent->sunSplit = qfalse;
+		return;
+	}
+
 	//
 	// trace a sample point down to find ambient light
 	//

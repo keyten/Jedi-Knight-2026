@@ -111,6 +111,34 @@ void R_EmitterProbeTest_f()
 		R_EmitterProbeEntity(b, &scene, &receiver, 0);
 		return b;
 	};
+	// Exercise the replacement path without requiring a real skeletal model.
+	// A material and its matching automatic LTC must never contribute twice.
+	{
+		const int mask = r_characterLightSources->integer;
+		r_characterLightSources->integer = CHAR_MATERIAL;
+		data.sceneLightIndices[0] = -1;
+		auto characterSample = [&]() {
+			EntityBlock b = {};
+			b.emitterProbeParams[3] = 1;
+			R_EmitterProbeEntity(b, &scene, &receiver, 0);
+			return b;
+		};
+		EntityBlock visible = characterSample();
+		check(visible.emitterSH[3][3] > 0 && visible.emitterProbeParams[3] == 1,
+			"character receives an independent material probe");
+		light.areaFlags |= AREALIGHT_CHARACTER_MATERIAL;
+		check(characterSample().emitterSH[3][3] == 0, "matching automatic lamp owns diffuse");
+		light.areaFlags &= ~AREALIGHT_CHARACTER_MATERIAL;
+		r_characterLightSources->integer = 0;
+		check(characterSample().emitterSH[3][3] == 0, "source isolation disables material SH");
+		data.receivers[0] = 0;
+		EntityBlock fallback = characterSample();
+		check(fallback.emitterProbeParams[3] == 1 && fallback.emitterProbeParams[2] == 0,
+			"receiver overflow retains analytic lighting without a BSP fallback");
+		data.receivers[0] = 1;
+		data.sceneLightIndices[0] = 0;
+		r_characterLightSources->integer = mask;
+	}
 	EntityBlock first = sample();
 	check(first.emitterProbeParams[2] == 1 && first.emitterSH[3][3] > 0,
 		  "actual packer uploads three L1 receiver probes");
@@ -253,6 +281,9 @@ void R_EmitterProbeTest_f()
 			largeBsp.verts = large;
 			msurface_t pair[2] = {surface, surface};
 			pair[1].data = (surfaceType_t *)&largeBsp;
+			// The test mutates the static world in place. Rebuild the spatial
+			// index just as a real map change would.
+			R_ClearFogEmitterCache();
 			world.surfaces = pair;
 			worldModel.firstSurface = 1;
 			worldModel.numSurfaces = 1;
@@ -264,6 +295,7 @@ void R_EmitterProbeTest_f()
 				  "source budget ranks area times radiance rather than brightness alone");
 			r_emitterProbeMaxLights->integer = 64;
 			door.e.origin[0] = 64;
+			R_ClearFogEmitterCache();
 			worldModel.numSurfaces = 0;
 			world.surfaces = &surface;
 		}
@@ -333,6 +365,7 @@ void R_EmitterProbeTest_f()
 		}
 		tr.models[handle] = originalModel;
 		--tr.numModels;
+		R_ClearFogEmitterCache();
 		tr.world = originalWorld;
 		backEndData->perFrameMemory->ResetTo(mark);
 	}

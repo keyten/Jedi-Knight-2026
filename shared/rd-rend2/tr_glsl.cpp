@@ -4451,7 +4451,7 @@ static int GLSL_LoadGPUProgramLightAll(
 	const GPUShaderDesc *pomPbrLibrary = nullptr;
 	const GPUShaderDesc *pomPbrLiquidLibrary = nullptr;
 	const bool useFastLight =
-		(!r_normalMapping->integer && !r_specularMapping->integer &&
+		(!r_characterLighting->integer && !r_normalMapping->integer && !r_specularMapping->integer &&
 		 !((r_ltcSaberRange->integer || r_ltcSaberGrid->value > 0.0f) && r_ltcAreaLights->integer));
 	GLint maxFragmentSamplers = 0;
 	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentSamplers);
@@ -4569,8 +4569,10 @@ static int GLSL_LoadGPUProgramLightAll(
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHT_VECTOR\n");
 					if (r_ltcSaberGrid->value > 0.0f && r_ltcAreaLights->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_SABER_GRID\n");
-					if (r_emitterLightProbes->integer)
+					if (r_emitterLightProbes->integer || r_characterLighting->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
+					if (r_characterLighting->integer)
+						Q_strcat(extradefines, sizeof(extradefines), va("#define CHARACTER_SOURCES %d\n", r_characterLightSources->integer));
 					if (r_lightReconEntities->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_RECON_ENTITY_IRRADIANCE\n");
 					Q_strcat(extradefines, sizeof(extradefines), va("#define ENTITY_GRID_LDR_RANGE %d.0\n", MAXLIGHTMAPS));
@@ -4653,7 +4655,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			}
 
 			// r_entitySunLight: models light the sun apart from the grid (tr_light.cpp)
-			if (lightType == LIGHTDEF_USE_LIGHT_VECTOR && R_EntitySunSplitWanted())
+			if (lightType == LIGHTDEF_USE_LIGHT_VECTOR && (R_EntitySunSplitWanted() || (r_characterLighting->integer && r_sunlightMode->integer)))
 			{
 				Q_strcat(name, sizeof(name), "_ESUN");
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_ENTITY_SUN_SPLIT\n");

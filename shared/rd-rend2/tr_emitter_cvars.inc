@@ -28,3 +28,8 @@ EMITTER_CVAR(r_emitterProbeMaxTriangles, "32768", CVAR_ARCHIVE, 256, 262144, qtr
 EMITTER_CVAR(r_emitterProbeCompilerScale, "0.001", CVAR_ARCHIVE, 0, 1, qfalse, "Compiler surfacelight to relative model-probe radiance conversion")
 EMITTER_CVAR(r_emitterShadowMaxCasters, "128", CVAR_ARCHIVE, 0, 1024, qtrue, "Maximum moving model casters in CPU receiver-probe visibility")
 EMITTER_CVAR(r_emitterShadowMaxTriangles, "65536", CVAR_ARCHIVE, 0, 1048576, qtrue, "Moving caster triangle budget for CPU receiver-probe visibility")
+
+// Character lighting uses its own receiver path. No import of BSP samples.
+EMITTER_CVAR(r_characterLighting, "0", CVAR_ARCHIVE | CVAR_LATCH, 0, 2, qtrue, "Ghoul2 lighting: 0 original, 1 material SH and analytic direct, 2 also project unshadowed local diffuse into body SH")
+EMITTER_CVAR(r_characterLightSources, "31", CVAR_ARCHIVE | CVAR_LATCH, 0, 31, qtrue, "Character source mask: 1 materials, 2 LTC, 4 points/spots, 8 sun, 16 reflected environment")
+EMITTER_CVAR(r_characterAmbient, "0.14", CVAR_ARCHIVE, 0, 1, qfalse, "Linear ambient fallback for characters without reflected SH (0 for strict source isolation)")

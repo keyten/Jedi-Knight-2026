@@ -1225,6 +1225,7 @@ enum
 #define AREALIGHT_TWO_SIDED		1
 #define AREALIGHT_SPECULAR_ONLY	2	// static stock lamps: the lightmap has the diffuse
 #define AREALIGHT_DYNAMIC		4	// scene light (saber, API), else map file light
+#define AREALIGHT_CHARACTER_MATERIAL 32 // selected material SH replaces this automatic lamp
 #define AREALIGHT_PROBE_DIFFUSE 16 // selected direct diffuse is represented by receiver SH
 #define AREALIGHT_SELECTED		8	// r_ltcDebug highlight
 
@@ -1687,7 +1688,7 @@ struct EntityBlock
 	// No extra Entity UBO bytes or texture bindings are needed.
 	vec4_t entitySun;        // r_entitySunLight: sun rgb, 1 = split (0 = legacy light)
 	vec4_t emitterSH[9];     // low/mid/high probes: per-channel C1.xyz, C0
-	vec4_t emitterProbeParams; // anchor Z, inverse half-height, enabled, reserved
+	vec4_t emitterProbeParams; // anchor Z, inverse half-height, SH mode, character override
 	bool operator == (const EntityBlock &other) const
 	{
 		return (
@@ -8028,6 +8029,17 @@ const spriteCullResult_t *RB_CullSurfaceSprites(const srfSprites_t *surf,
 
 
 // Live material-source receiver probes and selected geometry shadows.
+enum characterSource_t {
+    CHAR_MATERIAL = 1, CHAR_AREA = 2, CHAR_POINT = 4, CHAR_SUN = 8, CHAR_ENVIRONMENT = 16
+};
+
+inline bool R_CharacterReceiver(const trRefdef_t *scene, const trRefEntity_t *ent)
+{
+    return r_characterLighting->integer && ent->e.reType == RT_MODEL && ent->e.ghoul2 &&
+        !(ent->e.renderfx & RF_VOLUMETRIC) && tr.world && !(scene->rdflags & RDF_NOWORLDMODEL) &&
+        !scene->doLAGoggles && !r_fullbright->integer && !r_entityLightGridDebug->integer;
+}
+
 struct emitterScene_s {
     int numLights;
     int shadowCount;

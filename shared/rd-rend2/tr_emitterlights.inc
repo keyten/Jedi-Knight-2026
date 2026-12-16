@@ -13,6 +13,7 @@ struct fogEmitterContext_t {
 static fogEmitterContext_t *s_fogEmit = nullptr;
 static bool s_fogEmitterReport = false;
 static bool s_probeEmitterCollection = false;
+static const char *s_probeMaterials[256];
 static std::unordered_map<std::string,bool> s_probeReplaced;
 static float FogEmitterDistance() { return s_probeEmitterCollection ? r_emitterProbeDistance->value : r_volumetricEmitterDistance->value; }
 static int FogEmitterTriangleLimit() { return s_probeEmitterCollection ? r_emitterProbeMaxTriangles->integer : 32768; }
@@ -31,6 +32,11 @@ struct fogStaticEmitter_t {
 static std::unordered_map<const msurface_t *, fogStaticEmitter_t> s_staticFogEmitters;
 static size_t s_cachedFogLights;
 static size_t s_cachedFogFrames;
+// Model probes include a different set of stages and use a separate
+// compiler scale. Never reuse their radiance for fog or vice versa.
+static decltype(s_staticFogEmitters) s_staticProbeEmitters;
+static size_t s_cachedProbeLights;
+static size_t s_cachedProbeFrames;
 static constexpr size_t MAX_CACHED_FOG_FRAMES = 32768;
 static constexpr size_t MAX_FOG_FRAMES_PER_SURFACE = 8;
 static constexpr size_t MAX_CACHED_FOG_LIGHTS = 32768;
@@ -639,7 +645,11 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
     if (!FogSurfaceNear(geometry,entity)) return;
 
     fogEmitterContext_t &context = *s_fogEmit;
-    bool cacheable = !entity && !s_probeEmitterCollection && FogEmitterTimeIndependent(material,stages,true);
+    const bool characterCache = s_probeEmitterCollection && r_characterLighting->integer;
+    auto &radianceCache = characterCache ? s_staticProbeEmitters : s_staticFogEmitters;
+    auto &cachedLights = characterCache ? s_cachedProbeLights : s_cachedFogLights;
+    auto &cachedFrames = characterCache ? s_cachedProbeFrames : s_cachedFogFrames;
+    bool cacheable = !entity && (!s_probeEmitterCollection || characterCache) && FogEmitterTimeIndependent(material,stages,true);
     fogEmitterImages_t images{};
     if (cacheable) {
         const float time = FogEmitterTime(material,nullptr);
@@ -648,13 +658,13 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
             if (bundle.numImageAnimations>1)
                 images[i]=FogStageImage(bundle,time);
         }
-        auto cached = s_staticFogEmitters.find(surface);
-        if (cached != s_staticFogEmitters.end()) {
+        auto cached = radianceCache.find(surface);
+        if (cached != radianceCache.end()) {
             if (cached->second.shader != material) {
                 for (const auto &entry : cached->second.frames)
-                    s_cachedFogLights -= entry.lights.size();
-                s_cachedFogFrames -= cached->second.frames.size();
-                s_staticFogEmitters.erase(cached);
+                    cachedLights -= entry.lights.size();
+                cachedFrames -= cached->second.frames.size();
+                radianceCache.erase(cached);
             } else {
                 for (const auto &entry : cached->second.frames) {
                     if (entry.images!=images) continue;
@@ -702,13 +712,13 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
     }
     const size_t addedLights = context.lights.size() - firstLight;
     if (cacheable && context.triangles<=FogEmitterTriangleLimit() &&
-        s_cachedFogFrames<MAX_CACHED_FOG_FRAMES && addedLights<=MAX_CACHED_FOG_LIGHTS-s_cachedFogLights) {
+        cachedFrames<MAX_CACHED_FOG_FRAMES && addedLights<=MAX_CACHED_FOG_LIGHTS-cachedLights) {
         fogStaticEmitterFrame_t entry = {images,context.triangles-firstTriangle,{}};
         entry.lights.assign(context.lights.begin()+firstLight,context.lights.end());
-        auto cache=s_staticFogEmitters.emplace(surface,fogStaticEmitter_t{material,{}});
+        auto cache=radianceCache.emplace(surface,fogStaticEmitter_t{material,{}});
         cache.first->second.frames.push_back(std::move(entry));
-        ++s_cachedFogFrames;
-        s_cachedFogLights+=addedLights;
+        ++cachedFrames;
+        cachedLights+=addedLights;
     }
 }
 struct fogEmitterIndex_t {
@@ -914,6 +924,8 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
 } // namespace
 
 static void R_ClearFogEmitterCache(void) {
+    s_staticProbeEmitters.clear();
+    s_cachedProbeLights = s_cachedProbeFrames = 0;
     s_staticFogEmitters.clear();
     s_cachedFogLights = 0;
     s_cachedFogFrames = 0;
@@ -970,6 +982,18 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     const bool brushes=FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS);
     const bool patches=FogEmitterFlag(r_volumetricPatchLights,RC_VOLEMIT_PATCHLIGHTS);
     if(!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive() && !models && !brushes && !patches) return 0;
+    if (s_probeEmitterCollection && r_characterLighting->integer) {
+        const std::array<float, 6> settings = {
+            FogEmitterDistance(), r_emitterProbeCompilerScale->value, float(r_pbrPhysical->integer),
+            r_pbrLegacyReference->value, R_PBRPhysicalToScene(), R_PBRMetersPerWorldUnit()
+        };
+        static std::array<float, 6> previous;
+        if (settings != previous) {
+            s_staticProbeEmitters.clear();
+            s_cachedProbeLights = s_cachedProbeFrames = 0;
+            previous = settings;
+        }
+    }
     if (!s_probeEmitterCollection) {
         // Static surfaces still depend on the live extraction and lighting controls.
         const std::array<float, 10> settings = {
@@ -1003,7 +1027,17 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     std::partial_sort(ranked.begin(),ranked.begin()+n,ranked.end(),[](const scoredEmitter_t &a,const scoredEmitter_t &b) {
         return a.score!=b.score ? a.score>b.score : a.index<b.index;
     });
-    for(int i=0;i<n;++i) { const int index=ranked[i].index; lights[i]=context.lights[index]; if(s_probeEmitterCollection) s_probeReplaced[context.materials[index]->name]=true; else s_fogReplaced[context.materials[index]->name]=true; }
+    for (int i = 0; i < n; ++i) {
+        const int index = ranked[i].index;
+        lights[i] = context.lights[index];
+        const char *name = context.materials[index]->name;
+        if (s_probeEmitterCollection) {
+            s_probeMaterials[i] = name;
+            s_probeReplaced[name] = true;
+        } else {
+            s_fogReplaced[name] = true;
+        }
+    }
     if(s_fogEmitterReport) {
         ri.Printf(PRINT_ALL,"Fog emitters: %d candidates, %d selected, %d triangle-stages\n",(int)context.lights.size(),n,context.triangles);
         for(int i=0;i<Q_min(n,16);++i) {

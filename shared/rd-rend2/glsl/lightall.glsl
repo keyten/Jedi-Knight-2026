@@ -629,6 +629,13 @@ uniform sampler2D u_DiffuseMap;
 uniform sampler2D u_VoronoiHeight;
 #endif
 
+#if defined(CHARACTER_SOURCES)
+// w selects only world Ghoul2 receivers. z is independent: 0 outside the
+// receiver budget, 1 material SH, 2 also LTC SH, 3 also plain point SH.
+bool CharacterReceiver() { return u_EmitterProbeParams.w > 0.5; }
+bool CharacterSource(int family) { return (CHARACTER_SOURCES & family) != 0; }
+#endif
+
 #if defined(USE_EMITTER_PROBES)
 vec3 MaterialEmitterLight(vec3 N, float worldZ)
 {
@@ -3190,6 +3197,10 @@ vec3 EvaluateDynamicLight(
 	in vec4 spot2,
 	in float liquidLocal)
 {
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(4))
+		return vec3(0.0);
+	#endif
 	vec3  L  = lightOrigin - s.position;
 	float sqrLightDist = dot(L, L);
 
@@ -3197,7 +3208,7 @@ vec3 EvaluateDynamicLight(
 	#if defined(USE_DSHADOWS)
 		vec3 sampleVector = L;
 	#endif
-	L /= sqrt(sqrLightDist);
+	L /= sqrt(max(sqrLightDist, 1e-12));
 	float cone = SpotConeAttenuation(L, spot, spot2.x);
 	attenuation *= cone;
 	// out of range or outside the cone: every term below scales with the
@@ -3313,6 +3324,12 @@ vec3 EvaluateDynamicLight(
 	vec3 reflectance = s.diffuse;
 	// skin transmission below (USE_SKIN_SSS) tints with the plain albedo
 	vec3 directDiffuse = s.diffuse;
+	#endif
+	#if defined(CHARACTER_SOURCES)
+	// Same predicate as CharacterPointSH. Keep per-light specular and
+	// transmission, including their view-dependent material responses.
+	if (u_EmitterProbeParams.z > 2.5 && shadowLayer < 0 && spot2.x < -0.5)
+		reflectance = vec3(0.0);
 	#endif
 	#if defined(USE_SSGI)
 	// the diffuse lobe only (view independent), after shadows and receiver
@@ -3557,6 +3574,21 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 	inout LtcSurfaceCache cache)
 {
 #if defined(USE_EMITTER_PROBES)
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver())
+	{
+		if (!CharacterSource(2))
+			return vec3(0.0);
+		// Static lamps are specular-only on a baked world. Characters have
+		// no baked direct term. Suppress only the diffuse we actually sampled.
+		bool projected = u_EmitterProbeParams.z > 1.5 && (light.flags & AREALIGHT_PROBE_DIFFUSE) != 0 &&
+			(light.type == FPLUS_TYPE_LINE ? u_ShadowDebug.w == 0.0 : light.shadowSlot < 0);
+		light.flags &= ~AREALIGHT_SPECULAR_ONLY;
+		if (projected)
+			light.flags |= AREALIGHT_SPECULAR_ONLY;
+	}
+	else
+	#endif
 	if (u_EmitterProbeParams.z > 0.5 && (light.flags & AREALIGHT_PROBE_DIFFUSE) != 0)
 		light.flags |= AREALIGHT_SPECULAR_ONLY;
 #endif
@@ -6000,6 +6032,18 @@ void main()
 		ambientColor += mix(low, high, t - float(a)) * var_Color.rgb;
 	}
 	#endif
+	#if defined(CHARACTER_SOURCES)
+	// Apply after all legacy grid/minlight and blade-fill adjustments.
+	if (CharacterReceiver())
+	{
+		lightColor = vec3(0.0);
+		ambientColor = u_AmbientLight * var_Color.rgb;
+		#if defined(USE_RECON_ENTITY_IRRADIANCE)
+		if (u_GridMinimum.w < 0.0)
+			ambientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb;
+		#endif
+	}
+	#endif
 	vec3 unoccludedLighting = lightColor + ambientColor;
 	// direction of indirect (environment) light: bent towards the unoccluded
 	// directions by GTAO, never used for direct light
@@ -6170,6 +6214,10 @@ void main()
 	// one EnvBRDF lookup for the cubemap and the SSR weight
 	vec3 iblWeight = SpecularIBLWeight(envBrdf, specularAO, energyCompensation);
 	vec3 cubemapReflection = CalcIBLRadiance(roughness, N, E, u_ViewOrigin, viewDir, iblLighting) * iblWeight * specOcclusion;
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(16))
+		iblWeight = cubemapReflection = vec3(0.0);
+	#endif
 	out_Color.rgb += cubemapReflection;
 	g_energySpecular += cubemapReflection;
 	if (materialType != 0)
@@ -6198,6 +6246,10 @@ void main()
 #else
 	vec3 iblSpecular = CalcIBLContribution(roughness, N, E, u_ViewOrigin,
 		viewDir, NE, specularAO, envBrdf, energyCompensation, iblLighting) * specOcclusion;
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(16))
+		iblSpecular = vec3(0.0);
+	#endif
 	out_Color.rgb += iblSpecular;
 	g_energySpecular += iblSpecular;
 	if (materialType != 0)
@@ -6257,6 +6309,10 @@ void main()
     int sunPolicy = int(u_PrimaryLightRadius + 0.5);
     #if defined(USE_LIGHT_VECTOR)
     bool sunDiffuseAllowed = (sunPolicy & 4) != 0;
+    #if defined(CHARACTER_SOURCES)
+    // No original diffuse on this receiver, so no baked sun to subtract.
+    sunDiffuseAllowed = sunDiffuseAllowed || CharacterReceiver();
+    #endif
     #else
     bool sunDiffuseAllowed = (sunPolicy & 2) != 0;
     #endif
@@ -6269,6 +6325,23 @@ void main()
     #endif
 
     #if defined(USE_ENTITY_SUN_SPLIT)
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver())
+	{
+		// Visibility without N.L: the BRDF below already applies it once.
+		#if defined(USE_PRIMARY_LIGHT)
+		lightColor = u_PrimaryLightColor;
+		#else
+		lightColor = u_PrimaryLightRadius >= 1.0 ? u_PrimaryLightColor : u_EntitySun.rgb;
+		#if defined(USE_PHYSICAL_PBR)
+		if (u_PrimaryLightRadius < 1.0)
+			lightColor *= u_PBRParams.z;
+		#endif
+		#endif
+		lightColor *= entitySunSplit ? entitySunVisibility : 0.0;
+	}
+	else
+	#endif
 	if (entitySunSplit)
 	{
 		// the sun of the light grid: a legacy measurement like the grid light
@@ -7013,7 +7086,13 @@ void main()
 			out_Glow = vec4(0.0);
 			return;
 		}
+		#if defined(CHARACTER_SOURCES)
+		if (!CharacterReceiver() || CharacterSource(16))
+		#endif
 		out_Color.rgb += dome;
+		#if defined(CHARACTER_SOURCES)
+		if (!CharacterReceiver() || (CharacterSource(8) && u_EntitySun.w < 0.5))
+		#endif
 		if (any(greaterThan(u_SkyDiffuseSunRgb.rgb, vec3(0.0))))
 			out_Color.rgb += u_SkyDiffuseSunRgb.rgb * SkyDiffuseSun(origin, shadingN) * reflectance;
 	}
