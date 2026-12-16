@@ -3649,5 +3649,30 @@ window.FEATURES = {
    }
   ],
   "media": []
+ },
+ "foliage/adaptive-fern-tessellation": {
+  "group": "Vegetation · Plants",
+  "title": "Adaptive fern tessellation",
+  "cvar": "r_foliageSubdivision",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Adaptive fern tessellation",
+    "html": "<p>Rend2 subdivides curved edges on the stock Yavin fern family when it loads the map or a static MD3. The new vertices smooth the frond bends while preserving the UV layout. Individual leaflets still use the original alpha mask.</p>\n<p>Set <code>r_foliageSubdivision</code> to <code>0</code> (default) for the original mesh or <code>1</code>–<code>3</code> for up to that many adaptive passes. The setting is saved and takes effect after <code>vid_restart</code>. Start with <code>2</code>. On <code>yavin1b</code>, two passes increased the meshes from 98 to 1,472 triangles and from 84 to 801 triangles. Frame-time impact has yet to be measured.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/adaptive-fern-tessellation-before.png",
+    "caption": "Before: original fern mesh (yavin1b)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/foliage/adaptive-fern-tessellation-after.png",
+    "caption": "After: two adaptive passes (yavin1b)"
+   }
+  ]
  }
 };
