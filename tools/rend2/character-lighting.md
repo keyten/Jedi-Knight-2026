@@ -65,3 +65,37 @@ a restart in identical views. Restore with `r_forwardPlusSpawnTestLights 0`.
 Check `r_ltcShadowStats` for selected map lights. A zero
 `r_ltcMaxLights` disables map LTC selection. With saber shadows enabled,
 toggle `r_ltcSaberLuminance` in physical mode for a separate blade check.
+
+## Emitter performance checks
+
+Two live controls work without restarting the renderer.
+
+* `r_characterEmitterCache 0` disables reuse of the extra stage and posed UV
+  results. Existing BSP and MD3 caches remain active.
+* `r_characterEmitterCache 1` is the default. Reuse requires an exact match of
+  evaluated stage inputs, transforms, triangle data and connected components.
+  A moving skeletal surface can still reuse its sampled mask when the ordered
+  triangle UVs and source image match. Projection, deformation and animated
+  coordinates bypass this UV shortcut. Full integration is always available
+  when the bounded caches fill up.
+* `r_characterEmitterCache 2` checks stage hits against fresh integrations
+  and replays posed meshes without either optimization. Look for
+  `Character emitter cache mismatch` in the log. This mode adds work.
+* `r_characterLightProfile 1` logs CPU microseconds per scene. `bsp` and
+  `models` are inside `gather`, while `sh` is inside `constants`.
+  `bones` covers early preparation. The count `posed` covers triangles
+  processed with sparse UV masks. `reused` covers triangles replayed
+  from the stage cache. The two counts exclude the older static BSP cache.
+* `r_characterLightProfile 2` reports scene point-light counts and summed
+  color, area counts and whether the map supplied a sun. These are scene
+  inputs, not a measure of visibility at a receiver.
+
+For frame intervals, turn profiling off and use `r_sunShadowBenchmark 220`
+after warmup. Repeat in the same view with the cache off, on, then off.
+Run GPU timers (`r_speeds 100`) separately as their readbacks can stall.
+A fixed camera still has animated textures, particles and temporal filters.
+Use the integration checks to distinguish these changes from light errors.
+
+For gameplay checks on `t1_danger`, compare source masks 31 and 27 during
+the same FX sequence. Mask 27 leaves the sprites and lighting on the world
+intact. On `hoth2`, compare 31 and 23 to isolate sunlight on Ghoul2.

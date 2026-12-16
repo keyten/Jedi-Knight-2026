@@ -4267,6 +4267,8 @@ static void RB_UpdateEntityConstants(
 {
 	RB_Md3InstanceBeginScene();
 	R_UpdateEntityLightGridTextures(tr.world);
+	const bool profileSH = r_characterLightProfile->integer == 1 && !(refdef->rdflags & RDF_NOWORLDMODEL);
+	double shUs = 0;
 	const dlight_t *blades[MAX_RENDER_DLIGHTS];
 	int bladeCount = 0;
 	if (!r_characterLighting->integer && r_ltcSaberGrid->value > 0.0f && tr.world && !(refdef->rdflags & RDF_NOWORLDMODEL) &&
@@ -4357,7 +4359,10 @@ static void RB_UpdateEntityConstants(
 			RB_AddSaberGrid(entityBlock, *ent, blades, bladeCount);
 		RB_UpdateEntityMatrixConstants(entityBlock, ent);
 		RB_UpdateEntityModelConstants(entityBlock, ent);
+		const auto probeStart = profileSH ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 		R_EmitterProbeEntity(entityBlock, refdef, ent, i);
+		if (profileSH)
+			shUs += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - probeStart).count();
 		RB_Md3InstanceCacheEntity(i, *ent, entityBlock);
 
 		if (entityBlock == worldEntityBlock)
@@ -4450,6 +4455,8 @@ static void RB_UpdateEntityConstants(
 	}
 
 	RB_UpdateSkyEntityConstants(frame, refdef);
+	if (profileSH)
+		ri.Printf(PRINT_ALL, "charCPU sh=%.1f\n", shUs);
 }
 
 static void RB_UpdateGhoul2Constants(gpuFrame_t *frame, const trRefdef_t *refdef, bool includeCulled = false)
