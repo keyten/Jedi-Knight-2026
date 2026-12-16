@@ -159,7 +159,9 @@ Design notes: [rend2-opengl43.md](../rend2-opengl43.md).
 
 ## Testing and internal flags
 
-- `r_offscreenPresent 0` *(restart)* — 1: render into an off-screen image first, so screenshots work from a hidden window (scripted tests).
+- `r_fullscreen 2` selects borderless desktop in rend2. Use `0` for a resizable window or `1` for exclusive fullscreen. Alt+Enter (`toggleFullscreen`) switches between a window and the last fullscreen mode used this session. Set `in_nograb 0` to allow fullscreen.
+- `r_mode -2` starts at desktop resolution. A saved `r_mode` still takes precedence. Resizing the window or switching fullscreen keeps the render resolution and fits the frame with black bars as needed. Changing the internal resolution itself still requires `vid_restart`.
+- `r_offscreenPresent 0` *(restart)* — set to 1 for screenshots in a hidden window. Resizable windows always use this buffer (RGBA8 plus depth/stencil, about 16 MiB at 1080p).
 
 Set by the engine; read-only, not settings:
 

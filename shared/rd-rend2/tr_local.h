@@ -781,6 +781,8 @@ extern cvar_t  *r_ltcStaticDiffuse;
 extern cvar_t  *r_ltcMaxLights;
 extern cvar_t  *r_ltcAutoAreaLights;
 extern cvar_t  *r_ltcSaberAreaLights;
+extern cvar_t  *r_ltcSaberRange;
+extern cvar_t  *r_ltcSaberGrid;
 extern cvar_t  *r_ltcStaticShadows;
 extern cvar_t  *r_ltcShadowBaked;
 extern cvar_t  *r_ltcSaberShadows;
@@ -5807,6 +5809,9 @@ QINLINE void GLimp_LogComment( char *comment ) {}
 void GLimp_InitExtensions();
 void GLimp_InitCoreFunctions();
 void GLimp_ConfigureContext(windowDesc_t *desc);
+void GLimp_PumpLoadingEvents();
+bool GLimp_ResizableWindow();
+void GLimp_PresentFrame();
 void GLimp_InitModernFunctions();
 
 /*

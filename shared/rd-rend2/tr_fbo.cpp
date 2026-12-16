@@ -1009,7 +1009,7 @@ void FBO_Init(void)
 	// below already selects it. Same size and format as the window, with depth
 	// and stencil because 2D and some passes draw "to the screen" with them.
 	tr.presentFbo = NULL;
-	if (r_offscreenPresent && r_offscreenPresent->integer)
+	if (GLimp_ResizableWindow() || (r_offscreenPresent && r_offscreenPresent->integer))
 	{
 		FBO_t *present = FBO_Create("_present", glConfig.vidWidth, glConfig.vidHeight);
 		FBO_Bind(present);
@@ -1018,6 +1018,8 @@ void FBO_Init(void)
 		FBO_SetupDrawBuffers();
 		if (R_CheckFBO(present))
 			tr.presentFbo = present;
+		if (!tr.presentFbo && GLimp_ResizableWindow())
+			ri.Error(ERR_FATAL, "Cannot create the resizable window framebuffer");
 		glState.currentFBO = present;	// FBO_Bind(NULL) below rebinds
 		ri.Printf(PRINT_ALL, "...offscreen present buffer: %s\n", tr.presentFbo ? "on" : "failed");
 	}

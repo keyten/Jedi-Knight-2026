@@ -75,6 +75,7 @@ static void GLSL_DrawStartupProgress(int percent)
 	qglUseProgram(tr.splashScreenShader.program);
 	qglUniform1i(s_startupProgressUniform, percent);
 	RB_InstantTriangle();
+	GLimp_PresentFrame();
 	ri.WIN_Present(&window);
 	qglUseProgram(program);
 	qglBindTexture(GL_TEXTURE_2D, texture);
@@ -101,6 +102,7 @@ static void GLSL_StartupProgramReady()
 
 static void GLSL_PresentStartupIfDue()
 {
+	GLimp_PumpLoadingEvents();
 	if (!s_startupProgramsTotal)
 		return;
 	const int now = ri.Milliseconds();
@@ -115,7 +117,7 @@ static void GLSL_PresentStartupIfDue()
 // so the window thread continues to service messages during a cold start.
 static void GLSL_WaitForShader(GLuint shader)
 {
-	if (!s_parallelShaderCompile || !s_startupProgramsTotal)
+	if (!s_parallelShaderCompile)
 		return;
 	GLint complete = GL_FALSE;
 	while (!complete)
@@ -130,7 +132,7 @@ static void GLSL_WaitForShader(GLuint shader)
 
 static void GLSL_WaitForProgram(GLuint program)
 {
-	if (!s_parallelShaderCompile || !s_startupProgramsTotal)
+	if (!s_parallelShaderCompile)
 		return;
 	GLint complete = GL_FALSE;
 	while (!complete)
@@ -1658,6 +1660,7 @@ static void GLSL_CacheReadFile( bool merge )
 		uint32_t numRead = 0;
 		for ( uint32_t i = 0; i < header.numEntries; ++i )
 		{
+			GLimp_PumpLoadingEvents();
 			glslCacheFileEntry_t fileEntry;
 			if ( (size_t)fileLength - offset < sizeof(fileEntry) )
 				break;
@@ -2177,6 +2180,7 @@ bool ShaderProgramBuilder::AddShader( const GPUShaderDesc& shaderDesc, const cha
 
 bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 {
+	GLimp_PumpLoadingEvents();
 	if ( s_glslDryRun )
 	{
 		if ( !GLSL_CacheFind(cacheKey) )
@@ -2212,6 +2216,7 @@ bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 	{
 		qglProgramBinary(program, entry->format, entry->data.data(), (GLsizei)entry->data.size());
 		GLSL_PresentStartupIfDue();
+		GLSL_WaitForProgram(program);
 		GLint linked = GL_FALSE;
 		qglGetProgramiv(program, GL_LINK_STATUS, &linked);
 		if ( linked == GL_TRUE )
@@ -3133,6 +3138,7 @@ bool GLSL_InitComputeShader(shaderProgram_t *program, const char *name,
 		{
 			qglProgramBinary(cachedProgram, entry->format, entry->data.data(), (GLsizei)entry->data.size());
 			GLSL_PresentStartupIfDue();
+			GLSL_WaitForProgram(cachedProgram);
 			qglGetProgramiv(cachedProgram, GL_LINK_STATUS, &linked);
 		}
 		if ( linked == GL_TRUE )
@@ -4445,7 +4451,8 @@ static int GLSL_LoadGPUProgramLightAll(
 	const GPUShaderDesc *pomPbrLibrary = nullptr;
 	const GPUShaderDesc *pomPbrLiquidLibrary = nullptr;
 	const bool useFastLight =
-		(!r_normalMapping->integer && !r_specularMapping->integer);
+		(!r_normalMapping->integer && !r_specularMapping->integer &&
+		 !((r_ltcSaberRange->integer || r_ltcSaberGrid->value > 0.0f) && r_ltcAreaLights->integer));
 	GLint maxFragmentSamplers = 0;
 	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentSamplers);
 	const bool useEntityGpuGrid =
@@ -4560,6 +4567,8 @@ static int GLSL_LoadGPUProgramLightAll(
 				{
 					Q_strcat(name, sizeof(name), "_GRID");
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHT_VECTOR\n");
+					if (r_ltcSaberGrid->value > 0.0f && r_ltcAreaLights->integer)
+						Q_strcat(extradefines, sizeof(extradefines), "#define USE_SABER_GRID\n");
 					if (r_emitterLightProbes->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
 					if (r_lightReconEntities->integer)
@@ -5640,7 +5649,9 @@ static int GLSL_LoadGPUProgramScreenSpace(
 	if (R_LtcSaberScreenResourcesEnabled())
 	{
 		load(&tr.ltcSaberScreenShader[0], "ltc_saber_trace", "ltc_saber_screen",
-			fallback_ltc_saber_screenProgram, "#define LTC_SABER_TRACE\n#define USE_HIZ\n");
+			fallback_ltc_saber_screenProgram, r_ltcSaberRange->integer ?
+				"#define LTC_SABER_TRACE\n#define USE_HIZ\n#define LTC_SABER_MOTION\n" :
+				"#define LTC_SABER_TRACE\n#define USE_HIZ\n");
 		load(&tr.ltcSaberScreenShader[1], "ltc_saber_temporal", "ltc_saber_screen",
 			fallback_ltc_saber_screenProgram, "#define LTC_SABER_TEMPORAL\n");
 		load(&tr.ltcSaberScreenShader[2], "ltc_saber_filter", "ltc_saber_screen",

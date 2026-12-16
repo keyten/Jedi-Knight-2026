@@ -867,6 +867,10 @@ qboolean RE_AddLineLightToScene( const vec3_t start, const vec3_t end, float rad
 		VectorScale(radiance, SABER_LEGACY_AREA_RADIANCE *
 			Q_max(r_ltcSaberIntensityScale->value, 0.0f), radiance);
 	}
+	// Only change the support window. The projected solid angle of the
+	// finite blade still determines the near field and inverse-square tail.
+	if (r_ltcSaberRange->integer > 0)
+		range = r_ltcSaberRange->value;
 	range = Com_Clamp(AREALIGHT_MIN_RANGE, AREALIGHT_MAX_RANGE, range);
 	dlight_t *light = R_AddAreaDlight(DLIGHT_LINE, center, axis, up, halfLength,
 		Com_Clamp(0.25f, 16.0f, radius), -1.0f, range, radiance,

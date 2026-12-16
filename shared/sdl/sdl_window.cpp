@@ -143,6 +143,74 @@ void GLimp_Minimize(void)
 	SDL_MinimizeWindow( screen );
 }
 
+// SDL stores the windowed position and size when entering fullscreen.
+static bool liveWindow;
+static int preferredFullscreen = 2;
+static int renderWidth, renderHeight;
+
+static int WIN_CurrentMode()
+{
+	const Uint32 flags = SDL_GetWindowFlags(screen) & SDL_WINDOW_FULLSCREEN_DESKTOP;
+	return flags == SDL_WINDOW_FULLSCREEN_DESKTOP ? 2 : flags ? 1 : 0;
+}
+
+static void WIN_ToggleFullscreen()
+{
+	Cvar_SetValue("r_fullscreen", r_fullscreen->integer ? 0 : preferredFullscreen);
+}
+
+static bool WIN_SetMode(int mode)
+{
+	if (mode == WIN_CurrentMode())
+		return true;
+	if (mode == 1)
+	{
+		SDL_DisplayMode display = {};
+		display.w = renderWidth;
+		display.h = renderHeight;
+		display.refresh_rate = r_displayRefresh->integer;
+		if (SDL_SetWindowDisplayMode(screen, &display) < 0)
+			return false;
+	}
+
+	const Uint32 flags = mode == 2 ? SDL_WINDOW_FULLSCREEN_DESKTOP :
+		mode == 1 ? SDL_WINDOW_FULLSCREEN : 0;
+	return SDL_SetWindowFullscreen(screen, flags) == 0 && WIN_CurrentMode() == mode;
+}
+
+static void WIN_ApplyFullscreen()
+{
+	const int previous = WIN_CurrentMode();
+	int requested = r_fullscreen->integer;
+	if (requested < 0 || requested > 2 || (requested == 2 && !liveWindow))
+	{
+		Com_Printf("r_fullscreen: 0 windowed, 1 exclusive, 2 borderless desktop\n");
+		requested = previous;
+	}
+	if (requested && Cvar_VariableIntegerValue("in_nograb"))
+	{
+		Com_Printf("Fullscreen not allowed with in_nograb 1\n");
+		requested = 0;
+	}
+	if (!WIN_SetMode(requested))
+	{
+		Com_Printf("Fullscreen switch failed: %s\n", SDL_GetError());
+		if (!WIN_SetMode(previous))
+			Com_Printf("Could not restore display mode: %s\n", SDL_GetError());
+	}
+
+	const int actual = WIN_CurrentMode();
+	int width, height;
+	SDL_GetWindowSize(screen, &width, &height);
+	Com_Printf("Display mode %d: window %dx%d, render %dx%d\n",
+		actual, width, height, renderWidth, renderHeight);
+	if (actual)
+		preferredFullscreen = actual;
+	if (actual != r_fullscreen->integer)
+		Cvar_SetValue("r_fullscreen", actual);
+	r_fullscreen->modified = qfalse;
+}
+
 void WIN_Present( window_t *window )
 {
 	// Renderer startup can present its splash/progress screen for a long time
@@ -164,38 +232,8 @@ void WIN_Present( window_t *window )
 		}
 	}
 
-	if ( r_fullscreen->modified )
-	{
-		bool	fullscreen;
-		bool	needToToggle;
-		bool	sdlToggled = qfalse;
-
-		// Find out the current state
-		fullscreen = (SDL_GetWindowFlags( screen ) & SDL_WINDOW_FULLSCREEN) != 0;
-
-		if ( r_fullscreen->integer && Cvar_VariableIntegerValue( "in_nograb" ) )
-		{
-			Com_Printf( "Fullscreen not allowed with in_nograb 1\n" );
-			Cvar_Set( "r_fullscreen", "0" );
-			r_fullscreen->modified = qfalse;
-		}
-
-		// Is the state we want different from the current state?
-		needToToggle = !!r_fullscreen->integer != fullscreen;
-
-		if ( needToToggle )
-		{
-			sdlToggled = SDL_SetWindowFullscreen( screen, r_fullscreen->integer ) >= 0;
-
-			// SDL_WM_ToggleFullScreen didn't work, so do it the slow way
-			if ( !sdlToggled )
-				Cbuf_AddText( "vid_restart\n" );
-
-			IN_Restart();
-		}
-
-		r_fullscreen->modified = qfalse;
-	}
+	if (r_fullscreen->modified)
+		WIN_ApplyFullscreen();
 }
 
 /*
@@ -418,6 +456,8 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 	if ( windowDesc->api == GRAPHICS_API_OPENGL )
 	{
 		flags |= SDL_WINDOW_OPENGL;
+		if (liveWindow)
+			flags |= SDL_WINDOW_RESIZABLE;
 	}
 
 	Com_Printf( "Initializing display\n");
@@ -679,8 +719,14 @@ static rserr_t GLimp_SetMode(glconfig_t *glConfig, const windowDesc_t *windowDes
 #endif
 
 			// before the context: the default framebuffer takes the fitted size
-			if( !fullscreen && mode != -2 )
-				GLimp_FitWindowToDisplay( glConfig, noborder );
+			if (liveWindow)
+			{
+				// Fit only the physical window. Never resize the render targets.
+				glconfig_t fitted = *glConfig;
+				GLimp_FitWindowToDisplay(&fitted, noborder);
+			}
+			else if (!fullscreen && mode != -2)
+				GLimp_FitWindowToDisplay(glConfig, noborder);
 
 			if( fullscreen )
 			{
@@ -833,7 +879,8 @@ static qboolean GLimp_StartDriverAndSetMode(glconfig_t *glConfig, const windowDe
 static qboolean GLimp_SetModeOrFallback( glconfig_t *glConfig, const windowDesc_t *windowDesc )
 {
 	if ( GLimp_StartDriverAndSetMode( glConfig, windowDesc, r_mode->integer,
-			(qboolean)r_fullscreen->integer, (qboolean)r_noborder->integer ) )
+			(qboolean)(r_fullscreen->integer && !liveWindow),
+			(qboolean)r_noborder->integer ) )
 		return qtrue;
 	if ( r_mode->integer == R_MODE_FALLBACK )
 		return qfalse;
@@ -846,19 +893,23 @@ window_t WIN_Init( const windowDesc_t *windowDesc, glconfig_t *glConfig )
 {
 	Cmd_AddCommand("modelist", R_ModeList_f);
 	Cmd_AddCommand("minimize", GLimp_Minimize);
+	Cmd_AddCommand("toggleFullscreen", WIN_ToggleFullscreen);
 
 	r_sdlDriver			= Cvar_Get( "r_sdlDriver",			"",			CVAR_ROM );
 	r_allowSoftwareGL	= Cvar_Get( "r_allowSoftwareGL",	"0",		CVAR_ARCHIVE_ND|CVAR_LATCH );
 
-	// Window cvars
-	r_fullscreen		= Cvar_Get( "r_fullscreen",			"0",		CVAR_ARCHIVE|CVAR_LATCH );
+	// A core renderer presents through a fixed-resolution framebuffer.
+	liveWindow = windowDesc->api == GRAPHICS_API_OPENGL &&
+		windowDesc->gl.profile == GLPROFILE_CORE && !Cvar_Get("r_hiddenWindow", "0", CVAR_LATCH)->integer;
+	preferredFullscreen = liveWindow ? 2 : 1;
+	r_fullscreen		= Cvar_Get( "r_fullscreen", liveWindow ? "2" : "0", CVAR_ARCHIVE );
 	r_noborder			= Cvar_Get( "r_noborder",			"0",		CVAR_ARCHIVE|CVAR_LATCH );
 	r_centerWindow		= Cvar_Get( "r_centerWindow",		"0",		CVAR_ARCHIVE|CVAR_LATCH );
 	r_customwidth		= Cvar_Get( "r_customwidth",		"1600",		CVAR_ARCHIVE|CVAR_LATCH );
 	r_customheight		= Cvar_Get( "r_customheight",		"1024",		CVAR_ARCHIVE|CVAR_LATCH );
 	r_swapInterval		= Cvar_Get( "r_swapInterval",		"0",		CVAR_ARCHIVE_ND );
 	r_stereo			= Cvar_Get( "r_stereo",				"0",		CVAR_ARCHIVE_ND|CVAR_LATCH );
-	r_mode				= Cvar_Get( "r_mode",				"4",		CVAR_ARCHIVE|CVAR_LATCH );
+	r_mode				= Cvar_Get( "r_mode", liveWindow ? "-2" : "4",		CVAR_ARCHIVE|CVAR_LATCH );
 	r_displayRefresh	= Cvar_Get( "r_displayRefresh",		"0",		CVAR_LATCH );
 	Cvar_CheckRange( r_displayRefresh, 0, 240, qtrue );
 
@@ -888,6 +939,16 @@ window_t WIN_Init( const windowDesc_t *windowDesc, glconfig_t *glConfig )
 	}
 	if ( !initialized )
 		Com_Error( ERR_FATAL, "GLimp_Init() - could not load OpenGL subsystem" );
+
+	// Enter fullscreen only after creating the fitted window, so SDL can
+	// restore its size and monitor without recreating the GL context.
+	renderWidth = glConfig->vidWidth;
+	renderHeight = glConfig->vidHeight;
+	if (liveWindow)
+		WIN_ApplyFullscreen();
+	else
+		r_fullscreen->modified = qfalse;
+	glConfig->isFullscreen = WIN_CurrentMode() ? qtrue : qfalse;
 
 	glConfig->deviceSupportsGamma =
 		(qboolean)(!r_ignorehwgamma->integer && SDL_SetWindowBrightness( screen, 1.0f ) >= 0);
@@ -929,6 +990,7 @@ void WIN_Shutdown( void )
 {
 	Cmd_RemoveCommand("modelist");
 	Cmd_RemoveCommand("minimize");
+	Cmd_RemoveCommand("toggleFullscreen");
 
 	IN_Shutdown();
 

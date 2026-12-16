@@ -412,6 +412,7 @@ static	void R_LoadLightmaps( world_t *worldData, lump_t *l, lump_t *surfs, Light
 
 	for (i = 0; i < numLightmaps; i++)
 	{
+		GLimp_PumpLoadingEvents();
 		int xoff = 0, yoff = 0;
 		int lightmapnum = i;
 		// expand the 24 bit on-disk to 32 bit
@@ -2296,6 +2297,7 @@ static void R_CreateWorldVBOs( world_t *worldData )
 			numIndexes += bspSurf->numIndexes;
 		}
 
+		GLimp_PumpLoadingEvents();
 		ri.Printf(PRINT_ALL, "...calculating world VBO %d ( %i verts %i tris )\n", k, numVerts, numIndexes / 3);
 
 		// create arrays
@@ -2525,6 +2527,7 @@ static	void R_LoadSurfaces( world_t *worldData, lump_t *surfs, lump_t *verts, lu
 	in = (dsurface_t *)(fileBase + surfs->fileofs);
 	out = worldData->surfaces;
 	for ( i = 0 ; i < count ; i++, in++, out++ ) {
+		GLimp_PumpLoadingEvents();
 		shader_t* authored = nullptr;
 		switch ( LittleLong( in->surfaceType ) ) {
 		case MST_PATCH:
@@ -3703,6 +3706,7 @@ static void R_RenderAllCubemaps()
 			const auto facesStart = std::chrono::steady_clock::now();
 			for (int j = 0; j < 6; j++)
 			{
+				GLimp_PumpLoadingEvents();
 				R_RenderCubemapSide(i, j, bounce);
 			}
 			if (profile) facesUs += std::chrono::duration_cast<std::chrono::microseconds>(
