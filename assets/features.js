@@ -2018,6 +2018,31 @@ window.FEATURES = {
    }
   ]
  },
+ "sky/diffuse-skylight-preview": {
+  "group": "Fog, sky and atmosphere · Sky",
+  "title": "Diffuse skylight preview",
+  "cvar": "r_skyDiffuse",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Diffuse skylight preview",
+    "html": "<p>Light from the sky illuminates exposed surfaces in real time, even under overcast skies with direct sun disabled. The renderer samples how much sky a surface can see and weights each direction by the angle at which it meets the surface. An exposed roof catches the light, while the same roof shields the carriage below.</p>\n<p>This is the completed tool for checking skylight one frame at a time. It is intended for shot-by-shot review on prepared, unbaked maps in development builds that include the preview. Visibility uses static BSP geometry. The preview cost can vary considerably by shot.</p>\n<ul><li><code>r_skyDiffuse 0</code> is off by default. Set it to <code>1</code> and restart video to use a verified unbaked map profile in linear HDR.</li><li><code>r_skyDiffuseMode 0</code> bypasses the dome live. <code>1</code> shows the full render, <code>2</code> shows sky visibility and <code>3</code> isolates the dome contribution on supported surfaces.</li><li><code>r_skyDiffuseSun 0</code> controls the profile's separate direct sun. <code>r_skyDiffuseInfo</code> reports the loaded profile and renderer support.</li></ul>\n<p><a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-sky-diffuse-preview.md\" target=\"_blank\" rel=\"noopener\">Setup, capture commands and validation</a></p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/sky/diffuse-skylight-preview-before.jpg",
+    "caption": "Before — diffuse sky dome bypassed on the open t1_rail roof in SP. Both captures use the same camera, fixed exposure, local lights and zeroed BSP lighting. Direct sun is off."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/sky/diffuse-skylight-preview-after.jpg",
+    "caption": "After — diffuse light from the overcast sky reveals the roof's surface texture."
+   }
+  ]
+ },
  "sky/atmosphere": {
   "group": "Fog, sky and atmosphere · Sky",
   "title": "Atmosphere",

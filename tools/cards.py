@@ -151,6 +151,7 @@ SECTIONS = [
             ("Different kinds of fog (mod authors)", "Steam, dust and smoke each scatter light in their own way.", None),
         ]),
         ("Sky", "sky", [
+            ("Diffuse skylight preview", "Check diffuse light from the visible sky one frame at a time on prepared unbaked maps.", "r_skyDiffuse"),
             ("Atmosphere", "Distant scenery fades into bluish air, and the sky can be computed from the sun.", "r_atmosphere"),
             ("Volumetric clouds", "3D clouds above the map, lit by the sun and drifting with the wind.", "r_clouds"),
         ]),
@@ -469,6 +470,18 @@ MEDIA['materials/glass-optics'] = [
 
 # In-game comparisons reviewed on 10 December 2026.
 MEDIA.update({
+    "sky/diffuse-skylight-preview": [
+        {
+            "type": "image",
+            "src": "assets/media/gallery/sky/diffuse-skylight-preview-before.jpg",
+            "caption": "Before — diffuse sky dome bypassed on the open t1_rail roof in SP. Both captures use the same camera, fixed exposure, local lights and zeroed BSP lighting. Direct sun is off."
+        },
+        {
+            "type": "image",
+            "src": "assets/media/gallery/sky/diffuse-skylight-preview-after.jpg",
+            "caption": "After — diffuse light from the overcast sky reveals the roof's surface texture."
+        },
+    ],
     "sky/volumetric-clouds": [
         {
             "type": "image",
