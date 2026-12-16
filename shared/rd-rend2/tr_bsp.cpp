@@ -5262,6 +5262,9 @@ world_t *R_LoadBSP(const char *name, int *bspIndex)
 	R_BindNullVBO();
 	R_BindNullIBO();
 
+	if (bspIndex == nullptr && r_skyDiffuse->integer)
+		R_SkyDiffuseWorldLoaded(worldData, header, sourceBytes);
+
 	if (usingCachedBsp)
 	{
 #ifdef REND2_SP

@@ -73,5 +73,9 @@ void RtBvh_Refit( rtNode_t *nodes, int numNodes, const rtTri_t *tris );
 bool RtBvh_AnyHit( const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
 	const float *origin, const float *dir, float tMin, float tMax, int *steps );
 
+// Nearest packed triangle slot, or -1 for a miss. On equal distance the lower f0 wins.
+int RtBvh_ClosestHit(const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
+	const float *origin, const float *dir, float tMin, float tMax, int maxSteps = RTBVH_MAX_NODES);
+
 // Bounds of the whole tree (root box).
 void RtBvh_Bounds( const rtBvh_t *bvh, float *mins, float *maxs );

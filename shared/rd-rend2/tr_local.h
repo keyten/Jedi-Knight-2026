@@ -2043,6 +2043,7 @@ enum
 	// (inject history, integrate source, debug) and the integration carry.
 	// Needs GL_MAX_TEXTURE_IMAGE_UNITS > 28, else the scalar path is used.
 	TB_FROXELTRANSMITTANCE = 26,
+	TB_SKYDIFFUSE         = 26, // lightall only
 	TB_FROXELEXTINCTION    = 27,
 	TB_FROXELCARRYT        = 28,
 
@@ -3303,6 +3304,12 @@ typedef enum
 	UNIFORM_RTVIEWTOWORLD,
 	UNIFORM_RTSHADOWMAP,		// traced sun visibility (ao_composite) / light visibility (lightall)
 	UNIFORM_RTDEPTHMAP,			// linear view depth of the ray traced shadow passes
+	UNIFORM_SKYDIFFUSEBUFFER,
+	UNIFORM_SKYDIFFUSEPARAMS,
+	UNIFORM_SKYDIFFUSEDOME,
+	UNIFORM_SKYDIFFUSEBOUNDS,
+	UNIFORM_SKYDIFFUSESUN,
+	UNIFORM_SKYDIFFUSESUNRGB,
 	UNIFORM_RTCASCADEMAP,		// r_rtShadowsHybrid: the sun cascades
 	UNIFORM_RTCASCADEMVP,
 	UNIFORM_RTCASCADEINFO,
@@ -4043,6 +4050,13 @@ typedef struct msurface_s {
 	struct srfPomShell_s *pomShell;	// silhouette POM shell, r_pomSilhouette 1 only
 } msurface_t;
 
+extern cvar_t *r_skyDiffuse, *r_skyDiffuseMode, *r_skyDiffuseSamples, *r_skyDiffuseSun;
+bool R_SkyDiffuseSupported();
+void R_SkyDiffuseShutdown();
+void R_SkyDiffuseInfo_f();
+void R_SkyDiffuseProbe_f();
+void RB_SkyDiffuseBind(bool receiver, class UniformDataWriter &uniforms, class SamplerBindingsWriter &samplers);
+
 
 #define	CONTENTS_NODE		-1
 typedef struct mnode_s {
@@ -4205,6 +4219,8 @@ typedef struct {
 	int			liquidSkipped[4];		// fog contents, too many sides / not axial, capacity, outside model 0
 	float		liquidLoadMsec;
 } world_t;
+
+void R_SkyDiffuseWorldLoaded(const world_t *world, const void *bsp, long sourceBytes);
 
 
 /*

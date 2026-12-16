@@ -70,6 +70,7 @@ set(SPRend2Files
 	"${SharedDir}/rd-rend2/tr_rtbvh.cpp"
 	"${SharedDir}/rd-rend2/tr_rtbvh.h"
 	"${SharedDir}/rd-rend2/tr_rtscene.cpp"
+	"${SharedDir}/rd-rend2/tr_skydiffuse.cpp"
 	"${SharedDir}/rd-rend2/tr_rtshadows.cpp"
 	"${SharedDir}/rd-rend2/tr_rtshadows.h"
 	"${SharedDir}/rd-rend2/tr_ltc_data.h"
@@ -312,6 +313,11 @@ if (NOT WIN32 AND NOT APPLE)
 endif()
 target_include_directories(compact_glsl_sp PRIVATE "${SPRend2IncludeDirectories}")
 if (WIN32 OR APPLE)
+set(SPRend2GLSLInputs)
+foreach(shader IN LISTS SPRend2GLSLFiles)
+	get_filename_component(shaderName "${shader}" NAME)
+	list(APPEND SPRend2GLSLInputs "${shaderName}")
+endforeach()
 add_custom_command(
 	OUTPUT
 		${CMAKE_CURRENT_BINARY_DIR}/glsl_shaders.cpp
@@ -320,7 +326,9 @@ add_custom_command(
 		compact_glsl_sp
 			${CMAKE_CURRENT_BINARY_DIR}/glsl_shaders.cpp
 			${CMAKE_CURRENT_BINARY_DIR}/glsl_shaders.h
-			${SPRend2GLSLFiles}
+			${SPRend2GLSLInputs}
+	WORKING_DIRECTORY
+		${SharedDir}/rd-rend2/glsl
 	DEPENDS
 		compact_glsl_sp ${SPRend2GLSLFiles})
 else()

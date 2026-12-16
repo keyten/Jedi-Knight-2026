@@ -1196,6 +1196,154 @@ vec4 SSDMMaterialSample(sampler2D image,vec2 uv)
 #define SSDM_SAMPLE(image, uv) texture(image, uv)
 #endif
 
+#if defined(USE_SKY_DIFFUSE)
+uniform samplerBuffer u_SkyDiffuseBuffer;
+uniform vec4 u_SkyDiffuseParams; // mode, samples, BVH node count, dome shape
+uniform vec4 u_SkyDiffuseDome; // dome RGB and first prefilter triangle texel
+uniform vec4 u_SkyDiffuseBounds; // sphere enclosing all world SURF_SKY triangles
+uniform vec4 u_SkyDiffuseSun; // direction to the disc and one minus cosine of angular radius
+uniform vec4 u_SkyDiffuseSunRgb; // direct sun RGB and prefilter triangle count
+
+float SkyDiffuseTriangle(vec3 origin, vec3 dir, vec3 v0, int slot)
+{
+	vec3 e1 = texelFetch(u_SkyDiffuseBuffer, slot + 1).xyz;
+	vec3 e2 = texelFetch(u_SkyDiffuseBuffer, slot + 2).xyz;
+	vec3 p = cross(dir, e2);
+	float det = dot(e1, p);
+	if (abs(det) < 1.0e-12)
+		return 0.0;
+	vec3 offset = origin - v0;
+	float invDet = 1.0 / det;
+	float u = dot(offset, p) * invDet;
+	if (u < 0.0 || u > 1.0)
+		return 0.0;
+	vec3 q = cross(offset, e1);
+	float v = dot(dir, q) * invDet;
+	if (v < 0.0 || u + v > 1.0)
+		return 0.0;
+	return dot(e2, q) * invDet;
+}
+
+// The static shadow BVH layout, with the class of the closest triangle in v0.w.
+// A traversal that exhausts its budget cannot certify visible sky.
+bool SkyDiffuseVisible(vec3 origin, vec3 dir)
+{
+	vec3 invDir = 1.0 / mix(dir, vec3(1.0e-20), lessThan(abs(dir), vec3(1.0e-20)));
+	int count = int(u_SkyDiffuseParams.z);
+	float closest = 1.0e9;
+	float classification = 0.0;
+	int i = 0;
+	const float tMin = 0.02;
+	int skyCount = int(u_SkyDiffuseSunRgb.w);
+	// A small sky mesh can determine the ray end before walking the big
+	// world tree. Then any nearer opaque contact is sufficient.
+	for (int j = 0; j < skyCount; ++j)
+	{
+		int slot = int(u_SkyDiffuseDome.w) + j * 3;
+		float dist = SkyDiffuseTriangle(origin, dir, texelFetch(u_SkyDiffuseBuffer, slot).xyz, slot);
+		if (dist > tMin && dist < closest)
+			closest = dist;
+	}
+	if (skyCount > 0 && closest == 1.0e9)
+		return false;
+	for (int step = 0; step < 768 && i < count; ++step)
+	{
+		vec4 n0 = texelFetch(u_SkyDiffuseBuffer, i * 2);
+		vec4 n1 = texelFetch(u_SkyDiffuseBuffer, i * 2 + 1);
+		vec3 a = (n0.xyz - origin) * invDir;
+		vec3 b = (n1.xyz - origin) * invDir;
+		vec3 lo = min(a, b), hi = max(a, b);
+		int link = int(n1.w);
+		float enter = max(tMin, max(lo.x, max(lo.y, lo.z)));
+		float exit = min(closest, min(hi.x, min(hi.y, hi.z)));
+		if (enter <= exit)
+		{
+			if (n0.w < 0.0)
+			{
+				++i;
+				continue;
+			}
+			int first = count * 2 + int(n0.w) * 3;
+			for (int j = 0; j < (link & 7); ++j)
+			{
+				int slot = first + j * 3;
+				vec4 v0 = texelFetch(u_SkyDiffuseBuffer, slot);
+				if (skyCount > 0 && v0.w > 0.5)
+					continue;
+				float dist = SkyDiffuseTriangle(origin, dir, v0.xyz, slot);
+				if (skyCount > 0 && dist > tMin && dist <= closest)
+					return false;
+				if (dist > tMin && (dist < closest || (dist == closest && v0.w < classification)))
+				{
+					closest = dist;
+					classification = v0.w;
+				}
+			}
+		}
+		i = link >> 3;
+	}
+	return i == count && (skyCount > 0 || classification > 0.5);
+}
+
+mat3 SkyDiffuseFrame(vec3 axis)
+{
+	vec3 x = normalize(cross(abs(axis.z) < 0.99 ? vec3(0, 0, 1) : vec3(0, 1, 0), axis));
+	return mat3(x, cross(axis, x), axis);
+}
+
+vec3 SkyDiffuseDirection(mat3 frame, float span, int sampleIndex, int sampleCount)
+{
+	float d = span * (float(sampleIndex) + 0.5) / float(sampleCount);
+	float r = sqrt(d * (2.0 - d));
+	float angle = 6.28318530718 * fract(float(sampleIndex) * 0.61803398875);
+	return frame * vec3(r * cos(angle), r * sin(angle), 1.0 - d);
+}
+
+vec2 SkyDiffuseIntegral(vec3 origin, vec3 N, bool showVisibility)
+{
+	vec3 offset = u_SkyDiffuseBounds.xyz - origin;
+	float distanceSquared = dot(offset, offset);
+	float radiusSquared = u_SkyDiffuseBounds.w * u_SkyDiffuseBounds.w;
+	bool cap = distanceSquared > radiusSquared;
+	float ratio = min(radiusSquared / max(distanceSquared, 1.0), 1.0);
+	// Outside the sphere, restrict samples to the cap that can reach it.
+	float span = cap ? ratio / (1.0 + sqrt(1.0 - ratio)) : 1.0;
+	vec3 axis = cap ? normalize(offset) : vec3(0, 0, 1);
+	mat3 frame = SkyDiffuseFrame(axis);
+	int samples = int(u_SkyDiffuseParams.y);
+	float integral = 0.0;
+	float visible = 0.0;
+	for (int j = 0; j < samples; ++j)
+	{
+		vec3 dir = SkyDiffuseDirection(frame, span, j, samples);
+		float cosine = max(dot(N, dir), 0.0);
+		if (dir.z <= 0.0 || (!showVisibility && cosine == 0.0) || !SkyDiffuseVisible(origin, dir))
+			continue;
+		float distribution = u_SkyDiffuseParams.w < 1.5 ?
+			3.0 * (1.0 + 2.0 * dir.z) / 7.0 : 1.4 - 0.6 * dir.z;
+		integral += distribution * cosine;
+		visible += 1.0;
+	}
+	// Solid angle of the sampled region is 2*pi*span.
+	return vec2(2.0 * integral, visible) * span / float(samples);
+}
+
+float SkyDiffuseSun(vec3 origin, vec3 N)
+{
+	const int samples = 4;
+	mat3 frame = SkyDiffuseFrame(u_SkyDiffuseSun.xyz);
+	float response = 0.0;
+	for (int j = 0; j < samples; ++j)
+	{
+		vec3 dir = SkyDiffuseDirection(frame, u_SkyDiffuseSun.w, j, samples);
+		float cosine = max(dot(N, dir), 0.0);
+		if (dir.z > 0.0 && cosine > 0.0 && SkyDiffuseVisible(origin, dir))
+			response += cosine;
+	}
+	return response / float(samples);
+}
+#endif
+
 out vec4 out_Color;
 out vec4 out_Glow;
 
@@ -6823,6 +6971,39 @@ void main()
     out_Color.rgb = diffuse.rgb * lightColor;
 #endif
 
+#if defined(USE_SKY_DIFFUSE)
+	if (u_SkyDiffuseParams.z > 0.0)
+	{
+	#if defined(PER_PIXEL_LIGHTING)
+		vec3 position = u_ViewOrigin - var_ViewDir.xyz;
+		vec3 vertexN = normalize(var_Normal.xyz);
+		vec3 shadingN = N;
+		vec3 reflectance = indirectDiffuse;
+	#else
+		vec3 position = var_Position;
+		vec3 vertexN = normalize(var_Normal);
+		vec3 shadingN = vertexN;
+		vec3 reflectance = diffuse.rgb;
+	#endif
+		vec3 face = cross(dFdx(position), dFdy(position));
+		vec3 geometricN = dot(face, face) > 1e-12 ? normalize(face) : vertexN;
+		if (dot(geometricN, vertexN) < 0.0)
+			geometricN = -geometricN;
+		vec3 origin = position + 0.35 * geometricN;
+		int mode = int(u_SkyDiffuseParams.x);
+		vec2 skyResponse = mode > 0 ? SkyDiffuseIntegral(origin, shadingN, mode == 2) : vec2(0.0);
+		vec3 dome = skyResponse.x * u_SkyDiffuseDome.rgb * reflectance;
+		if (mode >= 2)
+		{
+			out_Color = vec4(mode == 2 ? vec3(skyResponse.y) : dome, diffuse.a);
+			out_Glow = vec4(0.0);
+			return;
+		}
+		out_Color.rgb += dome;
+		if (any(greaterThan(u_SkyDiffuseSunRgb.rgb, vec3(0.0))))
+			out_Color.rgb += u_SkyDiffuseSunRgb.rgb * SkyDiffuseSun(origin, shadingN) * reflectance;
+	}
+#endif
 	out_Color.a = diffuse.a;
 #if defined(USE_SSGI)
 	vec3 ssgiLitColor = out_Color.rgb;

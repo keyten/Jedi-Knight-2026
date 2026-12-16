@@ -284,7 +284,7 @@ qboolean R_RtSceneSurfaceTraced( surfaceType_t *surface, int entityNum, const sh
 	}
 }
 
-static void R_RtAppendBspSurface( const msurface_t *surf, std::vector<float> &positions )
+void R_RtAppendBspSurface( const msurface_t *surf, std::vector<float> &positions )
 {
 	const surfaceType_t type = *surf->data;
 	if ( type != SF_FACE && type != SF_GRID && type != SF_TRIANGLES )

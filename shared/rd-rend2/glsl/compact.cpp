@@ -118,8 +118,6 @@ int main( int argc, char *argv[] )
 
 	std::cout << "Outputting to '" << shadersCppFile << "' and '" << shadersHeaderFile << "'\n";
 
-	Allocator allocator(512 * 1024);
-
 	std::ostringstream cppStream;
 	std::ostringstream headerStream;
 	std::string line;
@@ -171,7 +169,8 @@ int main( int argc, char *argv[] )
 		fs.clear();   //  Since ignore will have set eof.
 		fs.seekg(0, std::ios::beg);
 
-		allocator.Reset();
+		// The parser keeps the input and copies the shader stages into the arena.
+		Allocator allocator(2 * static_cast<size_t>(fileSize) + 4096);
 
 		char *programText = ojkAllocString(allocator, fileSize);
 		memset(programText, 0, (size_t)fileSize + 1);

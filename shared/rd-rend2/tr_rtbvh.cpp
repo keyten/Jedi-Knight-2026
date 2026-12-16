@@ -312,8 +312,8 @@ void RtBvh_Refit( rtNode_t *nodes, int numNodes, const rtTri_t *tris )
 	}
 }
 
-bool RtBvh_AnyHit( const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
-	const float *origin, const float *dir, float tMin, float tMax, int *steps )
+static int RtBvh_Intersect(const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
+	const float *origin, const float *dir, float tMin, float tMax, bool any, int maxSteps, int *steps)
 {
 	float inv[3];
 	for ( int k = 0; k < 3; k++ )
@@ -323,9 +323,9 @@ bool RtBvh_AnyHit( const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
 	}
 
 	int visited = 0;
-	bool hit = false;
+	int hit = -1;
 	int i = 0;
-	while ( i < numNodes )
+	while ( i < numNodes && visited < maxSteps )
 	{
 		const rtNode_t &n = nodes[i];
 		visited++;
@@ -354,7 +354,7 @@ bool RtBvh_AnyHit( const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
 
 		const int first = (int)n.a;
 		const int count = (int)n.b & 7;
-		for ( int t = 0; t < count && !hit; t++ )
+		for ( int t = 0; t < count; t++ )
 		{
 			const rtTri_t &tri = tris[first + t];
 			// Moeller-Trumbore, two sided
@@ -378,17 +378,34 @@ bool RtBvh_AnyHit( const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
 			if ( v < 0.0f || u + v > 1.0f )
 				continue;
 			const float dist = ( tri.e2[0] * qx + tri.e2[1] * qy + tri.e2[2] * qz ) * invDet;
-			if ( dist > tMin && dist < tMax )
-				hit = true;
+			if (dist > tMin && (dist < tMax || (dist == tMax && hit >= 0 && tri.f0 < tris[hit].f0)))
+			{
+				hit = first + t;
+				tMax = dist;
+				if (any)
+					break;
+			}
 		}
-		if ( hit )
+		if (any && hit >= 0)
 			break;
 		i = skip;
 	}
 
 	if ( steps )
 		*steps = visited;
-	return hit;
+	return !any && i < numNodes ? -1 : hit;
+}
+
+bool RtBvh_AnyHit(const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
+	const float *origin, const float *dir, float tMin, float tMax, int *steps)
+{
+	return RtBvh_Intersect(nodes, numNodes, tris, origin, dir, tMin, tMax, true, RTBVH_MAX_NODES, steps) >= 0;
+}
+
+int RtBvh_ClosestHit(const rtNode_t *nodes, int numNodes, const rtTri_t *tris,
+	const float *origin, const float *dir, float tMin, float tMax, int maxSteps)
+{
+	return RtBvh_Intersect(nodes, numNodes, tris, origin, dir, tMin, tMax, false, maxSteps, nullptr);
 }
 
 void RtBvh_Bounds( const rtBvh_t *bvh, float *mins, float *maxs )

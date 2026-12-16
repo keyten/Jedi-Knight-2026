@@ -787,7 +787,7 @@ def lightall_checks():
     from test_liquids_gl import render_header, stage
     results = {}
     vertex_library = stage('leaf_flutter', 'Vertex') + stage('plant_skin', 'Vertex')
-    pbr = stage('pbr_common', 'Fragment')
+    pbr = stage('pbr_common', 'Fragment') + stage('foliage_transmission', 'Fragment')
     ids = re.findall(r'^COMPARE_FEATURE\(\s*(RC_\w+)', (ROOT / 'shared/rd-rend2/tr_compare.inc').read_text(), re.M)
     base = ['USE_LIGHT', 'USE_SHADOWMAP', 'USE_SHADOWS2', 'USE_SSAO']
     cases = [
@@ -800,6 +800,9 @@ def lightall_checks():
         base + ['USE_LIGHT_VECTOR', 'USE_NORMALMAP', 'USE_SPECULARMAP', 'USE_DSHADOWS', 'USE_RT_DSHADOWS',
                 'USE_LTC', 'USE_LTC_SHADOWS'],
         ['USE_LIGHT', 'USE_LIGHTMAP', 'USE_DSHADOWS', 'USE_RT_DSHADOWS'],          # legacy sun, traced lights
+        ['USE_LIGHT', 'USE_LIGHTMAP', 'USE_SKY_DIFFUSE'],                         # standalone dome
+        ['USE_LIGHT', 'USE_LIGHT_VERTEX', 'USE_FAST_LIGHT', 'USE_SKY_DIFFUSE'],
+        ['USE_LIGHT', 'USE_LIGHT_VECTOR', 'USE_NORMALMAP', 'USE_SPECULARMAP', 'USE_SKY_DIFFUSE'],
     ]
     for defines in cases:
         h = render_header(defines)

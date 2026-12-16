@@ -570,6 +570,12 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_RtViewToWorld",		GLSL_MAT4x4, 1 },
 	{ "u_RtShadowMap",			GLSL_INT, 1 },
 	{ "u_RtDepthMap",			GLSL_INT, 1 },
+	{ "u_SkyDiffuseBuffer",		GLSL_INT, 1 },
+	{ "u_SkyDiffuseParams",		GLSL_VEC4, 1 },
+	{ "u_SkyDiffuseDome",		GLSL_VEC4, 1 },
+	{ "u_SkyDiffuseBounds",		GLSL_VEC4, 1 },
+	{ "u_SkyDiffuseSun",		GLSL_VEC4, 1 },
+	{ "u_SkyDiffuseSunRgb",		GLSL_VEC4, 1 },
 	{ "u_RtCascadeMap",			GLSL_INT, 1 },
 	{ "u_RtCascadeMvp",			GLSL_MAT4x4, 3 },
 	{ "u_RtCascadeInfo",			GLSL_VEC4, 3 },
@@ -4447,6 +4453,7 @@ static int GLSL_LoadGPUProgramLightAll(
 		maxFragmentSamplers > TB_ENTITYGRID_DIRECTION;
 	const bool useEntityGrid = r_entityLightGrid->integer == 1 || useEntityGpuGrid;
 	const bool useBevelNormals = R_BevelEnabled();
+	const bool useSkyDiffuse = R_SkyDiffuseSupported();
 	for ( int i = 0; i < LIGHTDEF_COUNT; i++ )
 	{
 		int lightType = i & LIGHTDEF_LIGHTTYPE_MASK;
@@ -4461,6 +4468,8 @@ static int GLSL_LoadGPUProgramLightAll(
 		extradefines[0] = '\0';
 		if (R_HasModernFeatures(MODERN_VS_LAYER))
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_VS_LAYER\n");
+		if (useSkyDiffuse && lightType && filter.variant != GLSLV_MD3_INSTANCING)
+			Q_strcat(extradefines, sizeof(extradefines), "#define USE_SKY_DIFFUSE\n");
 
 		if (R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) &&
 			(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX))
@@ -4771,6 +4780,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_SetUniformInt(program, UNIFORM_SSDMHITMAP, TB_SSDM_HIT);
 			GLSL_SetUniformInt(program, UNIFORM_SSDMDEPTHMAP, TB_SSDM_COORD);
 			GLSL_SetUniformInt(program, UNIFORM_DIFFUSEMAP,  TB_DIFFUSEMAP);
+			GLSL_SetUniformInt(program, UNIFORM_SKYDIFFUSEBUFFER, TB_SKYDIFFUSE);
 			GLSL_SetUniformInt(program, UNIFORM_DETAILTEXTUREMAP, TB_DETAILTEXTURE);
 			GLSL_SetUniformInt(program, UNIFORM_BEVELNORMALMAP, TB_BEVELNORMAL);
 			GLSL_SetUniformInt(program, UNIFORM_LIGHTMAP,    TB_LIGHTMAP);

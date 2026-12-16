@@ -2226,6 +2226,13 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			stateBits &= ~(GLS_DEPTHFUNC_BITS | GLS_DEPTHMASK_TRUE);
 
 		uniformDataWriter.Start(sp);
+		if (r_skyDiffuse->integer && pStage->glslShaderGroup == tr.lightallShader)
+			RB_SkyDiffuseBind(!backEnd.depthFill && !forceRefraction && !backEnd.viewParms.isSkyPortal &&
+				!(backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_NOCUBEMAPS)) &&
+				!(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) &&
+				!(stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS)) &&
+				!(backEnd.currentEntity->e.renderfx & RF_DEPTHHACK) &&
+				!RB_RockEdgeCapturing() && !RB_SSDMCapturing(), uniformDataWriter, samplerBindingsWriter);
 		uniformDataWriter.SetUniformFloat(UNIFORM_FOLIAGESSS,
 			(r_foliageSSS->integer && !r_foliageTransmission->integer && input->foliageSSS && !backEnd.depthFill &&
 			 !(backEnd.viewParms.flags & VPF_DEPTHSHADOW)) ? 1.0f : 0.0f);

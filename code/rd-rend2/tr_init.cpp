@@ -2156,6 +2156,8 @@ static consoleCommand_t	commands[] = {
 	{ "r_we",				R_WorldEffect_f },
 	{ "r_vfog",				R_VolumetricFog_f },
 	{ "r_atmosphereInfo",	R_AtmosphereInfo_f },
+	{ "r_skyDiffuseInfo", R_SkyDiffuseInfo_f },
+	{ "r_skyDiffuseProbe", R_SkyDiffuseProbe_f },
 	{ "r_cloudInfo",		R_CloudInfo_f },
 	{ "r_cloudLayerTest",	R_CloudLayerTest_f },
 	{ "r_vfogLightStats",	R_VolumetricLightStats_f },
@@ -3073,6 +3075,14 @@ void R_Register( void )
 
 	// long range atmosphere and aerial perspective (tr_atmosphere.cpp, docs/rend2-atmosphere.md)
 	r_atmosphere = R_Cvar("r_atmosphere", "0", CVAR_ARCHIVE, "Long range atmosphere: aerial perspective of distant surfaces and the sky (Rayleigh / Mie), composited before the froxel fog. Needs a map sun (or r_forceSun)");
+	r_skyDiffuse = R_Cvar("r_skyDiffuse", "0", CVAR_LATCH, "Relighting diagnostic with diffuse sky visibility (vid_restart; requires a verified unbaked BSP)");
+	R_CvarRange(r_skyDiffuse, 0, 1, qtrue);
+	r_skyDiffuseMode = R_Cvar("r_skyDiffuseMode", "1", CVAR_CHEAT, "Sky diffuse diagnostic: 0 disable dome, 1 full, 2 visibility, 3 dome contribution");
+	R_CvarRange(r_skyDiffuseMode, 0, 3, qtrue);
+	r_skyDiffuseSamples = R_Cvar("r_skyDiffuseSamples", "12", CVAR_CHEAT, "Directional samples per opaque sky diffuse receiver");
+	R_CvarRange(r_skyDiffuseSamples, 4, 64, qtrue);
+	r_skyDiffuseSun = R_Cvar("r_skyDiffuseSun", "0", CVAR_CHEAT, "Enable the verified diagnostic profile's separate direct sun diffuse term");
+	R_CvarRange(r_skyDiffuseSun, 0, 1, qtrue);
 	r_atmosphereSky = R_Cvar("r_atmosphereSky", "0", CVAR_ARCHIVE, "Atmosphere sky: 0 overlay (skybox kept, horizon haze and sun glow), 1 blend skybox and analytic sky, 2 analytic sky (with the sun disc unless r_drawSun 1). Sky portal maps always use 0");
 	R_CvarRange(r_atmosphereSky, 0, 2, qtrue);
 	r_atmosphereSkyBlend = R_Cvar("r_atmosphereSkyBlend", "0.5", CVAR_ARCHIVE, "Atmosphere sky 1: share of the analytic sky");
@@ -4455,6 +4465,7 @@ void RE_Shutdown( qboolean destroyWindow, qboolean restarting ) {
 		R_DestroyGPUBuffers();
 		R_ShutdownForwardPlus();
 		R_RtSceneShutdown();
+		R_SkyDiffuseShutdown();
 		R_ShutdownPlantSim();
 		R_FractureReset(qtrue);
 		R_ClearAreaLights();
