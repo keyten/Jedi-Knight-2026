@@ -2,6 +2,47 @@
 #include "tr_local.h"
 #include <SDL.h>
 
+bool GLimp_ResizableWindow()
+{
+	SDL_Window *window = SDL_GL_GetCurrentWindow();
+	return window && (SDL_GetWindowFlags(window) & SDL_WINDOW_RESIZABLE);
+}
+
+// Keep the scene, UI and temporal history in render pixels. Only the final
+// copy follows the drawable, including monitor changes and high-DPI windows.
+void GLimp_PresentFrame()
+{
+	if (!tr.presentFbo)
+		return;
+
+	int width, height;
+	SDL_GL_GetDrawableSize(SDL_GL_GetCurrentWindow(), &width, &height);
+	if (width <= 0 || height <= 0)
+		return;
+
+	const int w = tr.presentFbo->width, h = tr.presentFbo->height;
+	const double scale = Q_min(double(width) / w, double(height) / h);
+	const int outW = Q_max(1, int(w * scale + 0.5));
+	const int outH = Q_max(1, int(h * scale + 0.5));
+	const int x = (width - outW) / 2, y = (height - outH) / 2;
+
+	const GLboolean scissor = qglIsEnabled(GL_SCISSOR_TEST);
+	qglDisable(GL_SCISSOR_TEST);
+	qglBindFramebuffer(GL_READ_FRAMEBUFFER, tr.presentFbo->frameBuffer);
+	qglBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+	if (outW != width || outH != height)
+	{
+		const GLfloat black[] = { 0, 0, 0, 1 };
+		qglClearBufferfv(GL_COLOR, 0, black);
+	}
+	qglBlitFramebuffer(0, 0, w, h, x, y, x + outW, y + outH, GL_COLOR_BUFFER_BIT,
+		outW == w && outH == h ? GL_NEAREST : GL_LINEAR);
+	qglBindFramebuffer(GL_FRAMEBUFFER,
+		glState.currentFBO ? glState.currentFBO->frameBuffer : tr.presentFbo->frameBuffer);
+	if (scissor)
+		qglEnable(GL_SCISSOR_TEST);
+}
+
 // Called from the window thread between loading tasks, including shader
 // helper waits where no frame is presented. Leave input and quit events
 // queued for IN_ProcessEvents so game code cannot re-enter the loader.

@@ -75,6 +75,7 @@ static void GLSL_DrawStartupProgress(int percent)
 	qglUseProgram(tr.splashScreenShader.program);
 	qglUniform1i(s_startupProgressUniform, percent);
 	RB_InstantTriangle();
+	GLimp_PresentFrame();
 	ri.WIN_Present(&window);
 	qglUseProgram(program);
 	qglBindTexture(GL_TEXTURE_2D, texture);

@@ -5794,6 +5794,8 @@ void GLimp_InitExtensions();
 void GLimp_InitCoreFunctions();
 void GLimp_ConfigureContext(windowDesc_t *desc);
 void GLimp_PumpLoadingEvents();
+bool GLimp_ResizableWindow();
+void GLimp_PresentFrame();
 void GLimp_InitModernFunctions();
 
 /*

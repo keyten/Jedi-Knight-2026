@@ -4240,24 +4240,33 @@ you to discard your changes if you did something you didnt want
 */
 void UI_UpdateVideoSetup ( void )
 {
-	Cvar_Set ( "r_mode", Cvar_VariableString ( "ui_r_mode" ) );
-	Cvar_Set ( "r_fullscreen", Cvar_VariableString ( "ui_r_fullscreen" ) );
-	Cvar_Set ( "r_colorbits", Cvar_VariableString ( "ui_r_colorbits" ) );
-	Cvar_Set ( "r_lodbias", Cvar_VariableString ( "ui_r_lodbias" ) );
-	Cvar_Set ( "r_picmip", Cvar_VariableString ( "ui_r_picmip" ) );
-	Cvar_Set ( "r_texturebits", Cvar_VariableString ( "ui_r_texturebits" ) );
-	Cvar_Set ( "r_texturemode", Cvar_VariableString ( "ui_r_texturemode" ) );
-	Cvar_Set ( "r_detailtextures", Cvar_VariableString ( "ui_r_detailtextures" ) );
-	Cvar_Set ( "r_ext_compress_textures", Cvar_VariableString ( "ui_r_ext_compress_textures" ) );
-	Cvar_Set ( "r_depthbits", Cvar_VariableString ( "ui_r_depthbits" ) );
-	Cvar_Set ( "r_subdivisions", Cvar_VariableString ( "ui_r_subdivisions" ) );
-	Cvar_Set ( "r_fastSky", Cvar_VariableString ( "ui_r_fastSky" ) );
-	Cvar_Set ( "r_inGameVideo", Cvar_VariableString ( "ui_r_inGameVideo" ) );
-	Cvar_Set ( "r_allowExtensions", Cvar_VariableString ( "ui_r_allowExtensions" ) );
-//	Cvar_Set ( "cg_shadows", Cvar_VariableString ( "ui_cg_shadows" ) );
-	Cvar_Set ( "ui_r_modified", "0" );
-
-	Cbuf_ExecuteText( EXEC_APPEND, "vid_restart;" );
+	// A fullscreen-only change is handled at the next swap. Keep the
+	// existing restart for changes that can invalidate renderer resources.
+	static const char *const settings[] = {
+		"r_mode", "r_colorbits", "r_lodbias",
+		"r_picmip", "r_texturebits", "r_texturemode",
+		"r_detailtextures", "r_ext_compress_textures", "r_depthbits",
+		"r_subdivisions", "r_fastSky", "r_inGameVideo",
+		"r_allowExtensions"
+	};
+	qboolean restart = qfalse;
+	int i;
+	for (i = 0; i < ARRAY_LEN(settings); ++i)
+	{
+		char current[MAX_CVAR_VALUE_STRING];
+		const char *pending;
+		Cvar_VariableStringBuffer(settings[i], current, sizeof(current));
+		pending = Cvar_VariableString(va("ui_%s", settings[i]));
+		if (strcmp(current, pending))
+		{
+			Cvar_Set(settings[i], pending);
+			restart = qtrue;
+		}
+	}
+	Cvar_Set("r_fullscreen", Cvar_VariableString("ui_r_fullscreen"));
+	Cvar_Set("ui_r_modified", "0");
+	if (restart)
+		Cbuf_ExecuteText( EXEC_APPEND, "vid_restart;" );
 }
 
 /*

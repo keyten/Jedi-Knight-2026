@@ -494,7 +494,11 @@ static void IN_DeactivateMouse( void )
 
 		// Don't warp the mouse unless the cursor is within the window
 		if( SDL_GetWindowFlags( SDL_window ) & SDL_WINDOW_MOUSE_FOCUS )
-			SDL_WarpMouseInWindow( SDL_window, cls.glconfig.vidWidth / 2, cls.glconfig.vidHeight / 2 );
+		{
+			int width, height;
+			SDL_GetWindowSize(SDL_window, &width, &height);
+			SDL_WarpMouseInWindow(SDL_window, width / 2, height / 2);
+		}
 
 		mouseActive = qfalse;
 	}
@@ -1154,6 +1158,7 @@ void IN_Frame (void) {
 	qboolean loading;
 
 	IN_JoyMove( );
+	cls.glconfig.isFullscreen = (SDL_GetWindowFlags(SDL_window) & SDL_WINDOW_FULLSCREEN) ? qtrue : qfalse;
 
 	// If not DISCONNECTED (main menu) or ACTIVE (in game), we're loading
 	loading = (qboolean)( cls.state != CA_DISCONNECTED && cls.state != CA_ACTIVE );

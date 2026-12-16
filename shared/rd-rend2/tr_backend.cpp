@@ -4795,19 +4795,8 @@ static const void	*RB_SwapBuffers( const void *data ) {
 	static const cvar_t *hiddenWindow = R_Cvar("r_hiddenWindow", "0", CVAR_LATCH, "Render in a hidden window");
 	const bool offscreenOnly = tr.presentFbo && hiddenWindow->integer && s_presentWorldDrawn && tr.world;
 	s_presentWorldDrawn = false;
-	if ( tr.presentFbo && !offscreenOnly )
-	{
-		const GLboolean scissor = qglIsEnabled(GL_SCISSOR_TEST);
-		qglDisable(GL_SCISSOR_TEST);
-		qglBindFramebuffer(GL_READ_FRAMEBUFFER, tr.presentFbo->frameBuffer);
-		qglBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-		qglBlitFramebuffer(0, 0, tr.presentFbo->width, tr.presentFbo->height,
-			0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
-		qglBindFramebuffer(GL_FRAMEBUFFER,
-			glState.currentFBO ? glState.currentFBO->frameBuffer : tr.presentFbo->frameBuffer);
-		if ( scissor )
-			qglEnable(GL_SCISSOR_TEST);
-	}
+	if (!offscreenOnly)
+		GLimp_PresentFrame();
 
 	R_NewFrameSync();
 

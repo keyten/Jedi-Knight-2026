@@ -1310,7 +1310,8 @@ void CL_KeyDownEvent( int key, unsigned time )
 
 	if ( cl_allowAltEnter->integer && kg.keys[A_ALT].down && key == A_ENTER )
 	{
-		Cvar_SetValue( "r_fullscreen", !Cvar_VariableIntegerValue( "r_fullscreen" ) );
+		if (kg.keys[keynames[key].upper].repeats == 1)
+			Cbuf_AddText("toggleFullscreen\n");
 		return;
 	}
 

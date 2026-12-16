@@ -4878,24 +4878,33 @@ you to discard your changes if you did something you didnt want
 */
 void UI_UpdateVideoSetup ( void )
 {
-	trap->Cvar_Set ( "r_mode", UI_Cvar_VariableString ( "ui_r_mode" ) );
-	trap->Cvar_Set ( "r_fullscreen", UI_Cvar_VariableString ( "ui_r_fullscreen" ) );
-	trap->Cvar_Set ( "r_colorbits", UI_Cvar_VariableString ( "ui_r_colorbits" ) );
-	trap->Cvar_Set ( "r_lodbias", UI_Cvar_VariableString ( "ui_r_lodbias" ) );
-	trap->Cvar_Set ( "r_picmip", UI_Cvar_VariableString ( "ui_r_picmip" ) );
-	trap->Cvar_Set ( "r_texturebits", UI_Cvar_VariableString ( "ui_r_texturebits" ) );
-	trap->Cvar_Set ( "r_texturemode", UI_Cvar_VariableString ( "ui_r_texturemode" ) );
-	trap->Cvar_Set ( "r_detailtextures", UI_Cvar_VariableString ( "ui_r_detailtextures" ) );
-	trap->Cvar_Set ( "r_ext_compress_textures", UI_Cvar_VariableString ( "ui_r_ext_compress_textures" ) );
-	trap->Cvar_Set ( "r_depthbits", UI_Cvar_VariableString ( "ui_r_depthbits" ) );
-	trap->Cvar_Set ( "r_subdivisions", UI_Cvar_VariableString ( "ui_r_subdivisions" ) );
-	trap->Cvar_Set ( "r_fastSky", UI_Cvar_VariableString ( "ui_r_fastSky" ) );
-	trap->Cvar_Set ( "r_inGameVideo", UI_Cvar_VariableString ( "ui_r_inGameVideo" ) );
-	trap->Cvar_Set ( "r_allowExtensions", UI_Cvar_VariableString ( "ui_r_allowExtensions" ) );
-	trap->Cvar_Set ( "cg_shadows", UI_Cvar_VariableString ( "ui_cg_shadows" ) );
-	trap->Cvar_Set ( "ui_r_modified", "0" );
-
-	trap->Cmd_ExecuteText( EXEC_APPEND, "vid_restart;" );
+	// A fullscreen-only change is handled at the next swap. Keep the
+	// existing restart for changes that can invalidate renderer resources.
+	static const char *const settings[] = {
+		"r_mode", "r_colorbits", "r_lodbias",
+		"r_picmip", "r_texturebits", "r_texturemode",
+		"r_detailtextures", "r_ext_compress_textures", "r_depthbits",
+		"r_subdivisions", "r_fastSky", "r_inGameVideo",
+		"r_allowExtensions", "cg_shadows"
+	};
+	qboolean restart = qfalse;
+	int i;
+	for (i = 0; i < ARRAY_LEN(settings); ++i)
+	{
+		char current[MAX_CVAR_VALUE_STRING];
+		const char *pending;
+		trap->Cvar_VariableStringBuffer(settings[i], current, sizeof(current));
+		pending = UI_Cvar_VariableString(va("ui_%s", settings[i]));
+		if (strcmp(current, pending))
+		{
+			trap->Cvar_Set(settings[i], pending);
+			restart = qtrue;
+		}
+	}
+	trap->Cvar_Set("r_fullscreen", UI_Cvar_VariableString("ui_r_fullscreen"));
+	trap->Cvar_Set("ui_r_modified", "0");
+	if (restart)
+		trap->Cmd_ExecuteText( EXEC_APPEND, "vid_restart;" );
 }
 
 /*
