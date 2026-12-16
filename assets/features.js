@@ -3176,7 +3176,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Brightness and exposure",
-    "html": "<p>Like your eyes, the renderer adapts to the scene: dark rooms are brightened, sunny exteriors darkened. This is on by default. Everything in this section needs <code>r_hdr 1</code> and <code>r_toneMap 1</code>; without them brightness is fixed.</p>\n<p><em>Original Rend2 feature:</em> the adaptation is Rend2's; this build adds the physical camera below.</p>\n<ul><li><code>r_autoExposure 1</code> — 0 fixed brightness, 1 adapt to the scene.</li><li><code>r_exposureCompensation 0</code> — the simplest brightness control, in stops: <code>1</code> is twice as bright, <code>-1</code> half. Works in every mode below.</li></ul>\n<h3 class=\"sub\">Physical camera (optional)</h3>\n<p>Instead of the original adaptation you can use real camera settings, mostly useful for screenshots and fixed shots.</p>\n<ul><li><code>r_cameraMode 0</code> — <strong>0</strong> original exposure (above). <strong>1</strong> manual camera: brightness comes from ISO, aperture and shutter time. <strong>2</strong> automatic camera: meters the scene and adapts within the limits below.</li><li><code>r_cameraISO 100</code>, <code>r_cameraAperture 16</code>, <code>r_cameraShutterSeconds 0.008</code> — mode 1. Higher ISO, a smaller f-number or a longer shutter make the image brighter. The aperture does not blur anything: there is no depth of field yet.</li><li><code>r_cameraAutoEVMin -6</code> — mode 2: the darkest scene it fully adapts to. Raise it to keep dark areas dark.</li><li><code>r_cameraAutoEVMax 20</code> — mode 2: the brightest scene it fully adapts to. Lower it to keep bright areas bright.</li><li><code>r_motionBlurPhysicalShutter 0</code> — 1: in modes 1–2, <a href=\"#f/post-processing/motion-blur\">motion blur</a> length follows <code>r_cameraShutterSeconds</code> instead of the shutter angle.</li></ul>\n<p><strong>Compare:</strong> <code>r_cameraCompare 2</code> — the original exposure. No split screen: the scene is metered once for the whole view.</p>\n<div class=\"how\"><h3>How it works</h3><p>Manual mode converts ISO, aperture and shutter into an exposure value (EV100), as a light meter would. Automatic mode measures the average scene brightness and moves toward it, clamped to the EV range. Exposure compensation is applied on top.</p></div>\n<ul><li><code>r_cameraExposure 0</code> — mode 0 only: a fixed gain in stops.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_cameraDebug 1</code> — print the camera and meter state once per second.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-physical-camera.md\" target=\"_blank\" rel=\"noopener\">rend2-physical-camera.md</a>.</p>"
+    "html": "<p>Rend2's original auto exposure is on by default. HDR tone mapping needs <code>r_hdr 1</code> and <code>r_toneMap 1</code>. For smoother indoor and outdoor transitions, see <a href=\"#f/post-processing/gameplay-auto-exposure\">Gameplay auto exposure</a>.</p>\n<ul><li><code>r_autoExposure 1</code> — in camera mode 0, 0 uses fixed brightness and 1 adapts to the scene.</li><li><code>r_exposureCompensation 0</code> — the simplest brightness control, in stops: <code>1</code> is twice as bright, <code>-1</code> half. Works in every mode below.</li></ul>\n<h3 class=\"sub\">Physical camera (optional)</h3>\n<p>Instead of the original adaptation you can use real camera settings, mostly useful for screenshots and fixed shots.</p>\n<ul><li><code>r_cameraMode 0</code> — <strong>0</strong> original exposure (above). <strong>1</strong> manual camera: brightness comes from ISO, aperture and shutter time. <strong>2</strong> automatic camera: meters the scene and adapts within the limits below.</li><li><code>r_cameraISO 100</code>, <code>r_cameraAperture 16</code>, <code>r_cameraShutterSeconds 0.008</code> — mode 1. Higher ISO, a smaller f-number or a longer shutter make the image brighter. The aperture does not blur anything: there is no depth of field yet.</li><li><code>r_cameraAutoEVMin -6</code> — mode 2: the darkest scene it fully adapts to. Raise it to keep dark areas dark.</li><li><code>r_cameraAutoEVMax 20</code> — mode 2: the brightest scene it fully adapts to. Lower it to keep bright areas bright.</li><li><code>r_motionBlurPhysicalShutter 0</code> — 1: in modes 1–2, <a href=\"#f/post-processing/motion-blur\">motion blur</a> length follows <code>r_cameraShutterSeconds</code> instead of the shutter angle.</li></ul>\n<p><strong>Compare:</strong> <code>r_cameraCompare 2</code> — the original exposure. No split screen: the scene is metered once for the whole view.</p>\n<div class=\"how\"><h3>How it works</h3><p>Manual mode converts ISO, aperture and shutter into an exposure value (EV100), as a light meter would. Automatic mode measures the average scene brightness and moves toward it, clamped to the EV range. Exposure compensation is applied on top.</p></div>\n<ul><li><code>r_cameraExposure 0</code> — mode 0 only: a fixed gain in stops.</li></ul>\n<h4>Debug</h4>\n<ul><li><code>r_cameraDebug 1</code> — print the camera and meter state once per second.</li></ul>\n<p class=\"notes\">Design notes: <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-physical-camera.md\" target=\"_blank\" rel=\"noopener\">rend2-physical-camera.md</a>.</p>"
    }
   ],
   "media": [
@@ -3189,6 +3189,51 @@ window.FEATURES = {
     "type": "image",
     "src": "assets/media/gallery/post-processing/brightness-and-exposure-after.jpg",
     "caption": "After: Exposure compensation +1.5 (vjun1)"
+   }
+  ]
+ },
+ "post-processing/gameplay-auto-exposure": {
+  "group": "Image and camera",
+  "title": "Gameplay auto exposure",
+  "cvar": "r_gameplayAutoExposure",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Gameplay auto exposure",
+    "html": "<p>Entering a dark passage can take a moment to get used to. Stepping back into bright light reduces exposure faster, so the sky and other broad highlights recover their detail. Small lights and nearly black areas have less influence on the meter.</p>\n<ul><li><code>r_gameplayAutoExposure 0</code> — <strong>0</strong> original meter (default), <strong>1</strong> gameplay meter. Changes immediately. Needs <code>r_hdr 1</code> and <code>r_toneMap 1</code>.</li><li><code>r_gameplayAutoExposureBoost 1</code> — allow up to one extra stop in dark scenes in legacy mode on maps using the default bounds. Range 0–2 stops. Map-authored bounds and debug overrides still take priority.</li><li><code>r_gameplayAutoExposureHeadroom 3</code> — limit the exposure requested by a broad bright area. The value is expressed in stops above the metered gray.</li></ul>\n<p>To try it with the usual camera, use <code>r_cameraMode 0</code>, <code>r_autoExposure 1</code> and <code>r_gameplayAutoExposure 1</code>. Physical auto mode 2 can use the same meter within its EV100 limits. Physical manual exposure and the HUD keep their existing behavior.</p>\n<p>In the train carriage, the door area was about 1.9 times as bright in the final linearized image, with almost the same HDR input. On the roof, about 0.8% of pixels reached the display clipping threshold with the gameplay meter, compared with 49.7% when the old exposure range was extended for debugging. These SP captures use matching camera poses and diagnostic previews with the original baked lighting disabled.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/gameplay-auto-exposure-carriage-before.jpg",
+    "caption": "Before: Original auto exposure in the train carriage (t1_rail 100)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/gameplay-auto-exposure-carriage-after.jpg",
+    "caption": "After: Gameplay auto exposure in the carriage. See the door at the far end."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/gameplay-auto-exposure-roof-before.jpg",
+    "caption": "Before: Extended legacy debug range on the train roof (t1_rail 017)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/gameplay-auto-exposure-roof-after.jpg",
+    "caption": "After: Gameplay auto exposure retains the sky tones on the roof."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/gameplay-auto-exposure-rift-before.jpg",
+    "caption": "Before: Original auto exposure on the rift stairs (t3_rift 149)"
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/post-processing/gameplay-auto-exposure-rift-after.jpg",
+    "caption": "After: Gameplay auto exposure gives the stair edges more definition."
    }
   ]
  },

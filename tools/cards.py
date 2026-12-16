@@ -223,6 +223,7 @@ SECTIONS = [
         ("Image and camera", "post-processing", [
             ("Tone mapping", "How the bright HDR image is fitted to the screen: original filmic, ACES or AgX-like.", "r_toneMapMode"),
             ("Brightness and exposure", "Automatic adaptation to dark and bright scenes, or a physical camera with ISO, aperture and shutter.", "r_autoExposure"),
+            ("Gameplay auto exposure", "Lift dark passages gradually and recover bright outdoor detail faster.", "r_gameplayAutoExposure"),
             ("Bloom", "A halo around sabers, lamps and glowing panels that grows with their real brightness.", "r_bloom"),
             ("Color grading", "A color filter for the whole image from a <code>.cube</code> LUT, per map or chosen by the player.", "r_colorGrading"),
             ("Motion blur", "Short streaks behind fast camera turns and moving characters; the HUD stays sharp.", "r_motionBlur"),
@@ -272,6 +273,20 @@ MOD = {
 SKIP = {"under-the-hood": ["Testing and internal flags"], "effects": ["Effects before and after"]}
 
 MEDIA = {
+    'post-processing/gameplay-auto-exposure': [
+        {'type': 'image', 'src': 'assets/media/gallery/post-processing/gameplay-auto-exposure-carriage-before.jpg',
+         'caption': 'Before: Original auto exposure in the train carriage (t1_rail 100)'},
+        {'type': 'image', 'src': 'assets/media/gallery/post-processing/gameplay-auto-exposure-carriage-after.jpg',
+         'caption': 'After: Gameplay auto exposure in the carriage. See the door at the far end.'},
+        {'type': 'image', 'src': 'assets/media/gallery/post-processing/gameplay-auto-exposure-roof-before.jpg',
+         'caption': 'Before: Extended legacy debug range on the train roof (t1_rail 017)'},
+        {'type': 'image', 'src': 'assets/media/gallery/post-processing/gameplay-auto-exposure-roof-after.jpg',
+         'caption': 'After: Gameplay auto exposure retains the sky tones on the roof.'},
+        {'type': 'image', 'src': 'assets/media/gallery/post-processing/gameplay-auto-exposure-rift-before.jpg',
+         'caption': 'Before: Original auto exposure on the rift stairs (t3_rift 149)'},
+        {'type': 'image', 'src': 'assets/media/gallery/post-processing/gameplay-auto-exposure-rift-after.jpg',
+         'caption': 'After: Gameplay auto exposure gives the stair edges more definition.'},
+    ],
     "effects/animated-explosion-smoke-and-steam": [
         {"type": "image", "src": "assets/media/gallery/effects/stock-rocket-smoke-before.jpg", "caption": "Before: Rocket smoke after the blast (Hoth3). Original effects."},
         {"type": "image", "src": "assets/media/gallery/effects/stock-rocket-smoke-after.jpg", "caption": "After: Rocket smoke after the blast (Hoth3). Animated smoke and steam PK3."},
