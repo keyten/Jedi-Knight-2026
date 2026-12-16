@@ -4,6 +4,15 @@
 `r_skyDiffuse 1` before starting the renderer or restarting video. A verified
 unbaked map and relative linear HDR are required.
 
+The preview is complete for frame-by-frame skylight checks on prepared
+maps. Use modes 0 and 1 for the before/after and modes 2 and 3 to inspect
+visibility and the dome's contribution on opaque receivers. The rendering
+guide shows the controlled SP train-roof pair at fixed exposure and with
+direct sun disabled. The published pair uses the native 1779 × 1001
+hidden drawable at FOV 80, camera `8232 -80 696 0 12`, weather cleared,
+outdoor camera shake disabled and shader time held at 12000 ms.
+[Before/after screenshots](rendering-features/sky.md#diffuse-skylight-preview)
+
 ## Existing lighting path
 
 BSP lightmaps and baked vertex colours reach opaque world shaders through

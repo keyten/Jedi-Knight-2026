@@ -2,7 +2,27 @@
 
 [All rendering settings](../rendering-features.md)
 
-Haze over long distances, a computed sky, and 3D clouds with shadows. Both need a sun: maps that define one in their sky shader work as they are; on others use `r_forceSun 1` ([Shadows](shadows.md#sun-shadows)). `r_atmosphereInfo` and `r_cloudInfo` say why nothing is drawn.
+Diffuse skylight on surfaces, haze over long distances, a computed sky, and 3D clouds with shadows. Atmosphere and clouds use the map sun. On maps without one, use `r_forceSun 1` ([Shadows](shadows.md#sun-shadows)). `r_atmosphereInfo` and `r_cloudInfo` report their status.
+
+## Diffuse skylight preview
+
+Light from the sky illuminates exposed surfaces in real time, even under overcast skies with direct sun disabled. The renderer samples how much sky a surface can see and weights each direction by the angle at which it meets the surface. An exposed roof catches the light, while the same roof shields the carriage below.
+
+This is the completed tool for checking skylight one frame at a time. It is intended for shot-by-shot review on prepared, unbaked maps in development builds that include the preview. Visibility uses static BSP geometry. The preview cost can vary considerably by shot.
+
+- `r_skyDiffuse 0` is off by default. Set it to `1` and restart video to use a verified unbaked map profile in linear HDR.
+- `r_skyDiffuseMode 0` bypasses the dome live. `1` shows the full render, `2` shows sky visibility and `3` isolates the dome contribution on supported surfaces.
+- `r_skyDiffuseSun 0` controls the profile's separate direct sun. `r_skyDiffuseInfo` reports the loaded profile and renderer support.
+
+[Setup, capture commands and validation](../rend2-sky-diffuse-preview.md)
+
+<!-- gallery:sky/diffuse-skylight-preview -->
+**Before / after.** The exposed train roof on `t1_rail` in single-player. Both frames use the same camera, fixed exposure and local lighting, with the BSP bake cleared and direct sun disabled.
+
+![Train roof at the fixed camera with the diffuse sky dome bypassed](../rendering-gallery/sky/diffuse-skylight-preview-before.jpg)
+
+![The same roof with the overcast dome bringing out the surface texture](../rendering-gallery/sky/diffuse-skylight-preview-after.jpg)
+<!-- /gallery:sky/diffuse-skylight-preview -->
 
 ## Atmosphere
 

@@ -88,7 +88,7 @@ A value a renderer cvar can't take — a word where it needs a number, a value o
   - *Light in fog:* lamps lighting the fog, material and moving lights in fog
   - *Dense fog and smoke:* shadows inside thick fog, light bouncing inside fog, colored fog absorption, glowing gas
   - *Fog volumes (mod authors):* local fog volumes, different kinds of fog
-- [Sky](rendering-features/sky.md) — atmosphere, volumetric clouds
+- [Sky](rendering-features/sky.md) — diffuse skylight preview, atmosphere and volumetric clouds
 
 ### Weather
 
