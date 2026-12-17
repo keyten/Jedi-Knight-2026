@@ -2411,6 +2411,7 @@ typedef struct shader_s {
 	uint16_t foliageSignals;       // registration-time material evidence
 	uint8_t  foliageHint;          // foliageClass_t, before model/surface vetoes
 	qboolean	pomSilhouette;			// pomSilhouette: displaced silhouette shell (tr_pom_silhouette.cpp)
+	qboolean	pomOrdinary;			// pomOrdinary: keep UV parallax without a silhouette shell
 	float		pomSilhouetteDistance;		// pomSilhouetteDistance: shell range limit, 0 = r_pomSilhouetteDistance
 	int			pomSilhouetteSteps;		// pomSilhouetteSteps: max linear ray steps, 0 = r_pomSilhouetteMaxSteps
 	int			pomSilhouetteSource;	// POM_SOURCE_*: why its surfaces got a shell (set at map load)

@@ -6,6 +6,10 @@ ordinary Silhouette POM on the same set of eligible materials, or
 automatically use shells on eligible materials with a height map. Existing
 per-shader overrides still apply.
 
+Use `pomOrdinary` at the top level of a material shader to keep ordinary POM
+in modes 1, 3 and 4. It takes precedence over `pomSilhouette` and automatic
+shell selection for that material.
+
 | `r_reliefMapping` | Rendering mode |
 | --- | --- |
 | `-1` (default) | Follow `r_parallaxMapping` and the legacy silhouette controls |

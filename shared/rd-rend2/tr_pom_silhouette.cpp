@@ -390,6 +390,8 @@ static void R_PomSilhouetteFallback( shader_t *shader, const char *reason )
 // NULL when the shader can use a shell, else why not
 static const char *R_PomSilhouetteShaderReason( const shader_t *shader )
 {
+	if ( shader->pomOrdinary )
+		return "pomOrdinary";
 	if ( shader->isSky || shader->isPortal )
 		return "sky / portal";
 	if ( shader->numDeforms )

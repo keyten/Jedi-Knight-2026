@@ -3458,6 +3458,10 @@ static qboolean ParseShader( const char **text )
 			shader.pomSilhouette = qtrue;
 			continue;
 		}
+		else if ( !Q_stricmp( token, "pomOrdinary" ) ) {
+			shader.pomOrdinary = qtrue;
+			continue;
+		}
 		// pomSilhouetteDistance <units>: shell range limit, below r_pomSilhouetteDistance
 		else if ( !Q_stricmp( token, "pomSilhouetteDistance" ) ) {
 			token = COM_ParseExt( text, qfalse );
