@@ -3406,6 +3406,13 @@ static const GPUProgramDesc *LoadProgramSource(
 	if (!strcmp(programName, "lightall") || !strcmp(programName, "volumetric_inject") ||
 		!strcmp(programName, "weather_lighting") || !strcmp(programName, "watersurface"))
 	{
+		if (result != &fallback && R_SceneGridRequested() && !strcmp(programName, "lightall"))
+		{
+			bool compatible = false;
+			for (size_t i = 0; i < result->numShaders; ++i)
+				compatible |= strstr(result->shaders[i].source, "#ifdef USE_LIGHTSCENE_GRID") != nullptr;
+			if (!compatible) result = &fallback;
+		}
 		if (result != &fallback && R_LocalSceneRequested())
 		{
 			bool compatible = false;
@@ -3424,25 +3431,29 @@ static const GPUProgramDesc *LoadProgramSource(
 		{
 			auto &stage = variant->shaders[i];
 			stage = result->shaders[i];
-			const char *begin = "#ifdef USE_LIGHTSCENE_LOCAL";
-			const char *end = "#endif // USE_LIGHTSCENE_LOCAL";
-			if (!strstr(stage.source, begin)) continue;
+			if (!strstr(stage.source, "#ifdef USE_LIGHTSCENE_")) continue;
 			std::string text(stage.source);
-			size_t pos = 0;
-			while ((pos = text.find(begin, pos)) != std::string::npos)
+			for (bool grid : {false, true})
 			{
-				const size_t close = text.find(end, pos);
-				if (close == std::string::npos) break;
-				const size_t next = text.find('\n', close);
-				const size_t after = next == std::string::npos ? text.size() : next + 1;
-				if (R_LocalSceneRequested())
+				const char *begin = grid ? "#ifdef USE_LIGHTSCENE_GRID" : "#ifdef USE_LIGHTSCENE_LOCAL";
+				const char *end = grid ? "#endif // USE_LIGHTSCENE_GRID" : "#endif // USE_LIGHTSCENE_LOCAL";
+				size_t pos = 0;
+				while ((pos = text.find(begin, pos)) != std::string::npos)
 				{
-					text.erase(close, after - close);
-					text.erase(pos, text.find('\n', pos) + 1 - pos);
+					const size_t close = text.find(end, pos);
+					if (close == std::string::npos) break;
+					const size_t next = text.find('\n', close);
+					const size_t after = next == std::string::npos ? text.size() : next + 1;
+					if (grid ? R_SceneGridRequested() : R_LocalSceneRequested())
+					{
+						text.erase(close, after - close);
+						text.erase(pos, text.find('\n', pos) + 1 - pos);
+					}
+					else text.erase(pos, after - pos);
 				}
-				else text.erase(pos, after - pos);
 			}
 			char *source = ojkAllocArray<char>(allocator, text.size()+1);
+			if (!source) ri.Error(ERR_DROP, "LightScene shader scratch exhausted");
 			memcpy(source, text.c_str(), text.size()+1);
 			stage.source = source;
 		}
@@ -4606,7 +4617,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			if (liquidLibrary && (r_waterCausticsLightMask->integer & 4))
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIQUID_BAKED\n");
 
-			if (useFastLight && !(lightType == LIGHTDEF_USE_LIGHT_VECTOR && useEntityGrid))
+			if (useFastLight && !(lightType == LIGHTDEF_USE_LIGHT_VECTOR && (useEntityGrid || R_SceneGridRequested())))
 			{
 				Q_strcat(name, sizeof(name), "_FAST");
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_FAST_LIGHT\n");
@@ -4642,7 +4653,7 @@ static int GLSL_LoadGPUProgramLightAll(
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
 					if (r_characterLighting->integer)
 						Q_strcat(extradefines, sizeof(extradefines), va("#define CHARACTER_SOURCES %d\n", r_characterLightSources->integer));
-					if (r_lightReconEntities->integer)
+					if (r_lightReconEntities->integer || R_SceneGridRequested())
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_RECON_ENTITY_IRRADIANCE\n");
 					Q_strcat(extradefines, sizeof(extradefines), va("#define ENTITY_GRID_LDR_RANGE %d.0\n", MAXLIGHTMAPS));
 					if (useEntityGrid)

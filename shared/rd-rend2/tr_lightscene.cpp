@@ -1,6 +1,9 @@
 #include "tr_local.h"
 #include "tr_lightscene.h"
 #include "../bsp_source.h"
+#include <algorithm>
+#include <chrono>
+#include <cmath>
 #include <stdexcept>
 
 namespace {
@@ -67,6 +70,11 @@ bool cheats()
 	return false;
 }
 
+} // namespace
+
+#include "tr_lightscene_grid.inc"
+
+namespace {
 void report()
 {
 	const auto &last = publication.report();
@@ -76,7 +84,8 @@ void report()
 	ri.Printf(PRINT_ALL, "LightScene mode=%d map=%s status=%s reason=%s active=%s ownership=%s\n",
 		r_lightScene->integer, last.world.map.c_str(), status.empty() ? "inactive" : status.c_str(),
 		reason.empty() ? "-" : reason.c_str(), view ? "yes" : "no",
-		R_LocalSceneRequested() ? "see local and sky plans" : R_LightSceneSkyRequested() ? "see sky plan" : "legacy (no adapters)");
+		R_SceneGridRequested() ? "see object grid plan" : R_LocalSceneRequested() ? "see local and sky plans" : R_LightSceneSkyRequested() ? "see sky plan" : "legacy (no adapters)");
+	if (r_lightScene->integer == 2 && r_lightSceneGrid->integer) SceneGrid::report();
 	if (R_LocalSceneRequested()) R_LocalSceneReport();
 	if (R_LightSceneSkyRequested()) R_LightSceneSkyInfo();
 	if (!view) return;
@@ -109,6 +118,7 @@ LightScene::View R_LightSceneSnapshot()
 
 void R_LightSceneClear()
 {
+	SceneGrid::current = {};
 	publication.clear();
 }
 
@@ -155,9 +165,11 @@ void R_LightScenePrepare(LightScene::Attempt &candidate, const world_t *w)
 void R_LightSceneFinish(LightScene::Attempt candidate)
 {
 	const bool refresh = R_LocalSceneRequested() && (candidate.view || !publication.acquire());
+	const bool refreshGrid = R_SceneGridRequested() && (candidate.view || !publication.acquire());
 	publication.commit(std::move(candidate));
 	if (refresh) R_LoadAreaLights(publication.report().world.map.c_str());
 	if (R_LightSceneSkyRequested()) R_LightSceneSkyPublish(publication.acquire());
+	if (refreshGrid) SceneGrid::publish(publication.acquire());
 	report();
 }
 

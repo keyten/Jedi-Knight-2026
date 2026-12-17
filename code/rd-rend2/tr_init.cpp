@@ -645,6 +645,7 @@ cvar_t  *r_forwardPlusDebug;
 cvar_t  *r_forwardPlusDebugLight;
 cvar_t  *r_forwardPlusMaxShadowLights;
 cvar_t  *r_forwardPlusCompute;
+cvar_t *r_lightSceneGrid;
 cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
 cvar_t *r_lightSceneDome, *r_lightSceneDirectional;
 cvar_t  *r_ltcAreaLights;
@@ -3025,6 +3026,7 @@ void R_Register( void )
 	r_forwardPlusCompute = R_Cvar( "r_forwardPlusCompute", "1", CVAR_ARCHIVE, "Forward+: 1 = cluster lists built by a GL 4.3 compute shader when available (r_gl43), 0 = built on the CPU" );
 	R_CvarRange( r_forwardPlusCompute, 0, 1, qtrue );
 
+	r_lightSceneGrid = R_CvarInt("r_lightSceneGrid", "0", CVAR_LATCH, 0, 2, "LightScene 2 object diffuse: 0 legacy, 1 experimental L2, 2 reserved (vid_restart)");
 	r_lightSceneLocal = R_CvarInt("r_lightSceneLocal", "0", CVAR_LATCH, 0, 1, "LightScene 2 static local specular and fog (vid_restart)");
 	r_lightSceneCookies = R_CvarInt("r_lightSceneCookies", "0", CVAR_LATCH, 0, 1, "Enable authored LightScene spot cookies (vid_restart)");
 	r_lightSceneDome = R_CvarInt("r_lightSceneDome", "0", CVAR_LATCH, 0, 1, "LightScene diffuse dome (mode 2, unbaked BSP, vid_restart)");

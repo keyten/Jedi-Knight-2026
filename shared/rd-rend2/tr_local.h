@@ -774,7 +774,12 @@ extern cvar_t  *r_forwardPlusDebugLight;
 extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
+extern cvar_t *r_lightSceneGrid;
 extern cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
+inline bool R_SceneGridRequested()
+{
+	return r_lightScene && r_lightScene->integer == 2 && r_lightSceneGrid && r_lightSceneGrid->integer == 1;
+}
 inline bool R_LocalSceneRequested()
 {
 	return r_lightScene && r_lightScene->integer == 2 && r_lightSceneLocal && r_lightSceneLocal->integer == 1;
@@ -6039,6 +6044,7 @@ LIGHTS
 void R_DlightBmodel( bmodel_t *bmodel, trRefEntity_t *ent );
 void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent );
 void R_UpdateEntityLightGridTextures(world_t *world);
+bool R_SceneGridSample(EntityBlock &, const trRefEntity_t &, const trRefdef_t &);
 void RB_EntityIrradianceInfo(void);
 void R_BuildLightGridColorTexture(world_t *world);
 void R_TransformDlights( int count, dlight_t *dl, orientationr_t *ori );

@@ -4216,7 +4216,7 @@ void RB_AddShaderToShaderInstanceUBO(shader_t *shader)
 static void RB_AddSaberGrid(EntityBlock& block, const trRefEntity_t& ent,
 	const dlight_t *const *blades, int count)
 {
-	if (!ent.e.ghoul2 || ent.e.reType != RT_MODEL || block.gridMinimum[3] < 0.0f)
+	if (!ent.e.ghoul2 || ent.e.reType != RT_MODEL || block.gridMinimum[3] <= -1.0f)
 		return;
 
 	const float *origin = ent.e.renderfx & RF_LIGHTING_ORIGIN ? ent.e.lightingOrigin : ent.e.origin;
@@ -4332,6 +4332,8 @@ static void RB_UpdateEntityConstants(
 		EntityBlock entityBlock = {};
 		const bool character = R_CharacterReceiver(refdef, ent);
 		const bool environment = (r_characterLightSources->integer & CHAR_ENVIRONMENT) != 0;
+		const bool sceneGrid = R_SceneGridRequested() && !character && !useIrradiance &&
+			R_SceneGridSample(entityBlock, *ent, *refdef);
 		if (useIrradiance && (character ? environment : (!refdef->resolvedSun.canonical || refdef->resolvedSun.entityDiffuse)))
 			RB_UpdateEntityIrradiance(entityBlock, *ent, irradiance, i);
 		if (character)
@@ -4366,7 +4368,7 @@ static void RB_UpdateEntityConstants(
 		RB_UpdateEntityMatrixConstants(entityBlock, ent);
 		RB_UpdateEntityModelConstants(entityBlock, ent);
 		const auto probeStart = profileSH ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-		R_EmitterProbeEntity(entityBlock, refdef, ent, i);
+		if (!sceneGrid) R_EmitterProbeEntity(entityBlock, refdef, ent, i);
 		// Keep the character flag even for receivers outside the SH budget.
 		if (entityBlock.emitterProbeParams[3] > 0)
 			entityBlock.emitterProbeParams[3] = 1.0f + r_characterPointLimit->value;
