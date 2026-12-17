@@ -677,6 +677,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	extern int r_numdlights, r_firstSceneDlight;
 	if (s_localScene)
 	{
+		reusedLocalRanking = false;
 		std::copy(localBase, localBase + 4, localCounts);
 		SubmitLocalPoints(views.data(), numViews, Q_max(0, R_DlightCapacity() - r_numdlights));
 		if (!s_al.active)
@@ -744,8 +745,20 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	struct candidate_t { int light, rank; float score; };
 	static std::vector<candidate_t> order;
 	static std::vector<Rend2Ltc::Rank> ranked;
-	order.clear();
-	for (int v = 0; v < numViews; ++v)
+	const bool localFog = s_localScene && r_volumetricFog->integer == 2 &&
+		r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS);
+	const size_t viewBytes = numViews * sizeof(views[0]);
+	const bool reuse = s_localScene && localRanking.valid && localRanking.budget == budget &&
+		localRanking.cull == cull && localRanking.fog == localFog && localRanking.count == numViews &&
+		!memcmp(localRanking.views.data(), views.data(), viewBytes);
+	if (reuse)
+	{
+		reusedLocalRanking = true;
+		for (int i = 0; i < 2; ++i) localCounts[i].visible = localRanking.visible[i];
+		s_selectionStats.eligible = localCounts[0].visible + localCounts[1].visible;
+	}
+	else order.clear();
+	for (int v = 0; !reuse && v < numViews; ++v)
 	{
 		const auto& view = views[v];
 		ranked.clear();
@@ -795,7 +808,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		if (a.score != b.score) return a.score > b.score;
 		return a.light < b.light;
 	};
-	if (numViews > 1)
+	if (!reuse && numViews > 1)
 	{
 		// Keep the best rank of each source, then give the portal views a
 		// share of the common budget even when the main camera is crowded.
@@ -807,8 +820,22 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		}), order.end());
 	}
 	const int count = Q_min(budget, (int)order.size());
-	if (numViews > 1)
+	if (!reuse && numViews > 1)
 		std::partial_sort(order.begin(), order.begin() + count, order.end(), moreImportant);
+	if (s_localScene && !reuse)
+	{
+		// The history bonus is an input. Cache only after membership converges.
+		localRanking.valid = count == int(s_previousMapLights.size()) &&
+			std::all_of(order.begin(), order.begin()+count, [](const candidate_t &entry) {
+				return s_previousMapSelection[entry.light] != 0;
+			});
+		localRanking.count = numViews;
+		localRanking.cull = cull;
+		localRanking.budget = budget;
+		localRanking.fog = localFog;
+		memcpy(localRanking.views.data(), views.data(), viewBytes);
+		for (int i = 0; i < 2; ++i) localRanking.visible[i] = localCounts[i].visible;
+	}
 	R_ClearMapLightHistory();
 
 	const float scale = Q_max(r_ltcIntensityScale->value, 0.0f);
@@ -828,6 +855,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 				l->halfDiagonal, l->range, radiance, flags, i, l->physical);
 		if (!submitted)
 		{
+			if (s_localScene) localRanking.valid = false;
 			break;
 		}
 		if (l->localFlags)

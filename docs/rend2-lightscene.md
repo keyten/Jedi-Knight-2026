@@ -20,10 +20,10 @@ vid_restart
 ```
 
 Mode 1 validates only. Mode 2 also allows the renderer front end to acquire a
-snapshot. There are no lighting adapters yet. Legacy owns all world and object
-direct and indirect contributions from local lights, dome and disk, with either
-PBR setting. Neither LightRecon nor LTC reads this input. The existing
-`.arealights.json` and `r_ltcReloadLights` are independent.
+snapshot. The optional [local lighting adapter](rend2-lightscene-local.md)
+uses it for independent highlights and fog in either PBR mode. Legacy
+retains world and object diffuse. Without the adapter the existing
+`.arealights.json` and `r_ltcReloadLights` remain independent.
 
 To revert to the default (latched, no archive):
 

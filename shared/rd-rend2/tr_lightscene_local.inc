@@ -15,6 +15,15 @@ std::vector<unsigned char> localVisible;
 int localCookieFailures;
 float localMilliseconds;
 
+// Reuse only the static ranking. Dynamic compaction, capacity checks, light
+// uploads and point/cookie eligibility still run for every scene.
+struct LocalRankingCache {
+	std::array<Rend2Ltc::View, 4> views;
+	int count, budget, visible[2];
+	bool valid, cull, fog;
+} localRanking;
+bool reusedLocalRanking;
+
 void CopySceneVector(const LightScene::Vec3 &v, vec3_t dst)
 {
 	VectorSet(dst, v.x, v.y, v.z);
@@ -35,6 +44,7 @@ void ResetLocalLights()
 	for (auto &stats : localBase) stats = {};
 	localCookieFailures = 0;
 	localMilliseconds = 0;
+	localRanking.valid = reusedLocalRanking = false;
 }
 
 void BuildLocalLights()
@@ -197,9 +207,9 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 
 void R_LocalSceneReport()
 {
-	ri.Printf(PRINT_ALL, "Local owner=%s world/object direct+indirect=legacy dome/disk=legacy directReplacement=unsupported LTC=%d spot=%d fog=%d cookiesFailed=%d selection=%.3f ms\n",
+	ri.Printf(PRINT_ALL, "Local owner=%s world/object direct+indirect=legacy dome/disk=legacy directReplacement=unsupported LTC=%d spot=%d fog=%d cookiesFailed=%d selection=%.3f ms reused=%d\n",
 		s_localScene ? "LightScene" : "legacy", s_al.active, r_spotLights->integer,
-		r_volumetricFog->integer, localCookieFailures, localMilliseconds);
+		r_volumetricFog->integer, localCookieFailures, localMilliseconds, int(reusedLocalRanking));
 	if (!s_localScene) return;
 	if (!s_al.active) ri.Printf(PRINT_ALL, "Local rect/tube require r_forwardPlus, r_ltcAreaLights and LTC texture units\n");
 	if (!r_spotLights->integer) ri.Printf(PRINT_ALL, "Local spot disabled by r_spotLights\n");
