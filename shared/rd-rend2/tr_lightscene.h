@@ -1,6 +1,12 @@
 #pragma once
 #include "lightscene.h"
 
+extern cvar_t *r_lightSceneBackground, *r_lightSceneBackgroundEV;
+
+float R_LightSceneBackgroundGain();
+void RB_LightSceneBackgroundNote(bool skyPortal, const char *reason);
+void RB_StageIteratorSkyClouds(float gain, unsigned int stages);
+
 // Included after tr_local.h by the BSP loader and the renderer adapter.
 std::vector<char> R_LightSceneReadBsp(const char *);
 void R_LightSceneCapture(LightScene::Attempt &, const void *, long);

@@ -380,7 +380,7 @@ bool R_LightSceneSkyActive()
 void R_LightSceneSkyInfo()
 {
 	const bool active = R_LightSceneSkyActive();
-	ri.Printf(PRINT_ALL, "LightScene sky: %s; world/objects direct dome=%s disk=%s; local=see local plan if enabled, indirect=legacy; background=unchanged\n",
+	ri.Printf(PRINT_ALL, "LightScene sky: %s; world/objects direct dome=%s disk=%s; local=see local plan if enabled, indirect=legacy\n",
 		sky.published && !active ? "inactive (forceSun, atmosphere or no enabled energy)" : sky.status,
 		active && sky.shape ? "scene" : "legacy/off",
 		active && VectorLengthSquared(sky.sunRgb) > 0 ? "scene" : "legacy/off");

@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_shade.c
 
 #include "tr_local.h"
+#include "tr_lightscene.h"
 #include "tr_bevel.h"
 #include "tr_pbr_contract.h"
 #include "tr_allocator.h"
@@ -2035,7 +2036,8 @@ static void BindEmissiveStage( shaderStage_t *stage, UniformDataWriter& uniforms
 	uniforms.SetUniformVec4(UNIFORM_EMISSIVEPARAMS, params);
 }
 
-static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArraysProperties *vertexArrays )
+static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysProperties *vertexArrays,
+	float skyGain = 1.0f, unsigned int skyRadianceStages = 0)
 {
 	Allocator& frameAllocator = *backEndData->perFrameMemory;
 	cullType_t cullType = RB_GetCullType(&backEnd.viewParms, backEnd.currentEntity, input->shader->cullType);
@@ -2342,6 +2344,14 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 				// use VectorScale to only scale first three values, not alpha
 				VectorScale(baseColor, backEnd.refdef.colorScale, baseColor);
 				VectorScale(vertColor, backEnd.refdef.colorScale, vertColor);
+			}
+
+			// Color generation has already converted the authored color to
+			// scene space. Leave alpha and the later fog contribution alone.
+			if (skyGain != 1.0f && (skyRadianceStages & (1u << stage)))
+			{
+				VectorScale(baseColor, skyGain, baseColor);
+				VectorScale(vertColor, skyGain, vertColor);
 			}
 
 			if (backEnd.currentEntity->e.renderfx & RF_FORCE_ENT_ALPHA)
@@ -3131,7 +3141,7 @@ static void RB_IterateStagesGlass(shaderCommands_t *input, const VertexArraysPro
 /*
 ** RB_StageIteratorGeneric
 */
-void RB_StageIteratorGeneric( void )
+static void StageIteratorGeneric(float skyGain, unsigned int skyRadianceStages)
 {
 	shaderCommands_t *input = &tess;
 	if (!input->numVertexes || !input->numIndexes)
@@ -3223,7 +3233,7 @@ void RB_StageIteratorGeneric( void )
 			RB_IterateStagesGlass(input, &vertexArrays);
 		else if (input->shader != tr.volumetricFogCapShader)
 		{
-			RB_IterateStagesGeneric(input, &vertexArrays);
+			RB_IterateStagesGeneric(input, &vertexArrays, skyGain, skyRadianceStages);
 		}
 
 		//
@@ -3284,6 +3294,16 @@ void RB_StageIteratorGeneric( void )
 	}
 
 	RB_CommitInternalBufferData();
+}
+
+void RB_StageIteratorGeneric()
+{
+	StageIteratorGeneric(1.0f, 0);
+}
+
+void RB_StageIteratorSkyClouds(float gain, unsigned int stages)
+{
+	StageIteratorGeneric(gain, stages);
 }
 
 void RB_BinTriangleCounts( void )
