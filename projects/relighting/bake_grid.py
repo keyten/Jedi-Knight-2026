@@ -1,0 +1,308 @@
+"""Bake object-only diffuse transfer from an exported scene and stock RBSP."""
+import argparse
+import hashlib
+import io
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy.spatial import cKDTree
+from embreex.rtcore_scene import EmbreeScene
+from embreex.mesh_construction import TriangleMesh
+
+from tools.rend2.relight_probe import bspdata as bsp
+from .export_lightscene import check
+
+PI = np.pi
+RAYS = 32
+AXES = np.vstack([np.eye(3), -np.eye(3)])
+BANDS = np.array([1] + [2/3]*3 + [1/4]*5)
+BASIS = "real-orthonormal:+1,x,y,z,xy,yz,3zz-1,xz,xx-yy"
+ROOT = Path("build/relighting/lightscene/maps")
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def dot(a, b):
+    return (a*b).sum(axis=-1)
+
+
+def unit(a):
+    return a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
+
+
+def basis(d):
+    x, y, z = d.T
+    return np.column_stack([np.full_like(x, .2820947918, dtype=float),
+                            .4886025119*x, .4886025119*y, .4886025119*z,
+                            1.092548431*x*y, 1.092548431*y*z, .3153915653*(3*z*z-1),
+                            1.092548431*x*z, .5462742153*(x*x-y*y)])
+
+
+def kernel(d):
+    # Last six columns integrate the exact clamped cosine on the same paths.
+    return np.column_stack([basis(d)*BANDS, np.maximum(d@AXES.T, 0)/PI])
+
+
+def sphere(n):
+    i = np.arange(n)+.5
+    z = 1-2*i/n
+    a = i*2.399963229728653
+    r = np.sqrt(1-z*z)
+    return np.column_stack([r*np.cos(a), r*np.sin(a), z])
+
+
+class Geometry:
+    def __init__(self, world, materials):
+        triangles, flags = [], []
+        for i in range(world.world_first, world.world_first+world.world_surface_count):
+            s = world.surfs[i]
+            shader = s["shader"]
+            f = world.shader_sflags[shader]
+            if not f & bsp.SURF_SKY and (f & 0x200000 or world.shader_cflags[shader] & bsp.CONTENTS_TRANSLUCENT):
+                continue
+            idx = world.surface_triangles(i)
+            t = world.patch_triangles(i) if s["type"] == 2 else (
+                world.verts["xyz"][idx] if idx is not None else None)
+            if t is not None:
+                triangles.append(t)
+                flags.extend([f]*len(t))
+        self.tri = np.concatenate(triangles).astype("f")
+        self.scene = EmbreeScene()
+        self.mesh = TriangleMesh(self.scene, self.tri)
+        a, b, c = self.tri.transpose(1, 0, 2)
+        self.normal = unit(np.cross(b-a, c-a))
+        self.sky = np.append((np.array(flags) & bsp.SURF_SKY) != 0, False)
+        self.rho = materials[np.array(flags) & 31]
+
+    def trace(self, p, d):
+        if not len(p):
+            return np.empty(0, int), np.empty(0)
+        hit = self.scene.run(p.astype("f"), d.astype("f"))
+        n = self.normal[hit]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            t = dot(self.tri[hit, 0]-p, n)/dot(n, d)
+        return hit, np.where(hit < 0, np.inf, t)
+
+
+def samples(e, p):
+    """Projected-area quadrature. Return incident direction, distance and integrated radiance."""
+    kind = e["kind"]
+    if kind == "tube":
+        axis = np.subtract(e["end"], e["start"])
+        a = unit(axis)
+        v = p-e["start"]
+        off = v-dot(v, a)[:, None]*a
+        near = np.linalg.norm(v-np.clip(dot(v, axis)/dot(axis, axis), 0, 1)[:, None]*axis, axis=1)
+        area = 2*e["radius"]*np.linalg.norm(axis)
+        for t in (.125, .375, .625, .875):
+            delta = e["start"]+t*axis-p
+            dist = np.linalg.norm(delta, axis=1)
+            yield unit(delta), dist, near, e["luminanceNits"]*area*.25*np.linalg.norm(off, axis=1)/np.maximum(dist, e["radius"])**3
+    elif kind == "rect":
+        n, r = np.array(e["direction"]), np.array(e["right"])
+        u = np.cross(n, r)
+        w, h = np.array(e["size"])/2
+        v = p-e["center"]
+        near = np.linalg.norm(v-np.clip(dot(v, r), -w, w)[:, None]*r-np.clip(dot(v, u), -h, h)[:, None]*u, axis=1)
+        for x, y in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
+            delta = .5*(x*w*r+y*h*u)-v
+            dist = np.linalg.norm(delta, axis=1)
+            weight = w*h*np.maximum(dot(v, n), 0)/np.maximum(dist, .01)**3
+            yield unit(delta), dist, near, e["luminanceNits"]*np.minimum(weight, PI/2)
+    else:
+        delta = e["center"]-p
+        dist = np.linalg.norm(delta, axis=1)
+        yield unit(delta), dist, dist, e["peakCandela"]/(dist**2+max(e["radius"], 8)**2)
+
+
+def cone(e, d, cookies):
+    cos = dot(d, e["direction"])
+    outer = e["cosOuter"]
+    t = np.clip((cos-outer)/(e["cosInner"]-outer), 0, 1)
+    if e["falloff"] == "smoothstep":
+        t = t*t*(3-2*t)
+    if "cookie" not in e:
+        return t[:, None]
+    c = e["cookie"]
+    up = np.array(c["up"])
+    left = np.cross(up, e["direction"])
+    uv = .5-.5*(d@np.array([left, up]).T)*outer/(np.maximum(cos[:, None], 1e-6)*np.sqrt(1-outer**2))
+    image = cookies[c["path"]]
+    h, w = image.shape[:2]
+    x, y = (np.clip(uv, 0, .999999)*[w, h]).astype(int).T
+    rgb = image[y, x]
+    value = rgb[:, :1] if c["mode"] == "mask" else np.where(rgb <= .04045, rgb/12.92, ((rgb+.055)/1.055)**2.4)
+    return value*(t*((uv >= 0) & (uv <= 1)).all(1))[:, None]
+
+
+def illuminate(g, scene, cookies, p, normals=None):
+    bounce = normals is not None
+    result = np.zeros((len(p), 3) if bounce else (len(p), 15, 3))
+
+    def add(i, d, flux):
+        if bounce:
+            result[i] += flux*np.maximum(0, dot(normals[i], d))[:, None]/PI
+        else:
+            result[i] += kernel(d)[:, :, None]*flux[:, None, :]
+
+    tree = cKDTree(p)
+    for s in scene["sources"]:
+        if not (s["channels"]["objects"] and s["channels"]["indirect" if bounce else "direct"]):
+            continue
+        e, radius = s["emitter"], s["rangeWorld"]
+        if e["kind"] == "tube":
+            center = np.add(e["start"], e["end"])/2
+            extra = np.linalg.norm(center-e["start"])
+        else:
+            center, extra = e["center"], np.linalg.norm(e.get("size", [0]))/2
+        i = np.array(tree.query_ball_point(center, radius+extra), dtype=int)
+        if not len(i):
+            continue
+        for d, dist, near, value in samples(e, p[i]):
+            if "luminanceNits" in e:
+                value *= np.maximum(0, 1-(near/radius)**4)**2
+            else:
+                value *= scene["worldUnitsPerMeter"]**2*(near < radius)
+            mask = (value > 0) & (dist > .01)
+            if bounce:
+                mask &= dot(normals[i], d) > 0
+            j = i[mask]
+            if not len(j):
+                continue
+            flux = value[mask, None]*s["colorY1"]
+            if e["kind"] == "spot":
+                flux *= cone(e, -d[mask], cookies)
+            _, t = g.trace(p[j], d[mask])
+            add(j, d[mask], flux*(t >= dist[mask]-.25)[:, None])
+
+    env = scene["environment"]
+    disk, dome = env["directional"], env["dome"]
+    if disk:
+        axis = unit(np.array(disk["toEmitter"]))
+        u = unit(np.cross(axis, [1, 0, 0] if abs(axis[0]) < .9 else [0, 1, 0]))
+        v = np.cross(axis, u)
+        for a in (u, -u, v, -v):
+            ray = unit(axis+a*np.tan(np.radians(disk["diameterDegrees"]*.5))/np.sqrt(2))
+            d = np.broadcast_to(ray, p.shape)
+            hit, _ = g.trace(p, d)
+            add(slice(None), d, g.sky[hit, None]*disk["colorY1"]*(disk["directNormalLux"]/(4*dot(axis, ray))))
+    if dome:
+        for ray in sphere(16 if bounce else RAYS):
+            z = ray[2]
+            if z <= 0:
+                continue
+            f = 1.4-.6*z if dome["profile"] == "sunny" else (1+2*z)*3/7
+            d = np.broadcast_to(ray, p.shape)
+            hit, _ = g.trace(p, d)
+            add(slice(None), d, g.sky[hit, None]*dome["colorY1"]*(4*f*dome["diffuseHorizontalLux"]/(16 if bounce else RAYS)))
+    return result
+
+
+def bake(g, scene, cookies, p):
+    result = illuminate(g, scene, cookies, p)
+    rays = sphere(RAYS)
+    start = np.repeat(p, RAYS, axis=0)
+    d = np.tile(rays, (len(p), 1))
+    hit, t = g.trace(start, d)
+    keep = (hit >= 0) & ~g.sky[hit] & (t > .25) & np.isfinite(t)
+    if keep.any():
+        h = hit[keep]
+        n = g.normal[h]
+        n[dot(n, d[keep]) > 0] *= -1
+        q = start[keep]+d[keep]*t[keep, None]+n*.2
+        reflected = np.zeros_like(start)
+        reflected[keep] = g.rho[h]*illuminate(g, scene, cookies, q, n)
+        result += np.einsum("nrc,rk->nkc", reflected.reshape(-1, RAYS, 3), kernel(rays)*(4*PI/RAYS))
+    return result
+
+
+def stats(x):
+    return np.round(np.percentile(x, [50, 95, 99]), 6).tolist()
+
+
+def generate(name, files):
+    scene_bytes = (ROOT/(name+".lightscene.json")).read_bytes()
+    scene = json.loads(scene_bytes)
+    check(scene)
+    data = bsp.read_member(files, "maps/"+name+".bsp")
+    if scene["map"] != name or scene["bspSha256"] != sha(data):
+        raise ValueError("BSP mismatch")
+    cookies, hashes = {}, {}
+    for s in scene["sources"]:
+        if "fxEntity" in s["origin"] and s["channels"]["objects"]:
+            raise ValueError("unresolved static/FX overlap: "+s["id"])
+        if "cookie" in s["emitter"]:
+            path = s["emitter"]["cookie"]["path"]
+            b = bsp.read_member(files, path.lower())
+            hashes[path] = sha(b)
+            cookies[path] = np.array(Image.open(io.BytesIO(b)).convert("RGB"))/255
+    w = bsp.Bsp(name, files)
+    lumps = bsp.bsp_lumps(data)
+    step = np.array(w.worldspawn.get("gridsize", "64 64 128").split(), float)
+    origin = np.ceil(w.models[0]["mins"]/step)*step
+    dims = (np.floor(w.models[0]["maxs"]/step)-origin/step+1).astype(int)
+    old = np.frombuffer(lumps[15], "u1").reshape(-1, 30)[np.frombuffer(lumps[17], "<u2")]
+    if len(old) != np.prod(dims):
+        raise ValueError("unexpected BSP grid layout")
+    # Some RBSPs use style 0 with all-black values for cells in solid.
+    ids = np.flatnonzero((old[:, 24:28] == [0, 255, 255, 255]).all(1) & old[:, :24].any(1))
+    print(name, dims, len(ids), flush=True)
+    if not len(ids):
+        raise ValueError("no valid nodes")
+    xyz = np.array(np.unravel_index(ids, dims[::-1]))[::-1].T*step+origin
+    rho = np.full((32, 3), .25)
+    rho[[1, 2]] = [.32, .18, .09]
+    rho[[3, 4, 10, 13, 18, 29, 30]] = .05
+    rho[[5, 6, 20]] = [.12, .25, .08]
+    rho[[8, 12, 28]] = .5
+    rho[14] = .8
+    material = rho.astype("<f4").tobytes()
+    g = Geometry(w, rho)
+    blocks = []
+    for i in range(0, len(ids), 4096):
+        blocks.append(bake(g, scene, cookies, xyz[i:i+4096]))
+        print(name, i+len(blocks[-1]), flush=True)
+    values = np.concatenate(blocks)
+    records = np.empty(len(ids), dtype=[("index", "<u4"), ("sh", "<f4", (9, 3))])
+    records["index"], records["sh"] = ids, values[:, :9]
+    if not np.isfinite(records["sh"]).all():
+        raise ValueError("nonfinite coefficients")
+    binary = records.tobytes()
+    manifest = dict(version=1, generator="rbsp-fibonacci32-area4-disk4-dome32bounce16-lambert1",
+                    basis=BASIS, units="linearRec709 E/pi nit", scale=1, axes="JA_world Z up",
+                    origin=origin.astype(int).tolist(), step=step.astype(int).tolist(), dimensions=dims.tolist(),
+                    layout="LE u32 x-fast index + 9 RGB f32; absent invalid; closed bounds",
+                    array="grid.bin", materials="grid.rho", bspSha256=sha(data), sceneSha256=sha(scene_bytes),
+                    materialSha256=sha(material), arraySha256=sha(binary),
+                    cookiesSha256=sha("".join(hashes[k] for k in sorted(hashes)).encode()))
+    if (origin != origin.astype(int)).any() or (step != step.astype(int)).any():
+        raise ValueError("non-integral layout unsupported")
+    out = ROOT/name/"lighting"
+    out.mkdir(parents=True, exist_ok=True)
+    (out/"grid.rho").write_bytes(material)
+    (out/"grid.bin").write_bytes(binary)
+    (out/"grid.json").write_bytes(json.dumps(manifest, separators=(",", ":")).encode())
+    ref = values[:, 9:]
+    for k in [4, 9]:
+        pred = np.maximum(0, basis(AXES)[:, :k]@records["sh"][:, :k])
+        print(name, k, "abs nits", stats(abs(pred-ref)), "rms", np.sqrt(np.mean((pred-ref)**2)))
+    legacy = (old[ids, :3]+old[ids, 12:15]*.25)/255
+    legacy = np.where(legacy <= .04045, legacy/12.92, ((legacy+.055)/1.055)**2.4)
+    print(name, "bytes", len(binary), "DC vs legacy proxy", stats(abs(values[:, 0]*.2820947918*.0001-legacy)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("maps", nargs="+")
+    parser.add_argument("--base", type=Path, default=bsp.BASE)
+    args = parser.parse_args()
+    bsp.BASE = args.base
+    assets = bsp.archive_view()
+    for key in args.maps:
+        if not key.isidentifier() or not key.isascii():
+            parser.error("invalid map name")
+        generate(key, assets)

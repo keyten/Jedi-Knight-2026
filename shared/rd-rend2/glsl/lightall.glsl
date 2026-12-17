@@ -6141,6 +6141,17 @@ void main()
 	#if defined(USE_SABER_GRID) && !defined(USE_MD3_INSTANCING)
 	// Same three heights as SampleEntityMultiPoint, evaluated after the
 	// baked grid/probe selection and before ambient occlusion.
+#ifdef USE_LIGHTSCENE_GRID
+	vec3 bladeFill = vec3(0.0);
+	if (u_GridMinimum.w == -0.5 && u_GridParams.y > 0.0)
+	{
+		float t = clamp(((u_ViewOrigin.z - viewDir.z - u_GridParams.x) * u_GridParams.y - 0.12) / 0.38, 0.0, 2.0);
+		int a = min(int(t), 1);
+		int b = a + 1;
+		bladeFill = mix(vec3(u_GridAmbient[a].w, u_GridDirected[a].w, u_GridDirection[a].w),
+			vec3(u_GridAmbient[b].w, u_GridDirected[b].w, u_GridDirection[b].w), t - float(a)) * var_Color.rgb;
+	}
+#endif // USE_LIGHTSCENE_GRID
 	if (u_GridMinimum.w >= 0.0 && u_GridParams.y > 0.0)
 	{
 		float height = (u_ViewOrigin.z - viewDir.z - u_GridParams.x) * u_GridParams.y;
@@ -6241,6 +6252,13 @@ void main()
 		// lobe. The independently sourced reflection, sun and dynamic passes
 		// retain their original inputs.
 		diffuseAmbientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb * AO;
+#ifdef USE_LIGHTSCENE_GRID
+#if defined(USE_SABER_GRID) && !defined(USE_MD3_INSTANCING)
+		if (u_GridMinimum.w == -0.5) diffuseAmbientColor += bladeFill * AO;
+#endif
+		// -0.5 owns diffuse only. Keep the legacy specular input.
+		if (u_GridMinimum.w != -0.5)
+#endif // USE_LIGHTSCENE_GRID
 		lightColor = vec3(0.0);
 	}
 #endif
@@ -6280,6 +6298,15 @@ void main()
   #endif
   #endif
 
+#ifdef USE_LIGHTSCENE_GRID
+#if defined(USE_LIGHT_VECTOR)
+	if (u_GridMinimum.w == -0.5)
+	{
+		directDiffuse = vec3(0.0);
+		Fd = vec3(0.0);
+	}
+#endif
+#endif // USE_LIGHTSCENE_GRID
 	vec3 reflectance = Fd + Fs;
 
 #if defined(USE_SKIN_SSS)
@@ -6444,6 +6471,15 @@ void main()
     }
     #endif
 
+#ifdef USE_LIGHTSCENE_GRID
+#if defined(USE_LIGHT_VECTOR)
+	if (u_GridMinimum.w == -0.5)
+	{
+		sunDiffuse = vec3(0.0);
+		reflectance = sunSpecular;
+	}
+#endif
+#endif // USE_LIGHTSCENE_GRID
     #if defined(USE_ENTITY_SUN_SPLIT)
 	#if defined(CHARACTER_SOURCES)
 	if (CharacterReceiver())
