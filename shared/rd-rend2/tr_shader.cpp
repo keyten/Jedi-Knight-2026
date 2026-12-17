@@ -48,7 +48,7 @@ struct DecalMaterial
 
 std::unordered_map<std::string, std::vector<DecalMaterial>> decalMaterials;
 
-static std::string DecalMaterialKey(const char *name)
+static std::string MaterialImageKey(const char *name)
 {
 	char key[MAX_QPATH];
 	COM_StripExtension(name, key, sizeof(key));
@@ -61,7 +61,7 @@ static bool ParseDecalMaterial(std::istringstream &line, DecalMaterial &material
 	std::string operation;
 	if (!(line >> material.image >> operation) || material.image.size() >= MAX_QPATH)
 		return false;
-	material.image = DecalMaterialKey(material.image.c_str());
+	material.image = MaterialImageKey(material.image.c_str());
 
 	if (operation == "pbr")
 	{
@@ -127,7 +127,55 @@ static void LoadDecalMaterials()
 				ri.Printf(PRINT_WARNING, "Invalid decal material in %s:%d\n", files[i], lineNumber);
 				continue;
 			}
-			decalMaterials[DecalMaterialKey(name.c_str())].push_back(material);
+			decalMaterials[MaterialImageKey(name.c_str())].push_back(material);
+		}
+	}
+	if (files)
+		ri.FS_FreeFileList(files);
+}
+
+struct SurfaceEmission
+{
+	std::string diffuse;
+	std::string map;
+	float nits;
+};
+
+std::unordered_map<std::string, std::vector<SurfaceEmission>> surfaceEmissions;
+
+static void LoadSurfaceEmissions()
+{
+	surfaceEmissions.clear();
+	int count = 0;
+	char **files = ri.FS_ListFiles("shaders", ".emissive", &count);
+	for (int i = 0; i < count; ++i)
+	{
+		void *data = nullptr;
+		const long length = ri.FS_ReadFile(va("shaders/%s", files[i]), &data);
+		if (!data)
+			continue;
+		std::istringstream input(std::string(static_cast<const char *>(data), length));
+		ri.FS_FreeFile(data);
+		std::string line;
+		for (int number = 1; std::getline(input, line); ++number)
+		{
+			const auto comment = line.find("//");
+			if (comment != std::string::npos)
+				line.resize(comment);
+			std::istringstream fields(line);
+			std::string name, trailing;
+			SurfaceEmission entry{};
+			if (!(fields >> name))
+				continue;
+			if (!(fields >> entry.diffuse >> entry.map >> entry.nits) || fields >> trailing ||
+				name.size() >= MAX_QPATH || entry.diffuse.size() >= MAX_QPATH || entry.map.size() >= MAX_QPATH ||
+				!(entry.nits > 0.0f && entry.nits <= 1000000.0f))
+			{
+				ri.Printf(PRINT_WARNING, "Invalid surface emission in %s:%d\n", files[i], number);
+				continue;
+			}
+			entry.diffuse = MaterialImageKey(entry.diffuse.c_str());
+			surfaceEmissions[MaterialImageKey(name.c_str())].push_back(entry);
 		}
 	}
 	if (files)
@@ -5055,7 +5103,7 @@ static void ApplyDecalMaterials()
 	if (decalMaterials.empty() || shader.isSky || shader.isPortal || shader.useDistortion)
 		return;
 
-	const auto found = decalMaterials.find(DecalMaterialKey(shader.name));
+	const auto found = decalMaterials.find(MaterialImageKey(shader.name));
 	if (found == decalMaterials.end())
 		return;
 
@@ -5066,7 +5114,7 @@ static void ApplyDecalMaterials()
 			shaderStage_t &stage = stages[i];
 			const textureBundle_t &diffuse = stage.bundle[TB_DIFFUSEMAP];
 			if (stage.ss || !diffuse.image[0] || diffuse.isLightmap ||
-				material.image != DecalMaterialKey(diffuse.image[0]->imgName))
+				material.image != MaterialImageKey(diffuse.image[0]->imgName))
 				continue;
 
 			const int blend = stage.stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
@@ -5144,6 +5192,53 @@ static void ApplyDecalMaterials()
 				}
 				break;
 			}
+		}
+	}
+}
+
+static void ApplySurfaceEmissions()
+{
+	if (surfaceEmissions.empty() || shader.defaultShader || shader.isSky || shader.isPortal ||
+		shader.useDistortion || shader.lightmapIndex[0] == LIGHTMAP_2D)
+		return;
+	const auto found = surfaceEmissions.find(MaterialImageKey(shader.name));
+	if (found == surfaceEmissions.end())
+		return;
+	for (int i = 0; i < MAX_SHADER_STAGES && stages[i].active; ++i)
+		if (stages[i].emissive || stages[i].glow || stages[i].decalSourceGain > 0.0f)
+			return;
+
+	for (int i = 0; i < MAX_SHADER_STAGES && stages[i].active; ++i)
+	{
+		shaderStage_t &stage = stages[i];
+		const textureBundle_t &diffuse = stage.bundle[TB_DIFFUSEMAP];
+		if (!diffuse.image[0] || diffuse.isLightmap || diffuse.tcGen != TCGEN_TEXTURE ||
+			diffuse.numImageAnimations > 1 || stage.ss || stage.isDetail ||
+			stage.alphaGen == AGEN_PORTAL || stage.alphaGen == AGEN_LIGHTING_SPECULAR)
+			continue;
+		const std::string image = MaterialImageKey(diffuse.image[0]->imgName);
+		for (const SurfaceEmission &entry : found->second)
+		{
+			if (entry.diffuse != image)
+				continue;
+			const int flags = diffuse.image[0]->flags &
+				(IMGFLAG_CLAMPTOEDGE | IMGFLAG_MIPMAP | IMGFLAG_PICMIP | IMGFLAG_NO_COMPRESSION);
+			image_t *map = R_FindImageFile(entry.map.c_str(), IMGTYPE_COLORALPHA,
+				flags | IMGFLAG_SRGB | IMGFLAG_NOLIGHTSCALE);
+			if (!map)
+			{
+				ri.Printf(PRINT_WARNING, "Missing surface emission map %s for %s\n", entry.map.c_str(), shader.name);
+				continue;
+			}
+			stage.bundle[TB_EMISSIVEMAP].image[0] = map;
+			stage.bundle[TB_EMISSIVEMAP].tcGen = diffuse.tcGen;
+			stage.bundle[TB_EMISSIVEMAP].numTexMods = diffuse.numTexMods;
+			stage.bundle[TB_EMISSIVEMAP].texMods = diffuse.texMods;
+			stage.emissive = stage.emissivePhysical = qtrue;
+			stage.emissiveLuminance = entry.nits;
+			VectorSet(stage.emissiveColor, 1.0f, 1.0f, 1.0f);
+			ri.Printf(PRINT_DEVELOPER, "surface emission: %s %s %.0f nits\n", shader.name, entry.map.c_str(), entry.nits);
+			return;
 		}
 	}
 }
@@ -5462,6 +5557,7 @@ static shader_t *FinishShader( void ) {
 		stage = CollapseStagesToGLSL();
 	}
 	ApplyDecalMaterials();
+	ApplySurfaceEmissions();
 	for (int es = 0; es < MAX_SHADER_STAGES && stages[es].active; ++es)
 	{
 		R_ClassifyEmissiveStage(&shader, &stages[es]);
@@ -6717,6 +6813,7 @@ void R_InitShaders( qboolean server ) {
 		CreateInternalShaders();
 
 		LoadDecalMaterials();
+		LoadSurfaceEmissions();
 		ScanAndLoadShaderFiles();
 
 		CreateExternalShaders();
