@@ -4207,6 +4207,7 @@ typedef struct {
 	image_t		*entityGridDirected;
 	image_t		*entityGridDirection;
 	color4ub_t	entityGridStyleColors[MAX_LIGHT_STYLES];
+	uint64_t	entityGridStylesUsed;
 	qboolean	entityGridL1;	// r_entityLightProbes: the three volumes hold L1 probes (R, G, B: C1.xyz, C0)
 	// r_entitySunLight: directed light of a fully sunlit grid cell (raw grid units, style 0),
 	// the median of the cells lit from the sun direction (R_CalibrateEntitySun)

@@ -4647,7 +4647,10 @@ static const mgrid_t *R_DenseLightGridCell(const world_t *world, int denseIndex)
 static void R_PackEntityLightGrid(world_t *world, uint16_t *ambient,
 	uint16_t *directed, byte *direction)
 {
+	static_assert(MAX_LIGHT_STYLES <= 64, "Entity grid style mask is too small");
 	const bool hdr = world->hdrLightGrid != NULL;
+	if (direction)
+		world->entityGridStylesUsed = 0;
 	for (int i = 0; i < world->numGridArrayElements; i++)
 	{
 		const mgrid_t *cell = R_DenseLightGridCell(world, i);
@@ -4669,6 +4672,8 @@ static void R_PackEntityLightGrid(world_t *world, uint16_t *ambient,
 				const byte style = cell->styles[styleSlot];
 				if (style == LS_LSNONE)
 					break;
+				if (direction && style < MAX_LIGHT_STYLES)
+					world->entityGridStylesUsed |= uint64_t{1} << style;
 				for (int c = 0; c < 3; c++)
 				{
 					const float styleFactor = styleColors[style][c] * (1.0f / (255.0f * 255.0f));
@@ -4882,10 +4887,20 @@ qboolean R_EntityLightProbesWanted(void)
 
 void R_UpdateEntityLightGridTextures(world_t *world)
 {
-	// the L1 probes are built once at load (no light style refresh)
-	if (world && world->entityGridAmbient && !world->entityGridL1 && !world->hdrLightGrid &&
-		memcmp(world->entityGridStyleColors, styleColors, sizeof(world->entityGridStyleColors)) != 0)
-		R_BuildEntityLightGridTextures(world, qtrue);
+	// L1 probes and HDR grids do not respond to runtime LDR styles.
+	if (!world || !world->entityGridAmbient || world->entityGridL1 || world->hdrLightGrid)
+		return;
+
+	// Only the RGB values of styles referenced by this grid affect the uploads.
+	for (int style = 0; style < MAX_LIGHT_STYLES; ++style)
+	{
+		if ((world->entityGridStylesUsed & (uint64_t{1} << style)) &&
+			memcmp(world->entityGridStyleColors[style], styleColors[style], 3) != 0)
+		{
+			R_BuildEntityLightGridTextures(world, qtrue);
+			return;
+		}
+	}
 }
 
 // Merged (ambient + directed) light grid as one filterable 3D texture. Built
