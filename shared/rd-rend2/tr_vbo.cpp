@@ -805,11 +805,31 @@ size_t RB_BindAndUpdateFrameUniformBlock(uniformBlock_t block, void *data)
 	gpuFrame_t *thisFrame = backEndData->currentFrame;
 	const byte currentFrameScene = thisFrame->currentScene;
 	const size_t offset = thisFrame->uboWriteOffset[currentFrameScene];
+	const GLuint ubo = thisFrame->ubo[currentFrameScene];
 
-	RB_BindUniformBlock(thisFrame->ubo[currentFrameScene], block, offset);
+	RB_BindUniformBlock(ubo, block, offset);
+	// A cached indexed binding can leave a different buffer bound to the target.
+	if (glState.currentGlobalUBO != ubo)
+	{
+		qglBindBuffer(GL_UNIFORM_BUFFER, ubo);
+		glState.currentGlobalUBO = ubo;
+	}
 
-	qglBufferSubData(GL_UNIFORM_BUFFER,
-			thisFrame->uboWriteOffset[currentFrameScene], blockInfo->size, data);
+	// The frame fence protects reuse and this allocation is beyond all
+	// ranges already submitted for the scene. BufferSubData can still
+	// serialize against earlier draws using the same buffer object.
+	void *mapped = qglMapBufferRange(GL_UNIFORM_BUFFER, offset, blockInfo->size,
+		GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+	if (mapped)
+	{
+		memcpy(mapped, data, blockInfo->size);
+		if (!qglUnmapBuffer(GL_UNIFORM_BUFFER))
+			ri.Error(ERR_DROP, "Could not finish updating the frame uniform buffer");
+	}
+	else
+	{
+		qglBufferSubData(GL_UNIFORM_BUFFER, offset, blockInfo->size, data);
+	}
 
 	const int alignment = glRefConfig.uniformBufferOffsetAlignment - 1;
 	const size_t alignedBlockSize = (blockInfo->size + alignment) & ~alignment;
