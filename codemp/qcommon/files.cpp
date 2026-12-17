@@ -1356,8 +1356,8 @@ long FS_FOpenFileRead( const char *filename, fileHandle_t *file, qboolean unique
 		return -1;
 	}
 
-	isUserConfig = !Q_stricmp( filename, "autoexec.cfg" ) || !Q_stricmp( filename, Q3CONFIG_CFG ) ||
-		!Q_stricmpn( filename, MAP_CONFIG_DIRECTORY, sizeof( MAP_CONFIG_DIRECTORY ) - 1 );
+	const bool isMapConfig = !Q_stricmpn( filename, MAP_CONFIG_DIRECTORY, sizeof( MAP_CONFIG_DIRECTORY ) - 1 );
+	isUserConfig = !Q_stricmp( filename, "autoexec.cfg" ) || !Q_stricmp( filename, Q3CONFIG_CFG );
 
 	//
 	// search through the path, one element at a time
@@ -1389,8 +1389,12 @@ long FS_FOpenFileRead( const char *filename, fileHandle_t *file, qboolean unique
 					continue;
 				}
 
-				// User configs, including map configs, must be loose files.
 				if ( isUserConfig ) {
+					continue;
+				}
+				// A remote server can select the map and supply PK3s with scripts.
+				if ( isMapConfig && ( !com_sv_running || !com_sv_running->integer ||
+					!Q_stricmpn( search->pack->pakBasename, "dl_", 3 ) ) ) {
 					continue;
 				}
 
