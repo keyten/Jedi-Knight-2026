@@ -52,14 +52,15 @@ void main()
     return compile_program([(GL_VERTEX, header + vs), (GL_FRAGMENT, header + fs)], "sky diffuse")
 
 
-def sample(prog, texture, node_count, bounds, origin, normal, shape, mode=1, sun=0, prefilter=(0, 0)):
+def sample(prog, texture, node_count, bounds, origin, normal, shape, mode=1, sun=0, prefilter=(0, 0),
+           direction=(0, 0, 1), diameter=0.53):
     gl("glUseProgram", None, U)(prog)
     gl("glUniform1i", None, I, I)(uloc(prog, "u_SkyDiffuseBuffer"), 0)
     bind_buffer(0, texture)
     v4(prog, "u_SkyDiffuseParams", (mode, 64, node_count, shape))
     v4(prog, "u_SkyDiffuseDome", (0, 0, 0, prefilter[0]))
     v4(prog, "u_SkyDiffuseBounds", bounds)
-    v4(prog, "u_SkyDiffuseSun", (0, 0, 1, 1 - np.cos(np.deg2rad(0.53 / 2))))
+    v4(prog, "u_SkyDiffuseSun", (*direction, 1 - np.cos(np.deg2rad(diameter / 2))))
     v4(prog, "u_SkyDiffuseSunRgb", (sun, sun, sun, prefilter[1]))
     v4(prog, "receiverPosition", (*origin, 0))
     v4(prog, "receiverNormal", (*normal, 0))
@@ -88,6 +89,7 @@ def main():
     cases = [
         ("open overcast", open_sky, 2, up, 1, 0.002),
         ("open sunny", open_sky, 2, up, 2, 0.002),
+        ("tilted white", open_sky, 2, (0.6, 0, 0.8), 2, 0.025),
         ("vertical wall", open_sky, 2, wall, 1, 0.025),
         ("rotated wall", open_sky, 2, diagonal, 1, 0.025),
         ("sealed box", np.concatenate([open_sky, box((-5, -5, -5), (5, 5, 5))]), 2, up, 1, 1e-7),
@@ -121,6 +123,17 @@ def main():
                 on = sample(prog, texture, nodes, bounds, origin, normal, shape, mode=0, sun=1)
                 assert np.allclose(on, [0, 0, 1], atol=0.0001)
                 assert np.array_equal(got, sample(prog, texture, nodes, bounds, origin, normal, shape))
+            if label in ("open sunny", "sealed box", "small window"):
+                # A moon above a sloping receiver. The narrow skylight admits
+                # dome energy but the beam misses the opening altogether.
+                direction = (0.6, 0, 0.8)
+                for n, projection in ((up, 0.8), (direction, 1), ((-0.6, 0, -0.8), 0)):
+                    disk = sample(prog, texture, nodes, bounds, origin, n, shape,
+                                  mode=0, sun=1, direction=direction)
+                    assert disk[0] == disk[1] == 0
+                    normalized = disk[2] / np.cos(np.deg2rad(0.53 / 4)) ** 2
+                    expected = projection if label == "open sunny" else 0
+                    assert abs(normalized - expected) < 0.001, (label, normalized)
             if label == "small window":
                 assert got[0] > 0 and got[1] > 0
         assert gl("glGetError", U)() == 0

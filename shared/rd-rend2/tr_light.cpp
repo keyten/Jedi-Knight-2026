@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_light.c
 
 #include "tr_local.h"
+#include "tr_lightscene.h"
 
 #include <algorithm>
 #include <vector>
@@ -639,8 +640,17 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 		VectorCopy( ent->e.origin, lightOrigin );
 	}
 
-	// if NOWORLDMODEL, only use dynamic lights (menu system, etc)
-	if ( !(refdef->rdflags & RDF_NOWORLDMODEL )
+	// Masked worlds must not reintroduce the missing grid via the fixed
+	// fallback sun or minimum ambient. Preserve menu and view weapon lighting.
+	const bool sceneSky = R_LightSceneSkyRequested() && R_LightSceneSkyActive() &&
+		!(refdef->rdflags & RDF_NOWORLDMODEL) && !(ent->e.renderfx & RF_DEPTHHACK);
+	if (sceneSky)
+	{
+		VectorClear(ent->ambientLight);
+		VectorClear(ent->directedLight);
+		VectorSet(ent->lightDir, 0, 0, 1);
+	}
+	else if ( !(refdef->rdflags & RDF_NOWORLDMODEL )
 		&& tr.world->lightGridData ) {
 		R_SetupEntityLightingGrid( ent, tr.world );
 	} else {
@@ -652,7 +662,7 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 	}
 
 	// only do min lighting when there is no hdr light data
-	if (tr.hdrLighting != qtrue)
+	if (!sceneSky && tr.hdrLighting != qtrue)
 	{
 		if (ent->e.renderfx & RF_MINLIGHT)
 		{ //the minlight flag is now for items rotating on their holo thing

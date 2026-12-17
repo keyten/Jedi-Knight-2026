@@ -76,9 +76,15 @@ void report()
 	ri.Printf(PRINT_ALL, "LightScene mode=%d map=%s status=%s reason=%s active=%s ownership=%s\n",
 		r_lightScene->integer, last.world.map.c_str(), status.empty() ? "inactive" : status.c_str(),
 		reason.empty() ? "-" : reason.c_str(), view ? "yes" : "no",
-		R_LocalSceneRequested() ? "legacy-diffuse" : "legacy (no adapters)");
+		R_LocalSceneRequested() ? "see local and sky plans" : R_LightSceneSkyRequested() ? "see sky plan" : "legacy (no adapters)");
 	if (R_LocalSceneRequested()) R_LocalSceneReport();
+	if (R_LightSceneSkyRequested()) R_LightSceneSkyInfo();
 	if (!view) return;
+	if (R_LightSceneSkyRequested())
+		ri.Printf(PRINT_ALL, "LightScene raw lux horizontal=%g diskHorizontal=%g diameterDeg=%g toEmitter=(%g %g %g) scenePerNit=%g\n",
+			view->diffuseHorizontalLux + view->directNormalLux * view->toEmitter.z,
+			view->directNormalLux * view->toEmitter.z, view->diameterDegrees,
+			view->toEmitter.x, view->toEmitter.y, view->toEmitter.z, r_pbrPhysicalToScene->value);
 	int rect=0, tube=0, spot=0, point=0, counts[ChannelCount]{};
 	for (const auto &s : view->sources)
 	{
@@ -151,8 +157,11 @@ void R_LightSceneFinish(LightScene::Attempt candidate)
 	const bool refresh = R_LocalSceneRequested() && (candidate.view || !publication.acquire());
 	publication.commit(std::move(candidate));
 	if (refresh) R_LoadAreaLights(publication.report().world.map.c_str());
+	if (R_LightSceneSkyRequested()) R_LightSceneSkyPublish(publication.acquire());
 	report();
 }
+
+bool R_LightSceneDiagnosticsAllowed() { return cheats(); }
 
 void R_LightSceneInfo_f() { if (cheats()) report(); }
 

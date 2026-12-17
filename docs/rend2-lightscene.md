@@ -20,10 +20,9 @@ vid_restart
 ```
 
 Mode 1 validates only. Mode 2 also allows the renderer front end to acquire a
-snapshot. The optional [local lighting adapter](rend2-lightscene-local.md)
-uses it for independent highlights and fog in either PBR mode. Legacy
-retains world and object diffuse. Without the adapter the existing
-`.arealights.json` and `r_ltcReloadLights` remain independent.
+snapshot. The [local adapter](rend2-lightscene-local.md) and the sky
+adapters below are independent opt-ins. Without these adapters the existing
+local, dome and directional lighting paths retain ownership.
 
 To revert to the default (latched, no archive):
 
@@ -31,6 +30,162 @@ To revert to the default (latched, no archive):
 set r_lightScene 0
 vid_restart
 ```
+
+## Direct sky on verified unbaked worlds
+
+The two independent SP/MP switches default to 0 and use CVAR_LATCH without
+archive. Modes 0 and 1 ignore both switches. Example isolated diagnostic cfg
+for a masked map (the renderer never sets these dependencies for you)
+
+```cfg
+set r_lightScene 2
+set r_lightSceneDome 1
+set r_lightSceneDirectional 1
+set r_hdr 1
+set r_toneMap 1
+set r_linearLighting 1
+set r_pbrPhysical 1
+set r_skyDiffuse 0
+set r_sunlightMode 0
+set r_forceSun 0
+set r_atmosphere 0
+set r_entityLightGrid 0
+set r_characterLighting 0
+set r_emitterLightProbes 0
+set r_lightReconUse 0
+set r_ltcAutoAreaLights 0
+set r_diffuseIBL 0
+set r_ssgi 0
+vid_restart
+```
+
+Map scripts can override live switches after world initialization. Check
+r_lightSceneInfo again after devmap. In particular, a mapcfg enabling
+r_forceSun disables both terms. The disposable capture reasserts
+r_forceSun 0 and r_atmosphere 0 after map scripts finish. The renderer
+never changes either value.
+
+Use either value of r_pbrPhysical. For the physical auto camera tests we also
+set r_cameraMode 2 and r_gameplayAutoExposure 1 in the disposable profile.
+For rollback set r_lightScene, r_lightSceneDome and r_lightSceneDirectional
+to 0, run vid_restart and return to the original profile and BSP.
+
+The packaging tool checks the original SHA-256, masks only RGB energy in
+lightmaps, grid and vertex styles with capture_sky_diffuse.masked_bsp, prints
+both hashes and binds a test copy of the JSON to the resulting BSP bytes.
+The runtime independently verifies the actual loaded hash and zero energy.
+External lighting is refused. A stock full bake keeps all owners and reports
+`full bake: independent disk/dome require separated layers or verified unbaked BSP`.
+No subtraction or recovery of lamps occurs. An invalid initial scene or
+missing sky geometry requires a map reload after repair. Successful JSON
+reloads reuse validated geometry and replace both lighting terms together.
+
+For opaque lightall receivers (world and objects), direct dome and disk
+use the existing static SURF_SKY visibility BVH. Local and indirect owners
+remain legacy, normally black on these fixtures. No new lighting for
+transparent draws, view weapons, sky portals or MD3 instancing. The disk
+does not replace the visible skybox. No occlusion by moving objects.
+r_skyDiffuseSamples still controls dome quadrature (12 by default).
+r_skyDiffuseMode and r_skyDiffuseSun are exclusive to the old diagnostic.
+
+DHI is diffuse horizontal lux. Dome radiance above the horizon in cd/m² is
+DHI × colorY1 × f(z) / π. The sunny and overcast profiles are respectively
+1.4 − 0.6z and 3(1 + 2z)/7. The four disk rays point toward the emitter.
+For full angular diameter d the average axial projection is cos²(d/4).
+Dividing by this factor preserves normal illuminance DNI. On an open
+horizontal receiver the ideal total is DHI + DNI × toEmitter.z. Finite
+sampling approximates oblique projections and partial occlusion. Linear
+Rec.709 Y=1 colors carry no intensity. The shader's diffuse reflectance
+already represents albedo with material transmission, so E/π is scaled
+once by r_pbrPhysicalToScene. Background luminance and exposure are separate.
+Period never enters the calculation.
+
+### Reproduction on Windows
+
+Use a workbench with authored relighting data, survey/index.json for each
+map and the SP support DLLs. Set $root to that checkout, $base to the stock
+base directory. Run the exporter there, then from the renderer checkout
+
+```powershell
+Push-Location $root
+python -m projects.relighting.export_lightscene
+Pop-Location
+cmake -S . -B build -G "Visual Studio 16 2019" -A x64 -DBuildSPRend2=ON -DBuildMPRend2=ON -DBuildSPRdVanilla=OFF -DBuildMPRdVanilla=OFF
+cmake --build build --config Release --target rdsp-rend2_x86_64 rend2_glslc openjk_sp.x86_64 rd-rend2_x86_64 -- /m:3
+python tools/rend2/test_sky_diffuse_gl.py
+$run = @("tools/rend2/capture_lightscene_sky.py","--root",$root,"--base",$base,"--bin","build/Release")
+python @run --out build/review --maps yavin1 hoth2 t3_byss t3_stamp
+python @run --out build/nightFix --maps t3_bounty t2_rogue
+python @run --out build/studyFix --maps t3_bounty t2_rogue --study
+python @run --out build/relative --maps yavin1 --physical 0 --views 1
+python @run --out build/invalid --maps yavin1 --bad --views 1
+python @run --out build/stock --maps yavin1 --stock --timing --views 1
+python @run --out build/stockOff --maps yavin1 --stock --mode 0 --timing --views 1
+python @run --out build/checkOne --maps yavin1 --mode 1 --timing --views 1
+python @run --out build/checkOff --maps yavin1 --mode 0 --timing --views 1
+python @run --out build/checkOn --maps yavin1 --timing --views 1
+python @run --out build/check4 --maps yavin1 --timing --views 1 --samples 4
+python @run --out build/perfDisk --maps yavin1 --timing --views 1 --parts disk
+python @run --out build/perfDome --maps yavin1 --timing --views 1 --parts dome
+python tools/rend2/report_lightscene_sky.py build/review build/nightFix build/studyFix build/checkOff build/checkOn build/check4
+```
+
+Use fresh output directories. Python needs NumPy and the GL tests need
+w64devkit g++ on PATH. For repeatable SP game RNG the test-only engine
+used 12345 instead of com_frameTime as the randomSeed argument to ge->Init
+in code/server/sv_game.cpp. That change is excluded from production.
+The capture uses fixedtime 16. Timing runs freeze shader time and omit
+exposure readbacks. The study pack uses only the two authored night targets.
+It never edits exported scenes or the installed game.
+
+### Diagnostic measurements, 2026-12-17
+
+The hidden GL test used the production integrator with 64 dome rays and
+a 65,536-ray CPU reference. Open white horizontal response was 0.999859
+overcast and 0.999683 sunny. The tilted white test gave 0.911832 vs 0.924339,
+the narrow window 0.016741 vs 0.018442. The sealed box and untagged sky
+gave zero. The oblique beam missed the window as expected.
+
+Hidden SP, 384×216, physical auto, gameplay meter, bounds −6 to 20 EV.
+First shot from each route below. Visibility is the CPU reference fraction
+above a horizontal probe at the camera. HDR Y samples the central ROI.
+Raw is the log meter value reported by the camera. HDR clipping was zero.
+LDR clipping is a fraction. An absent dome and disk skip BVH allocation.
+
+| Map | DHI / DNI lx | Visibility | HDR Y | Raw | Target / applied EV | LDR clip |
+| --- | --- | ---: | ---: | ---: | --- | ---: |
+| yavin1 | 9228 / 22544 | .2544 | .01641 | −8.170 | 10.288 / 10.288 | .1116 |
+| hoth2 | 8982 / 0 | .9474 | .26857 | −1.847 | 14.441 / 14.442 | 0 |
+| t2_rogue | 5760 / 7994 | .6723 | .01087 | −6.818 | 9.470 / 9.470 | .0122 |
+| t2_rogue study | 1.5 / .2 | .6723 | .00000146 | −8.855 | 7.433 / 7.363 | .0238 |
+| t3_bounty | 6400 / 10805 | .5094 | .01132 | −7.363 | 8.925 / 8.923 | .0286 |
+| t3_bounty study | .06 / .22 | .5094 | .0000161 | −13.519 | 2.769 / 2.751 | .0459 |
+| t3_byss | 4290 / 0 | 0 | .000223 | −6.874 | 9.414 / 9.414 | .0299 |
+| t3_stamp | 0 / 0 | — | .00000459 | −12.000 | 4.288 / 4.311 | .0129 |
+
+The two night routes cut outside → inside → outside. Both inside probes
+gave zero sky visibility. The interior t3_bounty shot still differed by
+0.306 EV after 817 ms of samples (0.275 EV study). Exterior return reached
+8.922 vs 8.917 target and 9.470 vs 9.469 on t2_rogue. Cuts can reset the
+meter. Zero reported settling time means within 0.25 EV on the first
+tracked frame. The study targets leave dark surfaces against bright
+legacy emission. The test deliberately removes all static RGB including
+indoor lamps. These frames do not establish campaign calibration.
+
+GPU investigation on RTX 2060, yavin1 view 1, 32 timing records per case.
+Depth costs varied considerably with other workloads. Median per-frame
+Main View minus its depth prepass in ms was 0.699 off, 7.569 with both,
+3.580 with four dome samples instead of twelve. The earlier isolated
+component runs gave 2.122 disk and 6.746 dome. These are indicative GPU
+intervals, not frame times or a zero-overhead claim. Modes 0 and 1 produced
+identical TGA bytes. On stock BSP the mean absolute channel difference
+between rejection and off was 0.00019 on the 8-bit scale.
+
+Keep 12 samples for review. Four cost less but undersample small openings.
+The existing shader skips disabled emitters. Latched conflicts reject the
+extra permutation before compilation. For production cost comparable to
+legacy, precompute separate visibility or irradiance layers for static
+receivers. Runtime per-fragment BVH traversal remains diagnostic.
 
 ## Publication and diagnostics
 
@@ -41,7 +196,7 @@ generation and relevant cookie hashes. Never persist a vector index as a
 source ID. A successful load replaces the whole view, including its ID index.
 A failure retains only a view of the current world. Map change and shutdown
 detach it. No existing GPU cache depends on the view. Values remain in
-nits, candela, lux and BSP units. Conversion belongs to future consumers.
+nits, candela, lux and BSP units. Conversion occurs at the shading boundary.
 
 Example output from t2_rogue:
 
