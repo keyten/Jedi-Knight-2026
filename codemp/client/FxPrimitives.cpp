@@ -1692,7 +1692,11 @@ void CEmitter::UpdateAngles(void)
 //----------------------------
 void CLight::Draw(void)
 {
-	if ( mSpot )
+	if ( mFill )
+	{
+		theFxHelper.AddFillLight( mOrigin1, mRefEnt.radius, mRefEnt.origin, mFillShadows );
+	}
+	else if ( mSpot )
 	{
 		// rend2 spot lights; the point light below with other renderers
 		theFxHelper.AddSpotLightToScene( mOrigin1, mSpotDir, mRefEnt.radius, mRefEnt.origin,

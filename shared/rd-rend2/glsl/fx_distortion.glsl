@@ -1,7 +1,7 @@
 /*[Vertex]*/
 // r_fxDistortion heat haze / shock distortion (tr_fxupgrades.cpp,
 // docs/rend2-fx-upgrades.md). Default: instanced camera facing quads of the
-// classified FX sources, added into a half resolution offset buffer.
+// authored EFX sources, added into a half resolution offset buffer.
 // USE_COMPOSITE: one full screen pass that refracts the scene by it.
 #if defined(USE_COMPOSITE)
 void main()

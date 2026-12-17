@@ -259,6 +259,8 @@ protected:
 	char		mBoltNum;
 
 	// spot cone (the efx "spot" group), a point light when mSpot is false
+	bool		mFill = false;
+	bool		mFillShadows = false;
 	bool		mSpot;
 	vec3_t		mSpotLocalDir;	// in the effect / bolt axes
 	vec3_t		mSpotDir;		// world, updated from the bolt every frame when relative
@@ -281,6 +283,8 @@ public:
 		mSpot = false;
 		mSpotCookie = 0; mSpotCookieRoll = 0.0f; VectorClear( mSpotUp );
 	}
+
+	void SetFill( bool shadows ) { mFill = true; mFillShadows = shadows; }
 
 	// ax: the effect's axes when it was created (the bolt's for a relative
 	// light until its first update)

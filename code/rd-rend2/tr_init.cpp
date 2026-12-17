@@ -4829,14 +4829,14 @@ extern "C" Q_EXPORT const refLensWaterExport_t* QDECL GetRefLensWaterAPI ( void 
 
 /*
 @@@@@@@@@@@@@@@@@@@@@
-GetRefFxEventAPI
+GetRefFxLayerAPI
 
-Optional extension (tr_public.h): played efx events, tr_fxupgrades.cpp
+Optional extension (tr_public.h): authored EFX layers, tr_fxupgrades.cpp
 @@@@@@@@@@@@@@@@@@@@@
 */
-extern "C" Q_EXPORT const refFxEventExport_t* QDECL GetRefFxEventAPI ( void ) {
-	static const refFxEventExport_t fxEvents = { RE_AddFxEvent, RE_FxEventsWanted };
-	return &fxEvents;
+extern "C" Q_EXPORT const refFxLayerExport_t* QDECL GetRefFxLayerAPI ( void ) {
+	static const refFxLayerExport_t fxLayers = { RE_AddFxLayer };
+	return &fxLayers;
 }
 extern "C" Q_EXPORT const refWaterInteractionExport_t* QDECL GetRefWaterInteractionAPI ( void ) {
 	static const refWaterInteractionExport_t waterInteraction = { RE_AddWaterImpulse, RE_SetWaterSources };

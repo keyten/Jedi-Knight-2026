@@ -545,30 +545,29 @@ typedef struct {
 	float		duration;		// seconds, LENSWATER_SPRAY only (0 = default)
 } refLensWaterEvent_t;
 
-// One played FX event for the rend2 FX upgrades (docs/rend2-fx-upgrades.md):
-// r_fxGpuParticles secondary sparks / embers and r_fxLayering missing layers.
-// Posted by the FX scheduler through the optional renderer extension
-// GetRefFxEventAPI; the class comes from shared/fx/FxLayering.h.
-#define FXEV_CLASS_NONE			0
-#define FXEV_CLASS_IMPACT_METAL	1
-#define FXEV_CLASS_IMPACT_STONE	2
-#define FXEV_CLASS_IMPACT_ENERGY	3
-#define FXEV_CLASS_EXPLOSION	4
-#define FXEV_CLASS_MUZZLE		5
-#define FXEV_CLASS_FIRE			6
-#define FXEV_CLASS_SPARKS		7
-#define FXEV_HAS_LIGHT			1
-#define FXEV_HAS_DECAL			2
-#define FXEV_HAS_SPARKS			4
-#define FXEV_HAS_DUST			8
-#define FXEV_HAS_DISTORTION		16
-typedef struct refFxEvent_s {
-	float		origin[3];
-	float		dir[3];			// effect forward (impact normal), unit or zero
-	int			fxClass;		// FXEV_CLASS_*
-	int			has;			// FXEV_HAS_*: layers the effect already has
-	float		scale;			// 1 = stock size
-} refFxEvent_t;
+// Explicit layer of an authored EFX, submitted through GetRefFxLayerAPI.
+typedef enum {
+	FX_LAYER_HAZE,
+	FX_LAYER_SHOCKWAVE,
+	FX_LAYER_SPARKS,
+	FX_LAYER_EMBERS,
+	FX_LAYER_DUST,
+	FX_LAYER_FILL_LIGHT,
+	FX_LAYER_COUNT
+} refFxLayerType_t;
+
+typedef struct refFxLayer_s {
+	refFxLayerType_t type;
+	float origin[3];
+	float dir[3];          // world-space emission axis for sparks and dust
+	float color[3];        // fill light RGB
+	float radius;          // world units for distortion and fill light
+	float strength;        // relative distortion amplitude or spark heat
+	int life;              // distortion duration, milliseconds
+	int age;               // elapsed milliseconds since the scheduled spawn
+	int count;             // particles in this GPU burst
+	qboolean shadows;      // allow a fill light to enter the dynamic shadow budget
+} refFxLayer_t;
 
 // World-space disturbances for the modern water surface.  The leading fields
 // retain the original interaction API layout; the remaining fields describe a

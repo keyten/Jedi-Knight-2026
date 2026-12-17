@@ -53,6 +53,16 @@ inline uint64_t Fingerprint(const void* bytes, size_t size) {
     return hash;
 }
 
+// The stock override builder retains the complete original EFX as its prefix.
+// Reviewed ordinals in that prefix keep their fingerprints. The appended
+// layers have no corresponding reviewed ordinals.
+inline uint64_t EffectFingerprint(const char* bytes, size_t size) {
+    static const char marker[] = "\n// Rend2 authored FX layers (append-only)\n";
+    const char* end = bytes + size;
+    const char* suffix = std::search(bytes, end, marker, marker + sizeof(marker) - 1);
+    return Fingerprint(bytes, suffix - bytes);
+}
+
 inline bool Token(const std::string& text, const char* token) {
     const std::string lower = LowerPath(text);
     const std::string word(token);

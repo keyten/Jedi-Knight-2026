@@ -227,6 +227,7 @@ CPrimitiveTemplate &CPrimitiveTemplate::operator=(const CPrimitiveTemplate &that
 	mSpotOuter			= that.mSpotOuter;
 	VectorCopy( that.mSpotDir, mSpotDir );
 	mSpotShadows		= that.mSpotShadows;
+	mFillShadows		= that.mFillShadows;
 	mSpotCookie			= that.mSpotCookie;
 	mSpotCookieRoll		= that.mSpotCookieRoll;
 
@@ -2436,6 +2437,8 @@ bool CPrimitiveTemplate::ParsePrimitive( CGPGroup *grp )
 		}
 		else if ( !Q_stricmp( key, "materialImpact" ) )
 			ParseMaterialImpact( val );
+		else if ( mType == FillLight && !Q_stricmp( key, "shadows" ) )
+			mFillShadows = atoi( val ) != 0;
 		else if ( !Q_stricmp( key, "lensEvent" ) )
 			ParseLensEvent( val );
 		else

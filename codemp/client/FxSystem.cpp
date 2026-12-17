@@ -265,15 +265,28 @@ void SFxHelper::AdjustTime( int frametime )
 }
 
 //------------------------------------------------------
-bool SFxHelper::FxEventsWanted( void )
+extern bool gEffectsInPortal;
+
+bool SFxHelper::CanAddFxLayer( void )
 {
-	return reFxEvents && reFxEvents->AddFxEvent && reFxEvents->FxEventsWanted && reFxEvents->FxEventsWanted();
+	return !gEffectsInPortal && reFxLayers && reFxLayers->AddFxLayer;
 }
 
-//------------------------------------------------------
-void SFxHelper::AddFxEvent( const refFxEvent_t &event )
+void SFxHelper::AddFxLayer( const refFxLayer_t &layer )
 {
-	reFxEvents->AddFxEvent( &event );
+	if ( CanAddFxLayer() )
+		reFxLayers->AddFxLayer( &layer );
+}
+
+void SFxHelper::AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows )
+{
+	refFxLayer_t layer = {};
+	layer.type = FX_LAYER_FILL_LIGHT;
+	VectorCopy( origin, layer.origin );
+	VectorCopy( color, layer.color );
+	layer.radius = radius;
+	layer.shadows = shadows ? qtrue : qfalse;
+	AddFxLayer( layer );
 }
 
 //------------------------------------------------------

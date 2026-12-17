@@ -205,23 +205,16 @@ Ordinary smoke sprites keep their painted color everywhere: bright white smoke i
 
 ## Light from sparks and fire
 
-Sparks, blaster bolts, fire and flashes in stock effects are bright on screen, but most of them light nothing around them. With this, glowing effect sprites become short-lived lights: a fire tints the wall next to it, a shower of sparks flickers on the floor. Nearby sprites share one light, only the brightest are kept, and these lights cast no shadows, so they stay cheap. Effects that already carry their own light are left alone. Needs `r_forwardPlus 1`.
+Fire and sparks can illuminate nearby floors, walls and characters through authored lights in the EFX file. Standard `Light` handles brief flashes. `FillLight` gives repeated fires a separate per-scene budget and combines coincident submissions. The stock overrides give fire lights `shadows 1`.
 
-**Cost:** light (a few extra lights in the Forward+ list).
+- `r_fxLights 1` enables `FillLight`. `r_fxLightsMax 16` sets its scene budget.
+- `r_dlightMode 2` enables dynamic light shadows. Apply the setting with `vid_restart`.
+- `r_fxLightsCompare 2` suppresses `FillLight` for comparison.
 
-- `r_fxLights 0` — 1 on.
-- `r_fxLightsMax 16` — most effect lights at once.
-- `r_fxLightsScale 7` — how far the light reaches for a given glow.
-- `r_fxLightsMerge 64` — sprites closer than this (in units) share one light.
-
-**Compare:** `r_fxLightsCompare` — 2 off (no split screen: a light reaches both sides).
-
-**How it works.** Every frame the glowing (additive) effect sprites are collected, their brightness is estimated from color and size (stock fires use measured values from the effect tables), sprites close to each other are merged, and the brightest groups become point lights whose reach grows with the square root of their power.
-
-Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#1-fx-lights-r_fxlights).
+[Design and authoring reference](../rend2-fx-upgrades.md#1-fx-lights-r_fxlights).
 
 <!-- gallery:effects/light-from-sparks-and-fire -->
-**Before / after:** t3_stamp, Standing on the factory floor beside the cargo container. Authored stationary sprite with the stock fire2 shader, radius 24, color 1/0.25/0.05. Effect-light scale 28 (default 7), maximum 32, exposure +1. Area lights, SSGI and volumetric fog bypassed.
+**Historical before / after:** t3_stamp, Standing on the factory floor beside the cargo container. Authored stationary sprite with the stock fire2 shader, radius 24, color 1/0.25/0.05. Effect-light scale 28 (default 7), maximum 32, exposure +1. Area lights, SSGI and volumetric fog bypassed.
 
 ![Fire sprite without an extracted light](../rendering-gallery/effects/light-from-sparks-and-fire-before.jpg)
 
@@ -230,22 +223,16 @@ Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#1-fx-lights-r_fxlig
 
 ## Heat haze
 
-Hot air above fire, explosions and muzzle flashes bends what is behind it, and explosions with a shock ring push a ripple through the scene. Stock effects have no such layer; this adds it to effects recognized as fire, explosions, flashes and shock waves. The haze is weaker far away and doesn't show through walls.
+An EFX file can add `Haze` to fire, explosions or flashes, and `Shockwave` for an expanding ripple. The renderer draws authored fields at half resolution and uses scene depth when compositing them.
 
-**Cost:** light (one half-resolution pass and one full-screen pass when such effects are on screen).
+- `r_fxDistortion 1` enables the pass after `vid_restart`.
+- `r_fxDistortionStrength 1` sets the global strength. `r_fxDistortionMax 96` caps the number of fields per scene.
+- `r_fxDistortionCompare` supports 1 for a split screen and 2 to suppress the effect.
 
-- `r_fxDistortion 0` — 1 on; needs `vid_restart`.
-- `r_fxDistortionStrength 1` — amount of distortion.
-- `r_fxDistortionMax 96` — most distorting sprites at once.
-
-**Compare:** `r_fxDistortionCompare` — 1 split screen, 2 off.
-
-**How it works.** The recognized sprites draw a field of small screen offsets (rising noise for heat, an expanding ring for shock waves) into a half-resolution buffer; one pass then shifts the image by that field.
-
-Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#2-heat-haze--distortion-r_fxdistortion).
+[Design and authoring reference](../rend2-fx-upgrades.md#2-heat-haze--distortion-r_fxdistortion).
 
 <!-- gallery:effects/heat-haze -->
-**Before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison.
+**Historical before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Controlled stationary authored sprite using the stock fire2 shader. Distortion strength 4 for visibility; all additional FX layers, GPU particles and extracted lights bypassed. Camera and effect are frozen for the comparison.
 
 ![Fire sprite without heat distortion](../rendering-gallery/effects/heat-haze-before.jpg)
 
@@ -254,21 +241,16 @@ Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#2-heat-haze--distor
 
 ## Extra sparks and embers
 
-Blaster impacts on metal, explosions and spark showers throw extra sparks that fly, fall, bounce off floors and walls and stretch with their speed; explosions and fires release glowing embers that drift up and swirl. The original effect is still drawn as before; this adds detail on top. The particles run on the graphics card, so thousands cost little. Needs a GL 4.3 card and `r_gl43 1`; otherwise the setting does nothing.
+An EFX file can add `GpuSparks`, `GpuEmbers` or `GpuDust`. These bursts use a GPU pool with gravity, turbulence and contacts against visible geometry. The original effect supplies its regular sprites and other primitives on hardware without compute support.
 
-**Cost:** light.
+- `r_fxGpuParticles 1` enables the pool with GL 4.3 and `r_gl43 1`. Apply changes with `vid_restart`.
+- `r_fxGpuParticlesDensity 1` multiplies authored burst counts.
+- `r_fxGpuParticlesCompare` supports 1 for a split screen and 2 to suppress the effect.
 
-- `r_fxGpuParticles 0` — 1 on; needs `vid_restart`.
-- `r_fxGpuParticlesDensity 1` — amount of extra particles, 0–4.
-
-**Compare:** `r_fxGpuParticlesCompare` — 1 split screen, 2 off.
-
-**How it works.** When an effect is played, the game tells the renderer what kind of effect it is. The renderer adds new particles to a pool of 8192 on the graphics card, which moves them with gravity, drag and swirling turbulence and bounces them off whatever is visible on screen.
-
-Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#3-gpu-secondary-particles-r_fxgpuparticles).
+[Design and authoring reference](../rend2-fx-upgrades.md#3-gpu-secondary-particles-r_fxgpuparticles).
 
 <!-- gallery:effects/extra-sparks-and-embers -->
-**Before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Stock thermal/explosion effect spawned at distance 130. Secondary-particle density 4; additional FX layers, distortion and extracted sprite lights bypassed. Frozen at 35 frames after the event.
+**Historical before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Stock thermal/explosion effect spawned at distance 130. Secondary-particle density 4; additional FX layers, distortion and extracted sprite lights bypassed. Frozen at 35 frames after the event.
 
 ![Stock thermal explosion only](../rendering-gallery/effects/extra-sparks-and-embers-before.jpg)
 
@@ -277,20 +259,14 @@ Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#3-gpu-secondary-par
 
 ## Fuller impacts and explosions
 
-Many stock impacts and explosions are missing parts a modern game would show: a blaster hit on metal has no sparks, a hit on stone raises no dust, an explosion lights nothing and leaves no mark. This recognizes stock impacts and explosions and adds only what each one lacks: sparks, dust kicked up from the surface, a short flash of light, a shock ripple and a scorch mark. Flesh, water, glass, saber and Force effects are never changed. Sparks and dust need a GL 4.3 card (`r_gl43 1`), the light needs `r_forwardPlus 1`.
+The stock override PK3 adds chosen layers directly to the relevant EFX files. Brief flashes use `Light`, and secondary particles and shockwaves use explicit GPU and distortion primitives. Most stock impacts already include a decal or child spark effect. The archive preserves those layers.
 
-**Cost:** light.
+Install `zzzz_rend2_authored_fx.pk3` with the updated engine, Rend2 and SP game DLL. Compare the relevant layer settings or run with the original PK3s.
 
-- `r_fxLayering 0` — 1 on; needs `vid_restart`. Works in single player and multiplayer.
-
-**Compare:** `r_fxLayeringCompare` — 2 off (no split screen: lights and marks belong to the whole scene).
-
-**How it works.** Effects are recognized by their file names (for example `blaster/wall_impact` or `explosions/explosion1`), and the effect's own parts are checked, so a layer is added only when the effect doesn't have one already. The added parts use the same systems as [extra sparks](#extra-sparks-and-embers), [heat haze](#heat-haze), [light from sparks and fire](#light-from-sparks-and-fire) and the game's decals.
-
-Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#4-auto-layering-r_fxlayering).
+[Build the stock override](../rend2-fx-upgrades.md#4-auto-layering-r_fxlayering).
 
 <!-- gallery:effects/fuller-impacts-and-explosions -->
-**Before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Two replays of stock thermal/explosion at distance 130, captured 10 frames after each trigger. Additional GPU detail and standalone distortion bypassed; the layering supplies its own missing layers. Effect randomness and timing can differ between the replays.
+**Historical before / after:** t2_rogue, Standing on the lower industrial walkway, looking toward the floor below the lit wall panels. Two replays of stock thermal/explosion at distance 130, captured 10 frames after each trigger. Additional GPU detail and standalone distortion bypassed; the layering supplies its own missing layers. Effect randomness and timing can differ between the replays.
 
 ![Stock thermal explosion](../rendering-gallery/effects/fuller-impacts-and-explosions-before.jpg)
 

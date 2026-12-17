@@ -29,7 +29,6 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <algorithm>
 #include <cmath>
 #include <string>
-#include "fx/FxLayering.h"
 
 CFxScheduler	theFxScheduler;
 
@@ -378,7 +377,7 @@ int CFxScheduler::RegisterEffect( const char *file, bool bHasCorrectPath /*= fal
 
 	// Lets convert the effect file into something that we can work with
 	const int handle = ParseEffect( sfile, parser.GetBaseParseGroup() );
-	if (handle) FX_AnalyzePhysicalization(&mEffectTemplates[handle], finalFilename.c_str(), FxPhysical::Fingerprint(data, len));
+	if (handle) FX_AnalyzePhysicalization(&mEffectTemplates[handle], finalFilename.c_str(), FxPhysical::EffectFingerprint(data, len));
 	return handle;
 }
 
@@ -412,6 +411,12 @@ struct primitiveType_s { const char *name; EPrimType type; } primitiveTypes[] = 
 	{ "cameraShake", CameraShake },
 	{ "flash", ScreenFlash },
 	{ "lensWater", LensWater },
+	{ "haze", Haze },
+	{ "shockwave", Shockwave },
+	{ "gpuSparks", GpuSparks },
+	{ "gpuEmbers", GpuEmbers },
+	{ "gpuDust", GpuDust },
+	{ "fillLight", FillLight },
 };
 static const size_t numPrimitiveTypes = ARRAY_LEN( primitiveTypes );
 
@@ -464,6 +469,8 @@ int CFxScheduler::ParseEffect( const char *file, CGPGroup *base )
 			prim = new CPrimitiveTemplate;
 
 			prim->mType = type;
+			if ( type == Haze || type == Shockwave || type == GpuSparks )
+				prim->mElasticity.SetRange( 1.0f, 1.0f );
 			prim->ParsePrimitive( primitiveGroup );
 
 			// Add our primitive template to the effect list
@@ -801,49 +808,6 @@ void GetRGB_Colors( CPrimitiveTemplate *fx, vec3_t outStartRGB, vec3_t outEndRGB
 // Return:
 //	none
 //------------------------------------------------------
-//------------------------------------------------------
-// rend2 FX upgrades (r_fxGpuParticles / r_fxLayering): one classified event
-// per played effect, with the layers the template already has
-// (shared/fx/FxLayering.h, docs/rend2-fx-upgrades.md)
-static void FX_PostLayerEvent( const SEffectTemplate *fx, const vec3_t origin, const vec3_t dir, bool isPortal )
-{
-	if ( isPortal || !theFxHelper.FxEventsWanted() )
-		return;
-	const int fxClass = FxLayering::Classify( fx->mEffectName );
-	if ( fxClass == FxLayering::ClassNone )
-		return;
-	int has = 0;
-	for ( int i = 0; i < fx->mPrimitiveCount; i++ )
-	{
-		const CPrimitiveTemplate *prim = fx->mPrimitives[i];
-		switch ( prim->mType )
-		{
-		case Light: has |= FxLayering::HasLight; break;
-		case Decal: has |= FxLayering::HasDecal; break;
-		case Line: case Tail: case Electricity: has |= FxLayering::HasSparks; break;
-		case Cylinder: has |= FxLayering::HasDistortion; break;
-		case Particle: case OrientedParticle:
-			if ( FxLayering::Contains( prim->mName, "spark" ) ) has |= FxLayering::HasSparks;
-			if ( FxLayering::Contains( prim->mName, "dust" ) || FxLayering::Contains( prim->mName, "smoke" ) ||
-				FxLayering::Contains( prim->mName, "debris" ) )
-				has |= FxLayering::HasDust;
-			if ( FxLayering::Contains( prim->mName, "shock" ) || FxLayering::Contains( prim->mName, "wave" ) )
-				has |= FxLayering::HasDistortion;
-			break;
-		default: break;
-		}
-	}
-	refFxEvent_t ev = {};
-	VectorCopy( origin, ev.origin );
-	if ( dir )
-		VectorCopy( dir, ev.dir );
-	ev.fxClass = fxClass;
-	ev.has = has;
-	ev.scale = 1.0f;
-	theFxHelper.AddFxEvent( ev );
-}
-
-
 void CFxScheduler::PlayEffect( int id, vec3_t origin, matrix3_t axis, const int boltInfo, CGhoul2Info_v *ghoul2, int fxParm /*-1*/, int vol, int rad, bool isPortal/*false*/, int iLoopTime/*0*/,  bool isRelative )
 {
 	SEffectTemplate			*fx;
@@ -900,7 +864,6 @@ void CFxScheduler::PlayEffect( int id, vec3_t origin, matrix3_t axis, const int 
 
 	// Get the effect.
 	fx = &mEffectTemplates[id];
-	FX_PostLayerEvent( fx, origin, axis ? axis[0] : NULL, isPortal );
 
 #ifndef FINAL_BUILD
 	if ( fx_debug->integer == 2 )
@@ -1269,6 +1232,50 @@ void CFxScheduler::Draw2DEffects(float screenXScale, float screenYScale)
 // Return:
 //	none
 //------------------------------------------------------
+static refFxLayerType_t FX_LayerType( EPrimType type )
+{
+	switch ( type )
+	{
+	case Haze: return FX_LAYER_HAZE;
+	case Shockwave: return FX_LAYER_SHOCKWAVE;
+	case GpuSparks: return FX_LAYER_SPARKS;
+	case GpuEmbers: return FX_LAYER_EMBERS;
+	case GpuDust: return FX_LAYER_DUST;
+	default: return FX_LAYER_COUNT;
+	}
+}
+
+static void FX_SubmitLayer( CPrimitiveTemplate *fx, const vec3_t origin, const vec3_t dir, int lateTime )
+{
+	if ( !theFxHelper.CanAddFxLayer() )
+		return;
+
+	refFxLayer_t layer = {};
+	layer.type = FX_LayerType( fx->mType );
+	VectorCopy( origin, layer.origin );
+	VectorCopy( dir, layer.dir );
+	layer.age = lateTime;
+	if ( layer.type == FX_LAYER_HAZE || layer.type == FX_LAYER_SHOCKWAVE )
+	{
+		layer.radius = fx->mRadius.GetVal();
+		layer.strength = fx->mElasticity.GetVal();
+		const float life = fx->mLife.GetVal();
+		if ( !std::isfinite( life ) )
+			return;
+		layer.life = (int)Com_Clamp( 0.0f, 10000.0f, life );
+	}
+	else
+	{
+		const float density = fx->mDensity.GetVal();
+		if ( !std::isfinite( density ) )
+			return;
+		layer.count = (int)( Com_Clamp( 0.0f, 128.0f, density ) + 0.5f );
+		if ( layer.type == FX_LAYER_SPARKS )
+			layer.strength = fx->mElasticity.GetVal();
+	}
+	theFxHelper.AddFxLayer( layer );
+}
+
 void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, matrix3_t axis, int lateTime, int fxParm /*-1*/, CGhoul2Info_v *ghoul2, int entNum, int modelNum, int boltNum  )
 {
 	FxPhysical::SourceTracker::Scope primitiveSourceScope(theFxHelper.mPhysicalSources, FX_SourceForPrimitive(fx));
@@ -1296,6 +1303,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 		case Emitter:
 		case OrientedParticle:
 		case Light:
+		case FillLight:
 			flags |= FX_RELATIVE;
 			break;
 		case Decal:
@@ -1516,7 +1524,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 
 	// handle RGB color, but only for types that will use it
 	//---------------------------------------------------------------------------
-	if ( fx->mType != Sound && fx->mType != FxRunner && fx->mType != CameraShake && fx->mType != LensWater )
+	if ( fx->mType != Sound && fx->mType != FxRunner && fx->mType != CameraShake && fx->mType != LensWater && FX_LayerType( fx->mType ) == FX_LAYER_COUNT )
 	{
 		GetRGB_Colors( fx, sRGB, eRGB );
 	}
@@ -1740,6 +1748,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 
 	//---------
 	case Light:
+	case FillLight:
 	//---------
 
 		{
@@ -1749,7 +1758,9 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 							ghoul2, entNum, modelNum, boltNum);
 			// spot group: the cone along the effect's direction (the bolt's,
 			// updated every frame, when relative)
-			if ( light && fx->mSpot )
+			if ( light && fx->mType == FillLight )
+				light->SetFill( fx->mFillShadows );
+			else if ( light && fx->mSpot )
 			{
 				const float outer = fx->mSpotOuter.GetVal();
 				light->SetSpotCookie( fx->mSpotCookie, fx->mSpotCookieRoll );
@@ -1766,6 +1777,15 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 		//	elasticity is actually the intensity...radius is the distance in which the shake will have some effect
 		//	life is how long the effect lasts.
 		theFxHelper.CameraShake( org, fx->mElasticity.GetVal(), fx->mRadius.GetVal(), fx->mLife.GetVal() );
+		break;
+
+	//---------
+	case Haze:
+	case Shockwave:
+	case GpuSparks:
+	case GpuEmbers:
+	case GpuDust:
+		FX_SubmitLayer( fx, org, ax[0], lateTime );
 		break;
 
 	//---------

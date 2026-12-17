@@ -226,6 +226,7 @@ void CPrimitiveTemplate::operator=(const CPrimitiveTemplate &that)
 	mSpotOuter			= that.mSpotOuter;
 	VectorCopy( that.mSpotDir, mSpotDir );
 	mSpotShadows		= that.mSpotShadows;
+	mFillShadows		= that.mFillShadows;
 	mSpotCookie			= that.mSpotCookie;
 	mSpotCookieRoll		= that.mSpotCookieRoll;
 
@@ -2165,6 +2166,12 @@ bool CPrimitiveTemplate::ParsePrimitive( const CGPGroup& grp )
 			}
 		}
 		// Special Cases
+		if( mType == FillLight && Q::stricmp( prop.GetName(), CSTRING_VIEW( "shadows" ) ) == Q::Ordering::EQ )
+		{
+			mFillShadows = Q::svtoi( prop.GetTopValue() ) != 0;
+			continue;
+		}
+
 		if( Q::stricmp( prop.GetName(), CSTRING_VIEW( "cullrange" ) ) == Q::Ordering::EQ )
 		{
 			mCullRange = Q::svtoi( prop.GetTopValue() );

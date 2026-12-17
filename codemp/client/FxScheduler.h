@@ -144,7 +144,13 @@ enum EPrimType
 	Light,
 	CameraShake,
 	ScreenFlash,
-	LensWater		// water onto the camera lens (rend2 r_rainLens), like CameraShake
+	LensWater,		// water onto the camera lens (rend2 r_rainLens), like CameraShake
+	Haze,
+	Shockwave,
+	GpuSparks,
+	GpuEmbers,
+	GpuDust,
+	FillLight
 };
 
 
@@ -291,6 +297,7 @@ public:
 	CFxRange		mSpotOuter;
 	vec3_t			mSpotDir;			// in the effect's axes (1 0 0 = its forward)
 	bool			mSpotShadows;
+	bool			mFillShadows = false;
 	int				mSpotCookie;		// light cookie handle (RegisterLightCookie), 0 = none
 	float			mSpotCookieRoll;	// degrees around the axis
 

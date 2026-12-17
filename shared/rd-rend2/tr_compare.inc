@@ -96,10 +96,9 @@ COMPARE_FEATURE(RC_PUDDLERIPPLES, "puddleripples", CMPG_WEATHER, "r_weatherPuddl
 COMPARE_FEATURE(RC_RUNOFF, "runoff", CMPG_WEATHER, "r_weatherRunoffCompare", "r_weatherRunoff", 1, qtrue, "water running down walls (r_weatherRunoff)", "no runoff", NULL)
 COMPARE_FEATURE(RC_RAINSPLASHES, "rainsplashes", CMPG_WEATHER, "r_rainSplashesCompare", "r_rainSplashes", 1, qtrue, "rain splashes (r_rainSplashes)", "no splashes", NULL)
 COMPARE_FEATURE(RC_RAINLENS, "lens", CMPG_WEATHER, "r_rainLensCompare", "r_rainLens", 1, qtrue, "water on the camera lens (r_rainLens)", "a dry lens", NULL)
-COMPARE_FEATURE(RC_FXLIGHTS, "fxlights", CMPG_EFFECTS, "r_fxLightsCompare", "r_fxLights", 1, qfalse, "FX sprites as lights (r_fxLights)", "FX that light nothing", "a light falls on the whole scene, both sides of a split")
+COMPARE_FEATURE(RC_FXLIGHTS, "fxlights", CMPG_EFFECTS, "r_fxLightsCompare", "r_fxLights", 1, qfalse, "authored EFX fill lights (r_fxLights)", "no EFX fill lights", "a light falls on the whole scene, both sides of a split")
 COMPARE_FEATURE(RC_FXDISTORTION, "heathaze", CMPG_EFFECTS, "r_fxDistortionCompare", "r_fxDistortion", 1, qtrue, "FX heat haze and shock distortion (r_fxDistortion)", "no distortion", NULL)
 COMPARE_FEATURE(RC_FXGPUPARTICLES, "sparks", CMPG_EFFECTS, "r_fxGpuParticlesCompare", "r_fxGpuParticles", 1, qtrue, "GPU secondary sparks and embers (r_fxGpuParticles)", "only the efx particles", NULL)
-COMPARE_FEATURE(RC_FXLAYERING, "fxlayering", CMPG_EFFECTS, "r_fxLayeringCompare", "r_fxLayering", 1, qfalse, "automatic FX layers (r_fxLayering)", "the stock effects", "the added decals and lights belong to the world, not to one side")
 COMPARE_FEATURE(RC_FXMOTIONBLUR, "fxmotionblur", CMPG_EFFECTS, "r_fxMotionBlurCompare", "r_fxMotionBlur", 1, qtrue, "velocity-stretched FX particles (r_fxMotionBlur)", "round, unstretched particles", NULL)
 COMPARE_FEATURE(RC_ACIDRAIN, "acidrain", CMPG_WEATHER, "r_acidRainCompare", "r_acidRainVisuals", 1, qfalse, "the acid rain tint (r_acidRainVisuals)", "each effect's own color", "the tint is chosen once per frame for every rain effect")
 

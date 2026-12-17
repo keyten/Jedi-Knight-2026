@@ -257,14 +257,14 @@ Ghoul2 Insert End
 	// cut extension); only called with cl_rendererFoliageCut set by the engine
 	CG_R_ADDFOLIAGESABERCUT,
 
-	// one played efx event (rend2 r_fxGpuParticles / r_fxLayering); only
-	// called with cl_rendererFxEvents set by the engine
+	// Reserved slot for the retired automatic FX event API.
 	CG_R_ADDFXEVENT,
 
 	// physical fracture of a breakable and the fragments' world impacts (rend2
 	// r_fracture); only called with cl_rendererFracture set by the engine
 	CG_R_ADDFRACTUREEVENT,
 	CG_R_GETFRACTUREIMPACTS,
+	CG_R_ADDFXLAYER,
 } cgameImport_t;
 
 #ifdef JK2_MODE

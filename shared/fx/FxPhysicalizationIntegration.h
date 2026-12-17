@@ -17,7 +17,7 @@ static FxPhysical::SourceContext FX_SourceForPrimitive(const CPrimitiveTemplate*
     return source;
 }
 
-static uint64_t FX_PhysicalFingerprint(const char* path, int limit = 65536) {
+static uint64_t FX_PhysicalFingerprint(const char* path, int limit = 65536, bool effect = false) {
     fileHandle_t file;
     const int length = theFxHelper.OpenFile(path, &file, FS_READ);
     if (length < 0) return 0;
@@ -25,7 +25,8 @@ static uint64_t FX_PhysicalFingerprint(const char* path, int limit = 65536) {
     std::vector<char> bytes(length);
     theFxHelper.ReadFile(bytes.data(), length, file);
     theFxHelper.CloseFile(file);
-    return FxPhysical::Fingerprint(bytes.data(), bytes.size());
+    return effect ? FxPhysical::EffectFingerprint(bytes.data(), bytes.size()) :
+        FxPhysical::Fingerprint(bytes.data(), bytes.size());
 }
 
 static void FX_AnalyzeAdvanced(SEffectTemplate* effect, const std::vector<FxPhysical::Descriptor>& ds) {

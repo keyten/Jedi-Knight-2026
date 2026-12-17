@@ -29,6 +29,12 @@ int main(int argc, char** argv) {
     Check(ShaderPath("gfx/effects/Wcloud.TGA") == "gfx/effects/wcloud", "shader extension");
     Check(EffectPath("../smoke").empty() && EffectPath("smoke*").empty(), "no wildcard/parent paths");
     Check(Fingerprint("hello", 5) == 0xa430d84680aabd0bULL, "FNV-1a known vector");
+    const char layered[] = "hello\n// Rend2 authored FX layers (append-only)\nHaze\n{\n}\n";
+    Check(EffectFingerprint(layered, sizeof(layered) - 1) == Fingerprint("hello", 5),
+          "authored trailing layers preserve the original effect fingerprint");
+    const char changed[] = "hallo\n// Rend2 authored FX layers (append-only)\nHaze\n{\n}\n";
+    Check(EffectFingerprint(changed, sizeof(changed) - 1) != Fingerprint("hello", 5),
+          "changing the original part of an authored override invalidates its fingerprint");
 
     const char* a = "effects/rocket/explosion.efx";
     const char* b = "effects/volumetric/black_smoke.efx";

@@ -118,9 +118,9 @@ struct SFxHelper
 	// water onto the camera lens (rend2 lens water, engine + renderer
 	// extension): nothing without it
 	void	AddLensWaterEvent( const vec3_t origin, int type, float strength, float radius, int lifeMs );
-	// rend2 FX upgrades (GetRefFxEventAPI): a played, classified effect
-	bool	FxEventsWanted( void );
-	void	AddFxEvent( const refFxEvent_t &event );
+	bool	CanAddFxLayer( void );
+	void	AddFxLayer( const refFxLayer_t &layer );
+	void	AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows );
 };
 
 extern SFxHelper	theFxHelper;

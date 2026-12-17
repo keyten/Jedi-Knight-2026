@@ -1048,9 +1048,11 @@ intptr_t CL_CgameSystemCalls( intptr_t *args ) {
 		if ( reFoliageWaves && reFoliageWaves->AddFoliageForceWave )
 			reFoliageWaves->AddFoliageForceWave( (const foliageForceWave_t *) VMA(1) );
 		return 0;
-	case CG_R_ADDFXEVENT:
-		if ( reFxEvents && reFxEvents->AddFxEvent )
-			reFxEvents->AddFxEvent( (const refFxEvent_t *) VMA(1) );
+	case CG_R_ADDFXEVENT:  // Kept for older game DLLs.
+		return 0;
+	case CG_R_ADDFXLAYER:
+		if ( reFxLayers && reFxLayers->AddFxLayer )
+			reFxLayers->AddFxLayer( (const refFxLayer_t *) VMA(1) );
 		return 0;
 	case CG_R_ADDFOLIAGESABERCUT:
 		if ( reFoliageCut && reFoliageCut->AddFoliageSaberCut )

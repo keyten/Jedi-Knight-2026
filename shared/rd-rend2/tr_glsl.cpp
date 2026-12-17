@@ -5400,7 +5400,7 @@ static int GLSL_LoadGPUProgramScreenSpaceAO(
 	return numPrograms;
 }
 
-// r_fxDistortion / r_fxGpuParticles / r_fxLayering (tr_fxupgrades.cpp): built
+// r_fxDistortion / r_fxGpuParticles (tr_fxupgrades.cpp): built
 // only while the latched cvars want them, so the default costs no compile time
 static int GLSL_LoadGPUProgramFxUpgrades(
 	ShaderProgramBuilder& builder,

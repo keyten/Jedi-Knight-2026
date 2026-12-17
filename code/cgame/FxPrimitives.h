@@ -237,6 +237,8 @@ protected:
 	// spot cone (the efx "spot" group), a point light when mSpot is false.
 	// Spot lights follow their client (bolt, or the muzzle without one) when
 	// mSpotClientID >= 0; point lights never did and still don't
+	bool		mFill = false;
+	bool		mFillShadows = false;
 	bool		mSpot;
 	vec3_t		mSpotLocalDir;	// in the effect / bolt / muzzle axes
 	vec3_t		mSpotDir;		// world
@@ -253,10 +255,15 @@ protected:
 
 	void		UpdateSize();
 	void		UpdateRGB();
-	bool		UpdateSpotBolt();
+	bool		UpdateAttachment();
 
 	void Draw()
 	{
+		if ( mFill )
+		{
+			theFxHelper.AddFillLight( mOrigin1, mRefEnt.radius, mRefEnt.lightingOrigin, mFillShadows );
+			return;
+		}
 		if ( mSpot )
 		{
 			// rend2 spot lights; the point light below with other renderers
@@ -271,6 +278,7 @@ protected:
 public:
 
 	CLight() { mSpot = false; mSpotClientID = -1; mSpotModelNum = -1; mSpotBoltNum = -1; mSpotCookie = 0; mSpotCookieRoll = 0.0f; VectorClear( mSpotUp ); }
+	void SetFill( bool shadows ) { mFill = true; mFillShadows = shadows; }
 	virtual ~CLight() {}
 	virtual bool Update();
 
@@ -280,7 +288,7 @@ public:
 	void SetSpotCookie( int cookie, float rollDegrees ) { mSpotCookie = cookie; mSpotCookieRoll = rollDegrees; }
 	// follow the client's bolt (modelNum, boltNum >= 0; offset = the light's
 	// offset along the bolt axes) or its muzzle
-	void SetSpotClient( int clientID, int modelNum, int boltNum, const vec3_t offset );
+	void AttachToClient( int clientID, int modelNum, int boltNum, const vec3_t offset );
 
 	inline void SetSizeStart( float sz )	{ mSizeStart = sz;			}
 	inline void SetSizeEnd( float sz )		{ mSizeEnd = sz;			}

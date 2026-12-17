@@ -1772,8 +1772,8 @@ bool CLight::Update()
 		return false;
 	}
 
-	// spot lights follow their bolt / muzzle (the point lights below never did)
-	if ( mSpot && mSpotClientID >= 0 && !UpdateSpotBolt() )
+	// Spot and fill lights may follow a bolt or muzzle.
+	if ( ( mSpot || mFill ) && mSpotClientID >= 0 && !UpdateAttachment() )
 	{
 		return false;
 	}
@@ -1833,7 +1833,7 @@ void CLight::SetSpot( const vec3_t localDir, const vec3_t ax[3], float inner, fl
 }
 
 //----------------------------
-void CLight::SetSpotClient( int clientID, int modelNum, int boltNum, const vec3_t offset )
+void CLight::AttachToClient( int clientID, int modelNum, int boltNum, const vec3_t offset )
 {
 	mSpotClientID = clientID;
 	mSpotModelNum = modelNum;
@@ -1844,7 +1844,7 @@ void CLight::SetSpotClient( int clientID, int modelNum, int boltNum, const vec3_
 //----------------------------
 // the bolt's (or muzzle's) origin and axes this frame; false: the light dies
 // with what it is attached to
-bool CLight::UpdateSpotBolt()
+bool CLight::UpdateAttachment()
 {
 	if ( mSpotClientID < 0 || mSpotClientID >= ENTITYNUM_WORLD )
 	{
@@ -1879,7 +1879,8 @@ bool CLight::UpdateSpotBolt()
 		MakeNormalVectors( ax[0], ax[1], ax[2] );
 	}
 
-	SetSpot( mSpotLocalDir, ax, mSpotInner, mSpotOuter, mSpotFlags );
+	if ( mSpot )
+		SetSpot( mSpotLocalDir, ax, mSpotInner, mSpotOuter, mSpotFlags );
 	return true;
 }
 

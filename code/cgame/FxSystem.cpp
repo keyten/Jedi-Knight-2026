@@ -343,15 +343,28 @@ void SFxHelper::CameraShake( vec3_t origin, float intensity, int radius, int tim
 }
 
 //------------------------------------------------------
-bool SFxHelper::FxEventsWanted( void )
+extern bool gEffectsInPortal;
+
+bool SFxHelper::CanAddFxLayer( void )
 {
-	return cl_rendererFxEvents.integer && ( cg_rendererFxGpuParticles.integer || cg_rendererFxLayering.integer );
+	return !gEffectsInPortal && cl_rendererFxLayers.integer;
 }
 
-//------------------------------------------------------
-void SFxHelper::AddFxEvent( const refFxEvent_t &event )
+void SFxHelper::AddFxLayer( const refFxLayer_t &layer )
 {
-	cgi_R_AddFxEvent( &event );
+	if ( CanAddFxLayer() )
+		cgi_R_AddFxLayer( &layer );
+}
+
+void SFxHelper::AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows )
+{
+	refFxLayer_t layer = {};
+	layer.type = FX_LAYER_FILL_LIGHT;
+	VectorCopy( origin, layer.origin );
+	VectorCopy( color, layer.color );
+	layer.radius = radius;
+	layer.shadows = shadows ? qtrue : qfalse;
+	AddFxLayer( layer );
 }
 
 //------------------------------------------------------

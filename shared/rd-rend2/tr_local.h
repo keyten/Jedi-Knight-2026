@@ -7040,15 +7040,14 @@ void R_RainLensClear_f(void);
 void RE_AddLensWaterEvent(const refLensWaterEvent_t *event);
 void R_ShutdownRainLens(void);
 
-// tr_fxupgrades.cpp: r_fxLights, r_fxDistortion, r_fxGpuParticles, r_fxLayering
+// tr_fxupgrades.cpp: authored EFX layers and particle motion blur
 void R_FxUpgradesRegister(void);
 void R_FxUpgradesPrepare(void);
 void R_FxUpgradesShutdown(void);
 qboolean R_FxDistortionProgramsWanted(void);
 qboolean R_FxParticleProgramsWanted(void);
-qboolean RE_FxEventsWanted(void);
-void RE_AddFxEvent(const refFxEvent_t *event);
-void R_FxUpgradesBeginScene(const refdef_t *fd, int firstEntity, int numEntities, int firstDlight, int numDlights);
+void RE_AddFxLayer(const refFxLayer_t *layer);
+void R_FxUpgradesBeginScene(const refdef_t *fd);
 void RB_FxUpgradesView(void);
 qboolean RB_FxMotionBlurSprite(const refEntity_t *e, const shader_t *shader, vec3_t centre, vec3_t left, vec3_t up, float color[4]);
 float R_RainLensRefractionScale(void);

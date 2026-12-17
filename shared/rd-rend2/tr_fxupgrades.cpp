@@ -9,43 +9,24 @@ under the terms of the GNU General Public License version 2 as
 published by the Free Software Foundation.
 ===========================================================================
 */
-// tr_fxupgrades.cpp -- opt-in upgrades of the legacy (efx) FX, see
-// docs/rend2-fx-upgrades.md. Four features, each off by default with its own
-// r_<feature>Compare:
-//
-//  r_fxLights        emissive FX sprites in the scene become short-lived,
-//                    unshadowed point lights of the Forward+ list (merged,
-//                    ranked, budgeted)
-//  r_fxDistortion    heat haze / shock rings: a half resolution offset buffer
-//                    from classified FX sprites, one refracting composite
-//  r_fxGpuParticles  GL 4.3 compute pool of secondary sparks / embers / dust
-//                    spawned by played efx events (GetRefFxEventAPI)
-//  r_fxLayering      missing layers of stock impacts / explosions: sparks and
-//                    dust (pool), a light, a shock ring, a scorch decal
-//
-// Front end: R_FxUpgradesBeginScene (world scenes, before the scene takes its
-// lights). Back end: RB_FxUpgradesView, after the main pass of the main view.
+// Authored EFX layers submitted by the optional renderer API. Fill lights are
+// added before the world takes its dynamic-light list. Distortion and secondary
+// particles run after scene transparency in the main view.
 
 #include "tr_local.h"
 #include "tr_loadprofile.h"
-#include "fx/FxLayering.h"
-#include "fx/FxPhysicalizationEmission.h"
 
 #include <algorithm>
-#include <string>
-#include <unordered_map>
+#include <cmath>
 #include <vector>
 
 static cvar_t *r_fxLights;
 static cvar_t *r_fxLightsMax;
-static cvar_t *r_fxLightsScale;
-static cvar_t *r_fxLightsMerge;
 static cvar_t *r_fxDistortion;
 static cvar_t *r_fxDistortionStrength;
 static cvar_t *r_fxDistortionMax;
 static cvar_t *r_fxGpuParticles;
 static cvar_t *r_fxGpuParticlesDensity;
-static cvar_t *r_fxLayering;
 static cvar_t *r_fxMotionBlur;
 static cvar_t *r_fxMotionBlurShutter;
 static cvar_t *r_fxMotionBlurMax;
@@ -54,10 +35,8 @@ static cvar_t *r_fxGpuParticleRange;
 namespace {
 
 const int FX_MAX_EVENTS = 256;
-const int FX_MAX_CANDIDATES = 2048;
-const int FX_MAX_LIGHT_CLUSTERS = 64;
-const int FX_MAX_LAYER_LIGHTS = 64;
-const int FX_MAX_BURSTS = 64;
+const int FX_MAX_FILL_LIGHTS = 64;
+const int FX_MAX_BURSTS = 256;
 const int FX_MAX_DISTORTION = 256;
 const int FX_POOL = 8192;
 const int FX_MAX_SPAWN = 1024;
@@ -65,22 +44,19 @@ const float FX_GRAVITY = 800.0f;
 
 struct FxParticle { float p0[4], p1[4], p2[4], p3[4]; };
 struct FxDistortionSource { vec3_t origin; float radius, strength, kind, age, seed; };
-struct FxTimedLight { vec3_t origin; vec3_t color; float radius; int birth, life; };
-struct FxBurst { vec3_t origin; float radius, strength; int birth, life; float seed; };
-struct FxCluster { vec3_t origin; vec3_t color; float power; };
+struct FxBurst { refFxLayer_t layer; int birth, end; float seed; };
 
-enum FxShaderKind { FXS_NONE = 0, FXS_EMISSIVE = 1, FXS_HEAT = 2, FXS_SHOCK = 4, FXS_FIRE_TINT = 8 };
-struct FxShaderInfo { int kind; float radiance; float heat; };
-
-// front end
-refFxEvent_t s_events[FX_MAX_EVENTS];
+// Front end: separate limits keep repeated light submissions from consuming
+// the queue for one-shot bursts.
+refFxLayer_t s_events[FX_MAX_EVENTS];
+refFxLayer_t s_fillLights[FX_MAX_EVENTS];
 int s_numEvents;
-FxTimedLight s_layerLights[FX_MAX_LAYER_LIGHTS];
+int s_numFillLights;
 FxBurst s_bursts[FX_MAX_BURSTS];
-FxCluster s_prevClusters[FX_MAX_LIGHT_CLUSTERS];
-int s_numPrevClusters;
-std::unordered_map<const shader_t *, FxShaderInfo> s_shaderInfo;
-qhandle_t s_scorchShader = -1;
+int s_lastBurstEnd;
+int s_lastSceneTime = -1;
+unsigned s_layerCounts[FX_LAYER_COUNT];
+unsigned s_shadowedFillCount;
 unsigned s_seed = 0x9e3779b9u;
 
 // handed to the back end (single threaded: filled by the world scene, read
@@ -106,6 +82,7 @@ constexpr int FxParticleGroups = FX_POOL / FxParticleGroup;
 float s_groupExpiry[FxParticleGroups];
 float s_simTime = 0.0f;
 bool s_poolFailed;
+bool s_resetPool;
 
 float Random01()
 {
@@ -129,292 +106,110 @@ void RandomUnit(vec3_t out)
 	}
 }
 
-bool NameHas(const char *name, const char *key) { return FxLayering::Contains(name, key); }
-
-// Classification of one FX material, cached per shader
-const FxShaderInfo &ShaderInfo(const shader_t *shader)
-{
-	auto found = s_shaderInfo.find(shader);
-	if (found != s_shaderInfo.end())
-		return found->second;
-	FxShaderInfo info = { FXS_NONE, 0.0f, 0.0f };
-	const char *name = shader->name;
-	const shaderStage_t *stage = shader->stages[0];
-	const uint32_t blend = stage ? stage->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS) : 0;
-	const bool additive = (blend & GLS_DSTBLEND_BITS) == GLS_DSTBLEND_ONE &&
-		((blend & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_ONE || (blend & GLS_SRCBLEND_BITS) == GLS_SRCBLEND_SRC_ALPHA);
-	const bool excluded = NameHas(name, "smoke") || NameHas(name, "dust") || NameHas(name, "steam") ||
-		NameHas(name, "water") || NameHas(name, "splash") || NameHas(name, "mist") || NameHas(name, "rain") ||
-		NameHas(name, "bubble") || NameHas(name, "glass") || NameHas(name, "blood") || NameHas(name, "shadow");
-	const bool fire = NameHas(name, "fire") || NameHas(name, "flame") || NameHas(name, "burn") ||
-		NameHas(name, "explos") || NameHas(name, "ember");
-	if (additive && !excluded)
-	{
-		info.kind |= FXS_EMISSIVE;
-		// stock fire materials have measured radiance (fx_physicalization)
-		for (const FxPhysical::EmissionRule &rule : FxPhysical::emissionRules)
-			if (!Q_stricmp(rule.shader, name))
-				info.radiance = MAX(info.radiance, rule.radiance);
-		if (info.radiance <= 0.0f)
-		{
-			const bool hot = fire || NameHas(name, "flash") || NameHas(name, "muzzle") || NameHas(name, "spark") ||
-				NameHas(name, "blaster") || NameHas(name, "bolt") || NameHas(name, "glow") || NameHas(name, "flare");
-			info.radiance = hot ? 0.18f : 0.08f;
-		}
-		if (fire && !NameHas(name, "blue"))
-			info.kind |= FXS_FIRE_TINT;
-	}
-	if (!excluded)
-	{
-		if (NameHas(name, "shock") || NameHas(name, "ring") || NameHas(name, "wave"))
-		{
-			info.kind |= FXS_SHOCK;
-			info.heat = 1.0f;
-		}
-		else if (NameHas(name, "explos") || NameHas(name, "blast"))
-		{
-			info.kind |= FXS_HEAT;
-			info.heat = 1.0f;
-		}
-		else if (fire || NameHas(name, "heat"))
-		{
-			info.kind |= FXS_HEAT;
-			info.heat = 0.6f;
-		}
-		else if (NameHas(name, "muzzle") || NameHas(name, "flash"))
-		{
-			info.kind |= FXS_HEAT;
-			info.heat = 0.45f;
-		}
-	}
-	return s_shaderInfo.emplace(shader, info).first->second;
-}
-
-bool IsFxPrimitive(const refEntity_t &e)
-{
-	return e.reType == RT_SPRITE || e.reType == RT_ORIENTED_QUAD || e.reType == RT_LINE ||
-		e.reType == RT_ELECTRICITY || e.reType == RT_CYLINDER;
-}
-
-float FxPrimitiveSize(const refEntity_t &e)
-{
-	float size = e.radius;
-	if (e.reType == RT_LINE || e.reType == RT_ELECTRICITY)
-	{
-		// a streak: radius is its half width, length counts as area
-		vec3_t d;
-		VectorSubtract(e.oldorigin, e.origin, d);
-		size = sqrtf(MAX(e.radius, 0.5f) * VectorLength(d));
-	}
-	return size;
-}
-
-void FxPrimitiveCentre(const refEntity_t &e, vec3_t out)
-{
-	if (e.reType == RT_LINE || e.reType == RT_ELECTRICITY)
-	{
-		VectorAdd(e.origin, e.oldorigin, out);
-		VectorScale(out, 0.5f, out);
-	}
-	else
-		VectorCopy(e.origin, out);
-}
-
 bool PoolProgramsReady()
 {
 	return tr.fxParticleSimShader.program && tr.fxParticleShader.program && !s_poolFailed &&
 		R_HasModernFeatures(MODERN_COMPUTE | MODERN_SSBO | MODERN_IMAGE_LOAD_STORE);
 }
 
-bool LayeringActive() { return r_fxLayering->integer && !R_CompareOff(RC_FXLAYERING); }
 bool GpuParticlesActive() { return r_fxGpuParticles->integer && !R_CompareOff(RC_FXGPUPARTICLES); }
-bool DistortionActive() { return (r_fxDistortion->integer && !R_CompareOff(RC_FXDISTORTION)) || LayeringActive(); }
+bool DistortionActive() { return r_fxDistortion->integer && !R_CompareOff(RC_FXDISTORTION); }
+bool FillLightsActive() { return r_fxLights->integer && !R_CompareOff(RC_FXLIGHTS); }
 
-// ------------------------------------------------------------------------
-// r_fxLights
-
-void AddFxLights(const refdef_t *fd, int firstEntity, int numEntities, int firstDlight, int numDlights)
+bool FiniteVector(const vec3_t v)
 {
-	static FxCluster candidates[FX_MAX_CANDIDATES];
-	int numCandidates = 0;
-	const float range = 3000.0f;
-	for (int i = firstEntity; i < numEntities && numCandidates < FX_MAX_CANDIDATES; ++i)
-	{
-		const refEntity_t &e = backEndData->entities[i].e;
-		if (!IsFxPrimitive(e) || (e.renderfx & (RF_FIRST_PERSON | RF_DEPTHHACK)))
-			continue;
-		shader_t *shader = R_GetShaderByHandle(e.customShader);
-		if (!shader || shader == tr.defaultShader || !shader->stages[0])
-			continue;
-		const FxShaderInfo &info = ShaderInfo(shader);
-		if (!(info.kind & FXS_EMISSIVE))
-			continue;
-		vec3_t centre;
-		FxPrimitiveCentre(e, centre);
-		if (DistanceSquared(centre, fd->vieworg) > range * range)
-			continue;
-		vec3_t rgb;
-		for (int c = 0; c < 3; ++c)
-			rgb[c] = FxPhysical::LinearTint(e.shaderRGBA[c]);
-		if (info.kind & FXS_FIRE_TINT)
-		{
-			// white tinted fire sprites: the texture's flame colour
-			const float m = MAX(rgb[0], MAX(rgb[1], rgb[2]));
-			if (rgb[2] > 0.8f * m && rgb[1] > 0.8f * m)
-				VectorSet(rgb, m, m * 0.5f, m * 0.18f);
-		}
-		const float lum = 0.2126f * rgb[0] + 0.7152f * rgb[1] + 0.0722f * rgb[2];
-		const float size = FxPrimitiveSize(e);
-		if (lum < 0.02f || size <= 0.0f)
-			continue;
-		FxCluster &c = candidates[numCandidates++];
-		VectorCopy(centre, c.origin);
-		c.power = info.radiance * lum * size * size;
-		VectorScale(rgb, c.power / lum, c.color);
-	}
-	if (!numCandidates)
-	{
-		s_numPrevClusters = 0;
+	return std::isfinite(v[0]) && std::isfinite(v[1]) && std::isfinite(v[2]);
+}
+
+void AddFillLights(const vec3_t viewOrigin)
+{
+	const int budget = r_fxLightsMax->integer;
+	if (!budget || !s_numFillLights)
 		return;
-	}
 
-	// greedy merge, brightest first
-	std::sort(candidates, candidates + numCandidates,
-		[](const FxCluster &a, const FxCluster &b) { return a.power > b.power; });
-	FxCluster clusters[FX_MAX_LIGHT_CLUSTERS];
-	int numClusters = 0;
-	const float merge = MAX(1.0f, r_fxLightsMerge->value);
-	for (int i = 0; i < numCandidates; ++i)
+	const auto weight = [](const refFxLayer_t &layer) {
+		return layer.radius * MAX(layer.color[0], MAX(layer.color[1], layer.color[2]));
+	};
+	std::sort(s_fillLights, s_fillLights + s_numFillLights, [&](const refFxLayer_t &a, const refFxLayer_t &b) {
+		return weight(a) / MAX(16.0f, Distance(a.origin, viewOrigin)) >
+			weight(b) / MAX(16.0f, Distance(b.origin, viewOrigin));
+	});
+	for (int i = 0; i < MIN(budget, s_numFillLights); ++i)
 	{
-		const FxCluster &cand = candidates[i];
-		int target = -1;
-		for (int k = 0; k < numClusters; ++k)
-			if (DistanceSquared(clusters[k].origin, cand.origin) < merge * merge)
-			{
-				target = k;
-				break;
-			}
-		if (target < 0)
-		{
-			if (numClusters >= FX_MAX_LIGHT_CLUSTERS)
-				continue;
-			clusters[numClusters++] = cand;
-			continue;
-		}
-		FxCluster &c = clusters[target];
-		const float w = c.power + cand.power;
-		for (int a = 0; a < 3; ++a)
-			c.origin[a] = (c.origin[a] * c.power + cand.origin[a] * cand.power) / w;
-		VectorAdd(c.color, cand.color, c.color);
-		c.power = w;
-	}
-
-	// budget: clusters are already sorted by their first (brightest) member;
-	// sort again by the merged power
-	std::sort(clusters, clusters + numClusters,
-		[](const FxCluster &a, const FxCluster &b) { return a.power > b.power; });
-	const int budget = MIN(numClusters, MAX(0, r_fxLightsMax->integer));
-	FxCluster kept[FX_MAX_LIGHT_CLUSTERS];
-	int numKept = 0;
-	for (int i = 0; i < budget; ++i)
-	{
-		const FxCluster &c = clusters[i];
-		// effects with an authored light (efx Light primitive) already light the scene
-		bool authored = false;
-		for (int d = firstDlight; d < firstDlight + numDlights && !authored; ++d)
-			authored = DistanceSquared(backEndData->dlights[d].origin, c.origin) < merge * merge * 0.25f;
-		if (authored)
-			continue;
-		// inverse square: the radius where the irradiance falls to a fixed
-		// threshold grows with the square root of the power
-		float radius = Com_Clamp(24.0f, 512.0f, r_fxLightsScale->value * sqrtf(c.power));
-		// temporal smoothing against sprite birth / death flicker
-		for (int p = 0; p < s_numPrevClusters; ++p)
-			if (DistanceSquared(s_prevClusters[p].origin, c.origin) < merge * merge)
-			{
-				radius = 0.5f * (radius + s_prevClusters[p].power);
-				break;
-			}
-		vec3_t color;
-		VectorScale(c.color, 1.0f / c.power, color);
-		const float m = MAX(color[0], MAX(color[1], color[2]));
-		if (m <= 1.0e-4f)
-			continue;
-		VectorScale(color, 1.0f / m, color);
-		dlight_t *dl = R_AddSceneDynamicLight(c.origin, radius, color[0], color[1], color[2], qfalse);
+		const refFxLayer_t &light = s_fillLights[i];
+		dlight_t *dl = R_AddSceneDynamicLight(light.origin, light.radius,
+			light.color[0], light.color[1], light.color[2], qfalse);
 		if (!dl)
-			break;
-		dl->noShadow = qtrue;
-		FxCluster &k = kept[numKept++];
-		VectorCopy(c.origin, k.origin);
-		k.power = radius;	// previous radius for the smoothing
+			continue;
+		dl->noShadow = light.shadows ? qfalse : qtrue;
+		++s_layerCounts[FX_LAYER_FILL_LIGHT];
+		if (R_DlightCastsShadow(dl))
+			++s_shadowedFillCount;
 	}
-	memcpy(s_prevClusters, kept, numKept * sizeof(kept[0]));
-	s_numPrevClusters = numKept;
 }
 
-// ------------------------------------------------------------------------
-// r_fxDistortion sources
-
-void AddDistortion(const vec3_t origin, float radius, float strength, float kind, float age, float seed)
+bool AddBurst(const refFxLayer_t &layer, int now)
 {
-	if (s_numDistortion >= FX_MAX_DISTORTION || radius <= 0.0f || strength <= 0.0f)
-		return;
-	FxDistortionSource &s = s_distortion[s_numDistortion++];
-	VectorCopy(origin, s.origin);
-	s.radius = radius;
-	s.strength = strength;
-	s.kind = kind;
-	s.age = age;
-	s.seed = seed;
-}
-
-void CollectDistortion(const refdef_t *fd, int firstEntity, int numEntities)
-{
-	if (!(r_fxDistortion->integer && !R_CompareOff(RC_FXDISTORTION)))
-		return;
-	struct Ranked { float score; FxDistortionSource s; };
-	static Ranked ranked[FX_MAX_CANDIDATES];
-	int numRanked = 0;
-	for (int i = firstEntity; i < numEntities && numRanked < FX_MAX_CANDIDATES; ++i)
+	const int end = now + layer.life - layer.age;
+	FxBurst *freeSlot = nullptr;
+	for (FxBurst &b : s_bursts)
 	{
-		const refEntity_t &e = backEndData->entities[i].e;
-		if (!IsFxPrimitive(e) || (e.renderfx & (RF_FIRST_PERSON | RF_DEPTHHACK)))
+		if (b.end <= now)
+		{
+			if (!freeSlot)
+				freeSlot = &b;
 			continue;
-		shader_t *shader = R_GetShaderByHandle(e.customShader);
-		if (!shader || shader == tr.defaultShader || !shader->stages[0])
-			continue;
-		const FxShaderInfo &info = ShaderInfo(shader);
-		if (!(info.kind & (FXS_HEAT | FXS_SHOCK)))
-			continue;
-		// faded sprites refract less (additive sprites carry the fade in RGB)
-		const float vis = MAX(e.shaderRGBA[3], MAX(e.shaderRGBA[0], MAX(e.shaderRGBA[1], e.shaderRGBA[2]))) / 255.0f;
-		const float size = FxPrimitiveSize(e);
-		if (vis < 0.05f || size < 1.0f)
-			continue;
-		Ranked &r = ranked[numRanked++];
-		FxPrimitiveCentre(e, r.s.origin);
-		const bool shock = (info.kind & FXS_SHOCK) != 0;
-		r.s.radius = size * (shock ? 1.1f : 1.6f);
-		r.s.strength = info.heat * MIN(1.0f, vis * 1.5f);
-		// a shock sprite is its own ring: the band sits at 70% of the radius
-		r.s.kind = shock ? 1.0f : 0.0f;
-		r.s.age = shock ? 0.7f : 0.0f;
-		r.s.seed = (float)(i & 63) * 0.37f;
-		r.score = r.s.strength * r.s.radius / MAX(16.0f, Distance(r.s.origin, fd->vieworg));
+		}
+		// Map runners repeat stationary heat. Refresh that field's envelope
+		// while keeping its noise phase. Expanding shockwaves stay independent.
+		if (layer.type == FX_LAYER_HAZE && b.layer.type == layer.type &&
+			b.layer.radius == layer.radius && b.layer.strength == layer.strength &&
+			DistanceSquared(b.layer.origin, layer.origin) < 0.01f)
+		{
+			b.end = MAX(b.end, end);
+			s_lastBurstEnd = MAX(s_lastBurstEnd, b.end);
+			return true;
+		}
 	}
-	const int keep = MIN(numRanked, MIN(FX_MAX_DISTORTION, MAX(0, r_fxDistortionMax->integer)));
-	if (numRanked > keep)
-		std::partial_sort(ranked, ranked + keep, ranked + numRanked,
-			[](const Ranked &a, const Ranked &b) { return a.score > b.score; });
-	for (int i = 0; i < keep; ++i)
-		AddDistortion(ranked[i].s.origin, ranked[i].s.radius, ranked[i].s.strength,
-			ranked[i].s.kind, ranked[i].s.age, ranked[i].s.seed);
+	if (!freeSlot)
+		return false;
+	*freeSlot = { layer, now - layer.age, end, Random01() * 10.0f };
+	s_lastBurstEnd = MAX(s_lastBurstEnd, end);
+	return true;
 }
 
-// ------------------------------------------------------------------------
-// secondary particles and layers from efx events
+void CollectDistortion(const vec3_t viewOrigin, int now)
+{
+	struct Ranked { FxDistortionSource source; float score; };
+	Ranked ranked[FX_MAX_BURSTS];
+	int count = 0;
+	for (const FxBurst &b : s_bursts)
+	{
+		if (b.end <= now)
+			continue;
+		const refFxLayer_t &layer = b.layer;
+		const bool shock = layer.type == FX_LAYER_SHOCKWAVE;
+		const float t = float(now - b.birth) / layer.life;
+		const float strength = layer.strength * (shock ? 1.0f :
+			Com_Clamp(0.0f, 1.0f, 4.0f * (b.end - now) / layer.life));
+		Ranked &r = ranked[count++];
+		VectorCopy(layer.origin, r.source.origin);
+		r.source.radius = layer.radius;
+		r.source.strength = strength;
+		r.source.kind = shock ? 1.0f : 0.0f;
+		r.source.age = shock ? sqrtf(t) : 0.0f;
+		r.source.seed = b.seed;
+		r.score = strength * layer.radius / MAX(16.0f, Distance(layer.origin, viewOrigin));
+	}
+	s_numDistortion = MIN(count, r_fxDistortionMax->integer);
+	if (count > s_numDistortion)
+		std::partial_sort(ranked, ranked + s_numDistortion, ranked + count,
+			[](const Ranked &a, const Ranked &b) { return a.score > b.score; });
+	for (int i = 0; i < s_numDistortion; ++i)
+		s_distortion[i] = ranked[i].source;
+}
 
+// GPU secondary particles with authored counts and emission origins.
 void SpawnParticle(const vec3_t origin, const vec3_t velocity, const vec3_t color, int type,
 	float life, float size, float opacity, float bounce)
 {
@@ -435,18 +230,17 @@ void SpawnParticle(const vec3_t origin, const vec3_t velocity, const vec3_t colo
 	s_aliveUntil = MAX(s_aliveUntil, tr.refdef.time + (int)(life * 1000.0f) + 50);
 }
 
-void EventDirection(const refFxEvent_t &ev, vec3_t dir)
+void EventDirection(const refFxLayer_t &ev, vec3_t dir)
 {
 	VectorCopy(ev.dir, dir);
 	if (VectorNormalize(dir) < 0.5f)
 		VectorSet(dir, 0.0f, 0.0f, 1.0f);
 }
 
-void SpawnSparks(const refFxEvent_t &ev, int count, float speed, float heat)
+void SpawnSparks(const refFxLayer_t &ev, int count, float speed, float heat)
 {
 	vec3_t dir;
 	EventDirection(ev, dir);
-	const float scale = Com_Clamp(0.25f, 4.0f, ev.scale);
 	for (int i = 0; i < count; ++i)
 	{
 		vec3_t v, r;
@@ -454,20 +248,20 @@ void SpawnSparks(const refFxEvent_t &ev, int count, float speed, float heat)
 		// a cone around the normal, wider for explosions
 		VectorMA(r, 1.3f, dir, v);
 		VectorNormalize(v);
-		VectorScale(v, RandomRange(0.35f, 1.0f) * speed * sqrtf(scale), v);
+		VectorScale(v, RandomRange(0.35f, 1.0f) * speed, v);
 		const float t = RandomRange(0.6f, 1.0f) * heat;
 		const vec3_t color = { 6.0f * t, 2.8f * t * t, 0.9f * t * t * t };
 		SpawnParticle(ev.origin, v, color, 0, RandomRange(0.35f, 1.1f), RandomRange(0.5f, 1.0f), 1.0f, 0.45f);
 	}
 }
 
-void SpawnEmbers(const refFxEvent_t &ev, int count)
+void SpawnEmbers(const refFxLayer_t &ev, int count)
 {
 	for (int i = 0; i < count; ++i)
 	{
 		vec3_t o, v, r;
 		RandomUnit(r);
-		VectorMA(ev.origin, 6.0f * Com_Clamp(0.25f, 4.0f, ev.scale), r, o);
+		VectorMA(ev.origin, 6.0f, r, o);
 		VectorSet(v, r[0] * 25.0f, r[1] * 25.0f, RandomRange(30.0f, 90.0f));
 		const float t = RandomRange(0.5f, 1.0f);
 		const vec3_t color = { 3.0f * t, 1.1f * t * t, 0.25f * t * t };
@@ -475,7 +269,7 @@ void SpawnEmbers(const refFxEvent_t &ev, int count)
 	}
 }
 
-void SpawnDust(const refFxEvent_t &ev, int count)
+void SpawnDust(const refFxLayer_t &ev, int count)
 {
 	vec3_t dir;
 	EventDirection(ev, dir);
@@ -489,159 +283,53 @@ void SpawnDust(const refFxEvent_t &ev, int count)
 		for (int c = 0; c < 3; ++c)
 			albedo[c] *= Com_Clamp(0.05f, 2.0f, (ambient[c] + 0.5f * directed[c]) / 160.0f);
 	}
-	const float scale = Com_Clamp(0.25f, 4.0f, ev.scale);
 	for (int i = 0; i < count; ++i)
 	{
 		vec3_t v, r;
 		RandomUnit(r);
 		VectorMA(r, 1.6f, dir, v);
 		VectorNormalize(v);
-		VectorScale(v, RandomRange(30.0f, 120.0f) * sqrtf(scale), v);
-		SpawnParticle(ev.origin, v, albedo, 2, RandomRange(1.0f, 2.4f), RandomRange(4.0f, 9.0f) * scale,
+		VectorScale(v, RandomRange(30.0f, 120.0f), v);
+		SpawnParticle(ev.origin, v, albedo, 2, RandomRange(1.0f, 2.4f), RandomRange(4.0f, 9.0f),
 			RandomRange(0.25f, 0.5f), 0.1f);
 	}
 }
 
-void AddLayerLight(const refFxEvent_t &ev, const vec3_t color, float radius, int life)
+void ProcessEvents(int now)
 {
-	for (FxTimedLight &l : s_layerLights)
-	{
-		if (l.life > 0 && tr.refdef.time - l.birth < l.life)
-			continue;
-		vec3_t dir;
-		EventDirection(ev, dir);
-		VectorMA(ev.origin, 8.0f, dir, l.origin);
-		VectorCopy(color, l.color);
-		l.radius = radius * Com_Clamp(0.25f, 4.0f, ev.scale);
-		l.birth = tr.refdef.time;
-		l.life = life;
-		return;
-	}
-}
-
-void AddBurst(const refFxEvent_t &ev, float radius, float strength, int life)
-{
-	for (FxBurst &b : s_bursts)
-	{
-		if (b.life > 0 && tr.refdef.time - b.birth < b.life)
-			continue;
-		VectorCopy(ev.origin, b.origin);
-		b.radius = radius * Com_Clamp(0.25f, 4.0f, ev.scale);
-		b.strength = strength;
-		b.birth = tr.refdef.time;
-		b.life = life;
-		b.seed = Random01() * 10.0f;
-		return;
-	}
-}
-
-void AddScorch(const refFxEvent_t &ev, float radius)
-{
-	vec3_t dir;
-	VectorCopy(ev.dir, dir);
-	if (VectorNormalize(dir) < 0.5f)
-		return;
-	if (s_scorchShader < 0)
-	{
-		s_scorchShader = RE_RegisterShader("gfx/damage/burnmark4");
-		if (!s_scorchShader || R_GetShaderByHandle(s_scorchShader) == tr.defaultShader)
-			s_scorchShader = RE_RegisterShader("gfx/damage/burnmark1");
-		if (s_scorchShader && R_GetShaderByHandle(s_scorchShader) == tr.defaultShader)
-			s_scorchShader = 0;
-	}
-	if (!s_scorchShader)
-		return;
-	RE_AddDecalToScene(s_scorchShader, ev.origin, dir, Random01() * 360.0f, 1.0f, 1.0f, 1.0f, 1.0f,
-		qtrue, radius * Com_Clamp(0.25f, 4.0f, ev.scale), qfalse);
-}
-
-void ProcessEvents()
-{
-	const bool pool = PoolProgramsReady();
-	const bool gpu = pool && GpuParticlesActive();
-	const bool layering = LayeringActive();
-	const float density = Com_Clamp(0.0f, 4.0f, r_fxGpuParticlesDensity->value);
+	const bool gpu = GpuParticlesActive() && PoolProgramsReady();
+	const bool distortion = DistortionActive();
+	const float density = r_fxGpuParticlesDensity->value;
 	for (int i = 0; i < s_numEvents; ++i)
 	{
-		const refFxEvent_t &ev = s_events[i];
-		bool sparksAdded = false;
-		if (gpu)
+		const refFxLayer_t &layer = s_events[i];
+		if (layer.type == FX_LAYER_HAZE || layer.type == FX_LAYER_SHOCKWAVE)
 		{
-			// secondary detail on top of what the effect already draws
-			int sparks = 0;
-			switch (ev.fxClass)
-			{
-			case FXEV_CLASS_IMPACT_METAL: sparks = 12; break;
-			case FXEV_CLASS_IMPACT_ENERGY: sparks = 6; break;
-			case FXEV_CLASS_EXPLOSION: sparks = 40; break;
-			case FXEV_CLASS_SPARKS: sparks = 16; break;
-			default: break;
-			}
-			if (sparks)
-			{
-				SpawnSparks(ev, (int)(sparks * density + 0.5f), ev.fxClass == FXEV_CLASS_EXPLOSION ? 650.0f : 380.0f, 1.0f);
-				sparksAdded = true;
-			}
-			if (ev.fxClass == FXEV_CLASS_FIRE || ev.fxClass == FXEV_CLASS_EXPLOSION)
-				SpawnEmbers(ev, (int)((ev.fxClass == FXEV_CLASS_FIRE ? 1.0f : 12.0f) * density + Random01()));
-		}
-		if (!layering)
+			if (distortion && AddBurst(layer, now))
+				++s_layerCounts[layer.type];
 			continue;
-		const int missing = FxLayering::MissingLayers(ev.fxClass, ev.has);
-		if ((missing & FxLayering::LayerSparks) && pool && !sparksAdded)
-			SpawnSparks(ev, ev.fxClass == FXEV_CLASS_EXPLOSION ? 32 : 8, ev.fxClass == FXEV_CLASS_EXPLOSION ? 600.0f : 320.0f, 0.9f);
-		if ((missing & FxLayering::LayerDust) && pool)
-			SpawnDust(ev, ev.fxClass == FXEV_CLASS_EXPLOSION ? 24 : 8);
-		if (missing & FxLayering::LayerLight)
-		{
-			switch (ev.fxClass)
-			{
-			case FXEV_CLASS_EXPLOSION: { const vec3_t c = { 1.0f, 0.55f, 0.25f }; AddLayerLight(ev, c, 380.0f, 450); break; }
-			case FXEV_CLASS_MUZZLE: { const vec3_t c = { 1.0f, 0.75f, 0.45f }; AddLayerLight(ev, c, 160.0f, 70); break; }
-			default: { const vec3_t c = { 1.0f, 0.7f, 0.4f }; AddLayerLight(ev, c, 110.0f, 140); break; }
-			}
 		}
-		if (missing & FxLayering::LayerDistortion)
+		if (!gpu || (int)s_spawn.size() >= FX_MAX_SPAWN)
+			continue;
+		const int before = (int)s_spawn.size();
+		const int count = MIN((int)(layer.count * density + 0.5f), FX_MAX_SPAWN - before);
+		switch (layer.type)
 		{
-			if (ev.fxClass == FXEV_CLASS_EXPLOSION)
-				AddBurst(ev, 260.0f, 1.2f, 550);
-			else
-				AddBurst(ev, 40.0f, 0.5f, 140);
+		case FX_LAYER_SPARKS: SpawnSparks(layer, count, 380.0f, layer.strength); break;
+		case FX_LAYER_EMBERS: SpawnEmbers(layer, count); break;
+		case FX_LAYER_DUST: SpawnDust(layer, count); break;
+		default: break;
 		}
-		if (missing & FxLayering::LayerScorch)
-			AddScorch(ev, ev.fxClass == FXEV_CLASS_EXPLOSION ? 40.0f : 5.0f);
+		s_layerCounts[layer.type] += (int)s_spawn.size() - before;
 	}
 	s_numEvents = 0;
 }
 
-void AddTimedLayers()
+void PrintLayerCounts()
 {
-	const int now = tr.refdef.time;
-	for (FxTimedLight &l : s_layerLights)
-	{
-		const int age = now - l.birth;
-		if (l.life <= 0 || age < 0 || age >= l.life)
-			continue;
-		if (!R_ForwardPlusActive())
-			continue;
-		const float t = (float)age / (float)l.life;
-		const float k = (1.0f - t) * (1.0f - t);
-		dlight_t *dl = R_AddSceneDynamicLight(l.origin, MAX(8.0f, l.radius * sqrtf(k)), l.color[0], l.color[1], l.color[2], qfalse);
-		if (dl)
-			dl->noShadow = qtrue;
-	}
-	for (FxBurst &b : s_bursts)
-	{
-		const int age = now - b.birth;
-		if (b.life <= 0 || age < 0 || age >= b.life)
-			continue;
-		const float t = (float)age / (float)b.life;
-		// small bursts (muzzle) are a heat puff, large ones a travelling ring
-		if (b.radius < 80.0f)
-			AddDistortion(b.origin, b.radius * (0.6f + 0.4f * t), b.strength * (1.0f - t), 0.0f, 0.0f, b.seed);
-		else
-			AddDistortion(b.origin, b.radius, b.strength, 1.0f, MIN(0.98f, sqrtf(t)), b.seed);
-	}
+	ri.Printf(PRINT_ALL, "EFX layers since renderer start: fill %u, haze %u, shockwave %u, sparks %u, embers %u, dust %u, shadow-enabled fill %u\n",
+		s_layerCounts[FX_LAYER_FILL_LIGHT], s_layerCounts[FX_LAYER_HAZE], s_layerCounts[FX_LAYER_SHOCKWAVE],
+		s_layerCounts[FX_LAYER_SPARKS], s_layerCounts[FX_LAYER_EMBERS], s_layerCounts[FX_LAYER_DUST], s_shadowedFillCount);
 }
 
 } // namespace
@@ -651,36 +339,32 @@ void AddTimedLayers()
 
 void R_FxUpgradesRegister(void)
 {
-	r_fxLights = R_Cvar("r_fxLights", "0", CVAR_ARCHIVE,
-		"Emissive FX sprites (sparks, bolts, fire, flashes) light the scene as merged, unshadowed Forward+ point lights; needs r_forwardPlus 1. 0 off, 1 on");
+#ifdef REND2_SP
+	ri.Cmd_AddCommand("r_fxLayers", PrintLayerCounts);
+#else
+	ri.Cmd_AddCommand("r_fxLayers", PrintLayerCounts, "Show counts of authored EFX layers submitted to Rend2");
+#endif
+	r_fxLights = R_Cvar("r_fxLights", "1", CVAR_ARCHIVE,
+		"Draw budgeted FillLight point lights from EFX files");
 	R_CvarRange(r_fxLights, 0, 1, qtrue);
 	r_fxLightsMax = R_Cvar("r_fxLightsMax", "16", CVAR_ARCHIVE,
-		"r_fxLights: most FX lights per frame (brightest merged clusters)");
-	R_CvarRange(r_fxLightsMax, 0, 64, qtrue);
-	r_fxLightsScale = R_Cvar("r_fxLightsScale", "7", CVAR_ARCHIVE,
-		"r_fxLights: light radius per square root of the sprite power (radiance x luminance x size^2)");
-	R_CvarRange(r_fxLightsScale, 0, 64, qfalse);
-	r_fxLightsMerge = R_Cvar("r_fxLightsMerge", "64", CVAR_ARCHIVE,
-		"r_fxLights: sprites closer than this (world units) share one light");
-	R_CvarRange(r_fxLightsMerge, 1, 512, qfalse);
-	r_fxDistortion = R_Cvar("r_fxDistortion", "0", CVAR_ARCHIVE | CVAR_LATCH,
-		"Heat haze and shock distortion behind fire, explosions and muzzle flashes (half resolution offset buffer). 0 off, 1 on; vid_restart");
+		"Maximum authored EFX fill lights per scene");
+	R_CvarRange(r_fxLightsMax, 0, FX_MAX_FILL_LIGHTS, qtrue);
+	r_fxDistortion = R_Cvar("r_fxDistortion", "1", CVAR_ARCHIVE | CVAR_LATCH,
+		"Draw authored EFX Haze and Shockwave primitives; vid_restart");
 	R_CvarRange(r_fxDistortion, 0, 1, qtrue);
 	r_fxDistortionStrength = R_Cvar("r_fxDistortionStrength", "1", CVAR_ARCHIVE,
-		"r_fxDistortion / r_fxLayering: refraction amount, 1 = default");
+		"Global strength of authored EFX haze and shockwave distortion");
 	R_CvarRange(r_fxDistortionStrength, 0, 4, qfalse);
 	r_fxDistortionMax = R_Cvar("r_fxDistortionMax", "96", CVAR_ARCHIVE,
-		"r_fxDistortion: most distorting FX sprites per frame (nearest / strongest)");
+		"Maximum authored EFX distortion fields drawn per scene");
 	R_CvarRange(r_fxDistortionMax, 0, FX_MAX_DISTORTION, qtrue);
-	r_fxGpuParticles = R_Cvar("r_fxGpuParticles", "0", CVAR_ARCHIVE | CVAR_LATCH,
-		"GPU secondary sparks and embers on efx impacts, explosions and fires (compute, needs r_gl43 1 and GL 4.3). 0 off, 1 on; vid_restart");
+	r_fxGpuParticles = R_Cvar("r_fxGpuParticles", "1", CVAR_ARCHIVE | CVAR_LATCH,
+		"Draw authored EFX GpuSparks, GpuEmbers and GpuDust (GL 4.3 and r_gl43 1); vid_restart");
 	R_CvarRange(r_fxGpuParticles, 0, 1, qtrue);
 	r_fxGpuParticlesDensity = R_Cvar("r_fxGpuParticlesDensity", "1", CVAR_ARCHIVE,
-		"r_fxGpuParticles: secondary particle count multiplier");
+		"Particle count multiplier for authored EFX GPU bursts");
 	R_CvarRange(r_fxGpuParticlesDensity, 0, 4, qfalse);
-	r_fxLayering = R_Cvar("r_fxLayering", "0", CVAR_ARCHIVE | CVAR_LATCH,
-		"Missing layers of stock impacts and explosions: dust and sparks (GPU pool, GL 4.3), a light (r_forwardPlus), a shock ring, a scorch decal. 0 off, 1 on; vid_restart");
-	R_CvarRange(r_fxLayering, 0, 1, qtrue);
 	r_fxMotionBlur = R_Cvar("r_fxMotionBlur", "0", CVAR_ARCHIVE,
 		"Fast FX particles (efx sprites, GPU sparks) stretched along their screen motion of the last frame, particle and camera motion, energy conserved. 0 off, 1 on");
 	R_CvarRange(r_fxMotionBlur, 0, 1, qtrue);
@@ -694,54 +378,93 @@ void R_FxUpgradesRegister(void)
         "Skip inactive work groups when updating and drawing GPU FX particles");
 }
 
-qboolean R_FxDistortionProgramsWanted(void) { return (qboolean)(r_fxDistortion->integer || r_fxLayering->integer); }
-qboolean R_FxParticleProgramsWanted(void) { return (qboolean)(r_fxGpuParticles->integer || r_fxLayering->integer); }
+qboolean R_FxDistortionProgramsWanted(void) { return (qboolean)(r_fxDistortion->integer != 0); }
+qboolean R_FxParticleProgramsWanted(void) { return (qboolean)(r_fxGpuParticles->integer != 0); }
 
-qboolean RE_FxEventsWanted(void)
+void RE_AddFxLayer(const refFxLayer_t *input)
 {
-	return (qboolean)(tr.registered && (r_fxGpuParticles->integer || r_fxLayering->integer));
+	if (!input || !tr.registered || !tr.world || !FiniteVector(input->origin))
+		return;
+	refFxLayer_t layer = *input;
+	switch (layer.type)
+	{
+	case FX_LAYER_FILL_LIGHT:
+		if (!FillLightsActive() || !std::isfinite(layer.radius) || layer.radius <= 0.0f ||
+			!FiniteVector(layer.color) || MAX(layer.color[0], MAX(layer.color[1], layer.color[2])) <= 0.0f)
+			return;
+		// Successive plays of a stock map's fire runner can overlap. Budget
+		// identical stationary submissions as a single light.
+		for (int i = 0; i < s_numFillLights; ++i)
+		{
+			refFxLayer_t &prev = s_fillLights[i];
+			if (DistanceSquared(prev.origin, layer.origin) < 0.01f &&
+				DistanceSquared(prev.color, layer.color) < 0.0001f)
+			{
+				prev.radius = MAX(prev.radius, layer.radius);
+				if (layer.shadows)
+					prev.shadows = qtrue;
+				return;
+			}
+		}
+		if (s_numFillLights < FX_MAX_EVENTS)
+			s_fillLights[s_numFillLights++] = layer;
+		return;
+	case FX_LAYER_HAZE:
+	case FX_LAYER_SHOCKWAVE:
+		if (!DistortionActive() || !std::isfinite(layer.radius) || layer.radius <= 0.0f ||
+			!std::isfinite(layer.strength) || layer.strength <= 0.0f)
+			return;
+		layer.life = Com_Clampi(0, 10000, layer.life);
+		layer.age = MAX(0, layer.age);
+		if (layer.age >= layer.life)
+			return;
+		layer.radius = MIN(layer.radius, 4096.0f);
+		layer.strength = MIN(layer.strength, 4.0f);
+		break;
+	case FX_LAYER_SPARKS:
+	case FX_LAYER_EMBERS:
+	case FX_LAYER_DUST:
+		if (!GpuParticlesActive() || !PoolProgramsReady() || layer.count <= 0 || layer.age >= 350 ||
+			!FiniteVector(layer.dir) || !std::isfinite(layer.strength))
+			return;
+		layer.count = MIN(layer.count, 128);
+		layer.strength = Com_Clamp(0.0f, 4.0f, layer.strength);
+		break;
+	default:
+		return;
+	}
+	if (s_numEvents < FX_MAX_EVENTS)
+		s_events[s_numEvents++] = layer;
 }
 
-void RE_AddFxEvent(const refFxEvent_t *event)
-{
-	if (!event || !RE_FxEventsWanted() || s_numEvents >= FX_MAX_EVENTS)
-		return;
-	if (event->fxClass <= FXEV_CLASS_NONE || event->fxClass >= FxLayering::ClassCount)
-		return;
-	if (Q_isnan(event->origin[0]) || Q_isnan(event->origin[1]) || Q_isnan(event->origin[2]))
-		return;
-	s_events[s_numEvents++] = *event;
-}
-
-void R_FxUpgradesBeginScene(const refdef_t *fd, int firstEntity, int numEntities, int firstDlight, int numDlights)
+void R_FxUpgradesBeginScene(const refdef_t *fd)
 {
 	if ((fd->rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL)) || !tr.world)
 		return;
-	const bool lights = r_fxLights->integer && R_ForwardPlusActive() && !R_CompareOff(RC_FXLIGHTS);
-	const bool distortion = DistortionActive();
-	const bool events = r_fxGpuParticles->integer || r_fxLayering->integer;
-	if (!lights && !distortion && !events)
+	const int now = tr.refdef.time;
+	if (now < s_lastSceneTime)
 	{
-		s_numEvents = 0;
-		s_numDistortion = 0;
-		s_spawn.clear();
-		return;
+		memset(s_bursts, 0, sizeof(s_bursts));
+		s_lastBurstEnd = 0;
+		s_aliveUntil = 0;
+		s_resetPool = true;
 	}
+	s_lastSceneTime = now;
 	s_spawn.clear();
 	s_numDistortion = 0;
-	if (lights)
-		AddFxLights(fd, firstEntity, numEntities, firstDlight, numDlights);
-	if (distortion)
-		CollectDistortion(fd, firstEntity, numEntities);
-	if (events)
-	{
-		ProcessEvents();
-		AddTimedLayers();
-	}
+	AddFillLights(fd->vieworg);
+	s_numFillLights = 0;
+	if (s_numEvents)
+		ProcessEvents(now);
+	if (now < s_lastBurstEnd && DistortionActive())
+		CollectDistortion(fd->vieworg, now);
 }
 
 void R_FxUpgradesShutdown(void)
 {
+	ri.Cmd_RemoveCommand("r_fxLayers");
+	memset(s_layerCounts, 0, sizeof(s_layerCounts));
+	s_shadowedFillCount = 0;
 	if (s_stateBuffer)
 		qglDeleteBuffers(1, &s_stateBuffer);
 	if (s_spawnBuffer)
@@ -756,12 +479,12 @@ void R_FxUpgradesShutdown(void)
 	s_poolFailed = false;
 	s_numEvents = 0;
 	s_numDistortion = 0;
-	s_numPrevClusters = 0;
+	s_numFillLights = 0;
+	s_lastBurstEnd = 0;
+	s_lastSceneTime = -1;
 	s_aliveUntil = 0;
+	s_resetPool = false;
 	s_spawn.clear();
-	s_shaderInfo.clear();
-	s_scorchShader = -1;
-	memset(s_layerLights, 0, sizeof(s_layerLights));
 	memset(s_bursts, 0, sizeof(s_bursts));
 }
 
@@ -957,6 +680,15 @@ static void RunParticles(bool depthValid)
 {
 	if (!EnsurePool())
 		return;
+	if (s_resetPool)
+	{
+		const std::vector<FxParticle> zero(FX_POOL);
+		qglBindBuffer(GL_SHADER_STORAGE_BUFFER, s_stateBuffer);
+		qglBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, FX_POOL * sizeof(FxParticle), zero.data());
+		qglBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+		s_ringHead = 0;
+		s_resetPool = false;
+	}
 	const int numSpawn = MIN((int)s_spawn.size(), FX_MAX_SPAWN);
 	if (numSpawn)
 	{
@@ -1035,9 +767,8 @@ static void RunParticles(bool depthValid)
 	s_ringHead = (s_ringHead + numSpawn) % FX_POOL;
 	s_spawn.clear();
 
-	// draw: emissive (added) then dust (premultiplied over); r_fxGpuParticlesCompare 2
-	// hides the pool unless the layering also uses it
-	if (R_CompareOff(RC_FXGPUPARTICLES) && !LayeringActive())
+	// Draw emissive particles additively, then dust with premultiplied alpha.
+	if (R_CompareOff(RC_FXGPUPARTICLES))
 		return;
 	shaderProgram_t *draw = &tr.fxParticleShader;
 	GLSL_BindProgram(draw);
@@ -1196,7 +927,7 @@ void RB_FxUpgradesView(void)
 		(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) || !tr.renderFbo ||
 		(backEnd.viewParms.targetFbo && backEnd.viewParms.targetFbo != tr.renderFbo))
 		return;
-	const bool particles = (r_fxGpuParticles->integer || r_fxLayering->integer) && PoolProgramsReady() &&
+	const bool particles = r_fxGpuParticles->integer && PoolProgramsReady() &&
 		(!s_spawn.empty() || backEnd.refdef.time < s_aliveUntil);
 	const bool distortion = s_numDistortion > 0 && tr.fxDistortionShader[0].program;
 	if (!particles && !distortion)
