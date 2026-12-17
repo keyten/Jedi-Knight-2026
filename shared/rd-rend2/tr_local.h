@@ -405,6 +405,7 @@ extern cvar_t	*r_waterSurfaceReflection;
 extern cvar_t	*r_waterSurfaceSSR;
 extern cvar_t	*r_waterSurfaceAbsorption;
 extern cvar_t	*r_waterBodyOptics;
+extern cvar_t	*r_waterFoamRelief;
 extern cvar_t	*r_waterSurfaceDepthScale;
 extern cvar_t	*r_waterSurfaceExperimental;
 extern cvar_t	*r_waterSurfaceDebug;

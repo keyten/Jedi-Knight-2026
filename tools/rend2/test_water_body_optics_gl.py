@@ -2,6 +2,7 @@
 
 Checks rendered transmission against Beer-Lambert transport, shallow/deep
 separation, advected air, neutral bubble scattering, lighting and Fresnel.
+Checks surface foam relief, coverage and its independence from transmission.
 Uses the production fragment shader and the existing synthetic water scene.
 """
 import sys
@@ -92,9 +93,52 @@ def main():
         error = float(np.max(np.abs(off[covered, :3] - on[covered, :3])))
         ok = T.check('body medium leaves physical Fresnel weight unchanged', error < 1e-7,
                      f'max error {error:.3g}') and ok
+
+        foam_params = params.copy()
+        foam_params[T.WATER_SLOTS['WATER_U_GEOMETRY_FOAM'], 3] = 1
+        pattern_size = 64
+        phase = np.arange(pattern_size) * (2 * np.pi / pattern_size)
+        clumps = np.full((pattern_size, pattern_size, 4), .5, dtype=np.float32)
+        clumps[..., 2] += .18 * (np.sin(phase)[None, :] + np.cos(phase)[:, None])
+        T.bind(16, T.tex2d(pattern_size, pattern_size, T.RGBA16F, data=clumps,
+                           linear=True, repeat=True))
+
+        field(0)
+        foam_color = T.probe_program('vec4(color, persistentFoam)')
+        clear_off = draw(foam_color, [0, 0, 0, 0], foam_params)
+        clear_on = draw(foam_color, [0, 0, 0, 1], foam_params)
+        ok = T.check('foam relief leaves clear water unchanged',
+                     np.array_equal(clear_off[covered], clear_on[covered]), '') and ok
+
+        foam_field = np.array([[[.70, 1., 0., 0.]]], dtype=np.float32)
+        T.bind(18, T.tex2d(1, 1, T.RGBA16F, data=foam_field))
+        foam_off = draw(foam_color, [0, 0, 0, 0], foam_params)
+        foam_on = draw(foam_color, [0, 0, 0, 1], foam_params)
+        foamy = covered & (foam_off[..., 3] > .05)
+        assert foamy.sum() > 100
+        coverage_error = float(np.max(np.abs(foam_off[covered, 3] - foam_on[covered, 3])))
+        color_change = float(np.max(np.abs(foam_off[foamy, :3] - foam_on[foamy, :3])))
+        ok = T.check('foam relief changes shading while preserving coverage',
+                     coverage_error == 0 and color_change > .01 and np.isfinite(foam_on[foamy]).all(),
+                     f'coverage error {coverage_error:.3g}, color change {color_change:.3g}') and ok
+
+        foam_layer = T.probe_program('vec4(foamNormal, foamOpacity)')
+        layer_off = draw(foam_layer, [0, 0, 0, 0], foam_params)
+        layer_on = draw(foam_layer, [0, 0, 0, 1], foam_params)
+        normal_change = float(np.max(np.linalg.norm(layer_on[foamy, :3] - layer_off[foamy, :3], axis=1)))
+        opacity_change = float(np.max(np.abs(layer_on[foamy, 3] - layer_off[foamy, 3])))
+        ok = T.check('foam relief has its own normal and opacity',
+                     normal_change > .02 and opacity_change > .01,
+                     f'normal change {normal_change:.3g}, opacity change {opacity_change:.3g}') and ok
+
+        medium_off = draw(transmission, [1, .006, .04, 0], foam_params)
+        medium_on = draw(transmission, [1, .006, .04, 1], foam_params)
+        ok = T.check('foam relief leaves submerged transmission unchanged',
+                     np.array_equal(medium_off[covered], medium_on[covered]), '') and ok
+
         error = T.gl('glGetError', T.U)()
         ok = T.check('no GL error', error == 0, hex(error)) and ok
-        for program in [transmission, radiance, fresnel]:
+        for program in [transmission, radiance, fresnel, foam_color, foam_layer]:
             T.gl('glDeleteProgram', None, T.U)(program)
     finally:
         T.SDL.SDL_GL_DeleteContext(context)

@@ -406,6 +406,35 @@ def check_shore(rig):
     return ok
 
 
+def check_foam_boil():
+    rig = TessRig(T.Camera((1500.0, -480.0, 180.0), (1500.0, 70.0, 0.0)))
+    mesh = grid(1250.0, -280.0, 1750.0, 620.0, 62.5)
+    u = rig.params()
+    u[T.WATER_SLOTS['WATER_U_GEOMETRY_FOAM'], 1] = 1.0
+    waterfall = T.WATER_SLOTS['WATER_U_WATERFALL']
+    u[waterfall + 2] = [1500.0, 0.0, 1.0 / 220.0, 0.0]
+    u[waterfall + 3, :2] = [0.0, 1.0]
+    prog = tess_program(body=T.probe('vec4(var_GeometryDisplacement.z, var_FoamBoil.y, var_BasePosition.y, 1.0)'))
+    try:
+        off, _ = draw(rig, prog, u, mesh, True, force=8.0)
+        u[waterfall + 2, 3] = 18.0
+        on, _ = draw(rig, prog, u, mesh, True, force=8.0)
+        outside = (on[..., 3] > 0.0) & (on[..., 2] < -20.0)
+        peak = float(on[..., 0].max())
+        bounded = np.count_nonzero(outside) > 100 and np.all(on[..., 0][outside] == 0.0)
+        ok = check('foam boil raises the local tessellated mesh',
+                   float(off[..., 0].max()) == 0.0 and 10.0 < peak <= 18.0 and bounded,
+                   f'peak {peak:.1f} world units, {np.count_nonzero(outside)} flat upstream pixels')
+        u[T.WATER_SLOTS['WATER_U_FRAME'], 2] += 0.5
+        later, _ = draw(rig, prog, u, mesh, True, force=8.0)
+        interior = (on[..., 1] > 0.7) & (later[..., 1] > 0.7)
+        moving = np.count_nonzero(interior & (np.abs(later[..., 0] - on[..., 0]) > 4.0))
+        return check('foam boil crests move over time', moving > 100,
+                     f'{moving} pixels changed height by more than 4 world units') and ok
+    finally:
+        gl('glDeleteProgram', None, U)(prog)
+
+
 def context(title, major=4, minor=3):
     assert SDL.SDL_Init(32) == 0, SDL.SDL_GetError()
     SDL.SDL_GL_SetAttribute(17, major)
@@ -434,6 +463,7 @@ def main():
         top = TessRig(T.Camera((200.0, -1500.0, 700.0), (201.0, -1500.0, 0.0)))
         ok = check_shore(top) and ok
         ok = check_baked_lightmap(top) and ok
+        ok = check_foam_boil() and ok
         err = gl('glGetError', U)()
         ok = check('no GL error', err == 0, hex(err)) and ok
     finally:

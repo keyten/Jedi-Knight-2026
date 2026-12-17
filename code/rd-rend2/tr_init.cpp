@@ -271,6 +271,7 @@ cvar_t	*r_waterSSROptimize;
 cvar_t	*r_waterMotionDebug;
 cvar_t	*r_waterSurfaceAbsorption;
 cvar_t	*r_waterBodyOptics;
+cvar_t	*r_waterFoamRelief;
 cvar_t	*r_waterSurfaceDepthScale;
 cvar_t	*r_waterSurfaceExperimental;
 cvar_t	*r_waterSurfaceDebug;
@@ -3578,6 +3579,8 @@ void R_Register( void )
 	R_CvarRange(r_waterSurfaceAbsorption, 0.0f, 16.0f, qfalse);
 	r_waterBodyOptics = R_Cvar("r_waterBodyOptics", "0", CVAR_ARCHIVE | CVAR_LATCH, "Water body optics: local air-side reflection probes, depth-dependent suspended matter and advected bubble scattering; 0 original, 1 enabled (restart video)");
 	R_CvarRange(r_waterBodyOptics, 0, 1, qtrue);
+	r_waterFoamRelief = R_Cvar("r_waterFoamRelief", "0", CVAR_ARCHIVE, "Surface foam relief and optical thickness (0..1, requires r_waterFoamField)");
+	R_CvarRange(r_waterFoamRelief, 0.0f, 1.0f, qfalse);
 	r_waterSurfaceDepthScale = R_Cvar("r_waterSurfaceDepthScale", "1.0", CVAR_ARCHIVE, "r_waterSurface: scale of the path length under the surface (water thickness from the depth buffer)");
 	R_CvarRange(r_waterSurfaceDepthScale, 0.0f, 16.0f, qfalse);
 	r_waterSurfaceExperimental = R_Cvar("r_waterSurfaceExperimental", "0", CVAR_ARCHIVE, "r_waterSurface: also classify surfaces by a water-like shader name (pool, lake, river, water...) when they face up and have no water contents; experimental");

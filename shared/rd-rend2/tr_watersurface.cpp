@@ -534,6 +534,8 @@ struct waterfallImpactSource_t
 	int nextSecondaryTime = 0;
 };
 
+static constexpr float WATER_FOAM_BOIL_MAX_HEIGHT = 18.0f;
+
 struct waterShaderRecord_t
 {
 	shader_t	*shader;
@@ -2115,6 +2117,24 @@ static bool R_WaterfallImpactTargetsBody(const waterBody_t *body)
 	return false;
 }
 
+static const waterfallImpactSource_t *R_WaterFoamBoilSource(const waterBody_t& body)
+{
+	if (body.waterfall || body.liquidClass != LIQUID_WATER)
+		return nullptr;
+	const waterfallImpactSource_t *best = nullptr;
+	float bestEnergy = 0.0f;
+	for (const waterfallImpactSource_t& source : s_water.waterfallImpacts)
+	{
+		const float energy = source.strength * source.foamEnergy;
+		if (source.poolBodyId == body.id && energy > bestEnergy)
+		{
+			best = &source;
+			bestEnergy = energy;
+		}
+	}
+	return best;
+}
+
 // The falling column depresses the water, while uneven packets of water
 // push up a crest just outside the footprint. The body solver propagates
 // these pulses along the channel and reflects them at its banks.
@@ -3037,12 +3057,14 @@ void RB_WaterSurfaceSetCoverage( const drawSurf_t *drawSurfs, int numDrawSurfs )
 		const float waveExtent = 4.0f + s_dynamics[body.dynamics].amplitude * 8.0f * 4.0f *
 			MAX(body.waveMultiplier, 1.0f) * 2.0f;
 		const float interactionExtent = body.interaction.image && r_waterInteraction->integer ? 64.0f : 0.0f;
+		const float boilExtent = r_waterFoamRelief->value > 0.0f && r_waterGeometry->integer &&
+			body.geometryVerts > 0 && R_WaterFoamBoilSource(body) ? WATER_FOAM_BOIL_MAX_HEIGHT : 0.0f;
 		for (int corner = 0; corner < 8; ++corner)
 		{
 			const float x = body.bounds[(corner >> 0) & 1][0] + (((corner >> 0) & 1) ? waveExtent : -waveExtent);
 			const float y = body.bounds[(corner >> 1) & 1][1] + (((corner >> 1) & 1) ? waveExtent : -waveExtent);
 			const float zExtent = waveExtent + interactionExtent;
-			const float z = body.bounds[(corner >> 2) & 1][2] + (((corner >> 2) & 1) ? zExtent : -zExtent);
+			const float z = body.bounds[(corner >> 2) & 1][2] + (((corner >> 2) & 1) ? zExtent + boilExtent : -zExtent);
 			const float ex = m[0] * x + m[4] * y + m[8] * z + m[12];
 			const float ey = m[1] * x + m[5] * y + m[9] * z + m[13];
 			const float ez = m[2] * x + m[6] * y + m[10] * z + m[14];
@@ -6322,6 +6344,7 @@ void R_WaterBuildGeometry(world_t *world)
 		const float extent = body.waterfall ? 4.0f + 10.0f * body.waterfallValues.breakup :
 			4.0f + s_dynamics[body.dynamics].amplitude * 8.0f * 4.0f * MAX(body.waveMultiplier, 1.0f) * 2.0f;
 		const float interactionExtent = !body.waterfall && body.interaction.image && r_waterInteraction->integer ? 64.0f : 0.0f;
+		const float boilExtent = R_WaterFoamBoilSource(body) ? WATER_FOAM_BOIL_MAX_HEIGHT : 0.0f;
 		for (int surfaceNum : body.surfaces)
 		{
 			msurface_t& ms = world->surfaces[surfaceNum];
@@ -6329,7 +6352,7 @@ void R_WaterBuildGeometry(world_t *world)
 			for (int axis = 0; axis < 3; ++axis)
 			{
 				ms.cullinfo.bounds[0][axis] -= extent + (!body.waterfall && axis == 2 ? 64.0f : 0.0f);
-				ms.cullinfo.bounds[1][axis] += extent + (axis == 2 ? interactionExtent : 0.0f);
+				ms.cullinfo.bounds[1][axis] += extent + (axis == 2 ? interactionExtent + boilExtent : 0.0f);
 			}
 			ms.cullinfo.type &= ~CULLINFO_PLANE;
 			ms.cullinfo.type &= ~CULLINFO_SPHERE;
@@ -6340,7 +6363,7 @@ void R_WaterBuildGeometry(world_t *world)
 		body.geometryMaxEdge = maxTopEdge;
 		body.geometryTessellated = tessellated;
 		// as the surface bounds above, plus a margin for the wall pile
-		body.tessCullExtent = extent + MAX(interactionExtent, !body.waterfall ? 64.0f : 0.0f) + 16.0f;
+		body.tessCullExtent = extent + MAX(interactionExtent, !body.waterfall ? 64.0f : 0.0f) + boilExtent + 16.0f;
 		mapVerts += body.geometryVerts;
 		s_water.geometryBytes += verts.size() * sizeof(packedVertex_t) + indices.size() * sizeof(glIndex_t);
 	}
@@ -7154,7 +7177,8 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 		Com_Clamp(0.0f, 4.0f, r_waterIntersectionFoamStrength->value),
 		(float)r_waterIntersectionFoamDebug->integer);
 	const waterFoamState_t *foam = body && body->foam.active ? &body->foam : nullptr;
-	VectorSet4(water[WATER_U_FOAM], foam && r_waterFoamField->integer && !R_CompareOff(RC_WATERFOAM) ? 1.0f : 0.0f,
+	const bool foamEnabled = foam && r_waterFoamField->integer && !R_CompareOff(RC_WATERFOAM);
+	VectorSet4(water[WATER_U_FOAM], foamEnabled ? 1.0f : 0.0f,
 		(float)r_waterFoamDebug->integer, foam ? foam->texelX : 1.0f, foam ? foam->texelY : 1.0f);
 	const bool waterfallImpact = foam && R_WaterfallImpactTargetsBody(body);
 	const bool impactTurbulence = waterfallImpact && r_waterfallImpactTurbulence->value > 0.0f;
@@ -7210,11 +7234,13 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 	const vec4_t bakedLight = { bakedLightmap ? 1.0f : 0.0f, 1.0f, receivingLight ? 1.0f : 0.0f,
 		receivingLight ? spillwayPool->spillwayLightReference * 0.12f : spillway[1][2] * 0.18f };
 	uniforms.SetUniformVec4(UNIFORM_WATERBAKEDLIGHT, bakedLight);
-	const bool bodyOptics = r_waterBodyOptics->integer && body && !waterfall && body->liquidClass == LIQUID_WATER;
+	const bool waterBody = body && !waterfall && body->liquidClass == LIQUID_WATER;
+	const bool bodyOptics = waterBody && r_waterBodyOptics->integer;
 	// World-unit extinction. Faster streams carry more suspended matter; air
 	// concentration comes from the existing advected foam/whitewater field.
 	const float suspended = bodyOptics ? (waterfallImpact ? 0.0040f : (body->flowSpeed > 20.0f ? 0.0035f : 0.0020f)) : 0.0f;
-	const vec4_t bodyOpticsParams = { bodyOptics ? 1.0f : 0.0f, suspended, bodyOptics ? 0.040f : 0.0f, 0.0f };
+	const float foamRelief = waterBody && foamEnabled ? Com_Clamp(0.0f, 1.0f, r_waterFoamRelief->value) : 0.0f;
+	const vec4_t bodyOpticsParams = { bodyOptics ? 1.0f : 0.0f, suspended, bodyOptics ? 0.040f : 0.0f, foamRelief };
 	uniforms.SetUniformVec4(UNIFORM_WATERBODYOPTICS, bodyOpticsParams);
 
 	samplers.AddStaticImage(bakedLightmap ? bakedLightmap : tr.whiteImage, TB_WATER_LIGHTMAP);
@@ -7260,6 +7286,26 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 	VectorSet4(water[WATER_U_WATERFALL + 3], body ? body->fallMin : 0.0f, waterfallProfile.breakup * waterfallProfileStrength,
 		waterfallProfile.normalScale * waterfallProfileStrength,
 		waterfallProfile.aeration * waterfallProfileStrength * Com_Clamp(0.0f, 4.0f, r_waterfallWhitewater->value));
+	if (!waterfall)
+	{
+		// Pool draws use these sheet-only slots for the impact origin, inverse
+		// radius, height and outflow. The motion snapshot keeps the same layout.
+		VectorClear4(water[WATER_U_WATERFALL + 2]);
+		VectorClear4(water[WATER_U_WATERFALL + 3]);
+		if (foamRelief > 0.0f && water[WATER_U_GEOMETRY_FOAM][1] > 0.5f && waterfallImpact &&
+			r_waterfall->integer && !R_CompareOff(RC_WATERFALL) &&
+			r_waterfallImpactRadius->value > 0.0f && r_waterfallImpactFoam->value > 0.0f)
+		{
+			if (const waterfallImpactSource_t *source = R_WaterFoamBoilSource(*body))
+			{
+				const float radius = MAX(1.0f, source->radius * r_waterfallImpactRadius->value);
+				const float energy = source->strength * source->foamEnergy * r_waterfallImpactFoam->value;
+				const float height = WATER_FOAM_BOIL_MAX_HEIGHT * foamRelief * Com_Clamp(0.0f, 1.0f, energy);
+				VectorSet4(water[WATER_U_WATERFALL + 2], source->origin[0], source->origin[1], 1.0f / radius, height);
+				VectorSet4(water[WATER_U_WATERFALL + 3], source->outflow[0], source->outflow[1], 0.0f, 0.0f);
+			}
+		}
+	}
 	VectorSet4(water[WATER_U_WATERFALL + 4], waterfallProfile.opacity, waterfallProfile.spray * waterfallProfileStrength,
 		impactContact ? waterfallProfile.impact * waterfallProfileStrength : 0.0f,
 		body ? (float)body->waterfallProfile : 0.0f);

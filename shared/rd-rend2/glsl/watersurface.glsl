@@ -121,6 +121,7 @@ out vec2 var_FlowTex;	// first stage texture coordinates with its tcMods
 out vec3 var_BasePosition;
 out vec3 var_GeometryDisplacement;
 out vec2 var_GeometrySlope;
+out vec2 var_FoamBoil; // height and coverage of the impact region
 out float var_GeometrySkirt;
 out vec3 var_ShoreData;
 out vec2 var_LightmapUV;
@@ -168,6 +169,22 @@ float WaterWallPile(vec3 worldPosition, float time)
 	float slosh = 0.7 + 0.3 * sin(time * 3.3 + dot(worldPosition.xy, vec2(0.071, 0.053))) *
 		sin(time * 1.9 + dot(worldPosition.xy, vec2(-0.041, 0.083)) + 1.3);
 	return impingement * u_WaterFlowParams[0].w * slosh;
+}
+
+vec2 WaterFoamBoil(vec3 position, vec4 impact, vec2 outflow, float time)
+{
+	if (impact.w <= 0.0) return vec2(0.0);
+	vec2 offset = (position.xy - impact.xy) * impact.z;
+	float along = dot(offset, outflow);
+	float across = dot(offset, vec2(-outflow.y, outflow.x));
+	vec2 ellipse = vec2((along - 0.50) * 1.1, across * 1.65);
+	float footprint = (1.0 - smoothstep(0.13, 1.0, dot(ellipse, ellipse))) * smoothstep(0.02, 0.28, along);
+	if (footprint <= 0.0) return vec2(0.0);
+	float phase = 13.0 * along - 4.2 * time + sin(6.0 * across - 1.1 * time) +
+		0.52 * sin(10.0 * (along - across) + 1.3 * time);
+	float crest = 0.5 + 0.5 * cos(phase);
+	float unevenness = 0.80 + 0.20 * sin(8.0 * across + 1.4 * sin(5.0 * along + 1.1 * time));
+	return vec2(impact.w * footprint * mix(0.10, 1.0, crest * crest * unevenness), footprint);
 }
 
 vec3 WaterShoreData(float encodedDistance)
@@ -599,6 +616,7 @@ void main()
 	var_LightmapUV = u_Water[WATER_U_GEOMETRY_FOAM].y > 0.5 ? attr_TexCoord2 : attr_TexCoord1;
 	var_GeometryDisplacement = vec3(0.0);
 	var_GeometrySlope = vec2(0.0);
+	var_FoamBoil = vec2(0.0);
 	vec3 currentAnalytic = vec3(0.0);
 	float currentInteractionMotion = 0.0;
 	bool waterfallGeometry = u_Water[WATER_U_WATERFALL].x > 0.5;
@@ -616,6 +634,10 @@ void main()
 		{
 			geometryWave.displacement *= var_ShoreData.y;
 			geometryWave.slope *= var_ShoreData.y;
+			vec2 boil = WaterFoamBoil(var_BasePosition, u_Water[WATER_U_WATERFALL + 2],
+				u_Water[WATER_U_WATERFALL + 3].xy, u_Water[WATER_U_FRAME].z) * var_ShoreData.y;
+			geometryWave.displacement.z += boil.x;
+			var_FoamBoil = boil * currentSkirt;
 		}
 		currentAnalytic = geometryWave.displacement;
 		float profileShore = clamp(u_Water[WATER_U_BODY_BOUNDS].w, 0.0, 1.5);
@@ -650,7 +672,11 @@ void main()
 			previousWave.displacement = EvaluatePreviousWaterfallSheet(previousBasePosition) +
 				WaterSpillwayTurnover(previousBasePosition);
 		else
+		{
 			previousWave.displacement *= previousShore.y;
+			previousWave.displacement.z += WaterFoamBoil(previousBasePosition, u_WaterMotion[WATER_MOTION_WATERFALL_2],
+				u_WaterMotion[WATER_MOTION_WATERFALL_3].xy, u_WaterMotion[WATER_MOTION_FRAME].x).x * previousShore.y;
+		}
 		previousAnalytic = previousWave.displacement;
 		float profileShore = clamp(u_WaterMotion[WATER_MOTION_SHORE].z, 0.0, 1.5);
 		float interactionEdge = mix(clamp(0.60 + profileShore * 0.10, 0.60, 0.75),
@@ -1012,7 +1038,7 @@ uniform sampler2D u_WaterFlowField;      // r_waterFlowField: velocity / body sp
 uniform vec4 u_WaterFlowParams[2];
 // [0] receiving plane; [1] shared foam velocity XY, unshadowed radiance, ambient fraction
 uniform vec4 u_WaterSpillway[3];
-uniform vec4 u_WaterBodyOptics; // enabled, suspended extinction, bubble extinction, reserved
+uniform vec4 u_WaterBodyOptics; // medium enabled, suspended extinction, bubble extinction, foam relief
 #if defined(USE_WATER_BAKED_LIGHTMAP)
 uniform sampler2D u_LightMap;
 uniform vec4 u_WaterBakedLight;
@@ -1030,6 +1056,7 @@ uniform sampler2DArrayShadow u_ShadowMap;
 in vec3 var_BasePosition;
 in vec3 var_GeometryDisplacement;
 in vec2 var_GeometrySlope;
+in vec2 var_FoamBoil;
 in float var_GeometrySkirt;
 #if defined(USE_WATER_TESSELLATION)
 in vec3 var_ShoreDataRaw;	// distance, attenuation at the vertices, rigid
@@ -1765,6 +1792,18 @@ float WaterFoamCoverage(float structure, float concentration, float sharpness)
 		concentration * (1.0 - min(sharpness / 8.0, 1.0)), 0.0, 1.0);
 }
 
+vec3 WaterFoamReliefNormal(vec3 position, vec3 geometricNormal, vec3 waterNormal, float clumps, float amplitude)
+{
+	vec3 dx = dFdx(position);
+	vec3 dy = dFdy(position);
+	vec3 tangentX = cross(dy, geometricNormal);
+	vec3 tangentY = cross(geometricNormal, dx);
+	float determinant = dot(dx, tangentX);
+	vec3 slope = (dFdx(clumps) * tangentX + dFdy(clumps) * tangentY) *
+		(amplitude * sign(determinant) / max(abs(determinant), 1e-5));
+	return normalize(waterNormal - slope * min(1.0, 0.65 / max(length(slope), 1e-5)));
+}
+
 vec2 WaterSpillwayFoamUV(vec3 position)
 {
 	return (position.xy - u_WaterSpillway[1].xy * u_Water[WATER_U_FRAME].z) * (1.0 / 224.0);
@@ -1973,6 +2012,7 @@ void main()
 	vec4 foamSample = vec4(0.0);
 	vec2 foamUV0 = vec2(0.0), foamUV1 = vec2(0.0);
 	float spillwayMottle = 1.0;
+	float foamClumps = 0.0;
 	float foamStructure0 = 0.0, foamStructure1 = 0.0;
 	float foamSharp0 = 1.0, foamSharp1 = 1.0;
 	float foamPhaseWeight = flowField ? flowWeight0 : 0.5;
@@ -2014,6 +2054,8 @@ void main()
 		foamPhaseWeight = mix(foamPhaseWeight, 0.5, spillwayPool);
 		vec4 foamPattern0 = texture(u_WaterFoamPattern, foamUV0);
 		vec4 foamPattern1 = texture(u_WaterFoamPattern, foamUV1);
+		if (u_WaterBodyOptics.w > 0.0)
+			foamClumps = mix(foamPattern1.b, foamPattern0.b, foamPhaseWeight);
 		foamStructure0 = WaterFoamStructure(foamPattern0);
 		foamStructure1 = WaterFoamStructure(foamPattern1);
 		spillwayMottle = WaterSpillwayFoamMottle(foamPattern0, foamPattern1);
@@ -2147,6 +2189,8 @@ void main()
 	variance += vec2(u_WaterRainParams.y * rainActivity *
 		(0.018 + 0.012 * clamp(abs(rainField.g), 0.0, 4.0)));
 	vec3 Nwater = normalize(Ng - slope.x * Tw - slope.y * Bw);
+	if (!waterfall && u_Water[WATER_U_WATERFALL + 2].w > 0.0)
+		Nwater = WaterFoamReliefNormal(var_BasePosition, Ng, Nwater, var_FoamBoil.x, 1.0);
 	vec3 N = inside ? -Nwater : Nwater;
 	vec3 Nside = inside ? -Ng : Ng;	// geometric normal on the camera side
 	float contactMotion = max(wallChop, smoothstep(0.015, 0.12, length(interactionWorldSlope)));
@@ -2789,10 +2833,7 @@ void main()
 			sunColor * sunShadow, transmissionAlpha, ior);
 	}
 
-	// Foam is a lit, rough diffuse layer in scene light units, never emission:
-	// Lambert response to the same environment and sun as the water.
-	// Bubbles on a thin layer transmit some of the water below where coverage
-	// is partial; the coverage itself comes from the thresholded structure.
+	// Foam responds to the same environment and shadowed sun as the water.
 	vec3 foamIrradiance = ambient;
 	if (sun)
 	{
@@ -2850,7 +2891,38 @@ void main()
 		transmittedGlow *= mediumT;
 	}
 
-	vec3 foamColor = mix(vec3(0.80, 0.84, 0.86), vec3(0.93, 0.97, 0.99), spillway) * foamIrradiance;
+	vec3 foamNormal = Nwater;
+	vec3 surfaceFoamIrradiance = foamIrradiance;
+	float foamOpacity = mix(0.92, 0.98, spillwayPool);
+	float surfaceFoam = persistentFoam;
+	if (!waterfall && u_WaterBodyOptics.w > 0.0)
+	{
+		float relief = u_WaterBodyOptics.w * (1.0 - smoothstep(700.0, 1800.0, cameraDistance));
+		float mass = smoothstep(0.20, 0.85, foamSample.r);
+		// Differentiate the filtered clumps before branching on per-pixel coverage.
+		vec3 reliefNormal = WaterFoamReliefNormal(P, Ng, Nwater, foamClumps, 5.0 * relief * mass);
+		if (!inside && persistentFoam > 0.0 && relief > 0.0)
+		{
+			foamNormal = reliefNormal;
+			float visibility = 1.0 - 0.28 * relief * mass * (1.0 - foamClumps);
+			float relativeHeight = var_FoamBoil.x / max(u_Water[WATER_U_WATERFALL + 2].w * var_FoamBoil.y, 1.0);
+			float cavityLight = mix(0.47, 1.0, smoothstep(0.08, 0.80, relativeHeight));
+			visibility *= mix(1.0, cavityLight, var_FoamBoil.y * relief);
+			float crestFoam = relief * var_FoamBoil.y * smoothstep(0.25, 0.78, relativeHeight) *
+				smoothstep(0.10, 0.45, foamSample.r);
+			surfaceFoam = mix(persistentFoam, 1.0, crestFoam * mix(0.70, 0.94, foamClumps));
+			surfaceFoamIrradiance = ambient * visibility;
+			if (sun)
+				surfaceFoamIrradiance += foamSunRadiance * clamp(dot(foamNormal, sunDir), 0.0, 1.0) * sunShadow;
+			surfaceFoamIrradiance = mix(surfaceFoamIrradiance, spillwayIrradiance * visibility, spillway);
+			// Approximate the extra path through a clump at grazing angles.
+			float opticalDepth = mix(0.75, 2.75, mass) * mix(0.62, 1.13, foamClumps) + 1.3 * crestFoam;
+			float viewCosine = max(dot(foamNormal, V), 0.25);
+			foamOpacity = mix(foamOpacity, 1.0 - exp(-opticalDepth / viewCosine), relief);
+		}
+	}
+
+	vec3 foamColor = mix(vec3(0.80, 0.84, 0.86), vec3(0.93, 0.97, 0.99), spillway) * surfaceFoamIrradiance;
 	if (!waterfall)
 	{
 		// Dense foam keeps diffuse brightness variation even where coverage
@@ -2914,7 +2986,7 @@ void main()
 	{
 		// The body-optics path already integrated the advected bubbles above.
 		if (u_WaterBodyOptics.x < 0.5 || inside) color = mix(color, whitewaterColor, whitewater * 0.72);
-		color = mix(color, foamColor, persistentFoam * mix(0.92, 0.98, spillwayPool));
+		color = mix(color, foamColor, surfaceFoam * foamOpacity);
 	}
 	// Channel B of the body-local interaction field is short-lived foam laid
 	// down by energetic physical splash events.  It remains surface-local,
