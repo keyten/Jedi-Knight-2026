@@ -215,9 +215,9 @@ void R_SkinSSSClassifyShader( const shader_t *sh, shaderStage_t *stages, int num
 			continue;
 		}
 
-		// a lit layer alpha blended on top (jedi_tf tinted skin + painted
-		// details): the attachment only has the base, the difference would
-		// show through the layer
+		// A lit alpha layer can cover the base after it has written the
+		// skin attachment. Only use the base for diffusion if it supplies
+		// both an explicit strength and a mask authored to exclude the layer.
 		qboolean layered = qfalse;
 		for ( int j = i + 1; j < numStages; j++ )
 		{
@@ -232,7 +232,8 @@ void R_SkinSSSClassifyShader( const shader_t *sh, shaderStage_t *stages, int num
 		if ( forced >= 0.0f )
 		{
 			SetSkin( stage, forced, stage->skinMaskImage ? "skinMask keyword" : "skinScatter keyword" );
-			if ( layered && forced > 0.0f )
+			if ( layered && forced > 0.0f &&
+				!(s_maskUnitsOk && stage->skinScatterSet && stage->skinMaskImage) )
 				SetSkin( stage, 0.0f, "layered" );
 			continue;
 		}

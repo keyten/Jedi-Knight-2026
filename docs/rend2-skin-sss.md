@@ -17,7 +17,7 @@ composite), the skin diffuse split and wrap in `glsl/lightall.glsl`, shared scre
 `r_skinSSS` is latched (`vid_restart`), because the mode decides GLSL defines and render targets.
 `r_skinSSSStrength 0` in mode 2 gives the legacy look at runtime, and so does `r_skinSSSCompare 1` on the left half of the screen.
 
-## Asset inventory (base + assets8_pbr PK3s)
+## Original asset inventory (base + assets8_pbr PK3s)
 
 `tools/rend2_pbr_inventory.py <base> --skin [--mixed]` ports `R_SkinSSSClassifyShader`.
 
@@ -50,10 +50,10 @@ With `r_skinSSSMixedHeads 1`: 224 scatter (194 used), 10 layered (the jedi_tf he
 All 47 organic characters get at least one scattering surface. The 29 without one are droids, troopers,
 vehicles, Chewbacca / wampa / tauntaun (fur) and tusken (wrapped).
 
-**How far surface classification goes:** faces and hands work. It fails on `*_head` textures (hair) and
-on faces with painted eyes. The beard in a face texture also scatters, which is mild. So the default excludes
-`*_head`, and masks are **only** made for two test characters (below). A global mask pass over all
-characters is not needed at this point.
+**How far surface classification goes:** the default excludes mixed `*_head` textures. Faces with painted
+eyes, brows or facial hair benefit from an authored mask. The
+[stock character material pack](../output/stock-character-materials/README.md) adds these masks and
+retains the earlier five masks from the Kyle and Jedi HF test pack.
 
 ## Eligibility (`R_SkinSSSClassifyShader`, once per shader)
 
@@ -65,7 +65,8 @@ Only the opaque, lit lightall base stage scatters:
    with the same rules without changing their class (`R_ClassifyMaterialName`)
 4. token eyes / eye / eyesmouth / moutheyes / teeth / mouth / cap / caps → no ("excluded part")
 5. token `head` → no unless `r_skinSSSMixedHeads 1` ("mixed head")
-6. a later lit stage alpha blended on top → no ("layered")
+6. a later lit stage alpha blended on top → requires both explicit `skinScatter` and `skinMask`. The mask
+   must exclude the areas covered by the upper layer. Automatic classification rejects these stages.
 
 `r_skinSSSList [used|all|skin]` prints the decision. `r_skinSSSDebug 1` shows it on screen: orange = scatters,
 yellow = excluded part, purple = mixed head / layered, blue = off by keyword, gray = not skin.
