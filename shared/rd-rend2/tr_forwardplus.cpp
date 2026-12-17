@@ -1232,8 +1232,11 @@ static void RB_ForwardPlusBuildView(
 	{
 		for ( fplusLightRange_t& range : s_ranges )
 			range.importance = R_DlightImportance(refdef->dlights + range.light, view->ori.origin);
-		std::sort(s_ranges.begin(), s_ranges.end(), [](const fplusLightRange_t& a,
+		std::sort(s_ranges.begin(), s_ranges.end(), [refdef](const fplusLightRange_t& a,
 			const fplusLightRange_t& b) {
+			const int localA = refdef->dlights[a.light].areaFlags & LS_LOCAL;
+			const int localB = refdef->dlights[b.light].areaFlags & LS_LOCAL;
+			if (localA != localB) return localA < localB;
 			return a.importance != b.importance ? a.importance > b.importance : a.light < b.light;
 		});
 	}

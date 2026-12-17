@@ -1006,6 +1006,21 @@ float DynamicLightShadow(in vec3 L, in float dist, in float radius, in int light
 
 // spot light cone, as lightall.glsl SpotConeAttenuation (tr_spotlight.cpp): L = froxel to light,
 // unit; spot = axis, cos outer. Point lights (cos outer -2, cos inner -1): 1
+#ifdef USE_LIGHTSCENE_LOCAL
+// Local unshadowed point metadata is packed by R_LocalSpotTag.
+// Legacy points and spots never enter this function.
+float LocalPointAttenuation(vec3 L, vec4 spot, vec4 spot2, float d2, float radius, float emitter)
+{
+	if (d2 >= radius * radius || d2 <= 0.0) return 0.0;
+	float cone = 1.0;
+	if (spot2.x >= 0.0)
+	{
+		float t = clamp((dot(-L, spot.xyz) - spot.w) / (spot2.x - spot.w), 0.0, 1.0);
+		cone = (int(-spot2.y) & 1) != 0 ? t : t*t*(3.0-2.0*t);
+	}
+	return cone / (d2 + emitter * emitter);
+}
+#endif // USE_LIGHTSCENE_LOCAL
 float SpotConeAttenuation(in vec3 L, in vec4 spot, in float cosInner)
 {
 	return smoothstep(spot.w, cosInner, dot(-L, spot.xyz));
@@ -1033,6 +1048,10 @@ vec3 SpotCookieUV(in vec3 d, in vec4 spot, in float roll)
 
 vec3 SpotCookie(in vec3 d, in vec4 spot, in vec4 spot2, in float viewDist)
 {
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y < -1.5 && spot2.z >= 0.0 && (u_LightCookieParams.x < 0.5 || FroxelOriginal(RC_SPOTCOOKIES)))
+		return vec3(0.0);
+#endif // USE_LIGHTSCENE_LOCAL
 	if (spot2.z < -0.5 || u_LightCookieParams.x < 0.5 || FroxelOriginal(RC_SPOTCOOKIES))
 		return vec3(1.0);
 	vec3 uvr = SpotCookieUV(d, spot, spot2.w);
@@ -1309,10 +1328,17 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				attenuation = clamp(0.5 * radius * radius / sqrDist - 0.5, 0.0, 1.0);
 #endif
 			}
+#ifdef USE_LIGHTSCENE_LOCAL
+			if (!rectangle && !lineLight && spot2.y < -1.5)
+				attenuation = LocalPointAttenuation(L * inversesqrt(sqrDist), spot, spot2, sqrDist, radius, physical.x);
+#endif // USE_LIGHTSCENE_LOCAL
 			if (attenuation <= 0.0)
 				continue;
 
 			float dist = sqrt(sqrDist);
+#ifdef USE_LIGHTSCENE_LOCAL
+			if (spot2.y >= -1.5)
+#endif // USE_LIGHTSCENE_LOCAL
 			if (!lineLight && !rectangle)
 				attenuation *= SpotConeAttenuation(L / dist, spot, spot2.x);
 			if (attenuation <= 0.0)

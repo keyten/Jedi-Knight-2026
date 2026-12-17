@@ -147,6 +147,14 @@ vec3 WeatherEvaluateFPlus(vec3 position, vec3 normal, float surfaceResponse,
 	vec4 t0 = texelFetch(u_FPlusLights, base);
 	vec4 t1 = texelFetch(u_FPlusLights, base + 1);
 	vec4 t2 = texelFetch(u_FPlusLights, base + 2);
+#ifdef USE_LIGHTSCENE_LOCAL
+	// Weather has no cookie or specular-only contract for LS_LOCAL.
+	if (t1.w == 0.0 ? t2.w < -1.5 : (int(t2.y) & 2048) != 0)
+	{
+		importance = 0.0;
+		return vec3(0.0);
+	}
+#endif // USE_LIGHTSCENE_LOCAL
 	vec3 lightOrigin = t0.xyz;
 	vec4 spot = vec4(0.0, 0.0, 0.0, -2.0);
 	float cosInner = -1.0;
@@ -180,6 +188,13 @@ vec3 WeatherEvaluateUbo(vec3 position, vec3 normal, float surfaceResponse,
 	int lightIndex, out float importance, out vec3 direction)
 {
 	WeatherLight light = u_Lights[lightIndex];
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (light.spot2.y < -1.5)
+	{
+		importance = 0.0;
+		return vec3(0.0);
+	}
+#endif // USE_LIGHTSCENE_LOCAL
 	return WeatherLightResponse(position, normal, surfaceResponse,
 		light.origin.xyz, light.color, light.radius, light.spot, light.spot2.x,
 		light.physical.x, importance, direction);

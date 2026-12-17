@@ -407,7 +407,7 @@ static void CharacterPointSH(float coeff[3][4], const vec3_t point, const trRefd
 	for (int i = 0; i < scene->num_dlights; ++i)
 	{
 		const dlight_t &l = scene->dlights[i];
-		if (l.areaType != DLIGHT_POINT || l.spot || l.radius <= 0 || R_ForwardPlusLightShadowSlot(i) >= 0)
+		if ((l.areaFlags & LS_LOCAL) || l.areaType != DLIGHT_POINT || l.spot || l.radius <= 0 || R_ForwardPlusLightShadowSlot(i) >= 0)
 			continue;
 		vec3_t dir;
 		VectorSubtract(l.origin, point, dir);

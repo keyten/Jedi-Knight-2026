@@ -1237,7 +1237,7 @@ enum
 
 // area light flags, packed in the Forward+ light data (lightall.glsl)
 // Internal dlight flags. Keep the low bits of the existing LTC ABI.
-#define LS_LOCAL 32
+#define LS_LOCAL 2048
 #define LS_LINEAR 64
 #define LS_FOG 128
 #define LS_FOG_ONLY 256

@@ -1162,6 +1162,14 @@ static size_t GLSL_LoadGPUShaderSource(
 	if ( r_externalGLSL->integer )
 	{
 		shaderTextLen = ri.FS_ReadFile(filename, (void **)&buffer);
+		// A per-stage override would bypass local variant selection above.
+		if (buffer && R_LocalSceneRequested() && fallback &&
+			(strstr(fallback, "LocalPointAttenuation") || strstr(fallback, "LS_LOCAL")))
+		{
+			ri.Printf(PRINT_WARNING, "Local LightScene ignores incompatible stage override %s\n", filename);
+			ri.FS_FreeFile(buffer);
+			buffer = nullptr;
+		}
 	}
 
 	const char *shaderText = nullptr;
@@ -3393,6 +3401,53 @@ static const GPUProgramDesc *LoadProgramSource(
 		}
 	}
 
+	// Resolve local-light additions before hashing the program. Even the
+	// disabled preprocessor text would otherwise invalidate legacy binaries.
+	if (!strcmp(programName, "lightall") || !strcmp(programName, "volumetric_inject") ||
+		!strcmp(programName, "weather_lighting") || !strcmp(programName, "watersurface"))
+	{
+		if (result != &fallback && R_LocalSceneRequested())
+		{
+			bool compatible = false;
+			for (size_t i = 0; i < result->numShaders; ++i)
+				compatible |= strstr(result->shaders[i].source, "#ifdef USE_LIGHTSCENE_LOCAL") != nullptr;
+			if (!compatible)
+			{
+				ri.Printf(PRINT_WARNING, "Local LightScene requires updated %s, using built-in shader\n", programName);
+				result = &fallback;
+			}
+		}
+		auto *variant = ojkAlloc<GPUProgramDesc>(allocator);
+		variant->numShaders = result->numShaders;
+		variant->shaders = ojkAllocArray<GPUShaderDesc>(allocator, result->numShaders);
+		for (size_t i = 0; i < result->numShaders; ++i)
+		{
+			auto &stage = variant->shaders[i];
+			stage = result->shaders[i];
+			const char *begin = "#ifdef USE_LIGHTSCENE_LOCAL";
+			const char *end = "#endif // USE_LIGHTSCENE_LOCAL";
+			if (!strstr(stage.source, begin)) continue;
+			std::string text(stage.source);
+			size_t pos = 0;
+			while ((pos = text.find(begin, pos)) != std::string::npos)
+			{
+				const size_t close = text.find(end, pos);
+				if (close == std::string::npos) break;
+				const size_t next = text.find('\n', close);
+				const size_t after = next == std::string::npos ? text.size() : next + 1;
+				if (R_LocalSceneRequested())
+				{
+					text.erase(close, after - close);
+					text.erase(pos, text.find('\n', pos) + 1 - pos);
+				}
+				else text.erase(pos, after - pos);
+			}
+			char *source = ojkAllocArray<char>(allocator, text.size()+1);
+			memcpy(source, text.c_str(), text.size()+1);
+			stage.source = source;
+		}
+		result = variant;
+	}
 	return result;
 }
 

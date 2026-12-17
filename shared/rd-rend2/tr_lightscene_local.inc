@@ -5,7 +5,7 @@ namespace {
 struct LocalCount {
 	int total, visible, submitted, unsupported;
 };
-LocalCount localCounts[4];
+LocalCount localCounts[4], localBase[4];
 struct LocalPoint {
 	dlight_t light;
 	Rend2Ltc::Influence bounds;
@@ -22,8 +22,7 @@ void CopySceneVector(const LightScene::Vec3 &v, vec3_t dst)
 
 float LocalRadiance(float value)
 {
-	return Rend2PBR::PhysicalToScene(value, s_localScene->calibration == "previewEquivalent" ?
-		Rend2PBR::kDefaultPhysicalToScene : R_PBRPhysicalToScene());
+	return LightScene::LocalScale(value, s_localScene->calibration == "previewEquivalent", R_PBRPhysicalToScene());
 }
 
 void ResetLocalLights()
@@ -33,6 +32,7 @@ void ResetLocalLights()
 	localPoints.clear();
 	localVisible.clear();
 	for (auto &stats : localCounts) stats = {};
+	for (auto &stats : localBase) stats = {};
 	localCookieFailures = 0;
 	localMilliseconds = 0;
 }
@@ -112,7 +112,7 @@ void BuildLocalLights()
 		CopySceneVector(s.colorY1, dl.color);
 		// Shader distances are in BSP units. Convert cd to the numerator
 		// of the inverse-square law once, independently of legacy PBR scale.
-		VectorScale(dl.color, dl.canonicalIntensity * units * units, dl.color);
+		VectorScale(dl.color, LightScene::PointNumerator(dl.canonicalIntensity, units), dl.color);
 		dl.spotCosInner = -1;
 		dl.spotCosOuter = -2;
 		if (spot)
@@ -153,6 +153,7 @@ void BuildLocalLights()
 		localPoints.push_back(p);
 	}
 	localVisible.resize(s_al.lights.size());
+	std::copy(localCounts, localCounts + 4, localBase);
 }
 
 void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
@@ -199,6 +200,16 @@ void R_LocalSceneReport()
 	ri.Printf(PRINT_ALL, "Local owner=%s world/object direct+indirect=legacy dome/disk=legacy directReplacement=unsupported LTC=%d spot=%d fog=%d cookiesFailed=%d selection=%.3f ms\n",
 		s_localScene ? "LightScene" : "legacy", s_al.active, r_spotLights->integer,
 		r_volumetricFog->integer, localCookieFailures, localMilliseconds);
+	if (!s_localScene) return;
+	if (!s_al.active) ri.Printf(PRINT_ALL, "Local rect/tube require r_forwardPlus, r_ltcAreaLights and LTC texture units\n");
+	if (!r_spotLights->integer) ri.Printf(PRINT_ALL, "Local spot disabled by r_spotLights\n");
+	if (!r_dynamiclight->integer || r_vertexLight->integer == 1)
+		ri.Printf(PRINT_ALL, "Local submission requires r_dynamiclight and no forced vertex lighting\n");
+	if (!r_specularMapping->integer)
+		ri.Printf(PRINT_ALL, "Local surface highlights require r_specularMapping\n");
+	ri.Printf(PRINT_ALL, "Local capabilities: legacy diffuse only, no local point shadows, water or weather proxies. Fog requires r_volumetricFog 2, LTC fog requires r_volumetricAreaLights 1\n");
+	if (localCookieFailures)
+		ri.Printf(PRINT_ALL, "Local cookie unavailable: check r_lightSceneCookies, r_spotLightCookies, exact path, image decode and 16-layer limit\n");
 	const char *types[] = {"rect", "tube", "point", "spot"};
 	for (int i = 0; i < 4; ++i)
 	{

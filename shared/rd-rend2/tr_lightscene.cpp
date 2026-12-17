@@ -73,9 +73,11 @@ void report()
 	const auto &status = last.status;
 	const auto &reason = last.reason;
 	auto view = publication.acquire();
-	ri.Printf(PRINT_ALL, "LightScene mode=%d map=%s status=%s reason=%s active=%s ownership=legacy (no adapters)\n",
+	ri.Printf(PRINT_ALL, "LightScene mode=%d map=%s status=%s reason=%s active=%s ownership=%s\n",
 		r_lightScene->integer, last.world.map.c_str(), status.empty() ? "inactive" : status.c_str(),
-		reason.empty() ? "-" : reason.c_str(), view ? "yes" : "no");
+		reason.empty() ? "-" : reason.c_str(), view ? "yes" : "no",
+		R_LocalSceneRequested() ? "legacy-diffuse" : "legacy (no adapters)");
+	if (R_LocalSceneRequested()) R_LocalSceneReport();
 	if (!view) return;
 	int rect=0, tube=0, spot=0, point=0, counts[ChannelCount]{};
 	for (const auto &s : view->sources)
@@ -146,7 +148,9 @@ void R_LightScenePrepare(LightScene::Attempt &candidate, const world_t *w)
 
 void R_LightSceneFinish(LightScene::Attempt candidate)
 {
+	const bool refresh = R_LocalSceneRequested() && (candidate.view || !publication.acquire());
 	publication.commit(std::move(candidate));
+	if (refresh) R_LoadAreaLights(publication.report().world.map.c_str());
 	report();
 }
 

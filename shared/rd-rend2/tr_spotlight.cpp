@@ -39,6 +39,7 @@ Cookies / gobos (refSpotLight_t::cookie): tr_lightcookie.cpp.
 */
 
 #include "tr_local.h"
+#include "lightscene_local_math.h"
 
 // wider cones keep the cube faces: a single perspective view past ~120 degrees
 // wastes most of its texels on the edges
@@ -69,8 +70,8 @@ float R_SpotConeAttenuation( const dlight_t *dl, const vec3_t point )
 	if ( len < 1e-6f )
 		return 1.0f;
 	const float cosAngle = DotProduct(L, dl->spotDir) / len;
-	if (dl->areaFlags & LS_LINEAR)
-		return Com_Clamp(0.0f, 1.0f, (cosAngle - dl->spotCosOuter) / (dl->spotCosInner - dl->spotCosOuter));
+	if ((dl->areaFlags & LS_LOCAL) && dl->spot)
+		return LightScene::Cone(cosAngle, dl->spotCosOuter, dl->spotCosInner, (dl->areaFlags & LS_LINEAR) != 0);
 	return R_SpotSmoothstep(dl->spotCosOuter, dl->spotCosInner, cosAngle);
 }
 

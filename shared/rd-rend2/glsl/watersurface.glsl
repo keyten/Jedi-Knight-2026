@@ -2639,6 +2639,10 @@ void main()
 			glint += WaterGlint(N, V, sunDir, sunColor * sunShadow, glintAlpha, ior);
 		for (int i = 0; i < u_NumLights; i++)
 		{
+#ifdef USE_LIGHTSCENE_LOCAL
+			// LS_LOCAL glints require the authored cone, finite radius and cookie.
+			if (u_Lights[i].spot2.y < -1.5) continue;
+#endif // USE_LIGHTSCENE_LOCAL
 			vec3 L = u_Lights[i].origin.xyz - P;
 			float r = u_Lights[i].radius;
 			float d2 = max(dot(L, L), 1.0);

@@ -51,6 +51,7 @@ rejects a cookie outside a spot group).
 */
 
 #include "tr_local.h"
+#include "lightscene_local_math.h"
 
 #define LIGHT_COOKIE_SIZE		256		// must match lightall.glsl / volumetric_inject.glsl
 #define MAX_LIGHT_COOKIES		16
@@ -338,17 +339,8 @@ qboolean R_SpotCookieUV( const dlight_t *dl, const vec3_t point, vec2_t uv )
 	vec3_t axis[3];
 	R_SpotShadowAxis(dl, axis);
 	const float t = DotProduct(d, axis[0]);
-	if ( t <= 1e-4f )
-		return qfalse;
-	const float c = cosf(dl->cookieRoll), s = sinf(dl->cookieRoll);
-	const float x = DotProduct(d, axis[1]), y = DotProduct(d, axis[2]);
-	const float left = c * x + s * y;
-	const float up = -s * x + c * y;
-	const float cosO = dl->spotCosOuter;
-	const float tanO = sqrtf(Q_max(1.0f - cosO * cosO, 1e-6f)) / cosO;
-	uv[0] = 0.5f - 0.5f * left / (t * tanO);
-	uv[1] = 0.5f - 0.5f * up / (t * tanO);
-	return qtrue;
+	return LightScene::CookieUV(t, DotProduct(d, axis[1]), DotProduct(d, axis[2]),
+		dl->spotCosOuter, dl->cookieRoll, uv) ? qtrue : qfalse;
 }
 
 // u_LightCookieParams: enabled, rgb, footprint (world size of a pixel / froxel

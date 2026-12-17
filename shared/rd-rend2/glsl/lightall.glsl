@@ -2707,6 +2707,21 @@ float CalcPointLightAttenuation(float radius, float distanceSquared, float sourc
 // spot light cone (tr_spotlight.cpp, same function in volumetric_inject.glsl):
 // L = receiver to light, unit; spot = axis, cos outer. Point lights (cos outer
 // -2, cos inner -1): 1
+#ifdef USE_LIGHTSCENE_LOCAL
+// Local unshadowed point metadata is packed by R_LocalSpotTag.
+// Legacy points and spots never enter this function.
+float LocalPointAttenuation(vec3 L, vec4 spot, vec4 spot2, float d2, float radius, float emitter)
+{
+	if (d2 >= radius * radius || d2 <= 0.0) return 0.0;
+	float cone = 1.0;
+	if (spot2.x >= 0.0)
+	{
+		float t = clamp((dot(-L, spot.xyz) - spot.w) / (spot2.x - spot.w), 0.0, 1.0);
+		cone = (int(-spot2.y) & 1) != 0 ? t : t*t*(3.0-2.0*t);
+	}
+	return cone / (d2 + emitter * emitter);
+}
+#endif // USE_LIGHTSCENE_LOCAL
 float SpotConeAttenuation(in vec3 L, in vec4 spot, in float cosInner)
 {
 	return smoothstep(spot.w, cosInner, dot(-L, spot.xyz));
@@ -2750,6 +2765,10 @@ vec3 SpotCookieUV(in vec3 d, in vec4 spot, in float roll)
 vec3 SpotCookie(in vec3 d, in vec4 spot, in vec4 spot2, in float viewDist)
 {
 	// r_spotLightCookiesCompare 1: no pattern left of the split line
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y < -1.5 && spot2.z >= 0.0 && (u_LightCookieParams.x < 0.5 || R_CompareOriginal(RC_SPOTCOOKIES)))
+		return vec3(0.0);
+#endif // USE_LIGHTSCENE_LOCAL
 	if (spot2.z < -0.5 || u_LightCookieParams.x < 0.5 || R_CompareOriginal(RC_SPOTCOOKIES))
 		return vec3(1.0);
 	vec3 uvr = SpotCookieUV(d, spot, spot2.w);
@@ -3214,6 +3233,19 @@ vec3 EvaluateDynamicLight(
 	if (CharacterReceiver() && !CharacterSource(4))
 		return vec3(0.0);
 	#endif
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y < -1.5)
+	{
+		int flags = int(-spot2.y) - 2;
+		if ((flags & 2) != 0) return vec3(0.0);
+#if defined(USE_LIGHT_VECTOR)
+		if ((flags & 4) != 0) return vec3(0.0);
+#endif
+#if !defined(USE_SPECULARMAP)
+		return vec3(0.0);
+#endif
+	}
+#endif // USE_LIGHTSCENE_LOCAL
 	vec3  L  = lightOrigin - s.position;
 	float sqrLightDist = dot(L, L);
 
@@ -3224,6 +3256,10 @@ vec3 EvaluateDynamicLight(
 	L /= sqrt(max(sqrLightDist, 1e-12));
 	float cone = SpotConeAttenuation(L, spot, spot2.x);
 	attenuation *= cone;
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y < -1.5)
+		attenuation = LocalPointAttenuation(L, spot, spot2, sqrLightDist, lightRadius, sourceRadius);
+#endif // USE_LIGHTSCENE_LOCAL
 	// out of range or outside the cone: every term below scales with the
 	// attenuation, so skip the shadow lookups and the BRDF
 	if (attenuation <= 0.0)
@@ -3308,6 +3344,9 @@ vec3 EvaluateDynamicLight(
 	#endif
 
 	#if defined(CHARACTER_SOURCES)
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y >= -1.5)
+#endif // USE_LIGHTSCENE_LOCAL
 	if (spot2.x < -0.5 && CharacterReceiver())
 		attenuation = CharacterPointAttenuation(attenuation, lightColor);
 	#endif
@@ -3323,6 +3362,20 @@ vec3 EvaluateDynamicLight(
 		LH = clamp(dot(L, H), 0.0, 1.0);
 	}
 	#endif
+#ifdef USE_LIGHTSCENE_LOCAL
+#if defined(USE_SPECULARMAP)
+	if (spot2.y < -1.5)
+	{
+		float NH = clamp(dot(s.N, H), 0.0, 1.0);
+		float VH = clamp(dot(s.E, H), 0.0, 1.0);
+		vec3 spec = lightColor * CalcMaterialSpecular(s.specular, s.energyCompensation, s.N, s.materialT,
+			H, NH, NL, s.NE, LH, VH, s.perceptualRoughness, s.materialMask) * attenuation * NL;
+		g_energySpecular += spec;
+		if (int(g_MaterialModel.x + 0.5) != 0) g_materialSpecular += spec;
+		return spec;
+	}
+#endif
+#endif // USE_LIGHTSCENE_LOCAL
 	#if !defined(USE_CLOTH_BRDF)
 	#if defined(USE_SPECULARMAP)
 	vec3 directDiffuse = s.diffuse * GgxDirectDiffuseTransmission(s.specular,
@@ -3590,6 +3643,17 @@ vec2 LtcSaberReferenceShadow(in DLightSurface s, in FPlusLight light,
 vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightIndex,
 	inout LtcSurfaceCache cache)
 {
+#ifdef USE_LIGHTSCENE_LOCAL
+	if ((light.flags & 256) != 0) return vec3(0.0); // LS_FOG_ONLY
+#if defined(USE_LIGHT_VECTOR)
+	if ((light.flags & 1024) != 0) return vec3(0.0); // LS_WORLD_ONLY
+#endif
+	// Every point of the emitter lies below the receiver tangent plane.
+	// Reject before the extra buffer fetches, POM ray and LTC transform.
+	if ((light.flags & 2048) != 0 &&
+		dot(s.N, s.position - light.origin) >= light.halfWidth + light.halfHeight)
+		return vec3(0.0);
+#endif // USE_LIGHTSCENE_LOCAL
 #if defined(USE_EMITTER_PROBES)
 	#if defined(CHARACTER_SOURCES)
 	if (CharacterReceiver())
@@ -3600,6 +3664,9 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 		// no baked direct term. Suppress only the diffuse we actually sampled.
 		bool projected = u_EmitterProbeParams.z > 1.5 && (light.flags & AREALIGHT_PROBE_DIFFUSE) != 0 &&
 			(light.type == FPLUS_TYPE_LINE ? u_ShadowDebug.w == 0.0 : light.shadowSlot < 0);
+#ifdef USE_LIGHTSCENE_LOCAL
+		if ((light.flags & 2048) == 0) // LS_LOCAL never replaces grid diffuse
+#endif // USE_LIGHTSCENE_LOCAL
 		light.flags &= ~AREALIGHT_SPECULAR_ONLY;
 		if (projected)
 			light.flags |= AREALIGHT_SPECULAR_ONLY;
@@ -4028,6 +4095,9 @@ vec3 EvaluateDynamicLightSimple(
 	in float liquidLocal,
 	in float liquidFootprint)
 {
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y < -1.5) return vec3(0.0); // diffuse-only path
+#endif // USE_LIGHTSCENE_LOCAL
 	vec3 L = lightOrigin - position;
 	float sqrLightDist = dot(L, L);
 	float attenuation = CalcPointLightAttenuation(lightRadius, sqrLightDist, sourceRadius);
@@ -4047,6 +4117,9 @@ vec3 EvaluateDynamicLightSimple(
 	#if defined(CHARACTER_SOURCES)
 	if (CharacterReceiver() && !CharacterSource(4))
 		return vec3(0.0);
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y >= -1.5)
+#endif // USE_LIGHTSCENE_LOCAL
 	if (spot2.x < -0.5 && CharacterReceiver())
 		attenuation = CharacterPointAttenuation(attenuation, lightColor);
 	#endif

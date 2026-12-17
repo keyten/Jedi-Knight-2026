@@ -1,5 +1,6 @@
 #include "../../shared/bsp_source.h"
 #include "../../shared/rd-rend2/lightscene.h"
+#include "../../shared/rd-rend2/lightscene_local_math.h"
 #include <fstream>
 #include <thread>
 #include <iostream>
@@ -22,6 +23,32 @@ static string replace(string text, string from, string to)
 
 static void tests()
 {
+	auto closeTo = [](float x, float y) { check(std::abs(x-y) < 1e-5f); };
+	closeTo(Cone(1.f,.5f,1.f,true), 1);
+	closeTo(Cone(.5f,.5f,1.f,true), 0);
+	closeTo(Cone(-1.f,.5f,1.f,true), 0);
+	closeTo(Cone(.625f,.5f,1.f,true), .25f);
+	closeTo(Cone(.875f,.5f,1.f,true), .75f);
+	closeTo(Cone(.625f,.5f,1.f,false), .15625f);
+	closeTo(Cone(.875f,.5f,1.f,false), .84375f);
+	float uv[2];
+	check(!CookieUV(-1,0,0,.8f,0,uv));
+	check(CookieUV(1,0,0,.8f,0,uv));
+	closeTo(uv[0],.5f); closeTo(uv[1],.5f);
+	check(CookieUV(.8f,.3f,-.6f,.8f,0,uv));
+	closeTo(uv[0],.25f); closeTo(uv[1],1);
+	check(CookieUV(.8f,.3f,-.6f,.8f,1.57079633f,uv));
+	closeTo(uv[0],1); closeTo(uv[1],.75f);
+	// campaign_audit.photometry for flux 2, RGB (2,1,.5), white receiver.
+	const float y = 2*.2126f+.7152f+.5f*.0722f;
+	const float units = 33.333333f;
+	const float cd = 1024*y/(.0001f*units*units);
+	const float scale = PointNumerator(LocalScale(cd,true,.003f),units);
+	for (float channel : {2.f,1.f,.5f})
+		closeTo(channel/y * scale / (10000+64) / 3.14159265f,
+			1024*channel / (10000+64) / 3.14159265f);
+	closeTo(LocalScale(2000,true,.003f),.2f);
+	closeTo(LocalScale(2000,false,.003f),6.f);
 	World w;
 	w.map = "a";
 	w.bspSha256 = Hash("abc",3);

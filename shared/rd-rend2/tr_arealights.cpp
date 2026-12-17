@@ -41,6 +41,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 */
 
 #include "tr_local.h"
+#include "lightscene_local_math.h"
 #include "tr_loadprofile.h"
 #include "lightscene.h"
 #include "json.h"
@@ -666,7 +667,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	for (int i = 0; i < numRenderViews; ++i)
 		if (renderViews[i])
 			views[numViews++] = R_LtcSelectionView(*renderViews[i]);
-	if (r_emitterLightProbes->integer && !R_CompareOff(RC_EMITTER_PROBES))
+	if (!s_localScene && r_emitterLightProbes->integer && !R_CompareOff(RC_EMITTER_PROBES))
 	{
 		const float probeDistance = r_emitterProbeDistance->value + 128.0f;
 		views[numViews++] = {R_LtcVector(fd->vieworg), {}, 0, probeDistance};
@@ -676,13 +677,22 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	extern int r_numdlights, r_firstSceneDlight;
 	if (s_localScene)
 	{
-		for (auto &c : localCounts) c.visible = c.submitted = 0;
-		localCounts[2].unsupported = localCounts[2].total;
-		localCounts[3].unsupported = localCounts[3].total;
-		for (const auto &p : localPoints) --localCounts[p.light.spot ? 3 : 2].unsupported;
+		std::copy(localBase, localBase + 4, localCounts);
 		SubmitLocalPoints(views.data(), numViews, Q_max(0, R_DlightCapacity() - r_numdlights));
-		if (!s_al.active) return;
+		if (!s_al.active)
+		{
+			for (int i = 0; i < 2; ++i) localCounts[i].unsupported = localCounts[i].total;
+			localMilliseconds = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+			return;
+		}
 		std::fill(localVisible.begin(), localVisible.end(), 0);
+		if (r_volumetricFog->integer != 2 || !r_volumetricAreaLights->integer || R_CompareOff(RC_VOLUMETRICAREALIGHTS))
+			for (size_t i = 0; i < s_al.lights.size(); ++i)
+				if (s_al.lights[i].localFlags & LS_FOG_ONLY)
+				{
+					localVisible[i] = 2;
+					++localCounts[s_al.lights[i].type == DLIGHT_LINE].unsupported;
+				}
 	}
 	const bool cull = r_ltcCull->integer != 0;
 	if (cull)
@@ -724,7 +734,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		Q_max(0, R_DlightCapacity() - r_numdlights));
 	const int numLights = (int)s_al.lights.size();
 	const int budget = Q_min(maxLights, numLights);
-	if (!budget)
+	if (!budget && !s_localScene)
 	{
 		R_ClearMapLightHistory();
 		R_AreaLightsDebugPolys(fd);
@@ -741,6 +751,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		ranked.clear();
 		auto admit = [&](int i) {
 			++s_selectionStats.tested;
+			if (s_localScene && localVisible[i] == 2) return;
 			const auto& influence = s_mapInfluences[i];
 			const float distSq = influence.DistanceSqToEmitter(view.origin);
 			if (cull && !influence.Touches(view, distSq))
@@ -756,6 +767,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 				++localCounts[s_al.lights[i].type == DLIGHT_LINE].visible;
 			}
 			++s_selectionStats.eligible;
+			if (!budget) return;
 			if (cull)
 				Rend2Ltc::KeepBest(ranked, {-score, i}, budget);
 			else
