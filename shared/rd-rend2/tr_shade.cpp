@@ -790,7 +790,7 @@ void RB_FillDrawCommand(
 				ojkAllocArray<GLsizei>(*backEndData->perFrameMemory, input->multiDrawPrimitives);
 			memcpy(drawCmd.params.multiIndexed.numIndices,
 				input->multiDrawNumIndexes,
-				sizeof(GLsizei *) * input->multiDrawPrimitives);
+				sizeof(*drawCmd.params.multiIndexed.numIndices) * input->multiDrawPrimitives);
 		}
 	}
 	else
