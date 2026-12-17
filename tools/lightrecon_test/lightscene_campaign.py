@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path.cwd()))
 from projects.relighting.export_lightscene import OUT, check
@@ -26,8 +27,12 @@ def run(exe):
         lumps = bsp_lumps(bsp)
         digest = hashlib.sha256(bsp).hexdigest()
         assert digest == record["bspSha256"]
-        rows = subprocess.check_output([exe, name, digest, str(len(entities(bytes(lumps[0])))),
-                                        str(len(lumps[13]) // 148), str(path)], text=True).splitlines()
+        with tempfile.TemporaryDirectory() as temp:
+            lump = Path(temp) / "entities.bin"
+            lump.write_bytes(bytes(lumps[0]))
+            rows = subprocess.check_output(
+                [exe, name, digest, str(len(entities(bytes(lumps[0])))), str(len(lumps[13]) // 148),
+                 str(path), str(lump)], text=True).splitlines()
         sha, period, dhi, dni = rows.pop(0).split()
         assert sha == record["sha256"] == hashlib.sha256(data).hexdigest()
         assert len(data) == record["bytes"]

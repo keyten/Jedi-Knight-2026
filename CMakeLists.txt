@@ -434,6 +434,7 @@ add_subdirectory(lib/minizip)
 
 # Add projects
 if(BuildSPRend2 OR BuildMPRend2 OR BuildJK2SPRdRend2 OR BuildLightReconTests)
+	add_subdirectory(lib/yyjson)
 	add_subdirectory("${SharedDir}/rd-rend2/lightrecon")
 endif()
 add_subdirectory(${SPDir})

@@ -3,7 +3,8 @@
 #include <cmath>
 #include <limits>
 #include <cstring>
-#include <sstream>
+#include <yyjson.h>
+#include <algorithm>
 #include <set>
 #include <stdexcept>
 
@@ -38,7 +39,14 @@ void path(const string &s, bool cookie)
 		s.find("//") == string::npos && s.find("..") == string::npos &&
 		s.front() != '.' && s.find("/.") == string::npos, "unsafe path");
 	size_t n = s.size();
-	if (cookie)
+	size_t chars = 0;
+	for (unsigned char c : s)
+	{
+		require(c >= 32 && c != 127 && c != ':' && c != '\\', "invalid path character");
+		if ((c & 0xc0) != 0x80) ++chars;
+	}
+	require(chars <= 255, "path too long");
+	if (!cookie) return;
 	{
 		require(n > 4 && s.find('/') != string::npos && s[n-5] != '/', "cookie path");
 		n -= 4;
@@ -48,185 +56,144 @@ void path(const string &s, bool cookie)
 	for (size_t i = 0; i < n; ++i)
 	{
 		char c = s[i];
-		require(simple(c) || (c >= 'A' && c <= 'Z') || c == '/' || c == '-' ||
-			(!cookie && c == '.'), "invalid path character");
+		require(simple(c) || (c >= 'A' && c <= 'Z') || c == '/' || c == '-', "invalid path character");
 	}
 }
 
-double dot(Vec3 a, Vec3 b)
+// yyjson validates the complete UTF-8 document before schema validation.
+// Keep key lengths explicit so escaped NULs cannot alias existing fields.
+string str(yyjson_val *v)
 {
-	return double(a.x)*b.x + double(a.y)*b.y + double(a.z)*b.z;
+	require(yyjson_is_str(v) && yyjson_get_len(v) <= 4*255, "expected bounded string");
+	string s(yyjson_get_str(v), yyjson_get_len(v));
+	require(s.find('\0') == string::npos, "NUL in string");
+	return s;
 }
 
-// Grammar-directed streaming parser. Nesting is bounded by the v1 grammar
-// (at most 7 containers). Unknown fields never trigger a recursive skip.
-struct Parser {
-	const char *p, *end;
-	Snapshot &scene;
-	int remainingIndices = 1024 * 1024;
+string choice(yyjson_val *v, std::initializer_list<const char *> options)
+{
+	string s = str(v);
+	for (auto value : options) if (s == value) return s;
+	throw std::runtime_error("unknown enum or format");
+}
 
-	Parser(const char *data, size_t n, Snapshot &s) : p(data), end(data+n), scene(s) {}
-	void ws() { while (p != end && (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r')) ++p; }
-	bool take(char c)
-	{
-		if (p == end || *p != c) return false;
-		++p;
-		return true;
-	}
-	void expect(char c) { ws(); require(take(c), "JSON syntax"); ws(); }
-	bool literal(const char *s)
-	{
-		const size_t n = strlen(s);
-		if (size_t(end-p) < n || memcmp(p,s,n)) return false;
-		p += n;
-		return true;
-	}
+double number(yyjson_val *v)
+{
+	// Keep the token length limit and distinguish a real zero from underflow.
+	const char *token = yyjson_get_raw(v);
+	require(token && yyjson_get_len(v) <= 64, "expected bounded number");
+	yyjson_val parsed;
+	require(yyjson_read_number(token, &parsed, 0, nullptr, nullptr) == token + yyjson_get_len(v),
+		"invalid number");
+	double n = yyjson_get_num(&parsed);
+	require(std::isfinite(n) && std::abs(n) <= std::numeric_limits<float>::max(), "numeric overflow");
+	if (n == 0)
+		require(strcspn(token, "123456789") >= strcspn(token, "Ee"), "numeric underflow");
+	require(n == 0 || float(n) != 0, "float underflow");
+	return n;
+}
 
-	// All v1 identifiers, enums and VFS names use printable ASCII.
-	string str()
-	{
-		require(take('"'), "expected string");
-		string s;
-		while (!take('"'))
-		{
-			require(p != end && s.size() < 255, "invalid string length");
-			int c = (unsigned char)*p++;
-			if (c == '\\')
-			{
-				if (take('u'))
-				{
-					c = 0;
-					for (int i=0; i<4; ++i)
-					{
-						require(p != end, "short escape");
-						char h = *p++;
-						int digit = h >= '0' && h <= '9' ? h-'0' :
-							h >= 'a' && h <= 'f' ? h-'a'+10 : h >= 'A' && h <= 'F' ? h-'A'+10 : -1;
-						require(digit >= 0, "bad escape");
-						c = c*16 + digit;
-					}
-				}
-				else { require(take('/'), "invalid escape for v1 field"); c = '/'; }
-			}
-			require(c >= 32 && c < 127, "invalid v1 character");
-			s += char(c);
-		}
-		return s;
-	}
-	string choice(std::initializer_list<const char *> options)
-	{
-		string s = str();
-		for (auto value : options) if (s == value) return s;
-		throw std::runtime_error("unknown enum or format");
-	}
+float positive(yyjson_val *v)
+{
+	float f = float(number(v));
+	require(f > 0, "expected positive float");
+	return f;
+}
 
-	bool digit() const { return p != end && *p >= '0' && *p <= '9'; }
-	void digits()
-	{
-		require(digit(), "expected digit");
-		while (digit()) ++p;
-	}
-	double number(bool integer = false)
-	{
-		const char *start = p;
-		take('-');
-		if (!take('0')) digits();
-		if (!integer)
-		{
-			if (take('.')) digits();
-			if (take('e') || take('E')) { if (!take('+')) take('-'); digits(); }
-		}
-		require(p-start <= 64, "number too long");
-		std::istringstream in(string(start,p));
-		in.imbue(std::locale::classic());
-		double v;
-		require(bool(in >> v) && std::isfinite(v) && std::abs(v) <= std::numeric_limits<float>::max(), "numeric overflow");
-		if (v == 0)
-		{
-			for (const char *c = start; c < p && *c != 'e' && *c != 'E'; ++c)
-				require(*c < '1' || *c > '9', "numeric underflow");
-		}
-		require(v == 0 || float(v) != 0, "float underflow");
-		return v;
-	}
-	float positive()
-	{
-		float f = float(number());
-		require(f > 0, "expected positive float");
-		return f;
-	}
-	int index(int count)
-	{
-		double v = number(true);
-		require(v >= 0 && v < count && --remainingIndices >= 0, "invalid BSP index or index budget");
-		return int(v);
-	}
-	Vec3 vec()
-	{
-		expect('[');
-		Vec3 v;
-		v.x = float(number()); expect(',');
-		v.y = float(number()); expect(',');
-		v.z = float(number()); expect(']');
-		return v;
-	}
-	Vec3 color()
-	{
-		Vec3 v = vec();
+struct Vector {
+	double x, y, z;
+	operator Vec3() const { return Vec3(float(x), float(y), float(z)); }
+	Vector rounded() const { return {float(x), float(y), float(z)}; }
+	double dot(Vector b) const { return x*b.x + y*b.y + z*b.z; }
+};
+
+Vector vec(yyjson_val *v)
+{
+	require(yyjson_arr_size(v) == 3, "expected three components");
+	return {number(yyjson_arr_get(v,0)), number(yyjson_arr_get(v,1)), number(yyjson_arr_get(v,2))};
+}
+
+Vec3 color(yyjson_val *value)
+{
+	Vector raw = vec(value);
+	for (auto v : {raw, raw.rounded()})
 		require(v.x >= 0 && v.y >= 0 && v.z >= 0 &&
 			std::abs(.2126*v.x + .7152*v.y + .0722*v.z - 1) < .0001, "invalid colorY1");
-		return v;
-	}
-	Vec3 unit()
+	return raw;
+}
+
+Vector unit(yyjson_val *value)
+{
+	Vector raw = vec(value);
+	for (auto v : {raw, raw.rounded()})
+		require(std::abs(std::sqrt(v.dot(v))-1) < .0001, "non-unit vector");
+	return raw;
+}
+
+void orthogonal(Vector a, Vector b)
+{
+	require(std::abs(a.dot(b)) <= .0001 && std::abs(a.rounded().dot(b.rounded())) <= .0001,
+		"non-orthogonal axes");
+}
+
+void tubeLength(Vector start, Vector end)
+{
+	Vector d{start.x-end.x, start.y-end.y, start.z-end.z};
+	require(std::sqrt(d.dot(d)) > .001, "short tube");
+}
+
+using Keys = std::set<string>;
+template<class F> Keys object(yyjson_val *value, std::initializer_list<const char *> required, F read)
+{
+	require(yyjson_is_obj(value), "expected object");
+	Keys keys;
+	size_t i, count;
+	yyjson_val *key, *field;
+	yyjson_obj_foreach(value, i, count, key, field)
 	{
-		Vec3 v = vec();
-		require(std::abs(std::sqrt(dot(v,v))-1) < .0001, "non-unit vector");
-		return v;
+		string name = str(key);
+		require(keys.insert(name).second, "duplicate key");
+		read(name, field);
+	}
+	for (auto k : required) require(keys.count(k) != 0, "missing field");
+	return keys;
+}
+
+template<class F> void array(yyjson_val *value, F read)
+{
+	require(yyjson_is_arr(value), "expected array");
+	size_t i, count;
+	yyjson_val *item;
+	yyjson_arr_foreach(value, i, count, item) read(item);
+}
+
+struct Validator {
+	Snapshot &scene;
+	int remainingIndices = 1024 * 1024;
+	explicit Validator(Snapshot &s) : scene(s) {}
+
+	int index(yyjson_val *value, int count)
+	{
+		double v = number(value);
+		require(v == std::floor(v) && v >= 0 && v < count && --remainingIndices >= 0, "invalid BSP index or index budget");
+		return int(v);
 	}
 
-	using Keys = std::set<string>;
-	template<class F> Keys object(std::initializer_list<const char *> required, F read)
-	{
-		Keys keys;
-		expect('{');
-		do {
-			string k = str();
-			require(keys.insert(k).second, "duplicate key");
-			expect(':');
-			read(k);
-			ws();
-			if (!take(',')) break;
-			ws();
-		} while (true);
-		expect('}');
-		for (auto k : required) require(keys.count(k) != 0, "missing field");
-		return keys;
-	}
-	template<class F> void array(F read)
-	{
-		expect('[');
-		if (take(']')) return;
-		do {
-			ws();
-			read();
-			ws();
-		} while (take(','));
-		expect(']');
-	}
+
 	void unknown() { throw std::runtime_error("unknown field"); }
 
-	void origin(Origin &o)
+	void origin(yyjson_val *v, Origin &o)
 	{
-		object({"kind"}, [&](const string &k) {
-			if (k == "kind") o.kind = choice({"manual","shader","model"});
-			else if (k == "entity") o.entity = index(scene.world.entities);
-			else if (k == "fxEntity") o.fxEntity = index(scene.world.entities);
-			else if (k == "surface") o.surface = index(scene.world.surfaces);
+		object(v, {"kind"}, [&](const string &k, yyjson_val *v) {
+			if (k == "kind") o.kind = choice(v, {"manual","shader","model"});
+			else if (k == "entity") o.entity = index(v, scene.world.entities);
+			else if (k == "fxEntity") o.fxEntity = index(v, scene.world.entities);
+			else if (k == "surface") o.surface = index(v, scene.world.surfaces);
 			else if (k == "surfaces")
 			{
 				std::set<int> seen;
-				array([&]() {
-					int i = index(scene.world.surfaces);
+				array(v, [&](yyjson_val *v) {
+					int i = index(v, scene.world.surfaces);
 					require(seen.insert(i).second, "duplicate surface");
 					o.surfaces.push_back(i);
 				});
@@ -235,43 +202,46 @@ struct Parser {
 			else if (k == "shader" || k == "model" || k == "effect")
 			{
 				string &name = k == "shader" ? o.shader : k == "model" ? o.model : o.effect;
-				name = str();
+				name = str(v);
 				path(name, false);
 			}
 			else unknown();
 		});
 	}
 
-	void emitter(Source &s)
+	void emitter(yyjson_val *v, Source &s)
 	{
-		Keys keys = object({"kind"}, [&](const string &k) {
-			if (k == "kind") s.kind = choice({"rect","tube","point","spot"});
-			else if (k == "center") s.center = vec();
-			else if (k == "start") s.start = vec();
-			else if (k == "end") s.end = vec();
-			else if (k == "direction") s.direction = unit();
-			else if (k == "right") s.right = unit();
+		Vector start{}, end{}, direction{}, right{}, up{};
+		Keys keys = object(v, {"kind"}, [&](const string &k, yyjson_val *v) {
+			if (k == "kind") s.kind = choice(v, {"rect","tube","point","spot"});
+			else if (k == "center") s.center = vec(v);
+			else if (k == "start") s.start = start = vec(v);
+			else if (k == "end") s.end = end = vec(v);
+			else if (k == "direction") s.direction = direction = unit(v);
+			else if (k == "right") s.right = right = unit(v);
 			else if (k == "size")
 			{
-				expect('['); s.size[0] = positive(); expect(','); s.size[1] = positive(); expect(']');
+				require(yyjson_arr_size(v) == 2, "expected two sizes");
+				s.size[0] = positive(yyjson_arr_get(v,0));
+				s.size[1] = positive(yyjson_arr_get(v,1));
 			}
-			else if (k == "radius") s.radius = positive();
-			else if (k == "luminanceNits") s.luminanceNits = positive();
-			else if (k == "peakCandela") s.peakCandela = positive();
+			else if (k == "radius") s.radius = positive(v);
+			else if (k == "luminanceNits") s.luminanceNits = positive(v);
+			else if (k == "peakCandela") s.peakCandela = positive(v);
 			else if (k == "cosInner" || k == "cosOuter")
 			{
-				double v = number();
-				require(v > 0 && v <= 1, "invalid cosine");
-				(k == "cosInner" ? s.cosInner : s.cosOuter) = float(v);
+				double cosine = number(v);
+				require(cosine > 0 && cosine <= 1, "invalid cosine");
+				(k == "cosInner" ? s.cosInner : s.cosOuter) = float(cosine);
 			}
-			else if (k == "falloff") s.falloff = choice({"linearCosine","smoothstep"}) == "linearCosine" ?
+			else if (k == "falloff") s.falloff = choice(v, {"linearCosine","smoothstep"}) == "linearCosine" ?
 				Falloff::LinearCosine : Falloff::Smoothstep;
 			else if (k == "cookie")
 			{
-				object({"up","path","mode"}, [&](const string &field) {
-					if (field == "up") s.cookieUp = unit();
-					else if (field == "path") { s.cookiePath = str(); path(s.cookiePath, true); }
-					else if (field == "mode") s.cookieMode = choice({"mask","rgb"});
+				object(v, {"up","path","mode"}, [&](const string &field, yyjson_val *v) {
+					if (field == "up") s.cookieUp = up = unit(v);
+					else if (field == "path") { s.cookiePath = str(v); path(s.cookiePath, true); }
+					else if (field == "mode") s.cookieMode = choice(v, {"mask","rgb"});
 					else unknown();
 				});
 			}
@@ -280,13 +250,13 @@ struct Parser {
 		if (s.kind == "rect")
 		{
 			require(keys == Keys{"kind","center","direction","right","size","luminanceNits"}, "rect fields");
-			require(std::abs(dot(s.direction,s.right)) <= .0001, "rect axes");
+			orthogonal(direction, right);
 		}
 		else if (s.kind == "tube")
 		{
 			require(keys == Keys{"kind","start","end","radius","luminanceNits"}, "tube fields");
-			double x = double(s.start.x)-s.end.x, y = double(s.start.y)-s.end.y, z = double(s.start.z)-s.end.z;
-			require(x*x+y*y+z*z > .000001, "short tube");
+			tubeLength(start, end);
+			tubeLength(start.rounded(), end.rounded());
 		}
 		else if (s.kind == "point")
 			require(keys == Keys{"kind","center","radius","peakCandela"}, "point fields");
@@ -294,7 +264,7 @@ struct Parser {
 		{
 			if (keys.erase("cookie"))
 			{
-				require(std::abs(dot(s.direction,s.cookieUp)) <= .0001, "cookie axes");
+				orthogonal(direction, up);
 				scene.cookieHashes.emplace(s.cookiePath, "");
 				require(scene.cookieHashes.size() <= 256, "cookie budget");
 			}
@@ -303,36 +273,36 @@ struct Parser {
 		}
 	}
 
-	void source()
+	void source(yyjson_val *v)
 	{
 		require(scene.sources.size() < MaxSources, "source limit");
 		scene.sources.emplace_back();
 		Source &s = scene.sources.back();
-		object({"id","origin","channels","colorY1","rangeWorld","emitter"}, [&](const string &k) {
+		object(v, {"id","origin","channels","colorY1","rangeWorld","emitter"}, [&](const string &k, yyjson_val *v) {
 			if (k == "id")
 			{
-				s.id = str();
+				s.id = str(v);
 				identifier(s.id);
 				require(scene.byId.emplace(s.id, scene.sources.size()-1).second, "duplicate ID");
 			}
-			else if (k == "origin") origin(s.origin);
-			else if (k == "emitter") emitter(s);
-			else if (k == "colorY1") s.colorY1 = color();
+			else if (k == "origin") origin(v, s.origin);
+			else if (k == "emitter") emitter(v, s);
+			else if (k == "colorY1") s.colorY1 = color(v);
 			else if (k == "rangeWorld")
 			{
-				double r = number();
+				double r = number(v);
 				require(r >= 16 && r <= 8192, "invalid range");
 				s.rangeWorld = float(r);
 			}
 			else if (k == "channels")
 			{
-				object({"direct","indirect","objects","specular","fog","shadows"}, [&](const string &field) {
+				object(v, {"direct","indirect","objects","specular","fog","shadows"}, [&](const string &field, yyjson_val *v) {
 					const char *names[] = {"direct","indirect","objects","specular","fog","shadows"};
 					for (int i=0; i<ChannelCount; ++i)
 						if (field == names[i])
 						{
-							s.channels[i] = literal("true");
-							require(s.channels[i] || literal("false"), "expected boolean");
+							require(yyjson_is_bool(v), "expected boolean");
+							s.channels[i] = yyjson_get_bool(v);
 							return;
 						}
 					unknown();
@@ -342,29 +312,29 @@ struct Parser {
 		});
 	}
 
-	void environment()
+	void environment(yyjson_val *v)
 	{
-		object({"period","dome","directional"}, [&](const string &k) {
-			if (k == "period") scene.period = choice({"day","twilight","night","space","interior"});
+		object(v, {"period","dome","directional"}, [&](const string &k, yyjson_val *v) {
+			if (k == "period") scene.period = choice(v, {"day","twilight","night","space","interior"});
 			else if (k == "dome")
 			{
-				if (literal("null")) return;
-				object({"profile","diffuseHorizontalLux","colorY1"}, [&](const string &field) {
-					if (field == "profile") scene.domeProfile = choice({"sunny","overcast"});
-					else if (field == "diffuseHorizontalLux") scene.diffuseHorizontalLux = positive();
-					else if (field == "colorY1") scene.domeColorY1 = color();
+				if (yyjson_is_null(v)) return;
+				object(v, {"profile","diffuseHorizontalLux","colorY1"}, [&](const string &field, yyjson_val *v) {
+					if (field == "profile") scene.domeProfile = choice(v, {"sunny","overcast"});
+					else if (field == "diffuseHorizontalLux") scene.diffuseHorizontalLux = positive(v);
+					else if (field == "colorY1") scene.domeColorY1 = color(v);
 					else unknown();
 				});
 			}
 			else if (k == "directional")
 			{
-				if (literal("null")) return;
-				object({"kind","toEmitter","diameterDegrees","directNormalLux","colorY1"}, [&](const string &field) {
-					if (field == "kind") scene.directionalKind = choice({"sun","moon"});
-					else if (field == "toEmitter") scene.toEmitter = unit();
-					else if (field == "directNormalLux") scene.directNormalLux = positive();
-					else if (field == "diameterDegrees") scene.diameterDegrees = positive();
-					else if (field == "colorY1") scene.directionalColorY1 = color();
+				if (yyjson_is_null(v)) return;
+				object(v, {"kind","toEmitter","diameterDegrees","directNormalLux","colorY1"}, [&](const string &field, yyjson_val *v) {
+					if (field == "kind") scene.directionalKind = choice(v, {"sun","moon"});
+					else if (field == "toEmitter") scene.toEmitter = unit(v);
+					else if (field == "directNormalLux") scene.directNormalLux = positive(v);
+					else if (field == "diameterDegrees") scene.diameterDegrees = positive(v);
+					else if (field == "colorY1") scene.directionalColorY1 = color(v);
 					else unknown();
 				});
 				require(scene.toEmitter.z > 0 && scene.diameterDegrees < 180, "invalid disk");
@@ -374,31 +344,82 @@ struct Parser {
 		require((scene.period == "interior") == (scene.domeProfile.empty() && scene.directionalKind.empty()), "interior/sky mismatch");
 	}
 
-	void parse()
+	void parse(yyjson_val *v)
 	{
-		object({"format","version","map","bspSha256","space","worldUnitsPerMeter","colorSpace",
-			"calibration","environment","sources"}, [&](const string &k) {
-			if (k == "format") choice({"openjk.lightscene"});
-			else if (k == "version") require(number(true) == 1, "unsupported version");
-			else if (k == "map") { identifier(scene.world.map); require(scene.world.map.find("..") == string::npos && str() == scene.world.map, "map mismatch"); }
+		object(v, {"format","version","map","bspSha256","space","worldUnitsPerMeter","colorSpace",
+			"calibration","environment","sources"}, [&](const string &k, yyjson_val *v) {
+			if (k == "format") choice(v, {"openjk.lightscene"});
+			else if (k == "version") require(number(v) == 1, "unsupported version");
+			else if (k == "map") { identifier(scene.world.map); require(scene.world.map.find("..") == string::npos && str(v) == scene.world.map, "map mismatch"); }
 			else if (k == "bspSha256")
 			{
-				string h = str();
+				string h = str(v);
 				require(h.size() == 64 && h.find_first_not_of("0123456789abcdef") == string::npos &&
 					h == scene.world.bspSha256, "BSP hash mismatch");
 			}
-			else if (k == "space") choice({"JA_world"});
-			else if (k == "colorSpace") choice({"linearRec709"});
-			else if (k == "calibration") scene.calibration = choice({"previewEquivalent","physicalAuthored"});
-			else if (k == "worldUnitsPerMeter") scene.worldUnitsPerMeter = positive();
-			else if (k == "environment") environment();
-			else if (k == "sources") array([&]() { source(); });
+			else if (k == "space") choice(v, {"JA_world"});
+			else if (k == "colorSpace") choice(v, {"linearRec709"});
+			else if (k == "calibration") scene.calibration = choice(v, {"previewEquivalent","physicalAuthored"});
+			else if (k == "worldUnitsPerMeter") scene.worldUnitsPerMeter = positive(v);
+			else if (k == "environment") environment(v);
+			else if (k == "sources") array(v, [&](yyjson_val *v) { source(v); });
 			else unknown();
 		});
-		require(p == end, "trailing bytes");
 	}
 };
 } // namespace
+
+std::string BspHash(const void *bytes, long size)
+{
+	require(bytes && size > 0 && size <= 512 * 1024 * 1024, "unknown or excessive BSP length");
+	return Hash(bytes, size);
+}
+
+// BSP entity lumps contain flat blocks of quoted key/value pairs. Count
+// only structural braces. COM_Parse loses the distinction between { and "{".
+int CountEntities(const char *p)
+{
+	require(p != nullptr, "missing BSP entities");
+	auto skip = [&]() {
+		for (;;)
+		{
+			while (*p && static_cast<unsigned char>(*p) <= 32) ++p;
+			if (p[0] == '/' && p[1] == '/')
+				p += strcspn(p, "\n");
+			else if (p[0] == '/' && p[1] == '*')
+			{
+				const char *end = strstr(p+2, "*/");
+				require(end != nullptr, "unterminated BSP comment");
+				p = end+2;
+			}
+			else return;
+		}
+	};
+	int count = 0;
+	skip();
+	while (*p)
+	{
+		require(*p == '{', "expected BSP entity");
+		++p;
+		skip();
+		while (*p != '}')
+		{
+			for (int i = 0; i < 2; ++i)
+			{
+				require(*p == '"', "expected quoted BSP key/value");
+				const char *end = strchr(p+1, '"');
+				require(end != nullptr, "unterminated BSP key/value");
+				p = end+1;
+				skip();
+			}
+		}
+		++count;
+		++p;
+		skip();
+	}
+	require(count > 0, "empty BSP entities");
+	return count;
+}
 
 View Decode(const World &world, uint64_t generation, const char *data, size_t bytes, CookieHash cookie)
 {
@@ -406,7 +427,19 @@ View Decode(const World &world, uint64_t generation, const char *data, size_t by
 	auto result = std::make_shared<Snapshot>();
 	result->world = world;
 	result->generation = generation;
-	Parser(data, bytes, *result).parse();
+	{
+		const auto flags = YYJSON_READ_NUMBER_AS_RAW;
+		const size_t memory = std::min<size_t>(yyjson_read_max_memory_usage(bytes, flags), 96u << 20);
+		std::unique_ptr<char[]> pool(new char[memory]);
+		yyjson_alc allocator;
+		require(yyjson_alc_pool_init(&allocator, pool.get(), memory), "JSON memory budget");
+		yyjson_read_err error{};
+		// Without READ_INSITU yyjson makes its own copy in the bounded pool.
+		std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> doc(
+			yyjson_read_opts(const_cast<char *>(data), bytes, flags, &allocator, &error), yyjson_doc_free);
+		if (!doc) throw std::runtime_error(string("JSON: ") + error.msg + " at byte " + std::to_string(error.pos));
+		Validator(*result).parse(yyjson_doc_get_root(doc.get()));
+	}
 	result->sha256 = Hash(data, bytes);
 	for (auto &entry : result->cookieHashes)
 	{

@@ -1,5 +1,5 @@
 #include "tr_local.h"
-#include "lightscene.h"
+#include "tr_lightscene.h"
 #include <stdexcept>
 
 namespace {
@@ -17,7 +17,7 @@ struct File {
 
 std::vector<char> readFile(const std::string &path, int limit, bool optional = false)
 {
-	if (path.size() >= MAX_QPATH) throw std::runtime_error("VFS path too long");
+	if (path.size() > MaxVfsPath) throw std::runtime_error("VFS path too long");
 	File file;
 	long size = ri.FS_FOpenFileRead(path.c_str(), &file.handle, qtrue);
 	if (!file.handle && optional && size < 0) return {};
@@ -36,30 +36,32 @@ std::string cookieHash(const std::string &path)
 	return LightScene::Hash(bytes.data(), bytes.size());
 }
 
-void load()
+View prepare(const World &candidate)
 {
-	if (world.bspSha256.empty()) return;
+	if (candidate.bspSha256.empty()) return {};
 	status = "error";
 	reason.clear();
 	try
 	{
-		auto data = readFile("maps/" + world.map + ".lightscene.json", MaxBytes, true);
+		auto data = readFile("maps/" + candidate.map + ".lightscene.json", MaxBytes, true);
 		if (data.empty())
 		{
 			status = "missing";
 			reason = "no scene file";
-			return;
+			return {};
 		}
 		cookieBudget = 64 * 1024 * 1024;
-		auto next = publication.replace(world, data.data(), data.size(), cookieHash);
+		auto next = publication.prepare(candidate, data.data(), data.size(), cookieHash);
 		// All future dependent lists, histories, shadows and bakes must
 		// match this generation. No legacy cache consumes this input.
 		status = next->sources.empty() ? "empty" : "ready";
 		reason.clear();
+		return next;
 	}
 	catch (const std::exception &e)
 	{
 		reason = reason.empty() ? e.what() : "cookie " + reason + " " + e.what();
+		return {};
 	}
 }
 
@@ -112,53 +114,39 @@ void R_LightSceneClear()
 	publication.clear();
 }
 
-void R_LightSceneCapture(const char *name, const void *data, long bytes)
+void R_LightSceneCapture(LightScene::World &candidate, const void *data, long bytes)
 {
-	try
-	{
-		const int limit = 512 * 1024 * 1024;
-		std::vector<char> original;
-		if (bytes < 0)
-		{
-			original = readFile(name, limit);
-			if (original.size() < sizeof(dheader_t) || memcmp(original.data(), data, sizeof(dheader_t)))
-				throw std::runtime_error("cached BSP header mismatch");
-			data = original.data();
-			bytes = long(original.size());
-		}
-		if (bytes <= 0 || bytes > limit) throw std::runtime_error("BSP length");
-		world.bspSha256 = LightScene::Hash(data, bytes);
-	}
+	try { candidate.bspSha256 = LightScene::BspHash(data, bytes); }
 	catch (const std::exception &e) { status = "error"; reason = e.what(); }
 }
 
-void R_LightSceneWorld(const world_t *w)
+LightScene::View R_LightScenePrepare(LightScene::World &candidate, const world_t *w)
 {
-	world.map = w->baseName;
-	if (world.map.empty() || world.map.find("..") != std::string::npos ||
-		world.map.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_.-") != std::string::npos ||
-		"maps/" + world.map + ".bsp" != w->name)
+	candidate.map = w->baseName;
+	if (candidate.bspSha256.empty()) return {};
+	try
 	{
-		world.bspSha256.clear();
+		if (candidate.map.empty() || candidate.map.find("..") != std::string::npos ||
+			candidate.map.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_.-") != std::string::npos ||
+			"maps/" + candidate.map + ".bsp" != w->name)
+			throw std::runtime_error("noncanonical map path");
+		candidate.surfaces = w->numsurfaces;
+		candidate.entities = LightScene::CountEntities(w->entityString);
+	}
+	catch (const std::exception &e)
+	{
+		candidate.bspSha256.clear();
 		status = "error";
-		reason = "noncanonical map path";
-		report();
-		return;
+		reason = e.what();
+		return {};
 	}
-	world.surfaces = w->numsurfaces;
-	const char *p = w->entityString;
-#ifdef REND2_SP
-	COM_BeginParseSession();
-#endif
-	while (p && *p)
-	{
-		const char *token = COM_Parse(&p);
-		if (!strcmp(token, "{")) ++world.entities;
-	}
-#ifdef REND2_SP
-	COM_EndParseSession();
-#endif
-	load();
+	return prepare(candidate);
+}
+
+void R_LightSceneFinish(LightScene::World candidate, LightScene::View prepared)
+{
+	world = std::move(candidate);
+	publication.commit(std::move(prepared));
 	report();
 }
 
@@ -189,6 +177,6 @@ void R_LightSceneBeginFrame()
 	pending = false;
 	if (!cheats()) return;
 	R_IssuePendingRenderCommands();
-	load();
+	publication.commit(prepare(world));
 	report();
 }

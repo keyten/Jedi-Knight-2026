@@ -48,24 +48,38 @@ Example output from t2_rogue:
 ```text
 LightScene mode=2 map=t2_rogue status=ready reason=- active=yes ownership=legacy (no adapters)
 sources=405 rect=405 tube=0 spot=0 point=0 direct=405 indirect=405 objects=405 specular=405 fog=33 shadows=33
-LightScene mode=2 map=t2_rogue status=error reason=expected string active=yes ownership=legacy (no adapters)
+LightScene mode=2 map=t2_rogue status=error reason=JSON: unexpected end of data at byte 1 active=yes ownership=legacy (no adapters)
 LightScene mode=2 map=hoth3 status=missing reason=no scene file active=no ownership=legacy (no adapters)
 ```
 
 Status describes the latest attempt. Other values include inactive, empty
 (valid environment with zero locals) and unavailable (required cookie).
 A cookie must be readable and is hashed as opaque bytes. No image decode
-or GPU upload takes place. SP cached BSP handoff has no byte count.
-The renderer reopens that BSP through VFS, matches the cached header and
-hashes the complete reread. This assumes the VFS content stays stable
-during loading.
+or GPU upload takes place.
 
-The closed grammar bounds nesting without a generic JSON tree. Limits are
-16 MiB of JSON, 16,384 locals, 64 bytes per numeric token, 1,048,576 origin
-indices, 512 MiB BSP, 256 distinct cookies and 64 MiB total cookie input.
-Identifiers are lowercase ASCII. The metadata path subset accepts ASCII
-letters, digits, slash, underscore, hyphen and dot. Resource paths must
-also fit MAX_QPATH. No path or ID truncation.
+With LightScene enabled, SP uses the exact-length VFS buffer to both hash
+and load the renderer world. The collision-cache import has no byte count
+and is used only in mode 0. This costs an additional BSP read in SP when
+a collision image is cached. MP already uses an exact-length buffer.
+The hash covers the complete file before any header conversion. Entity
+indices refer to structural blocks in the original BSP entity text.
+Braces inside quoted keys and values or comments do not add entities.
+
+A candidate stays local to RE_LoadWorldMap until all initialization,
+including cubemap rendering and LightRecon, has completed. Aborting the
+load drops the candidate without advancing the publication generation.
+Reload also prepares the complete replacement before publishing it.
+
+The bundled [yyjson 0.13.0](https://github.com/ibireme/yyjson/tree/0.13.0)
+reader validates UTF-8 and JSON syntax. It preserves duplicate keys for the
+schema validator to reject after unescaping. Nesting is limited to 16 and
+the temporary parser pool to 96 MiB. The decoder checks geometry at input
+precision and after conversion to float. Other limits are 16 MiB of JSON,
+16,384 locals, 64 bytes per numeric token, 1,048,576 origin indices, 512 MiB
+BSP, 256 distinct cookies and 64 MiB total cookie input. IDs remain lowercase
+ASCII. Metadata names accept UTF-8 and spaces up to 255 Unicode characters.
+Resource paths are limited to 255 bytes plus the terminating NUL by the
+VFS (MAX_ZPATH). Existing BSP names must still fit the engine's MAX_QPATH.
 
 ## Reproduce on Windows
 
@@ -93,4 +107,10 @@ camera and shader time. It pauses the scene for reload comparisons.
 Use `--engine` to supply a test-only executable with a fixed game seed
 (the verification run used 12345 in place of com_frameTime in the SP
 ge->Init call). The stock engine seeds gameplay from the clock.
-Cross-process mean absolute error is reported in 8-bit channel units.
+For each PBR setting the test captures two independent mode-0 controls,
+checks a 0 -> 2 -> 0 restart cycle in one process, then compares modes 1 and 2.
+The cross-process threshold in 8-bit mean absolute channel error is twice
+the control difference, clamped to [0.05, 0.25]. Controls above 0.25 fail.
+Within a paused session the images must match byte for byte across reloads.
+The test also checks a missing cookie through VFS, malformed JSON and
+a transition to a map with no LightScene file.

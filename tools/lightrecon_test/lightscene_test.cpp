@@ -72,28 +72,111 @@ static void tests()
 		try { Decode(w,44,bad.data(),bad.size(),provider); } catch (const std::runtime_error &) { continue; }
 		throw std::runtime_error("invalid cookie");
 	}
+	check(CountEntities(R"({ "classname" "worldspawn" "message" "{" "}" "}" })") == 1);
+	check(CountEntities("// {\n{} /* } */ { \"foo\" \"\" }") == 2);
+	for (auto text : {"", "{", "{\"key\"}", "/*", "{} garbage"})
+	{
+		try { CountEntities(text); } catch (const std::runtime_error &) { continue; }
+		throw std::runtime_error("invalid entity structure accepted");
+	}
+	const string bsp1 = string(144, 'h') + "first";
+	const string bsp2 = string(144, 'h') + "other";
+	auto before = w.bspSha256;
+	w.bspSha256 = BspHash(bsp1.data(), long(bsp1.size()));
+	reject(replace(good,before,BspHash(bsp2.data(), long(bsp2.size()))));
+	w.bspSha256 = before;
+	bool unknownLength = false;
+	try { BspHash(bsp1.data(), -1); } catch (const std::runtime_error &) { unknownLength = true; }
+	check(unknownLength);
+
+	const string tube = R"({"kind":"tube","start":[0,0,0],"end":[0.001,0,0],"radius":1,"luminanceNits":1})";
+	const string segment = replace(good, R"({"kind":"point","center":[0,1,2],"radius":1,"peakCandela":10})", tube);
+	reject(segment);
+	check(decode(replace(segment,"0.001","0.00101"))->sources.size()==1);
+	reject(replace(replace(segment,"[0,0,0]","[1000000,0,0]"),"0.001","1000000.01"));
+	check(decode(replace(good,"\"version\":1","\"version\":1.0"))->sources.size()==1);
+	check(decode(replace(good,"surface\":1","surface\":1e0"))->sources.size()==1);
+	reject(replace(good,"surface\":1","surface\":1.1"));
+	const string meta = replace(good, R"("surface":1)", R"("shader":"textures/my \u043b\u0430\u043c\u043f\u0430")");
+	check(decode(meta)->sources.front().origin.shader == "textures/my \xd0\xbb\xd0\xb0\xd0\xbc\xd0\xbf\xd0\xb0");
+	reject(replace(meta,"textures",string("\xc0\x80",2)));
+	reject(replace(meta,"textures",R"(\ud800)"));
+	reject(replace(meta,"textures",R"(\u0000)"));
+	reject(replace(meta,"textures","../escape"));
+	reject(replace(meta,"textures",string(255,'a')));
+	reject(replace(good,"\"lamp\"",string(17,'[')+"0"+string(17,']')));
+	reject(replace(good,"radius\":1","radius\":1e-999"));
+	reject(replace(good,"radius\":1","radius\":"+string(65,'1')));
+	reject(string("\xef\xbb\xbf")+good);
+	const string longPath = "textures/" + string(242,'x') + ".png";
+	check(longPath.size()==MaxVfsPath);
+	auto longCookie = replace(withCookie,"img/test.png",longPath);
+	check(Decode(w,1,longCookie.data(),longCookie.size(),provider)->cookieHashes.count(longPath)==1);
+	auto tooLong = replace(longCookie,"textures/","textures/y");
+	bool badPath = false;
+	try { Decode(w,1,tooLong.data(),tooLong.size(),provider); } catch (const std::runtime_error &) { badPath = true; }
+	check(badPath);
+	World longWorld = w;
+	longWorld.map = string(43,'a');
+	string longMap = replace(good,"\"a\"","\""+longWorld.map+"\"");
+	check(Decode(longWorld,1,longMap.data(),longMap.size(),nullptr)->world.map == longWorld.map);
+
+	string padded = good;
+	padded.resize(MaxBytes,' ');
+	check(decode(padded)->sha256 == Hash(padded.data(), padded.size()));
+	padded += ' ';
+	reject(padded);
+	string many = head;
+	for (int i=0; i<MaxSources; ++i)
+	{
+		if (i) many += ',';
+		many += replace(a,"lamp","light"+std::to_string(i));
+	}
+	check(decode(many+"]}")->byId.size()==MaxSources);
+	reject(many+","+a+"]}");
+
 	Publication pub;
-	auto pinned = pub.replace(w, good.data(), good.size(), nullptr);
-	std::atomic<bool> stop(false);
+	// A failure after decoding but before world initialization completes
+	// must neither expose the candidate nor consume a generation.
+	try
+	{
+		auto candidate = pub.prepare(w, good.data(), good.size(), nullptr);
+		check(candidate && !pub.acquire());
+		throw 1;
+	}
+	catch (int) {}
+	check(!pub.acquire());
+	pub.commit(pub.prepare(w, good.data(), good.size(), nullptr));
+	auto pinned = pub.acquire();
+	check(pinned && pinned->generation == 1);
+	try { pub.commit(pub.prepare(w, withCookie.data(), withCookie.size(), nullptr)); }
+	catch (const std::runtime_error &) {}
+	check(pub.acquire()==pinned);
+	std::atomic<unsigned> acquired(0), replaced(0);
 	std::thread reader([&]() {
-		while (!stop.load())
+		for (unsigned i=1; i<=100; ++i)
 		{
 			auto view = pub.acquire();
-			if (view) check(view->sources.at(view->byId.at("lamp")).peakCandela == 10);
+			check(view && view->generation == i);
+			acquired = i;
+			while (replaced < i) std::this_thread::yield();
+			check(view->sources.at(view->byId.at("lamp")).peakCandela == 10);
 		}
 	});
-	for (unsigned i=0; i<100; ++i)
+	for (unsigned i=1; i<=100; ++i)
 	{
+		while (acquired < i) std::this_thread::yield();
 		auto previous = pub.acquire();
-		try { pub.replace(w, "{", 1, nullptr); } catch (const std::runtime_error &) {}
+		try { pub.commit(pub.prepare(w, "{", 1, nullptr)); } catch (const std::runtime_error &) {}
 		check(pub.acquire() == previous);
 		pub.clear();
 		check(!pub.acquire());
-		check(pub.replace(w, good.data(), good.size(), nullptr)->generation == i+2);
+		pub.commit(pub.prepare(w,good.data(),good.size(),nullptr));
+		check(pub.acquire()->generation == i+1);
+		replaced = i;
 	}
-	stop = true;
 	reader.join();
-	check(pinned->generation == 1);
+	check(acquired == 100 && pinned->generation == 1);
 	w.map = "b";
 	check(decode(replace(good,"\"a\"","\"b\""))->byId.count("lamp") && first->world.map == "a");
 }
@@ -102,10 +185,17 @@ int main(int argc, char **argv)
 try
 {
 	if (argc==1) { tests(); return 0; }
-	check(argc==6);
+	check(argc==6 || argc==7);
 	World w;
 	w.map = argv[1]; w.bspSha256 = argv[2];
 	w.entities = std::stoi(argv[3]); w.surfaces = std::stoi(argv[4]);
+	if (argc==7)
+	{
+		std::ifstream entities(argv[6],std::ios::binary);
+		std::ostringstream lump;
+		lump << entities.rdbuf();
+		check(CountEntities(lump.str().c_str()) == w.entities);
+	}
 	std::ifstream input(argv[5],std::ios::binary);
 	std::ostringstream bytes;
 	bytes << input.rdbuf();

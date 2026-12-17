@@ -11,6 +11,9 @@ namespace LightScene {
 using Rend2LightRecon::Vec3;
 constexpr int MaxBytes = 16 * 1024 * 1024;
 constexpr int MaxSources = 16384;
+constexpr size_t MaxVfsPath = 255; // FS_FOpenFileRead uses MAX_ZPATH including NUL.
+int CountEntities(const char *text);
+std::string BspHash(const void *bytes, long size);
 
 struct World {
 	std::string map, bspSha256;
@@ -61,12 +64,15 @@ class Publication {
 public:
 	View acquire() const { return std::atomic_load(&active); }
 	void clear() { std::atomic_store(&active, View()); }
-	View replace(const World &world, const char *data, size_t bytes, CookieHash cookie)
+	View prepare(const World &world, const char *data, size_t bytes, CookieHash cookie) const
 	{
-		auto next = Decode(world, generation + 1, data, bytes, cookie);
-		++generation;
-		std::atomic_store(&active, next);
-		return next;
+		return Decode(world, generation + 1, data, bytes, cookie);
+	}
+	void commit(View next)
+	{
+		if (!next) return;
+		generation = next->generation;
+		std::atomic_store(&active, std::move(next));
 	}
 };
 }

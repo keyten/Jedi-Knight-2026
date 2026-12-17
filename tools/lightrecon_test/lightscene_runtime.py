@@ -1,6 +1,7 @@
 """Isolated hidden, silent Windows SP check. Run from the repository root."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import re
 import shutil
@@ -9,7 +10,7 @@ import tempfile
 import time
 
 
-def capture(args, mode, physical):
+def capture(args, mode, physical, restart=False):
     run = Path(tempfile.mkdtemp(dir=args.output, prefix=f"sp-{physical}-{mode}-"))
     home = run / "home/OpenJK"
     (home / "maps").mkdir(parents=True)
@@ -33,15 +34,23 @@ def capture(args, mode, physical):
                     com_maxfpsUnfocused=60, com_bootlogo=0, in_mouse=0, logfile=2,
                     r_offscreenPresent=1, cg_thirdPerson=0, cg_draw2D=0, cg_drawGun=0,
                     r_hdr=1, r_picmip=2, r_shaderProgramLazy=1, r_shaderCompileProcesses=0,
-                    r_captureShaderTime=0, r_autoExposure=0, con_notifytime=-1)
+                    r_captureShaderTime=0, r_autoExposure=0, con_notifytime=-1,
+                    cg_bobup=0, cg_bobpitch=0, cg_bobroll=0, cg_runpitch=0, cg_runroll=0)
     commands = ["set helpUsObi 1", "fixedtime 40", "wait 60", "devmap t2_rogue", "wait 120",
                 "set helpUsObi 1", "fixedtime 40", "exitview", "cam_disable", "lock_disable",
-                "god", "notarget", "noclip", "setviewpos 1872 -2064 -499 90", "r_captureShaderTime 0",
-                "wait 60", "uimenu hold", "fx_freeze 1", "wait 30", "r_lightSceneInfo",
+                "god", "notarget", "noclip", "cg_thirdPerson 0", "cg_thirdPersonCameraDamp 1",
+                "cg_thirdPersonTargetDamp 1", "setviewpos 1872 -2064 -499 90", "r_captureShaderTime 0",
+                "wait 60", "fx_freeze 2", "setviewpos 1872 -2064 -499 90", "wait 10",
+                "uimenu hold", "wait 30", "viewpos", "r_lightSceneInfo",
                 "screenshot_tga before", "wait 10", "r_lightSceneReload", "wait 10",
                 "screenshot_tga after", "wait 10"]
+    if restart:
+        commands += ["cl_paused 0", "echo LS_ENABLE", "set r_lightScene 2", "vid_restart", "wait 120",
+                     "r_lightSceneInfo", "echo LS_DISABLE", "set r_lightScene 0", "vid_restart",
+                     "wait 120", "r_lightSceneInfo"]
     if mode == 2:
-        commands += ["echo LS_BREAK", "wait 90", "r_lightSceneReload", "wait 20", "r_lightSceneInfo",
+        commands += ["echo LS_COOKIE", "wait 90", "r_lightSceneReload", "wait 20",
+                     "r_lightSceneInfo", "echo LS_BREAK", "wait 90", "r_lightSceneReload", "wait 20", "r_lightSceneInfo",
                      "screenshot_tga failed", "wait 10", "cl_paused 0", "devmap hoth3", "wait 100",
                      "r_lightSceneInfo"]
     commands += ["echo LS_DONE", "wait 10", "quit"]
@@ -57,12 +66,22 @@ def capture(args, mode, physical):
     with (run / "console.txt").open("w") as out:
         with subprocess.Popen(cmd, cwd=run, startupinfo=startup, stdout=out, stderr=out) as process:
             deadline = time.monotonic() + 180
-            broken = False
+            broken = missing = False
             try:
                 while process.poll() is None:
                     if time.monotonic() > deadline:
                         raise TimeoutError(run)
-                    if not broken and log.exists() and b"LS_BREAK" in log.read_bytes():
+                    events = log.read_bytes() if mode == 2 and log.exists() else b""
+                    if not missing and b"LS_COOKIE" in events:
+                        doc = json.loads(scene.read_bytes())
+                        doc["sources"][0]["emitter"] = dict(
+                            kind="spot", center=[0, 0, 0], radius=1, peakCandela=1,
+                            direction=[1, 0, 0], cosInner=1, cosOuter=.8, falloff="linearCosine",
+                            cookie=dict(path="textures/" + "ls_missing_" * 7 + ".png",
+                                        mode="mask", up=[0, 1, 0]))
+                        scene.write_text(json.dumps(doc), encoding="utf8")
+                        missing = True
+                    if not broken and b"LS_BREAK" in events:
                         scene.write_text("{")
                         broken = True
                     time.sleep(.2)
@@ -71,11 +90,19 @@ def capture(args, mode, physical):
                     process.kill()
     text = log.read_text(errors="replace")
     assert process.returncode == 0 and "LS_DONE" in text, run
-    if mode:
+    if restart:
+        initial, enabled = text.split("LS_ENABLE", 1)
+        enabled, disabled = enabled.split("LS_DISABLE", 1)
+        for off in (initial, disabled):
+            assert "LightScene mode=0" in off and "status=inactive" in off and digest not in off, run
+        assert "LightScene mode=2" in enabled and "status=ready" in enabled and digest in enabled, run
+    elif mode:
         assert "status=ready" in text and f"scene={digest}" in text and "generation=2 " in text, run
     else:
         assert "status=inactive" in text and digest not in text, run
     if mode == 2:
+        assert re.search(r"status=unavailable .*ls_missing_.*VFS open/length error active=yes.*\n"
+                         rf".*generation=2 .*scene={digest}", text), run
         assert re.search(r"status=error .*active=yes.*\n.*generation=2 ", text), run
         assert re.search(r"map=hoth3 status=missing .*active=no", text), run
 
@@ -106,7 +133,15 @@ if __name__ == "__main__":
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
     for physical in (0, 1):
-        base = capture(args, 0, physical)
+        base = capture(args, 0, physical, restart=True)
+        repeat = capture(args, 0, physical)
+        noise = difference(base, repeat)
+        # Bound the control itself so a broken baseline cannot mask regressions.
+        assert noise <= .25, (physical, "unstable control", noise)
+        limit = min(.25, max(.05, 2 * noise))
         for mode in (1, 2):
-            print("physical", physical, "mode", mode, "MAE vs 0",
-                  difference(base, capture(args, mode, physical)), flush=True)
+            sample = capture(args, mode, physical)
+            error = difference(base, sample)
+            print("physical", physical, "mode", mode, "MAE vs 0", error,
+                  "repeat MAE", noise, "limit", limit, flush=True)
+            assert error <= limit, (physical, mode, error, limit)

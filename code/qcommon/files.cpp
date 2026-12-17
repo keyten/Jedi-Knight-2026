@@ -311,7 +311,7 @@ static qboolean FS_LooseImageMissing( const directory_t *dir, const char *filena
 	if ( strstr( filename, "//" ) || strstr( filename, "\\\\" ) || strstr( filename, "./" ) || strchr( filename, ':' ) )
 		return qfalse;
 
-	char key[MAX_QPATH];
+	char key[MAX_ZPATH];
 	Q_strncpyz( key, filename, sizeof( key ) );
 	for ( char *c = key; *c; c++ ) {
 		if ( *c == '\\' )

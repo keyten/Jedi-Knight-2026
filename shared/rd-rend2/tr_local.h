@@ -781,7 +781,6 @@ void R_LightSceneInfo_f();
 void R_LightSceneList_f();
 void R_LightSceneReload_f();
 void R_LightSceneClear();
-void R_LightSceneCapture(const char *, const void *, long);
 void R_LightSceneBeginFrame();
 
 extern cvar_t  *r_ltcAreaLights;
@@ -4236,7 +4235,6 @@ typedef struct {
 	int			liquidSkipped[4];		// fog contents, too many sides / not axial, capacity, outside model 0
 	float		liquidLoadMsec;
 } world_t;
-void R_LightSceneWorld(const world_t *);
 
 void R_SkyDiffuseWorldLoaded(const world_t *world, const void *bsp, long sourceBytes);
 
@@ -5709,7 +5707,8 @@ qhandle_t	RE_RegisterModel( const char *name );
 qhandle_t	RE_RegisterServerSkin( const char *name );
 qhandle_t	RE_RegisterSkin( const char *name );
 void		RE_Shutdown(qboolean destroyWindow, qboolean restarting);
-world_t		*R_LoadBSP(const char *name, int *bspIndex = nullptr);
+namespace LightScene { struct World; }
+world_t		*R_LoadBSP(const char *name, int *bspIndex = nullptr, LightScene::World *scene = nullptr);
 
 #ifdef REND2_SP
 int			RE_GetAnimationCFG(const char* psCFGFilename, char* psDest, int iDestSize);
