@@ -19,7 +19,8 @@ import zipfile
 
 
 PRIMITIVES = set('particle line tail sound cylinder electricity emitter decal '
-                 'orientedparticle fxrunner light camerashake flash'.split())
+                 'orientedparticle fxrunner light camerashake flash lenswater '
+                 'haze shockwave gpusparks gpuembers gpudust filllight'.split())
 TOKEN = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"[^"\n]*"|\n|[{}\[\]]|[^\s{}\[\]"]+')
 
 
@@ -200,7 +201,7 @@ def shader_inventory(corpus, errors):
 def classify(effect, p):
     """Conservative research candidates; confidence is deliberately not a probability."""
     if p['type'] not in ('particle', 'orientedparticle'):
-        return {'material': 'light' if p['type'] == 'light' else 'non_medium',
+        return {'material': 'light' if p['type'] in ('light', 'filllight') else 'non_medium',
                 'tier': 'structural', 'reason': ['primitive type'], 'representation': 'none'}
     shaders = p['shaders']
     per_shader = []

@@ -19,18 +19,40 @@ def tga(image):
     return stream.getvalue()
 
 
-def bake():
+def bake(style="sample"):
+    if style not in ("sample", "soot", "vapor"):
+        raise ValueError(f"unknown density preset: {style}")
+    tint = {"sample": (167, 167, 170), "soot": (129, 126, 126),
+            "vapor": (191, 197, 205)}[style]
     albedo = Image.new("RGBA", (TILE * GRID, TILE * GRID))
     positive = Image.new("RGB", albedo.size)
     negative = Image.new("RGB", albedo.size)
     for frame in range(GRID * GRID):
         age = frame / (GRID * GRID - 1)
+        cutoff, fade, density = .035, .03 * age, 7 - 2 * age
         # A cluster of expanding, slowly turning density lobes. The six
         # response channels integrate this same density from signed axes.
         lobes = [(.33 * sin(k * 2.399 + age * (1.2 + k * .18)),
                   .35 * cos(k * 1.731 + age * (1.5 + k * .09)) - .1 * age,
                   .34 * sin(k * 1.39 + age * 1.1), .22 + .013 * k + .042 * age)
                  for k in range(7)]
+        if style == "soot":
+            # The dense lower wake feeds a broad cap of rolling lobes.
+            cutoff, fade, density = .028 + .05 * age, 0, 8.1 - 2.7 * age
+            spread = .28 + .18 * age
+            lobes = [(spread * sin(k * 2.399 + age * (1.8 + .12 * k)),
+                      -.08 * age + (.26 + .12 * age) * cos(k * 1.731 + age * 1.3),
+                      .34 * sin(k * 1.39 + age * 1.25),
+                      .24 + .014 * (k % 5) + .052 * age)
+                     for k in range(10)]
+            lobes.append((0, .08, .04, .36 + .04 * age))
+        elif style == "vapor":
+            # A lighter spray breaks into wisps as the packet expands.
+            cutoff, fade, density = .027 + .075 * age, 0, 7.4 - 3.2 * age
+            lobes = [((.25 + .13*age) * sin(k*2.399 + age*1.8),
+                      (.30 + .15*age) * cos(k*1.731 + age*(1.1 + .09*k)) - .07*age,
+                      .28 * sin(k*1.39 - age*1.4), .22 + .017*(k%5) + .045*age)
+                     for k in range(9)]
         xys = [(i + .5) * 2 / TILE - 1 for i in range(TILE)]
         zs = [(i + .5) * 2 / SLICES - 1 for i in range(SLICES)]
         rho = []
@@ -44,7 +66,7 @@ def bake():
                         q = ((x-a)**2 + (y-b)**2 + (z-c)**2) / (scale * scale)
                         if q < 1:
                             d += (1-q)**2
-                    rho.append(max(0, (d * (.94 + .37*n) - .035 - .03*age)) * (7 - 2*age) / SLICES)
+                    rho.append(max(0, d * (.94 + .37*n) - cutoff - fade) * density / SLICES)
         size = len(rho)
         responses = [[0.0] * size for _ in range(6)]
         for axis, stride, n in ((0, 1, TILE), (1, TILE, TILE), (2, TILE*TILE, SLICES)):
@@ -74,7 +96,7 @@ def bake():
                     trans *= attenuation
                 alpha = 1 - trans
                 point = (at[0] + x, at[1] + y)
-                albedo.putpixel(point, (167, 167, 170, round(255 * alpha)))
+                albedo.putpixel(point, (*tint, round(255 * alpha)))
                 values = [round(255 * v / max(alpha, 1e-6)) for v in light]
                 positive.putpixel(point, tuple(values[:3]))
                 negative.putpixel(point, tuple(values[3:]))
