@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from .bake_grid import AXES, PI, Geometry, basis, cone, illuminate, kernel, sphere
+from .bake_grid import AXES, PI, Geometry, bake, basis, cone, illuminate, kernel, sphere
 
 
 class GridTests(unittest.TestCase):
@@ -42,6 +42,32 @@ class GridTests(unittest.TestCase):
         self.assertGreater(result[1, 0, 0], 0)
         self.assertFalse(illuminate(g, scene, {}, p, AXES[:2]).any())
         channels["objects"] = False
+        self.assertFalse(illuminate(g, scene, {}, p).any())
+
+    def test_sky_visibility_and_bounce(self):
+        class Plane:
+            sky = np.array([False, True])
+            normal = np.array([[0., 0., 1.]])
+            rho = np.array([[.5, .5, .5]])
+
+            def trace(self, p, d):
+                down = d[:, 2] < 0
+                return (~down).astype(int), np.where(down, p[:, 2]/-d[:, 2], 100.)
+
+        disk = dict(toEmitter=[0., 0., 1.], diameterDegrees=.5,
+                    directNormalLux=100, colorY1=[1, 1, 1])
+        scene = dict(sources=[], environment=dict(dome=None, directional=disk))
+        p = np.array([[0., 0., 1.]])
+        g = Plane()
+        direct = illuminate(g, scene, {}, p)
+        np.testing.assert_allclose(direct[0, 11], 100/PI)
+        np.testing.assert_allclose(direct[0, 14], 0)
+        result = bake(g, scene, {}, p)
+        np.testing.assert_allclose(result[0, 14], 50/PI)
+        scene["environment"] = dict(dome=dict(profile="sunny", colorY1=[1, 1, 1],
+                                               diffuseHorizontalLux=40), directional=None)
+        np.testing.assert_allclose(illuminate(g, scene, {}, p)[0, 11], 40/PI, rtol=.001)
+        g.sky = np.array([False, False])
         self.assertFalse(illuminate(g, scene, {}, p).any())
 
     def test_cookie(self):

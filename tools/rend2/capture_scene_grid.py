@@ -1,6 +1,7 @@
 """Hidden SP-only grid regression. Use a separate seeded test game DLL."""
 import argparse
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import zipfile
@@ -9,7 +10,7 @@ POSES = {"t3_bounty": ["-664 264 540 0 12", "-7328 -200 -224 225 -12", "-664 264
          "t3_stamp": ["-7628 -48 160 180 -12", "-4836 1088 584 315 -12"]}
 
 
-def capture(a, mode, grid, physical, missing=False):
+def capture(a, mode, grid, physical, missing=0):
     run = a.out/f"scene{mode}-grid{grid}-pbr{physical}-missing{int(missing)}"
     home = run/"home/base"
     home.mkdir(parents=True)
@@ -23,10 +24,15 @@ def capture(a, mode, grid, physical, missing=False):
         for name, poses in POSES.items():
             scene = root/f"maps/{name}.lightscene.json"
             z.write(scene, scene.relative_to(root))
-            if not missing:
+            if missing != 1:
                 for leaf in ["grid.bin", "grid.rho", "grid.json"]:
                     p = root/f"maps/{name}/lighting"/leaf
-                    z.write(p, p.relative_to(root))
+                    if missing == 2 and leaf == ("grid.rho" if name == "t3_bounty" else "grid.bin"):
+                        data = bytearray(p.read_bytes())
+                        data[-1] ^= 1
+                        z.writestr(p.relative_to(root).as_posix(), data)
+                    else:
+                        z.write(p, p.relative_to(root))
             cfg += ["set helpUsObi 1", "fixedtime 16", f"devmap {name}", "wait 240",
                     "set helpUsObi 1", "fixedtime 16", "r_captureShaderTime 1000", "cam_disable",
                     "lock_disable", "exitview", "god", "notarget", "noclip", "cg_draw2D 0",
@@ -60,8 +66,16 @@ def capture(a, mode, grid, physical, missing=False):
     if "GRID_DONE" not in log or len(list((home/"screenshots").glob("*.tga"))) != 5:
         raise RuntimeError(home)
     if mode == 2 and grid:
-        if ("object.static(local+dome+disk/direct+indirect)=legacy" if missing else "L2-or-legacy") not in log:
+        if set(re.findall(r"generation=(\d+) bsp=", log)) != set("123456"):
+            raise RuntimeError("two reloads required per map")
+        if missing:
+            reason = "hash mismatch" if missing == 2 else "VFS open/length error"
+            if reason not in log or "L2-or-legacy" in log:
+                raise RuntimeError(home)
+        elif not all(re.search(k+r"=[1-9]", log) for k in ("characters", "models", "brushFallback", "blocked", "styles")):
             raise RuntimeError(home)
+    elif "LightScene grid world=" in log:
+        raise RuntimeError("grid active without opt-in")
     print(run, flush=True)
 
 
@@ -70,6 +84,22 @@ if __name__ == "__main__":
     for key in ("out", "engine", "bin"):
         parser.add_argument("--"+key, type=lambda p: Path(p).resolve(), required=True)
     parser.add_argument("--base", type=Path, default=Path(r"C:\Program Files (x86)\Steam\steamapps\common\Jedi Academy\GameData\base"))
+    parser.add_argument("--rooms", action="store_true", help="alternate bounty interior views")
     args = parser.parse_args()
-    for variant in [(2, 1, 0), (0, 1, 0), (2, 1, 0, True), (2, 1, 1), (2, 0, 1), (1, 1, 0), (0, 0, 0)]:
+    if args.rooms:
+        POSES["t3_bounty"][1:] = ["-6956 300 64 0 -12", "-8392 56 -296 135 -12"]
+        capture(args, 2, 1, 0)
+        capture(args, 0, 0, 0)
+        raise SystemExit(0)
+    for variant in [(2, 1, 0), (0, 1, 0), (2, 1, 0, 1), (2, 1, 1), (2, 0, 1), (1, 1, 0), (0, 0, 0), (2, 1, 0, 2)]:
         capture(args, *variant)
+    for physical, legacy in [(0, "scene0-grid0-pbr0-missing0"), (1, "scene2-grid0-pbr1-missing0")]:
+        for name in POSES:
+            shot = Path("home/base/screenshots")/f"{name}-0.tga"
+            if (args.out/legacy/shot).read_bytes()[18:] == (args.out/f"scene2-grid1-pbr{physical}-missing0"/shot).read_bytes()[18:]:
+                raise RuntimeError(("no visible change", name, physical))
+    for ref in (args.out/"scene0-grid0-pbr0-missing0/home/base/screenshots").glob("*.tga"):
+        for case in ("scene0-grid1-pbr0-missing0", "scene1-grid1-pbr0-missing0",
+                     "scene2-grid1-pbr0-missing1", "scene2-grid1-pbr0-missing2"):
+            if ref.read_bytes()[18:] != (args.out/case/"home/base/screenshots"/ref.name).read_bytes()[18:]:
+                raise RuntimeError((case, ref))

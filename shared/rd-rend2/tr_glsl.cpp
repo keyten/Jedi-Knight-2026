@@ -4617,7 +4617,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			if (liquidLibrary && (r_waterCausticsLightMask->integer & 4))
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIQUID_BAKED\n");
 
-			if (useFastLight && !(lightType == LIGHTDEF_USE_LIGHT_VECTOR && (useEntityGrid || R_SceneGridRequested())))
+			if (useFastLight && !(lightType == LIGHTDEF_USE_LIGHT_VECTOR && useEntityGrid))
 			{
 				Q_strcat(name, sizeof(name), "_FAST");
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_FAST_LIGHT\n");

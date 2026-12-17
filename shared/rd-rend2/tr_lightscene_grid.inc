@@ -101,7 +101,8 @@ void publish(const LightScene::View &view)
 	current = {};
 	if (!view || !tr.world) { current.reason = "scene unavailable"; return; }
 	if (!tr.linearLight || !r_hdr->integer) { current.reason = "requires linear HDR"; return; }
-	if ((R_LightSceneSkyRequested() && R_LightSceneSkyActive()) || (R_LocalSceneRequested() && R_LocalSceneUnbaked()) ||
+	if (r_skyDiffuse->integer || (R_LightSceneSkyRequested() && R_LightSceneSkyActive()) ||
+		(R_LocalSceneRequested() && R_LocalSceneUnbaked()) ||
 		(r_ltcAreaLights->integer && !R_LocalSceneRequested()))
 	{ current.reason = "conflicting sky/local diffuse"; return; }
 	if (r_lightReconUse->integer || r_characterLighting->integer || r_emitterLightProbes->integer)
@@ -204,12 +205,10 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	if (g.nodes.empty() || !tr.world || scene.rdflags & RDF_NOWORLDMODEL || scene.doLAGoggles ||
 		r_fullbright->integer || r_entityLightGridDebug->integer || ent.e.reType != RT_MODEL ||
 		ent.e.renderfx & (RF_DEPTHHACK | RF_VOLUMETRIC | RF_NODEPTH)) return false;
-	if (!ent.e.ghoul2)
-	{
-		const auto type = R_GetModelByHandle(ent.e.hModel)->type;
-		if (type == MOD_BRUSH) ++g.brushes;
-		if (type != MOD_MESH) return false;
-	}
+	const auto *model = R_GetModelByHandle(ent.e.hModel);
+	if (!model) return false;
+	if (model->type == MOD_BRUSH) { ++g.brushes; return false; }
+	if (model->type != MOD_MESH && !ent.e.ghoul2) return false;
 	const auto start = std::chrono::steady_clock::now();
 	++g.queries;
 	bool ok = SceneGrid::sample(block, ent);
