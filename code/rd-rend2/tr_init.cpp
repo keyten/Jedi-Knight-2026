@@ -3079,10 +3079,10 @@ void R_Register( void )
 	r_imageUpsampleType = R_Cvar( "r_imageUpsampleType", "1", CVAR_ARCHIVE | CVAR_LATCH, "Upsampling filter: 0 nearest, 1 bilinear, 2 bicubic" );
 	r_genNormalMaps = R_Cvar( "r_genNormalMaps", "0", CVAR_ARCHIVE | CVAR_LATCH, "Disable/enable generating normal maps from diffuse maps" );
 
-	r_forceSun = R_Cvar( "r_forceSun", "0", CVAR_CHEAT, "Realtime sun on maps without q3gl2_sun in their sky shader: 0 off, 1 on, 2 test mode (the sun circles the sky)" );
+	r_forceSun = R_Cvar( "r_forceSun", "0", 0, "Realtime sun on maps without q3gl2_sun in their sky shader: 0 off, 1 on, 2 test mode (the sun circles the sky)" );
 	r_forceSunMapLightScale = R_Cvar( "r_forceSunMapLightScale", "1.0", CVAR_CHEAT, "With r_forceSun: scale of the lightmap brightness" );
 	r_forceSunLightScale = R_Cvar( "r_forceSunLightScale", "1.0", CVAR_CHEAT, "With r_forceSun: scale of the sun brightness" );
-	r_forceSunAmbientScale = R_Cvar( "r_forceSunAmbientScale", "0.5", CVAR_CHEAT, "With r_forceSun: brightness left in sun shadow, 0 black, 1 no shadow" );
+	r_forceSunAmbientScale = R_Cvar( "r_forceSunAmbientScale", "0.5", 0, "With r_forceSun: brightness left in sun shadow, 0 black, 1 no shadow" );
 	r_drawSunRays = R_Cvar( "r_drawSunRays", "0", CVAR_ARCHIVE | CVAR_LATCH, "Sun rays post effect: 0 off, 1 on" );
 	r_sunlightMode = R_Cvar( "r_sunlightMode", "1", CVAR_ARCHIVE | CVAR_LATCH, "Realtime sun light: 0 off, 1 shadows darken the baked light, 2 full realtime sun" );
 
