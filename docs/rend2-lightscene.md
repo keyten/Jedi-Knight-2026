@@ -187,6 +187,30 @@ extra permutation before compilation. For production cost comparable to
 legacy, precompute separate visibility or irradiance layers for static
 receivers. Runtime per-fragment BVH traversal remains diagnostic.
 
+## Visible stock sky calibration
+
+Both controls are live and default to 0. Set `r_lightSceneBackground 1` to
+enable the adapter and set `r_lightSceneBackgroundEV` to the desired EV
+between −16 and +8. For example, −4 applies a linear RGB gain of 1/16.
+The adapter requires mode 2, an active validated scene, and the physical
+linear HDR path. It can also run on a stock baked BSP.
+
+Rend2 applies the gain to skybox radiance and supported stock sky cloud
+stages before exposure. Alpha and RGB transmission stages keep their
+original blending behavior. The main view and the sky portal apply the
+gain only while drawing their own stock sky. Portal geometry, legacy
+fog and the procedural atmosphere remain on their own paths. When
+`r_atmosphere` is enabled or a sky material uses unsupported cloud
+shading, that path retains its previous rendering.
+`r_lightSceneInfo` reports the gate or the recent main and sky portal
+draw status. An interior can report no stock sky submitted.
+
+Set `r_lightSceneBackground 0` or `r_lightSceneBackgroundEV 0` to
+restore the original background immediately. Neither setting is
+archived. Reload and map changes use the existing LightScene
+publication lifecycle. The gain is independent of the direct dome and
+disk, local lights, baked data, probes, and exposure settings.
+
 ## Publication and diagnostics
 
 `R_LightSceneSnapshot()` returns an immutable shared view in mode 2. Pin it
