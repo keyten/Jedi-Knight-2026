@@ -4596,8 +4596,11 @@ static qboolean CollapseStagesToGLSL(void)
 				|| pStage->rgbGen == CGEN_VERTEX
 				|| pStage->rgbGen == CGEN_EXACT_VERTEX)
 			{
+				// A collapsed stage already describes its relief and other maps.
+				if (pStage->glslShaderGroup != tr.lightallShader)
+					pStage->glslShaderIndex = 0;
 				pStage->glslShaderGroup = tr.lightallShader;
-				pStage->glslShaderIndex = LIGHTDEF_USE_LIGHT_VERTEX;
+				pStage->glslShaderIndex = (pStage->glslShaderIndex & ~LIGHTDEF_LIGHTTYPE_MASK) | LIGHTDEF_USE_LIGHT_VERTEX;
 			}
 			
 			if (pStage->rgbGen == CGEN_LIGHTING_DIFFUSE ||
