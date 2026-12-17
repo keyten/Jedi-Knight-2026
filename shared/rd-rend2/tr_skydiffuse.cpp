@@ -1,5 +1,7 @@
-// Relative diffuse sky preview for verified, unbaked BSPs.
+// Relative preview and scene-referred direct sky for verified, unbaked BSPs.
 #include "tr_local.h"
+#include "tr_lightscene.h"
+#include "tr_pbr_contract.h"
 #include "tr_rtbvh.h"
 #include "json.h"
 #include "lightrecon/disk.h"
@@ -25,6 +27,8 @@ struct SkyDiffuse {
 	const char *state = "unknown";
 	int shape = 0; // 1 overcast, 2 sunny
 	bool provisional = false;
+	bool scene = false;
+	bool published = false;
 	vec4_t dome{}, bounds{}, sun{}, sunRgb{};
 	int skyTriangles = 0;
 	int prefilterTexel = 0, prefilterCount = 0;
@@ -264,9 +268,24 @@ void BuildVisibility(const world_t *world, const dsurface_t *sourceSurfaces)
 }
 } // namespace
 
+namespace {
+// These switches are latched just like the shader variant. Reject them
+// before generating permutations, including the default sunlight mode.
+const char *SceneVariantConflict()
+{
+	if (r_sunlightMode->integer) return "requires r_sunlightMode 0";
+	if (r_diffuseIBL->integer) return "requires r_diffuseIBL 0";
+	if (r_ssgi->integer) return "requires r_ssgi 0";
+	if (r_entityLightGrid->integer) return "requires r_entityLightGrid 0";
+	return nullptr;
+}
+}
+
 bool R_SkyDiffuseSupported()
 {
-	if (!r_skyDiffuse->integer || !qglTexBuffer || !glRefConfig.maxTextureBufferSize)
+	if (!r_skyDiffuse->integer && (!R_LightSceneSkyRequested() || SceneVariantConflict()))
+		return false;
+	if (!qglTexBuffer || !glRefConfig.maxTextureBufferSize)
 		return false;
 	GLint fragmentUnits = 0, combinedUnits = 0;
 	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &fragmentUnits);
@@ -281,6 +300,74 @@ void R_SkyDiffuseShutdown()
 	if (sky.buffer)
 		qglDeleteBuffers(1, &sky.buffer);
 	sky = {};
+}
+
+// Use the exact BSP already hashed by LightScene before endian conversion.
+// Scene files for masked captures are reissued by the diagnostic packer.
+void R_LightSceneSkyLoad(const world_t *world, const void *bsp, long bytes, const LightScene::View &view)
+{
+	R_SkyDiffuseShutdown();
+	sky.scene = true;
+	const auto *header = static_cast<const dheader_t *>(bsp);
+	char vertex[MAX_QPATH];
+	Com_sprintf(vertex, sizeof(vertex), "maps/%s/vertlight.raw", world->baseName);
+	if (!view)
+		sky.status = "no validated scene (reload map after repair)";
+	else if (r_skyDiffuse->integer)
+		sky.status = "conflicting r_skyDiffuse profile; disable it";
+	else if (bytes < long(sizeof(*header)) || !UnbakedBsp(header, bytes))
+		sky.status = "full bake: independent disk/dome require separated layers or verified unbaked BSP";
+	else if (const char *reason = SceneVariantConflict())
+		sky.status = reason;
+	else if (!tr.linearLight || !r_hdr->integer || !R_SkyDiffuseSupported())
+		sky.status = "requires linear HDR and buffer texture capacity";
+	else if (r_ltcAreaLights->integer && r_ltcAutoAreaLights->integer)
+		sky.status = "disable automatic LTC reconstruction (r_ltcAutoAreaLights 0)";
+	else if (r_lightReconUse->integer || r_forceSun->integer || r_atmosphere->integer)
+		sky.status = "disable r_lightReconUse, r_forceSun and r_atmosphere";
+	else if ((tr.numLightmaps > 0 && !tr.worldInternalLightmapping) || world->hdrLightGrid ||
+		ri.FS_ReadFile(vertex, nullptr) >= 0)
+		sky.status = "external lightmap, vertex or grid energy";
+	else if (!(r_lightSceneDome->integer && view->diffuseHorizontalLux > 0) &&
+		!(r_lightSceneDirectional->integer && view->directNormalLux > 0))
+		sky.status = "requested emitters absent or zero (reload map after changes)";
+	else
+		BuildVisibility(world, reinterpret_cast<const dsurface_t *>(
+			static_cast<const byte *>(bsp) + header->lumps[LUMP_SURFACES].fileofs));
+}
+
+void R_LightSceneSkyPublish(const LightScene::View &view)
+{
+	if (!sky.scene || !sky.image.texnum || !view) return;
+	const auto &s = *view;
+	const float scale = Rend2PBR::PhysicalToScene(1.0f, r_pbrPhysicalToScene->value) / float(M_PI);
+	const float dhi = r_lightSceneDome->integer ? s.diffuseHorizontalLux : 0;
+	const float dni = r_lightSceneDirectional->integer ? s.directNormalLux : 0;
+	sky.shape = dhi > 0 ? (s.domeProfile == "overcast" ? 1 : 2) : 0;
+	VectorSet(sky.dome, s.domeColorY1.x, s.domeColorY1.y, s.domeColorY1.z);
+	VectorScale(sky.dome, (scale * dhi), sky.dome);
+	VectorSet(sky.sun, s.toEmitter.x, s.toEmitter.y, s.toEmitter.z);
+	// Uniform solid angle cap. Mean projected cosine = (1 + cos(radius))/2.
+	const float sine = sinf(DEG2RAD(s.diameterDegrees * 0.25f));
+	sky.sun[3] = 2 * sine * sine;
+	VectorSet(sky.sunRgb, s.directionalColorY1.x, s.directionalColorY1.y, s.directionalColorY1.z);
+	VectorScale(sky.sunRgb, (scale * dni / (1 - sine * sine)), sky.sunRgb);
+	sky.published = true;
+}
+
+bool R_LightSceneSkyActive()
+{
+	return sky.published && (sky.shape || VectorLengthSquared(sky.sunRgb) > 0) &&
+		!r_forceSun->integer && !r_atmosphere->integer;
+}
+
+void R_LightSceneSkyInfo()
+{
+	const bool active = R_LightSceneSkyActive();
+	ri.Printf(PRINT_ALL, "LightScene sky: %s; world/objects direct dome=%s disk=%s; local/indirect=legacy; background=unchanged\n",
+		sky.published && !active ? "inactive (forceSun, atmosphere or no enabled energy)" : sky.status,
+		active && sky.shape ? "scene" : "legacy/off",
+		active && VectorLengthSquared(sky.sunRgb) > 0 ? "scene" : "legacy/off");
 }
 
 void R_SkyDiffuseWorldLoaded(const world_t *world, const void *bsp, long bytes)
@@ -325,6 +412,7 @@ void R_SkyDiffuseWorldLoaded(const world_t *world, const void *bsp, long bytes)
 
 void R_SkyDiffuseInfo_f()
 {
+	if (sky.scene) { R_LightSceneInfo_f(); return; }
 	ri.Printf(PRINT_ALL, "sky diffuse: %s; %s; source %s; mode %d, samples %d, provisional %d\n",
 		r_skyDiffuse->integer ? sky.status : "r_skyDiffuse 0", sky.state, sky.source[0] ? sky.source : "(none)",
 		r_skyDiffuseMode->integer, r_skyDiffuseSamples->integer, sky.provisional);
@@ -343,9 +431,10 @@ void R_SkyDiffuseInfo_f()
 
 void RB_SkyDiffuseBind(bool receiver, UniformDataWriter &uniforms, SamplerBindingsWriter &samplers)
 {
-	const int mode = r_skyDiffuseMode->integer;
-	const bool valid = receiver && sky.image.texnum && !r_forceSun->integer;
-	const bool sunEnabled = valid && r_skyDiffuseSun->integer && VectorLengthSquared(sky.sunRgb) > 0.0f;
+	const int mode = sky.scene ? int(sky.shape != 0) : r_skyDiffuseMode->integer;
+	const bool valid = receiver && (sky.scene ? R_LightSceneSkyActive() :
+		sky.image.texnum && !r_forceSun->integer);
+	const bool sunEnabled = valid && (sky.scene || r_skyDiffuseSun->integer) && VectorLengthSquared(sky.sunRgb) > 0.0f;
 	vec4_t params{};
 	if (valid && (mode || sunEnabled))
 	{
@@ -420,6 +509,8 @@ float ProbeDome(const vec3_t origin, const vec3_t normal, int samples, bool refe
 
 void R_SkyDiffuseProbe_f()
 {
+	if (sky.scene && !R_LightSceneDiagnosticsAllowed()) return;
+	if (sky.scene && !R_LightSceneSkyActive()) { R_LightSceneSkyInfo(); return; }
 	if (!sky.image.texnum)
 	{
 		R_SkyDiffuseInfo_f();
@@ -444,6 +535,12 @@ void R_SkyDiffuseProbe_f()
 	float visibility, referenceVisibility;
 	const int start = ri.Milliseconds();
 	const float preview = ProbeDome(origin, normal, r_skyDiffuseSamples->integer, false, visibility);
+	if (sky.scene && R_LightSceneSkyActive() && VectorLengthSquared(sky.sunRgb) > 0)
+	{
+		const float projection = std::max(0.0f, DotProduct(normal, sky.sun));
+		ri.Printf(PRINT_ALL, "LightScene disk center visible=%d NdotL=%g\n",
+			int(ProbeVisible(origin, sky.sun, RTBVH_MAX_NODES)), projection);
+	}
 	const float reference = ProbeDome(origin, normal, 65536, true, referenceVisibility);
 	ri.Printf(PRINT_ALL,
 		"SKY_DIFFUSE_PROBE| %.3f %.3f %.3f | n %.3f %.3f %.3f | visibility %.6f %.6f | "

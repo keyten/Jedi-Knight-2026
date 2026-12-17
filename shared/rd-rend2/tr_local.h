@@ -774,7 +774,13 @@ extern cvar_t  *r_forwardPlusDebugLight;
 extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
-extern cvar_t *r_lightScene;
+extern cvar_t *r_lightScene, *r_lightSceneDome, *r_lightSceneDirectional;
+inline bool R_LightSceneSkyRequested()
+{
+	return r_lightScene && r_lightScene->integer == 2 &&
+		(r_lightSceneDome->integer || r_lightSceneDirectional->integer);
+}
+void R_LightSceneSkyInfo();
 inline bool R_LightSceneEnabled() { return r_lightScene && (r_lightScene->integer == 1 || r_lightScene->integer == 2); }
 void R_LightSceneInfo_f();
 void R_LightSceneList_f();

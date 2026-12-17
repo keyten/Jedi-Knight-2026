@@ -73,10 +73,17 @@ void report()
 	const auto &status = last.status;
 	const auto &reason = last.reason;
 	auto view = publication.acquire();
-	ri.Printf(PRINT_ALL, "LightScene mode=%d map=%s status=%s reason=%s active=%s ownership=legacy (no adapters)\n",
+	ri.Printf(PRINT_ALL, "LightScene mode=%d map=%s status=%s reason=%s active=%s ownership=%s\n",
 		r_lightScene->integer, last.world.map.c_str(), status.empty() ? "inactive" : status.c_str(),
-		reason.empty() ? "-" : reason.c_str(), view ? "yes" : "no");
+		reason.empty() ? "-" : reason.c_str(), view ? "yes" : "no",
+		R_LightSceneSkyRequested() ? "see sky plan" : "legacy (no adapters)");
+	if (R_LightSceneSkyRequested()) R_LightSceneSkyInfo();
 	if (!view) return;
+	if (R_LightSceneSkyRequested())
+		ri.Printf(PRINT_ALL, "LightScene raw lux horizontal=%g diskHorizontal=%g diameterDeg=%g toEmitter=(%g %g %g) scenePerNit=%g\n",
+			view->diffuseHorizontalLux + view->directNormalLux * view->toEmitter.z,
+			view->directNormalLux * view->toEmitter.z, view->diameterDegrees,
+			view->toEmitter.x, view->toEmitter.y, view->toEmitter.z, r_pbrPhysicalToScene->value);
 	int rect=0, tube=0, spot=0, point=0, counts[ChannelCount]{};
 	for (const auto &s : view->sources)
 	{
@@ -147,8 +154,11 @@ void R_LightScenePrepare(LightScene::Attempt &candidate, const world_t *w)
 void R_LightSceneFinish(LightScene::Attempt candidate)
 {
 	publication.commit(std::move(candidate));
+	if (R_LightSceneSkyRequested()) R_LightSceneSkyPublish(publication.acquire());
 	report();
 }
+
+bool R_LightSceneDiagnosticsAllowed() { return cheats(); }
 
 void R_LightSceneInfo_f() { if (cheats()) report(); }
 

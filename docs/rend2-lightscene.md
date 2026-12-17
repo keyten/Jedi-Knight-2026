@@ -20,7 +20,7 @@ vid_restart
 ```
 
 Mode 1 validates only. Mode 2 also allows the renderer front end to acquire a
-snapshot. There are no lighting adapters yet. Legacy owns all world and object
+snapshot. With both sky switches off, legacy owns all world and object
 direct and indirect contributions from local lights, dome and disk, with either
 PBR setting. Neither LightRecon nor LTC reads this input. The existing
 `.arealights.json` and `r_ltcReloadLights` are independent.
@@ -32,6 +32,105 @@ set r_lightScene 0
 vid_restart
 ```
 
+## Direct sky on verified unbaked worlds
+
+The two independent SP/MP switches default to 0 and use CVAR_LATCH without
+archive. Modes 0 and 1 ignore both switches. Example isolated diagnostic cfg
+for a masked map (the renderer never sets these dependencies for you)
+
+```cfg
+set r_lightScene 2
+set r_lightSceneDome 1
+set r_lightSceneDirectional 1
+set r_hdr 1
+set r_toneMap 1
+set r_linearLighting 1
+set r_pbrPhysical 1
+set r_skyDiffuse 0
+set r_sunlightMode 0
+set r_forceSun 0
+set r_atmosphere 0
+set r_entityLightGrid 0
+set r_lightReconUse 0
+set r_ltcAutoAreaLights 0
+set r_diffuseIBL 0
+set r_ssgi 0
+vid_restart
+```
+
+Use either value of r_pbrPhysical. For the physical auto camera tests we also
+set r_cameraMode 2 and r_gameplayAutoExposure 1 in the disposable profile.
+For rollback set r_lightScene, r_lightSceneDome and r_lightSceneDirectional
+to 0, run vid_restart and return to the original profile and BSP.
+
+The packaging tool checks the original SHA-256, masks only RGB energy in
+lightmaps, grid and vertex styles with capture_sky_diffuse.masked_bsp, prints
+both hashes and binds a test copy of the JSON to the resulting BSP bytes.
+The runtime independently verifies the actual loaded hash and zero energy.
+External lighting is refused. A stock full bake keeps all owners and reports
+`full bake: independent disk/dome require separated layers or verified unbaked BSP`.
+No subtraction or recovery of lamps occurs. An invalid initial scene or
+missing sky geometry requires a map reload after repair. Successful JSON
+reloads reuse validated geometry and replace both lighting terms together.
+
+For opaque lightall receivers (world and objects), direct dome and disk
+use the existing static SURF_SKY visibility BVH. Local and indirect owners
+remain legacy, normally black on these fixtures. No new lighting for
+transparent draws, view weapons, sky portals or MD3 instancing. The disk
+does not replace the visible skybox. No occlusion by moving objects.
+r_skyDiffuseSamples still controls dome quadrature (12 by default).
+r_skyDiffuseMode and r_skyDiffuseSun are exclusive to the old diagnostic.
+
+DHI is diffuse horizontal lux. Dome radiance above the horizon in cd/m² is
+DHI × colorY1 × f(z) / π. The sunny and overcast profiles are respectively
+1.4 − 0.6z and 3(1 + 2z)/7. The four disk rays point toward the emitter.
+For full angular diameter d the average axial projection is cos²(d/4).
+Dividing by this factor preserves normal illuminance DNI. On an open
+horizontal receiver the ideal total is DHI + DNI × toEmitter.z. Finite
+sampling approximates oblique projections and partial occlusion. Linear
+Rec.709 Y=1 colors carry no intensity. The shader's diffuse reflectance
+already represents albedo with material transmission, so E/π is scaled
+once by r_pbrPhysicalToScene. Background luminance and exposure are separate.
+Period never enters the calculation.
+
+### Reproduction on Windows
+
+Use a workbench with authored relighting data, survey/index.json for each
+map and the SP support DLLs. Set $root to that checkout, $base to the stock
+base directory. Run the exporter there, then from the renderer checkout
+
+```powershell
+Push-Location $root
+python -m projects.relighting.export_lightscene
+Pop-Location
+cmake -S . -B build -G "Visual Studio 16 2019" -A x64 -DBuildSPRend2=ON -DBuildMPRend2=ON -DBuildSPRdVanilla=OFF -DBuildMPRdVanilla=OFF
+cmake --build build --config Release --target rdsp-rend2_x86_64 rend2_glslc openjk_sp.x86_64 rd-rend2_x86_64 -- /m:3
+python tools/rend2/test_sky_diffuse_gl.py
+$run = @("tools/rend2/capture_lightscene_sky.py","--root",$root,"--base",$base,"--bin","build/Release")
+python @run --out build/review --maps yavin1 hoth2 t3_byss t3_stamp
+python @run --out build/nightFix --maps t3_bounty t2_rogue
+python @run --out build/studyFix --maps t3_bounty t2_rogue --study
+python @run --out build/relative --maps yavin1 --physical 0 --views 1
+python @run --out build/invalid --maps yavin1 --bad --views 1
+python @run --out build/stock --maps yavin1 --stock --timing --views 1
+python @run --out build/stockOff --maps yavin1 --stock --mode 0 --timing --views 1
+python @run --out build/checkOne --maps yavin1 --mode 1 --timing --views 1
+python @run --out build/checkOff --maps yavin1 --mode 0 --timing --views 1
+python @run --out build/checkOn --maps yavin1 --timing --views 1
+python @run --out build/check4 --maps yavin1 --timing --views 1 --samples 4
+python @run --out build/perfDisk --maps yavin1 --timing --views 1 --parts disk
+python @run --out build/perfDome --maps yavin1 --timing --views 1 --parts dome
+python tools/rend2/report_lightscene_sky.py build/review build/nightFix build/studyFix build/checkOff build/checkOn build/check4
+```
+
+Use fresh output directories. Python needs NumPy and the GL tests need
+w64devkit g++ on PATH. For repeatable SP game RNG the test-only engine
+used 12345 instead of com_frameTime as the randomSeed argument to ge->Init
+in code/server/sv_game.cpp. That change is excluded from production.
+The capture uses fixedtime 16. Timing runs freeze shader time and omit
+exposure readbacks. The study pack uses only the two authored night targets.
+It never edits exported scenes or the installed game.
+
 ## Publication and diagnostics
 
 `R_LightSceneSnapshot()` returns an immutable shared view in mode 2. Pin it
@@ -41,7 +140,7 @@ generation and relevant cookie hashes. Never persist a vector index as a
 source ID. A successful load replaces the whole view, including its ID index.
 A failure retains only a view of the current world. Map change and shutdown
 detach it. No existing GPU cache depends on the view. Values remain in
-nits, candela, lux and BSP units. Conversion belongs to future consumers.
+nits, candela, lux and BSP units. Conversion occurs at the shading boundary.
 
 Example output from t2_rogue:
 

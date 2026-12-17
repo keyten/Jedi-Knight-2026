@@ -5320,7 +5320,12 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::Attempt *scene)
 	R_BindNullVBO();
 	R_BindNullIBO();
 
-	if (bspIndex == nullptr && r_skyDiffuse->integer)
+	if (scene && R_LightSceneSkyRequested())
+	{
+		R_LightScenePrepare(*scene, worldData);
+		R_LightSceneSkyLoad(worldData, header, sourceBytes, scene->view);
+	}
+	else if (bspIndex == nullptr && r_skyDiffuse->integer)
 		R_SkyDiffuseWorldLoaded(worldData, header, sourceBytes);
 
 	if (!usingCachedBsp && !scene)
@@ -5447,7 +5452,7 @@ void RE_LoadWorldMap( const char *name ) {
 
 	// Independent legacy/physical PBR calibration and ordinary fog input.
 	R_PBRCalibrateLegacyMap(world);
-	if (validateScene) R_LightScenePrepare(candidate, world);
+	if (validateScene && !R_LightSceneSkyRequested()) R_LightScenePrepare(candidate, world);
 	R_BuildBakedFogLighting(world);
 	// r_entitySunLight: the sun of the light grid
 	R_CalibrateEntitySun(world);

@@ -2230,7 +2230,7 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			stateBits &= ~(GLS_DEPTHFUNC_BITS | GLS_DEPTHMASK_TRUE);
 
 		uniformDataWriter.Start(sp);
-		if (r_skyDiffuse->integer && pStage->glslShaderGroup == tr.lightallShader)
+		if ((r_skyDiffuse->integer || R_LightSceneSkyRequested()) && pStage->glslShaderGroup == tr.lightallShader)
 			RB_SkyDiffuseBind(!backEnd.depthFill && !forceRefraction && !backEnd.viewParms.isSkyPortal &&
 				!(backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_NOCUBEMAPS)) &&
 				!(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) &&
