@@ -60,6 +60,12 @@ set r_ssgi 0
 vid_restart
 ```
 
+Map scripts can override live switches after world initialization. Check
+r_lightSceneInfo again after devmap. In particular, a mapcfg enabling
+r_forceSun disables both terms. The disposable capture reasserts
+r_forceSun 0 and r_atmosphere 0 after map scripts finish. The renderer
+never changes either value.
+
 Use either value of r_pbrPhysical. For the physical auto camera tests we also
 set r_cameraMode 2 and r_gameplayAutoExposure 1 in the disposable profile.
 For rollback set r_lightScene, r_lightSceneDome and r_lightSceneDirectional

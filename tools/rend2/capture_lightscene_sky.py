@@ -64,7 +64,8 @@ def main():
                     "set helpUsObi 1", "fixedtime 16", "developer 1", "r_captureShaderTime 0" if a.timing else "r_captureShaderTime -1",
                     "cam_disable", "lock_disable", "exitview", "god", "notarget", "noclip",
                     "cg_draw2D 0", "cg_drawGun 0", "cg_thirdPerson 0", "con_notifytime -1",
-                    "fx_freeze 2", "wait 10", "r_lightSceneInfo"]
+                    "fx_freeze 2", "wait 10", "r_forceSun", "r_atmosphere",
+                    "set r_forceSun 0", "set r_atmosphere 0", "wait 2", "r_lightSceneInfo"]
             if a.survey:
                 points = dict.fromkeys(tuple(v["pose"][:3]) for v in views)
                 for j, xyz in enumerate(points):
@@ -113,7 +114,7 @@ def main():
             marker = f"LightScene mode={a.mode} map={name} status="
             if marker not in data:
                 raise AssertionError(f"Missing scene diagnostics for {name}")
-            section = data.split(marker, 1)[1].split("LightScene mode=", 1)[0]
+            section = data.rsplit(marker, 1)[1].split("LightScene mode=", 1)[0]
             if a.bad:
                 expected = "BSP hash mismatch"
             elif a.mode == 1:
