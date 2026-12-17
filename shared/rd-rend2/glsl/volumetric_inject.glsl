@@ -1426,7 +1426,7 @@ FroxelStaticLight BakedAndSunLight(in vec3 p, in vec3 pc, in float temporal, in 
 	vec4 staticGrid = texture(u_VolumetricStaticGrid, gridCoordC);
 	staticGrid.rgb *= u_FroxelDebugParams.w;
 	l.baseline = staticGrid.rgb * u_FroxelLightParams.w;
-	float sunWeight = staticGrid.a;
+	float sunWeight = u_FroxelSunColor.w > 1.5 ? 1.0 : staticGrid.a;
 
 
 	vec3 gridCoord = (p - u_FroxelGridOrigin.xyz) * u_FroxelGridScale.xyz;
@@ -1801,6 +1801,19 @@ void main()
 
 	// j_scatter = sum_k S_k * L * P(g_k) (FroxelMediumSample)
 	vec4 current = vec4(FroxelScatter(medium, static0 + sun0, static1 + sun1, static2 + sun2), medium.extinction);
+	// The jittered sun visibility is a sample of a froxel, not a lighting
+	// change. Let history span its full shadowed/unshadowed range: clamping
+	// to current * k alone erases a thin shaft whenever the sample hits a leaf,
+	// and current / k biases sparsely lit froxels upwards on the next lit sample.
+	vec3 sunHistoryRange = vec3(0.0);
+	if (u_FroxelSunColor.w > 0.5 &&
+		(debugView == 0 || debugView == 3 || (debugView >= 43 && debugView <= 48)))
+	{
+		sunHistoryRange = FroxelScatter(medium,
+			staticLight.sunUnshadowed * staticLight.sunPhase.x,
+			staticLight.sunUnshadowed * staticLight.sunPhase.y,
+			staticLight.sunUnshadowed * staticLight.sunPhase.z);
+	}
 #if defined(USE_FROXEL_RGB)
 	// r_volumetricFogRGBCompare 1: gray absorption (the mean) in the original columns
 	vec3 currentExtinction = FroxelOriginal(RC_RGBEXTINCTION) ? vec3(medium.extinction) : medium.extinctionRGB;
@@ -1908,7 +1921,10 @@ void main()
 				{
 					float k = u_FroxelTemporalParams.w;
 					vec3 radiance = current.rgb / current.a;
-					vec3 historyRadiance = clamp(history.rgb / history.a, radiance / k, radiance * k + 1e-4);
+					vec3 sunRange = sunHistoryRange / current.a;
+					vec3 baseline = max(radiance - sunRange, vec3(0.0));
+					vec3 historyRadiance = clamp(history.rgb / history.a,
+						baseline / k, max(radiance, baseline * k + sunRange) + 1e-4);
 					history.rgb = historyRadiance * history.a;
 				}
 

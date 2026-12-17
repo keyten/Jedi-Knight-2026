@@ -2708,7 +2708,12 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		else
 			VectorScale(sunColor, tr.world->pbrLegacyCalibration, sunColor);
 	}
-	VectorSet4(block.sunColor, sunColor[0], sunColor[1], sunColor[2], csm ? 1.0f : 0.0f);
+	// An explicitly forced sun must also light fog on maps whose baked grid
+	// contains no classified sun. Otherwise its zero split weights erase every
+	// shaft even though the surface renderer is drawing the forced sun shadows.
+	const qboolean forcedSun = (qboolean)(r_forceSun->integer &&
+		!refdef->resolvedSun.canonical && !tr.world->volumetricHasSunCells);
+	VectorSet4(block.sunColor, sunColor[0], sunColor[1], sunColor[2], csm ? (forcedSun ? 2.0f : 1.0f) : 0.0f);
 	VectorSet4(block.sunDirection, refdef->sunDir[0], refdef->sunDir[1], refdef->sunDir[2], refdef->resolvedSun.canonical ? (refdef->resolvedSun.volumetricDirect ? 2.0f : -1.0f) : (splitGrid ? 1.0f : 0.0f));
 
 	// light grid, as the legacy fog pass: origin half a cell below, texture

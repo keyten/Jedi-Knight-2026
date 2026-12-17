@@ -39,7 +39,7 @@ layout(std140) uniform VolumetricFog
 	vec4 u_FroxelJitter;				// jitter in froxel units, w: temporal accumulation
 	vec4 u_FroxelTemporalParams;		// history weight, history valid, unused, radiance clamp ratio
 	vec4 u_FroxelLightParams;			// anisotropy g, sun scale, dynamic light scale, baked light scale
-	vec4 u_FroxelSunColor;				// realtime sun radiance, w: cascaded shadow maps available
+	vec4 u_FroxelSunColor;				// realtime sun radiance, w: CSM available (2: forced sun without baked sun cells)
 	vec4 u_FroxelSunDirection;			// towards the sun, w: split light grid available
 	vec4 u_FroxelGridOrigin;			// light grid sample origin, w: vertical cell size
 	vec4 u_FroxelGridScale;				// world to light grid texture coordinates, w: horizontal cell size
@@ -599,6 +599,35 @@ vec4 FroxelTailMedium(in vec3 a, in vec3 dir, in float len)
 	return result;
 }
 
+// Reconstruct the low-resolution field with a cubic B-spline in XY. Trilinear
+// magnification exposes the froxel lattice around narrow sun shafts and bright,
+// short-lived lights. Positive cubic weights smooth those cell boundaries without
+// ringing (negative light or transmittance above 1). Pair adjacent weights so four
+// hardware trilinear taps cover the 4x4 footprint; Z stays linear between the
+// integrated slice boundaries. Do not use this on temporal history: repeated
+// spatial filtering there would diffuse the volume every frame.
+vec4 FroxelSampleVolume(in sampler3D volume, in vec3 coord)
+{
+	vec2 size = vec2(textureSize(volume, 0).xy);
+	vec2 p = coord.xy * size - 0.5;
+	vec2 cell = floor(p);
+	vec2 f = p - cell;
+	vec2 inv = 1.0 - f;
+	vec2 w0 = inv * inv * inv / 6.0;
+	vec2 w1 = (3.0 * f * f * f - 6.0 * f * f + 4.0) / 6.0;
+	vec2 w2 = (-3.0 * f * f * f + 3.0 * f * f + 3.0 * f + 1.0) / 6.0;
+	vec2 w3 = f * f * f / 6.0;
+	vec2 g0 = w0 + w1;
+	vec2 g1 = w2 + w3;
+	vec2 h0 = (cell - 0.5 + w1 / g0) / size;
+	vec2 h1 = (cell + 1.5 + w3 / g1) / size;
+	vec4 row0 = mix(texture(volume, vec3(h0, coord.z)),
+		texture(volume, vec3(h1.x, h0.y, coord.z)), g1.x);
+	vec4 row1 = mix(texture(volume, vec3(h0.x, h1.y, coord.z)),
+		texture(volume, vec3(h1, coord.z)), g1.x);
+	return mix(row0, row1, g1.y);
+}
+
 // In-scattering (rgb) and transmittance (a) between the camera and the view depth d of worldPos,
 // along the ray through uv (froxel volume texture coordinates). rayScale: path length per unit of
 // view depth.
@@ -611,7 +640,7 @@ vec4 FroxelLookup(in vec2 uv, in float d, in float rayScale, in vec3 worldPos)
 	float dc = clamp(d, 0.0, farZ);
 	// texel k holds the value at B(k + 1)
 	float b = FroxelDepthToW(max(dc, firstBoundary)) * numSlices;
-	vec4 fog = texture(u_FroxelVolume, vec3(uv, (b - 0.5) / numSlices));
+	vec4 fog = FroxelSampleVolume(u_FroxelVolume, vec3(uv, (b - 0.5) / numSlices));
 
 	// the first slice starts at the camera
 	if (dc < firstBoundary)
@@ -715,8 +744,8 @@ vec3 FroxelLookupRGB(in vec2 uv, in float d, in float rayScale, in vec3 worldPos
 	float dc = clamp(d, 0.0, farZ);
 	float b = FroxelDepthToW(max(dc, firstBoundary)) * numSlices;
 	vec3 coord = vec3(uv, (b - 0.5) / numSlices);
-	vec3 S = texture(u_FroxelVolume, coord).rgb;
-	T = texture(u_FroxelTransmittance, coord).rgb;
+	vec3 S = FroxelSampleVolume(u_FroxelVolume, coord).rgb;
+	T = FroxelSampleVolume(u_FroxelTransmittance, coord).rgb;
 
 	if (dc < firstBoundary)
 	{
@@ -756,7 +785,7 @@ vec3 ParticleLightLookup(in vec3 worldPos)
 	vec2 uv = clamp((clip.xy / clip.w) * 0.5 + 0.5, 0.0, 1.0);
 	float d = dot(worldPos - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz);
 	float w = FroxelDepthToW(clamp(d, 0.0, u_FroxelSliceParams.y));
-	return texture(u_ParticleLightVolume, vec3(uv, w)).rgb;
+	return FroxelSampleVolume(u_ParticleLightVolume, vec3(uv, w)).rgb;
 }
 
 // In-scattering (rgb) and transmittance (a) between the camera and worldPos

@@ -193,6 +193,9 @@ Per froxel (instance / layer = slice):
    - with cascaded shadow maps this frame (`VPF_USESUNLIGHT`): `sunRadiance * shadow`, blended to the baked sun
      part at the far end of the last cascade (same fade as lightall);
    - without them: the baked sun part `volumetricSunGrid`.
+   An explicitly forced sun (`r_forceSun`) also lights the fog when the map has
+   no classified baked sun cells: inside the cascades it uses the realtime sun
+   with full weight, shadowed by the same geometry as the surface lighting.
 5. **Dynamic lights.** The lights of the froxel's cluster with lightall's attenuation
    `clamp(0.5 * r^2 / d^2 - 0.5)`, phase `4 pi HG(g, dot(toLight, viewDir))`, their shadow map (see Shadows),
    `* r_volumetricFogDlightScale`. The dynamic light system is the only source: sabers, bolts, explosions are
@@ -1389,14 +1392,32 @@ homogeneous solution: the largest absolute error of S or T after the trilinear l
 
 ## Temporal reprojection
 
+The full-resolution fog lookups reconstruct XY with a positive cubic B-spline
+(four hardware trilinear taps covering 4 x 4 froxels). This smooths the visible
+cell boundaries of narrow god rays and explosion lighting without negative
+lobes or bright halos. Depth still interpolates linearly between integrated
+slice boundaries. Scalar scattering/transmittance, RGB transmittance, and the
+sprite particle light field use the same reconstruction. The injection history
+keeps its ordinary trilinear lookup to avoid accumulating spatial blur.
+
 - Every froxel center is projected with the froxel camera of the history volume (the main view projection
   without the SMAA T2x jitter; kept on the CPU, independent of the velocity buffer). Its view depth gives the
   history slice. Outside the previous volume (disocclusion at the frustum edges): no history.
 - `current = mix(current, history, weight)`, `weight = r_volumetricFogHistoryWeight` (0.9).
-- The radiance of the history (emission / extinction) is clamped to `[current / 4, current * 4]`, so light that
-  changed (moving entity shadows, switched lights) does not ghost for long.
+- The radiance of the history (emission / extinction) normally clamps to
+  `[current / 4, current * 4]`. With realtime sun, that interval includes the
+  full shadowed/unshadowed sun contribution of the current medium and phase.
+  A jittered sample hitting a leaf must not erase the accumulated sun shaft;
+  a lit sample must also permit a dim history for a small opening. Moving sun
+  shadows still decay at the history weight; the medium and camera resets apply.
 - **Dynamic lights have no history** (their own volume), so moving sabers, blaster bolts and explosions cannot
   leave trails. They are sampled at the froxel center with a fixed shadow pattern, so they need none.
+- `python tools/rend2/test_volumetric_reconstruction.py` checks the GPU
+  reconstruction against a direct cubic reference (edges, constant fields,
+  ramps, bright impulses and linear depth), and runs the actual injection
+  kernel through sparse sun visibility followed by full occlusion, in scalar
+  and RGB modes. The sparse shaft converges to its area-weighted brightness
+  instead of being clipped on each shadow sample.
 - **History reset**: map change, no volume in the previous frame, camera move over 256 units, rotation over 75
   degrees, FOV change over 15%, near / far / debug view change, `r_volumetricFogReset 1` (game code, cleared by the
   renderer), the motion blur cut detection (`tr.temporalHistoryValid`, when `r_motionBlur` is on), and any change
