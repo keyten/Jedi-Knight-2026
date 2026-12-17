@@ -1,0 +1,1317 @@
+{
+  "version": 1,
+  "space": "model_local",
+  "colorSpace": "sRGB8",
+  "palette": {
+    "white": [255, 251, 245],
+    "warm": [255, 226, 177],
+    "neutral": [249, 246, 220],
+    "ice": [192, 222, 255],
+    "blue": [100, 164, 255],
+    "cyan": [70, 229, 255],
+    "gold": [255, 198, 68],
+    "amber": [255, 211, 131],
+    "orange": [255, 106, 25],
+    "flame": [255, 142, 58],
+    "red": [255, 44, 28],
+    "lilac": [202, 180, 255],
+    "violet": [143, 126, 255],
+    "green": [105, 255, 129]
+  },
+  "models": {
+    "models/map_objects/bounty/light.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 1.35,
+      "note": "Потолочный прожектор, наклон к −X по горловине конуса.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [-5, 3, -74],
+          "direction": [-0.348937, 0, -0.937146],
+          "coneDegrees": 60,
+          "radius": 18
+        }
+      ]
+    },
+    "models/map_objects/bounty/light_base.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 1.6,
+      "note": "Высокая мачта, луч от нижней грани головы вперёд и вниз.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [44, 0, 400],
+          "direction": [0.639201, 0, -0.769039],
+          "coneDegrees": 65,
+          "radius": 22
+        }
+      ]
+    },
+    "models/map_objects/bounty/light_ledge.md3": {
+      "role": "fill",
+      "tint": "warm",
+      "strength": 0.55,
+      "note": "Узкая вертикальная решётка на лицевой грани выступа.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [24, 0, 32],
+          "direction": [1, 0, 0],
+          "right": [0, 0, 1],
+          "size": [96, 11]
+        }
+      ]
+    },
+    "models/map_objects/bounty/light_wall.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 1.25,
+      "note": "Настенный прожектор, длинная ось поперёк корпуса.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [31, 0, -8],
+          "direction": [0.940376, 0, -0.340136],
+          "coneDegrees": 65,
+          "radius": 18
+        }
+      ]
+    },
+    "models/map_objects/bounty/sconce.md3": {
+      "role": "check",
+      "tint": "red",
+      "strength": 0.12,
+      "note": "Красный верхний колпак. По умолчанию оставить сигнальным, включать только в режиме тревоги.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [2, 0, 127],
+          "radius": 6
+        }
+      ]
+    },
+    "models/map_objects/byss/tractor_base.md3": {
+      "role": "fx",
+      "tint": "ice",
+      "strength": 0.48,
+      "note": "Верхний диск основания. Только при работе поля, проверить парную верхнюю секцию.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [0, 0, 130],
+          "direction": [0, 0, 1],
+          "coneDegrees": 45,
+          "radius": 18
+        }
+      ]
+    },
+    "models/map_objects/byss/tractor_top.md3": {
+      "role": "fx",
+      "tint": "ice",
+      "strength": 0.48,
+      "note": "Встречная подсветка из нижнего диска при работающем поле.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [0, 0, 28],
+          "direction": [0, 0, -1],
+          "coneDegrees": 45,
+          "radius": 18
+        }
+      ]
+    },
+    "models/map_objects/cairn/emitter.md3": {
+      "role": "fx",
+      "tint": "cyan",
+      "strength": 0.3,
+      "note": "Голубой торец активного излучателя, синхронно с лучом.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [23, 0, 12],
+          "direction": [1, 0, 0],
+          "coneDegrees": 45,
+          "radius": 4
+        }
+      ]
+    },
+    "models/map_objects/cairn/floorlight.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.58,
+      "note": "Два разнесённых плафона на мачте, свет расходится веером. Конусы исключить из размеров.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [-11.5, 18.5, 155],
+          "direction": [-0.480649, 0.871177, -0.100135],
+          "coneDegrees": 54,
+          "radius": 5
+        },
+        {
+          "type": "spot",
+          "center": [11.5, 18.5, 155],
+          "direction": [0.480649, 0.871177, -0.100135],
+          "coneDegrees": 54,
+          "radius": 5
+        }
+      ]
+    },
+    "models/map_objects/imperial/floorlight.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.58,
+      "note": "Два разнесённых плафона на мачте, свет расходится веером. Конусы исключить из размеров.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [-11.5, 18.5, 155],
+          "direction": [-0.480649, 0.871177, -0.100135],
+          "coneDegrees": 54,
+          "radius": 5
+        },
+        {
+          "type": "spot",
+          "center": [11.5, 18.5, 155],
+          "direction": [0.480649, 0.871177, -0.100135],
+          "coneDegrees": 54,
+          "radius": 5
+        }
+      ]
+    },
+    "models/map_objects/cairn/receptor.md3": {
+      "role": "fx",
+      "tint": "cyan",
+      "strength": 0.18,
+      "note": "Подсветка точки приёма активного луча.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [19, 0, 9],
+          "radius": 4
+        }
+      ]
+    },
+    "models/map_objects/cairn/utilitylight.md3": {
+      "role": "fill",
+      "tint": "white",
+      "strength": 0.22,
+      "note": "Малый круглый рассеиватель на стороне +Y.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 2.9, 6],
+          "direction": [0, 1, 0],
+          "right": [1, 0, 0],
+          "size": [9, 9]
+        }
+      ]
+    },
+    "models/map_objects/imperial/utilitylight.md3": {
+      "role": "fill",
+      "tint": "white",
+      "strength": 0.22,
+      "note": "Малый круглый рассеиватель на стороне +Y.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 2.9, 6],
+          "direction": [0, 1, 0],
+          "right": [1, 0, 0],
+          "size": [9, 9]
+        }
+      ]
+    },
+    "models/map_objects/desert/cave_lamp.md3": {
+      "role": "fill",
+      "tint": "gold",
+      "strength": 0.48,
+      "note": "Жёлтый многогранный плафон на конце кронштейна. Один мягкий источник на все грани.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [-10, 0, 0],
+          "radius": 8
+        }
+      ]
+    },
+    "models/map_objects/desert/landing_light.md3": {
+      "role": "fill",
+      "tint": "amber",
+      "strength": 0.46,
+      "note": "Молочный купол над металлической чашей посадочного огня.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 23],
+          "radius": 10
+        }
+      ]
+    },
+    "models/map_objects/desert/landing_light_b.md3": {
+      "role": "fill",
+      "tint": "amber",
+      "strength": 0.46,
+      "note": "Молочный купол над металлической чашей посадочного огня.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 23],
+          "radius": 10
+        }
+      ]
+    },
+    "models/map_objects/desert/support.md3": {
+      "role": "fill",
+      "tint": "warm",
+      "strength": 0.32,
+      "note": "Две поперечины опоры, на каждой пара решёток по бокам.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [-26, 38, 145],
+          "direction": [-0.478852, 0, -0.877896],
+          "right": [0, 1, 0],
+          "size": [20, 13]
+        },
+        {
+          "type": "rect",
+          "center": [26, 38, 145],
+          "direction": [0.478852, 0, -0.877896],
+          "right": [0, 1, 0],
+          "size": [20, 13]
+        },
+        {
+          "type": "rect",
+          "center": [-26, -54, 145],
+          "direction": [-0.478852, 0, -0.877896],
+          "right": [0, 1, 0],
+          "size": [20, 13]
+        },
+        {
+          "type": "rect",
+          "center": [26, -54, 145],
+          "direction": [0.478852, 0, -0.877896],
+          "right": [0, 1, 0],
+          "size": [20, 13]
+        }
+      ]
+    },
+    "models/map_objects/desert/wall_light.md3": {
+      "role": "fill",
+      "tint": "white",
+      "strength": 0.48,
+      "note": "Круглая линза в центре настенного креста.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [15, 0, 0],
+          "direction": [1, 0, 0],
+          "right": [0, 1, 0],
+          "size": [15, 15]
+        }
+      ]
+    },
+    "models/map_objects/factory/bomb_new.md3": {
+      "role": "check",
+      "tint": "orange",
+      "strength": 0.18,
+      "note": "Три яркие колбы. Только слабый тёплый отсвет при подтверждённом свечении, проверить состояние объекта.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [-3, 0, 25],
+          "radius": 19
+        }
+      ]
+    },
+    "models/map_objects/factory/bomb_new_deact.md3": {
+      "role": "check",
+      "tint": "orange",
+      "strength": 0.18,
+      "note": "Три яркие колбы. Только слабый тёплый отсвет при подтверждённом свечении, проверить состояние объекта.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [-3, 0, 25],
+          "radius": 19
+        }
+      ]
+    },
+    "models/map_objects/factory/brace_b.md3": {
+      "role": "fill",
+      "tint": "warm",
+      "strength": 0.42,
+      "note": "Врезанная полоса в опоре, освещает нишу снизу вверх.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [2, 15, 90],
+          "direction": [0, -0.45122, 0.892413],
+          "right": [1, 0, 0],
+          "size": [47, 10]
+        }
+      ]
+    },
+    "models/map_objects/factory/ceiling_light.md3": {
+      "role": "key",
+      "tint": "neutral",
+      "strength": 0.78,
+      "note": "Два ската общего потолочного прибора, каждый освещает свою сторону.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, -17, -21],
+          "direction": [0, -0.867014, -0.498284],
+          "right": [1, 0, 0],
+          "size": [36, 18]
+        },
+        {
+          "type": "rect",
+          "center": [0, 17, -21],
+          "direction": [0, 0.867014, -0.498284],
+          "right": [1, 0, 0],
+          "size": [36, 18]
+        }
+      ]
+    },
+    "models/map_objects/factory/ceiling_light_b.md3": {
+      "role": "key",
+      "tint": "neutral",
+      "strength": 0.78,
+      "note": "Два ската общего потолочного прибора, каждый освещает свою сторону.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, -17, -21],
+          "direction": [0, -0.867014, -0.498284],
+          "right": [1, 0, 0],
+          "size": [36, 18]
+        },
+        {
+          "type": "rect",
+          "center": [0, 17, -21],
+          "direction": [0, 0.867014, -0.498284],
+          "right": [1, 0, 0],
+          "size": [36, 18]
+        }
+      ]
+    },
+    "models/map_objects/factory/dynamo.md3": {
+      "role": "fx",
+      "tint": "violet",
+      "strength": 0.6,
+      "note": "Фиолетовый активный диск. Проверить фазу и видимость его лицевой стороны.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [-45, 0, 0],
+          "direction": [-1, 0, 0],
+          "right": [0, 1, 0],
+          "size": [169, 169]
+        }
+      ]
+    },
+    "models/map_objects/factory/e_mod.md3": {
+      "role": "check",
+      "tint": "orange",
+      "strength": 0.32,
+      "note": "Локальный отсвет светящейся жидкости из боковых окон.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, -18],
+          "end": [0, 0, 18],
+          "radius": 20
+        }
+      ]
+    },
+    "models/map_objects/factory/e_mod_blue.md3": {
+      "role": "check",
+      "tint": "blue",
+      "strength": 0.32,
+      "note": "Материал gooblue, сверить анимированный цвет в игре перед включением.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, -18],
+          "end": [0, 0, 18],
+          "radius": 20
+        }
+      ]
+    },
+    "models/map_objects/factory/emod_big.md3": {
+      "role": "check",
+      "tint": "orange",
+      "strength": 0.7,
+      "note": "Большой резервуар. Проверить цвет и просветы стенок.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 100],
+          "end": [0, 0, 408],
+          "radius": 105
+        }
+      ]
+    },
+    "models/map_objects/factory/light_post.md3": {
+      "role": "key",
+      "tint": "neutral",
+      "strength": 0.84,
+      "note": "Лампа под консолью большого наклонного столба.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [-41.5, 0, 174],
+          "direction": [0, 0, -1],
+          "right": [1, 0, 0],
+          "size": [19, 8]
+        }
+      ]
+    },
+    "models/map_objects/factory/light_post_base_16.md3": {
+      "role": "key",
+      "tint": "neutral",
+      "strength": 0.62,
+      "note": "Меньший вариант столба с собственным смещением цоколя.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [3, 0, 140],
+          "direction": [0, 0, -1],
+          "right": [1, 0, 0],
+          "size": [10, 4]
+        }
+      ]
+    },
+    "models/map_objects/factory/light_post_sm.md3": {
+      "role": "fill",
+      "tint": "neutral",
+      "strength": 0.38,
+      "note": "Вертикальный рассеиватель над тонкой стойкой.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 52],
+          "end": [0, 0, 67],
+          "radius": 3
+        }
+      ]
+    },
+    "models/map_objects/factory/s_light_b.md3": {
+      "role": "key",
+      "tint": "ice",
+      "strength": 1.45,
+      "note": "Широкая наклонная решётка из полос. Объединить их в одну панель.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [-66, 2, -72],
+          "direction": [-0.390293, 0, -0.920691],
+          "right": [0, 1, 0],
+          "size": [98, 104]
+        }
+      ]
+    },
+    "models/map_objects/h_evil/alcove_mech.md3": {
+      "role": "check",
+      "tint": "violet",
+      "strength": 0.27,
+      "note": "Слабый фиолетовый свет между стойками работающей установки.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [19, -19, 96],
+          "radius": 16
+        }
+      ]
+    },
+    "models/map_objects/h_evil/wall_mech2.md3": {
+      "role": "fill",
+      "tint": "blue",
+      "strength": 0.15,
+      "note": "Маленькая голубая линза над трубами.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [9, 0, 37],
+          "direction": [1, 0, 0],
+          "right": [0, 1, 0],
+          "size": [10, 9]
+        }
+      ]
+    },
+    "models/map_objects/hoth/bacta_tank.md3": {
+      "role": "fill",
+      "tint": "blue",
+      "strength": 0.52,
+      "note": "Подсветка внутри медицинского резервуара, один мягкий объём вдоль жидкости. Сверить наличие жидкости.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 48],
+          "end": [0, 0, 142],
+          "radius": 24
+        }
+      ]
+    },
+    "models/map_objects/hoth/bacta_tank_1.md3": {
+      "role": "fill",
+      "tint": "blue",
+      "strength": 0.52,
+      "note": "Подсветка внутри медицинского резервуара, один мягкий объём вдоль жидкости. Сверить наличие жидкости.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 48],
+          "end": [0, 0, 142],
+          "radius": 24
+        }
+      ]
+    },
+    "models/map_objects/hoth/bed_lamp.md3": {
+      "role": "key",
+      "tint": "ice",
+      "strength": 0.55,
+      "note": "Поворотная лампа над койкой. Наклон стекла направляет свет к пациенту.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [38.5, -0.5, 16.2],
+          "direction": [-0.500011, 0, -0.866019],
+          "right": [0, 1, 0],
+          "size": [24, 16]
+        }
+      ]
+    },
+    "models/map_objects/hoth/heater_coil.md3": {
+      "role": "fill",
+      "tint": "orange",
+      "strength": 0.7,
+      "note": "Раскалённая центральная секция обогревателя, мягкий свет по окружности.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 23],
+          "end": [0, 0, 62],
+          "radius": 21
+        }
+      ]
+    },
+    "models/map_objects/hoth/light_floor.md3": {
+      "role": "fill",
+      "tint": "white",
+      "strength": 0.35,
+      "note": "Общая наклонная плоскость трёх белых полос, свет вверх от пола.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 3, 8.8],
+          "direction": [0, -0.707107, 0.707107],
+          "right": [1, 0, 0],
+          "size": [10, 11]
+        }
+      ]
+    },
+    "models/map_objects/hoth/light_wall.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.58,
+      "note": "Настенный козырёк. Свет с нижнего рассеивателя наружу и вниз.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, -11.2, 2.3],
+          "direction": [0, -0.510077, -0.860129],
+          "right": [1, 0, 0],
+          "size": [16, 9]
+        }
+      ]
+    },
+    "models/map_objects/hoth/light_wallbeam.md3": {
+      "role": "fill",
+      "tint": "ice",
+      "strength": 0.43,
+      "note": "Две наклонные линзы в проёме, исключить мелкие красные индикаторы.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [15, 0, 31],
+          "direction": [0.707107, 0, -0.707107],
+          "right": [0.707107, 0, 0.707107],
+          "size": [34, 9]
+        },
+        {
+          "type": "rect",
+          "center": [15, 0, -28],
+          "direction": [0.707107, 0, 0.707107],
+          "right": [0.707107, 0, -0.707107],
+          "size": [34, 9]
+        }
+      ]
+    },
+    "models/map_objects/imperial/archway.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 0.5,
+      "note": "Два светильника под перекладиной арки, оба направлены к проходу.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [58, -35, 161],
+          "direction": [0.707107, 0, -0.707107],
+          "right": [0, 1, 0],
+          "size": [23, 13]
+        },
+        {
+          "type": "rect",
+          "center": [58, 35, 161],
+          "direction": [0.707107, 0, -0.707107],
+          "right": [0, 1, 0],
+          "size": [23, 13]
+        }
+      ]
+    },
+    "models/map_objects/imperial/bunk.md3": {
+      "role": "check",
+      "tint": "ice",
+      "strength": 0.18,
+      "note": "Локальная подсветка изголовья койки. Проверить ориентацию в каюте.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [18, 54, 49],
+          "radius": 8
+        }
+      ]
+    },
+    "models/map_objects/imperial/cell_door_frame_all.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 0.65,
+      "note": "Решётка над дверью, встроенная в полную раму. Исключить дубль отдельного светильника.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [11, 0, 130],
+          "direction": [0.707107, 0, -0.707107],
+          "right": [0, 1, 0],
+          "size": [23, 13]
+        }
+      ]
+    },
+    "models/map_objects/imperial/cell_door_light.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 0.65,
+      "note": "Отдельная версия наддверной решётки.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [19, 0, -2],
+          "direction": [0.707107, 0, -0.707107],
+          "right": [0, 1, 0],
+          "size": [23, 13]
+        }
+      ]
+    },
+    "models/map_objects/imperial/imp_light.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.8,
+      "note": "Прямоугольник за наклонным стеклом под корпусом.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [17, 0, -11],
+          "direction": [0.836619, 0, -0.547786],
+          "right": [0, 1, 0],
+          "size": [18, 25]
+        }
+      ]
+    },
+    "models/map_objects/imperial/light.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.48,
+      "note": "Парные рабочие лампы с параллельными осями.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [-12, 11, 12],
+          "direction": [0, 0.841178, -0.540758],
+          "coneDegrees": 65,
+          "radius": 5
+        },
+        {
+          "type": "spot",
+          "center": [12, 11, 12],
+          "direction": [0, 0.841178, -0.540758],
+          "coneDegrees": 65,
+          "radius": 5
+        }
+      ]
+    },
+    "models/map_objects/imperial/projector.md3": {
+      "role": "fx",
+      "tint": "blue",
+      "strength": 0.3,
+      "note": "Отсвет активной проекции над круглой линзой.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [0, 0, 28],
+          "direction": [0, 0, 1],
+          "coneDegrees": 58,
+          "radius": 10
+        }
+      ]
+    },
+    "models/map_objects/korriban/beam_statue_top.md3": {
+      "role": "fx",
+      "tint": "gold",
+      "strength": 0.25,
+      "note": "Кристалл под чашей статуи. Связать с состоянием луча.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 0],
+          "radius": 6
+        }
+      ]
+    },
+    "models/map_objects/korriban/brazier.md3": {
+      "role": "fx",
+      "tint": "flame",
+      "strength": 0.75,
+      "note": "Огонь над верхушкой жаровни, только при наличии пламени.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 21],
+          "radius": 7
+        }
+      ]
+    },
+    "models/map_objects/korriban/torch_hang.md3": {
+      "role": "fx",
+      "tint": "flame",
+      "strength": 1,
+      "note": "Огонь в подвесной чаше ниже точки подвеса.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 12],
+          "radius": 11
+        }
+      ]
+    },
+    "models/map_objects/korriban/torch_top.md3": {
+      "role": "fx",
+      "tint": "flame",
+      "strength": 1,
+      "note": "Огонь над верхней чашей напольного факела.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 65],
+          "radius": 11
+        }
+      ]
+    },
+    "models/map_objects/mp/flag_base.md3": {
+      "role": "check",
+      "tint": "ice",
+      "strength": 0.2,
+      "note": "Световой кант площадки. Проверить командный цвет и состояние.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 12],
+          "radius": 28
+        }
+      ]
+    },
+    "models/map_objects/mp/holo.md3": {
+      "role": "fx",
+      "tint": "cyan",
+      "strength": 0.12,
+      "note": "Синяя голограмма над маленькой линзой, когда активна.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 7],
+          "radius": 3
+        }
+      ]
+    },
+    "models/map_objects/rift/crystal_floor.md3": {
+      "role": "fill",
+      "tint": "lilac",
+      "strength": 0.48,
+      "note": "Группа светлых осколков над тёмным основанием.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 1, 45],
+          "radius": 13
+        }
+      ]
+    },
+    "models/map_objects/rift/crystal_lamp.md3": {
+      "role": "fill",
+      "tint": "violet",
+      "strength": 0.36,
+      "note": "Верхний кристалл на малой подставке.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 20],
+          "radius": 5
+        }
+      ]
+    },
+    "models/map_objects/rift/crystal_pilar.md3": {
+      "role": "check",
+      "tint": "violet",
+      "strength": 0.33,
+      "note": "Проверить, светится ли сам заострённый кристалл или только отражает окружение.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 44],
+          "radius": 8
+        }
+      ]
+    },
+    "models/map_objects/rift/crystal_pilar_b.md3": {
+      "role": "check",
+      "tint": "violet",
+      "strength": 0.65,
+      "note": "Просвет в середине каменной колонны, только при выраженном свечении.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 74],
+          "end": [0, 0, 119],
+          "radius": 27
+        }
+      ]
+    },
+    "models/map_objects/rift/crystal_wall.md3": {
+      "role": "check",
+      "tint": "violet",
+      "strength": 0.58,
+      "note": "Большой настенный кристалл. Включать только в светящихся жилах по контексту уровня.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [38, 0, 0],
+          "radius": 42
+        }
+      ]
+    },
+    "models/map_objects/rift/crystal_wall_lamp.md3": {
+      "role": "fill",
+      "tint": "violet",
+      "strength": 0.47,
+      "note": "Свисающий кристалл под настенным кронштейном.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [14, 0, -19],
+          "end": [14, 0, 7],
+          "radius": 6
+        }
+      ]
+    },
+    "models/map_objects/rocky_ruins/floor_light.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 0.62,
+      "note": "Нижняя решётка светит вверх и в сторону прохода.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [2.6, 0, -2],
+          "direction": [-0.707107, 0, 0.707107],
+          "right": [0.707107, 0, 0.707107],
+          "size": [34, 18]
+        }
+      ]
+    },
+    "models/map_objects/rocky_ruins/floor_light_top.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 0.62,
+      "note": "Верхняя решётка светит вниз и в сторону прохода.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [2, 0, 2.6],
+          "direction": [-0.707107, 0, -0.707107],
+          "right": [0.707107, 0, -0.707107],
+          "size": [34, 18]
+        }
+      ]
+    },
+    "models/map_objects/rocky_ruins/light_ceiling.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.56,
+      "note": "Свет из нижнего овального плафона.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 0, 0],
+          "direction": [0, 0, -1],
+          "right": [0, 1, 0],
+          "size": [17, 9]
+        }
+      ]
+    },
+    "models/map_objects/rocky_ruins/light_rancor.md3": {
+      "role": "key",
+      "tint": "neutral",
+      "strength": 0.83,
+      "note": "Лампа внутри подвесной клетки. Сохранить видимые тени от прутьев.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [0, 0, -34],
+          "direction": [0, 0, -1],
+          "coneDegrees": 96,
+          "radius": 9
+        }
+      ]
+    },
+    "models/map_objects/rocky_ruins/mech.md3": {
+      "role": "check",
+      "tint": "green",
+      "strength": 0.32,
+      "note": "Зелёная вставка колонны. Проверить состояние механизма.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 26],
+          "end": [0, 0, 159],
+          "radius": 16
+        }
+      ]
+    },
+    "models/map_objects/rocky_ruins/utilty_light.md3": {
+      "role": "fill",
+      "tint": "white",
+      "strength": 0.23,
+      "note": "Выпуклая нижняя линза круглого светильника.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 0, -2.9],
+          "direction": [0, 0, -1],
+          "right": [1, 0, 0],
+          "size": [9, 9]
+        }
+      ]
+    },
+    "models/map_objects/roof_top/lamp.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 0.95,
+      "note": "Высокий фонарь, узкий луч от верхней решётки к земле.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [14.5, -0.7, 119],
+          "direction": [0.360994, 0, -0.932568],
+          "coneDegrees": 30,
+          "radius": 5
+        }
+      ]
+    },
+    "models/map_objects/roof_top/lamp_ground.md3": {
+      "role": "key",
+      "tint": "warm",
+      "strength": 0.85,
+      "note": "Напольный прожектор, луч направлен вверх.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [5.5, -0.7, 20],
+          "direction": [0.547786, 0, 0.836619],
+          "coneDegrees": 30,
+          "radius": 5
+        }
+      ]
+    },
+    "models/map_objects/roof_top/mech2.md3": {
+      "role": "fill",
+      "tint": "amber",
+      "strength": 0.24,
+      "note": "Тёплая вертикальная вставка на механизме.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [7, 0, 12],
+          "end": [7, 0, 69],
+          "radius": 3
+        }
+      ]
+    },
+    "models/map_objects/taspir/lamp.md3": {
+      "role": "key",
+      "tint": "ice",
+      "strength": 1.1,
+      "note": "Широкая лампа, наклон вверх по направлению конуса.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [8, 1, 37],
+          "direction": [0.707107, 0, 0.707107],
+          "right": [0, 1, 0],
+          "size": [49, 14]
+        }
+      ]
+    },
+    "models/map_objects/taspir/lamp2_double.md3": {
+      "role": "key",
+      "tint": "ice",
+      "strength": 0.73,
+      "note": "Две независимые головы на стойке, расходящиеся лучи вниз.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [-24, 0, 95],
+          "direction": [-0.871308, 0, -0.490737],
+          "coneDegrees": 47,
+          "radius": 7
+        },
+        {
+          "type": "spot",
+          "center": [24, 0, 95],
+          "direction": [0.871308, 0, -0.490737],
+          "coneDegrees": 47,
+          "radius": 7
+        }
+      ]
+    },
+    "models/map_objects/taspir/lamp_rotated.md3": {
+      "role": "key",
+      "tint": "ice",
+      "strength": 1.1,
+      "note": "Поворот корпуса относительно обычной лампы меняет наклон на нисходящий.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [37, 1, -8],
+          "direction": [0.707107, 0, -0.707107],
+          "right": [0, 1, 0],
+          "size": [49, 14]
+        }
+      ]
+    },
+    "models/map_objects/taspir/lava_ring.md3": {
+      "role": "fill",
+      "tint": "orange",
+      "strength": 0.46,
+      "note": "Раскалённый сектор кольца. Две внешние полосы на четверть окружности.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [44, -104, 0],
+          "direction": [0.390293, -0.920691, 0],
+          "right": [0, 0, 1],
+          "size": [73, 34]
+        },
+        {
+          "type": "rect",
+          "center": [104, -44, 0],
+          "direction": [0.920691, -0.390293, 0],
+          "right": [0, 0, 1],
+          "size": [73, 34]
+        }
+      ]
+    },
+    "models/map_objects/vjun/block_light_ceiling.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.53,
+      "note": "Матовое квадратное стекло снизу блока.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 0, 1.6],
+          "direction": [0, 0, -1],
+          "right": [1, 0, 0],
+          "size": [14, 14]
+        }
+      ]
+    },
+    "models/map_objects/vjun/block_light_wall.md3": {
+      "role": "key",
+      "tint": "white",
+      "strength": 0.53,
+      "note": "Квадратное стекло на лицевой стороне блока.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [12, 0, 13.4],
+          "direction": [1, 0, 0],
+          "right": [0, 1, 0],
+          "size": [14, 14]
+        }
+      ]
+    },
+    "models/map_objects/vjun/ceiling_light.md3": {
+      "role": "key",
+      "tint": "ice",
+      "strength": 1.9,
+      "note": "Крупная решётчатая потолочная панель, один широкий мягкий источник.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 0, -4],
+          "direction": [0, 0, -1],
+          "right": [0, 1, 0],
+          "size": [184, 123]
+        }
+      ]
+    },
+    "models/map_objects/vjun/door_frame.md3": {
+      "role": "fill",
+      "tint": "gold",
+      "strength": 0.14,
+      "note": "Две вертикальные янтарные метки прохода, без мелких точек управления.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [17, -76, 48],
+          "end": [17, -76, 108],
+          "radius": 3
+        },
+        {
+          "type": "line",
+          "start": [17, 76, 48],
+          "end": [17, 76, 108],
+          "radius": 3
+        }
+      ]
+    },
+    "models/map_objects/vjun/lamp.md3": {
+      "role": "fill",
+      "tint": "red",
+      "strength": 0.3,
+      "note": "Красные прорези верхней секции сигнальной лампы.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [0, 0, 20],
+          "end": [0, 0, 30],
+          "radius": 5
+        }
+      ]
+    },
+    "models/map_objects/vjun/reflector.md3": {
+      "role": "fx",
+      "tint": "green",
+      "strength": 0.45,
+      "note": "Зелёный отражатель, подсветка только при активном поле.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [20, 0, 4],
+          "direction": [0.902304, 0, 0.431101],
+          "right": [0, 1, 0],
+          "size": [33, 43]
+        }
+      ]
+    },
+    "models/map_objects/wedge/beacon.md3": {
+      "role": "fx",
+      "tint": "green",
+      "strength": 0.1,
+      "note": "Короткий импульс над маяком только во включённом состоянии.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [0, 0, 21],
+          "radius": 4
+        }
+      ]
+    },
+    "models/map_objects/wedge/holo_map.md3": {
+      "role": "fx",
+      "tint": "blue",
+      "strength": 0.25,
+      "note": "Отсвет активной голограммы карты. Источник в центре проекции.",
+      "lights": [
+        {
+          "type": "point",
+          "center": [5, -5, -45],
+          "radius": 12
+        }
+      ]
+    },
+    "models/map_objects/wedge/tank_lamp.md3": {
+      "role": "key",
+      "tint": "blue",
+      "strength": 1,
+      "note": "Холодный направленный свет над резервуаром, сквозь нижнюю щель.",
+      "lights": [
+        {
+          "type": "spot",
+          "center": [25, -1, -7],
+          "direction": [0.120331, 0, -0.992734],
+          "coneDegrees": 46,
+          "radius": 12
+        }
+      ]
+    },
+    "models/map_objects/wedge/w_door.md3": {
+      "role": "fill",
+      "tint": "white",
+      "strength": 0.3,
+      "note": "Верхняя световая полоса в проёме, нижние индикаторы оставить декоративными.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [-10, 0, 124],
+          "direction": [0, 0, -1],
+          "right": [0, 1, 0],
+          "size": [77, 10]
+        }
+      ]
+    },
+    "models/map_objects/wedge/w_light_floor.md3": {
+      "role": "fill",
+      "tint": "warm",
+      "strength": 0.32,
+      "note": "Наклонная батарея точек, как один тёплый излучатель.",
+      "lights": [
+        {
+          "type": "rect",
+          "center": [0, 3, 8.7],
+          "direction": [0, -0.707107, 0.707107],
+          "right": [1, 0, 0],
+          "size": [9, 10]
+        }
+      ]
+    },
+    "models/map_objects/yavin/glowlight.md3": {
+      "role": "fill",
+      "tint": "amber",
+      "strength": 0.28,
+      "note": "Маленькая светящаяся трубка на конце рычага.",
+      "lights": [
+        {
+          "type": "line",
+          "start": [4.4, 0, 6],
+          "end": [4.4, 0, 22],
+          "radius": 2.5
+        }
+      ]
+    }
+  }
+}

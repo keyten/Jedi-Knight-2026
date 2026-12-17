@@ -1,0 +1,17 @@
+{
+  "textures/hoth/lights_tube": "fixture",
+  "textures/hoth/light_ceiling": "fixture",
+  "textures/hoth/light_01b": "fixture",
+  "textures/impdetention/light_blue": "fixture",
+  "textures/rail/rail_light_inside": "fixture",
+  "textures/rail/rail_tracklight": "fixture",
+  "textures/rail/windows_new": "background",
+  "textures/rail/windows2_new": "background",
+  "textures/rooftop/window_building_new": "background",
+  "textures/rail/railtrim4": "accent",
+  "textures/rail/railtrim4_blue": "accent",
+  "textures/rail/brasspanel": "accent",
+  "textures/rail/runner1": "accent",
+  "textures/rift/newcolumn": "accent",
+  "textures/rift/stone_rim": "accent"
+}
