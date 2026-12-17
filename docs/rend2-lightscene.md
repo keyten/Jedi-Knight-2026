@@ -51,6 +51,8 @@ set r_sunlightMode 0
 set r_forceSun 0
 set r_atmosphere 0
 set r_entityLightGrid 0
+set r_characterLighting 0
+set r_emitterLightProbes 0
 set r_lightReconUse 0
 set r_ltcAutoAreaLights 0
 set r_diffuseIBL 0
@@ -130,6 +132,55 @@ in code/server/sv_game.cpp. That change is excluded from production.
 The capture uses fixedtime 16. Timing runs freeze shader time and omit
 exposure readbacks. The study pack uses only the two authored night targets.
 It never edits exported scenes or the installed game.
+
+### Diagnostic measurements, 2026-12-17
+
+The hidden GL test used the production integrator with 64 dome rays and
+a 65,536-ray CPU reference. Open white horizontal response was 0.999859
+overcast and 0.999683 sunny. The tilted white test gave 0.911832 vs 0.924339,
+the narrow window 0.016741 vs 0.018442. The sealed box and untagged sky
+gave zero. The oblique beam missed the window as expected.
+
+Hidden SP, 384×216, physical auto, gameplay meter, bounds −6 to 20 EV.
+First shot from each route below. Visibility is the CPU reference fraction
+above a horizontal probe at the camera. HDR Y samples the central ROI.
+Raw is the log meter value reported by the camera. HDR clipping was zero.
+LDR clipping is a fraction. An absent dome and disk skip BVH allocation.
+
+| Map | DHI / DNI lx | Visibility | HDR Y | Raw | Target / applied EV | LDR clip |
+| --- | --- | ---: | ---: | ---: | --- | ---: |
+| yavin1 | 9228 / 22544 | .2544 | .01641 | −8.170 | 10.288 / 10.288 | .1116 |
+| hoth2 | 8982 / 0 | .9474 | .26857 | −1.847 | 14.441 / 14.442 | 0 |
+| t2_rogue | 5760 / 7994 | .6723 | .01087 | −6.818 | 9.470 / 9.470 | .0122 |
+| t2_rogue study | 1.5 / .2 | .6723 | .00000146 | −8.855 | 7.433 / 7.363 | .0238 |
+| t3_bounty | 6400 / 10805 | .5094 | .01132 | −7.363 | 8.925 / 8.923 | .0286 |
+| t3_bounty study | .06 / .22 | .5094 | .0000161 | −13.519 | 2.769 / 2.751 | .0459 |
+| t3_byss | 4290 / 0 | 0 | .000223 | −6.874 | 9.414 / 9.414 | .0299 |
+| t3_stamp | 0 / 0 | — | .00000459 | −12.000 | 4.288 / 4.311 | .0129 |
+
+The two night routes cut outside → inside → outside. Both inside probes
+gave zero sky visibility. The interior t3_bounty shot still differed by
+0.306 EV after 817 ms of samples (0.275 EV study). Exterior return reached
+8.922 vs 8.917 target and 9.470 vs 9.469 on t2_rogue. Cuts can reset the
+meter. Zero reported settling time means within 0.25 EV on the first
+tracked frame. The study targets leave dark surfaces against bright
+legacy emission. The test deliberately removes all static RGB including
+indoor lamps. These frames do not establish campaign calibration.
+
+GPU investigation on RTX 2060, yavin1 view 1, 32 timing records per case.
+Depth costs varied considerably with other workloads. Median per-frame
+Main View minus its depth prepass in ms was 0.699 off, 7.569 with both,
+3.580 with four dome samples instead of twelve. The earlier isolated
+component runs gave 2.122 disk and 6.746 dome. These are indicative GPU
+intervals, not frame times or a zero-overhead claim. Modes 0 and 1 produced
+identical TGA bytes. On stock BSP the mean absolute channel difference
+between rejection and off was 0.00019 on the 8-bit scale.
+
+Keep 12 samples for review. Four cost less but undersample small openings.
+The existing shader skips disabled emitters. Latched conflicts reject the
+extra permutation before compilation. For production cost comparable to
+legacy, precompute separate visibility or irradiance layers for static
+receivers. Runtime per-fragment BVH traversal remains diagnostic.
 
 ## Publication and diagnostics
 

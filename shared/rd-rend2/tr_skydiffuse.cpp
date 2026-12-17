@@ -276,6 +276,8 @@ const char *SceneVariantConflict()
 	if (r_sunlightMode->integer) return "requires r_sunlightMode 0";
 	if (r_diffuseIBL->integer) return "requires r_diffuseIBL 0";
 	if (r_ssgi->integer) return "requires r_ssgi 0";
+	if (r_characterLighting->integer) return "requires r_characterLighting 0";
+	if (r_emitterLightProbes->integer) return "requires r_emitterLightProbes 0";
 	if (r_entityLightGrid->integer) return "requires r_entityLightGrid 0";
 	return nullptr;
 }
