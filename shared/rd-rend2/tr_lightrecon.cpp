@@ -285,10 +285,8 @@ LightReconBspCapture::LightReconBspCapture(const char* name, bool mainWorld, con
 	if (!active_) return;
 	try
 	{
-		// SP's collision-cache import supplies no allocation length. Do not guess
-		// one from lump offsets or Z_MemSize (which sums all allocations per tag).
-		// Re-read that case through a single bounded handle; retain it only through
-		// R_LoadLightmaps. Ordinary BSP reads reuse the existing exact-size buffer.
+		// Only legacy SP hosts lack the optional exact-size callback.
+		// Do not infer the length from lump offsets or the aggregate tag size.
 		if (bytes < 0)
 		{
 			LightmapSourceFile file;

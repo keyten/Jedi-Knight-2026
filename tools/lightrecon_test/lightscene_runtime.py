@@ -1,5 +1,6 @@
 """Isolated hidden, silent Windows SP check. Run from the repository root."""
 import argparse
+import collections
 import hashlib
 import json
 from pathlib import Path
@@ -40,7 +41,10 @@ def capture(args, mode, physical, restart=False):
                 "set helpUsObi 1", "fixedtime 40", "exitview", "cam_disable", "lock_disable",
                 "god", "notarget", "noclip", "cg_thirdPerson 0", "cg_thirdPersonCameraDamp 1",
                 "cg_thirdPersonTargetDamp 1", "setviewpos 1872 -2064 -499 90", "r_captureShaderTime 0",
-                "wait 60", "fx_freeze 2", "setviewpos 1872 -2064 -499 90", "wait 10",
+                "wait 60", "fx_freeze 2", "r_pbrInfo", "r_drawentities 0",
+                "setviewpos 1872 -2064 -499 180", "wait 30", "viewpos", "screenshot_tga side", "wait 10",
+                "setviewpos 1872 -2064 -499 90", "wait 30",
+                "screenshot_tga front", "wait 10", "r_drawentities 1", "wait 30",
                 "uimenu hold", "wait 30", "viewpos", "r_lightSceneInfo",
                 "screenshot_tga before", "wait 10", "r_lightSceneReload", "wait 10",
                 "screenshot_tga after", "wait 10"]
@@ -90,6 +94,15 @@ def capture(args, mode, physical, restart=False):
                     process.kill()
     text = log.read_text(errors="replace")
     assert process.returncode == 0 and "LS_DONE" in text, run
+    expected = "physical" if physical else "strict legacy"
+    assert "Rend2 PBR contract: mode " + expected in text, (run, expected)
+    sources = re.findall(r"LightScene BSP source=(\w+) bytes=(\d+)", text)
+    if mode or restart:
+        assert sources and all(int(size) > 0 for _, size in sources), run
+        if args.expect_bsp:
+            assert all(kind == args.expect_bsp for kind, _ in sources), (run, sources)
+    else:
+        assert not sources, run
     if restart:
         initial, enabled = text.split("LS_ENABLE", 1)
         enabled, disabled = enabled.split("LS_DISABLE", 1)
@@ -117,11 +130,52 @@ def capture(args, mode, physical, restart=False):
         assert before == pixels("failed"), run
     print(run, "reload MAE", difference(before, pixels("after")),
           "failed reload MAE", difference(before, pixels("failed")) if mode == 2 else "-", flush=True)
-    return before
+    # Compare static geometry across processes, full frames across in-place reloads.
+    front, side = pixels("front"), pixels("side")
+    assert side != front and front != before and all(min(f) != max(f) for f in (front, side, before)), (run, "missing camera change or blank frame")
+    return {"front": front, "side": side}
 
 
 def difference(a, b):
     return sum(abs(x-y) for x, y in zip(a, b)) / len(a)
+
+
+def metrics(a, b):
+    """TGA BGR bytes. Local statistics use the largest channel error per pixel."""
+    assert len(a) == len(b) == 640 * 360 * 3
+    histogram = [0] * 256
+    blocks = collections.defaultdict(int)
+    total = 0
+    for i in range(0, len(a), 3):
+        blue, green, red = (abs(a[j] - b[j]) for j in range(i, i + 3))
+        error = max(blue, green, red)
+        histogram[error] += 1
+        total += blue + green + red
+        if error:
+            y, x = divmod(i // 3, 640)
+            blocks[x // 16, y // 16] += error
+    pixels = len(a) // 3
+    worst = max((value / (16 * min(16, 360 - by * 16))
+                 for (_, by), value in blocks.items()), default=0)
+    # Skip the upper 0.1% of pixels for the percentile.
+    tail = pixels // 1000
+    for level in range(255, -1, -1):
+        tail -= histogram[level]
+        if tail < 0:
+            break
+    return dict(mae=total / len(a), block=worst, fraction=sum(histogram[9:]) / pixels, p999=level)
+
+
+def compare(base, repeat, sample, label):
+    # Independent absolute ceilings prevent noisy controls masking a regression.
+    bounds = dict(mae=(.05, .25), block=(3, 20), fraction=(.0005, .005), p999=(4, 32))
+    noise = metrics(base, repeat)
+    errors = metrics(base, sample)
+    print(label, "control", noise, "sample", errors, flush=True)
+    for key, (floor, ceiling) in bounds.items():
+        assert noise[key] <= ceiling, (label, "unstable control", key, noise[key])
+        limit = min(ceiling, max(floor, 2 * noise[key]))
+        assert errors[key] <= limit, (label, key, errors[key], limit)
 
 
 if __name__ == "__main__":
@@ -129,19 +183,14 @@ if __name__ == "__main__":
     for option in ("bin", "install", "maps", "output"):
         parser.add_argument("--" + option, type=Path, required=True)
     parser.add_argument("--engine", type=Path, help="Optional fixed-seed SP test executable")
+    parser.add_argument("--expect-bsp", choices=("collision", "VFS"))
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
     for physical in (0, 1):
         base = capture(args, 0, physical, restart=True)
         repeat = capture(args, 0, physical)
-        noise = difference(base, repeat)
-        # Bound the control itself so a broken baseline cannot mask regressions.
-        assert noise <= .25, (physical, "unstable control", noise)
-        limit = min(.25, max(.05, 2 * noise))
         for mode in (1, 2):
             sample = capture(args, mode, physical)
-            error = difference(base, sample)
-            print("physical", physical, "mode", mode, "MAE vs 0", error,
-                  "repeat MAE", noise, "limit", limit, flush=True)
-            assert error <= limit, (physical, mode, error, limit)
+            for camera in base:
+                compare(base[camera], repeat[camera], sample[camera], (physical, mode, camera))

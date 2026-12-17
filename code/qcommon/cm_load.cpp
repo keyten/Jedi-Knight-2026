@@ -24,6 +24,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // cmodel.c -- model loading
 
 #include "cm_local.h"
+#include "../../shared/bsp_source.h"
 #include "qcommon/ojk_saved_game.h"
 #include "qcommon/ojk_saved_game_helper.h"
 
@@ -728,6 +729,14 @@ static void CM_LoadMap_Actual( const char *name, qboolean clientload, int *check
 			Com_Error (ERR_DROP, "Couldn't load %s", name);
 			return;
 		}
+		if (iBSPLen < int(sizeof(dheader_t)) ||
+			(&cm == &cmg && Cvar_VariableIntegerValue("r_lightScene") &&
+			 !BspSource::validLength(iBSPLen, sizeof(dheader_t))))
+		{
+			FS_FCloseFile(h);
+			Com_Error(ERR_DROP, "CM_LoadMap: invalid BSP length for %s", name);
+			return;
+		}
 		//rww - only do this when not loading a sub-bsp!
 		if (&cm == &cmg)
 		{
@@ -738,8 +747,15 @@ static void CM_LoadMap_Actual( const char *name, qboolean clientload, int *check
 			}
 			gsCachedMapDiskImage[0]	= '\0';		// flag that map isn't valid, until name is filled in
 			gpvCachedMapDiskImage	= Z_Malloc( iBSPLen, TAG_BSP_DISKIMAGE, qfalse);
-			FS_Read(gpvCachedMapDiskImage, iBSPLen, h);
+			const int received = FS_Read(gpvCachedMapDiskImage, iBSPLen, h);
 			FS_FCloseFile( h );
+			if (received != iBSPLen)
+			{
+				Z_Free(gpvCachedMapDiskImage);
+				gpvCachedMapDiskImage = NULL;
+				Com_Error(ERR_DROP, "CM_LoadMap: short BSP read for %s", name);
+				return;
+			}
 
 			buf = (int*) gpvCachedMapDiskImage;	// so the rest of the code works as normal
 		}

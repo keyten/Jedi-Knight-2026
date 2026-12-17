@@ -28,6 +28,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "client.h"
 #include "client_ui.h"
+#include "../../shared/bsp_source.h"
 #include <limits.h>
 #include "../ghoul2/G2.h"
 #include "qcommon/stringed_ingame.h"
@@ -1080,6 +1081,13 @@ extern void *gpvCachedMapDiskImage;
 extern char  gsCachedMapDiskImage[MAX_QPATH];
 extern qboolean gbUsingCachedMapDataRightNow;
 
+static int CL_CachedBspSize(const void *data)
+{
+	if (!gbUsingCachedMapDataRightNow || !data || data != gpvCachedMapDiskImage)
+		return -1;
+	return Z_Size(gpvCachedMapDiskImage);
+}
+
 char *get_gsCachedMapDiskImage( void )
 {
 	return gsCachedMapDiskImage;
@@ -1241,6 +1249,9 @@ void CL_InitRef( void ) {
 	}
 
 	re = *ret;
+
+	const auto setBspSize = (SetRefCachedBspSizeFn)Sys_LoadFunction(rendererLib, "SetRefCachedBspSizeV1");
+	if (setBspSize) setBspSize(CL_CachedBspSize);
 
 	GetRefAreaLightAPI_t GetRefAreaLightAPI = (GetRefAreaLightAPI_t)Sys_LoadFunction( rendererLib, "GetRefAreaLightAPI" );
 	reAreaLights = GetRefAreaLightAPI ? GetRefAreaLightAPI() : NULL;

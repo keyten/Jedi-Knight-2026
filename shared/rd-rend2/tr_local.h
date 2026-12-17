@@ -5707,8 +5707,8 @@ qhandle_t	RE_RegisterModel( const char *name );
 qhandle_t	RE_RegisterServerSkin( const char *name );
 qhandle_t	RE_RegisterSkin( const char *name );
 void		RE_Shutdown(qboolean destroyWindow, qboolean restarting);
-namespace LightScene { struct World; }
-world_t		*R_LoadBSP(const char *name, int *bspIndex = nullptr, LightScene::World *scene = nullptr);
+namespace LightScene { struct Attempt; }
+world_t		*R_LoadBSP(const char *name, int *bspIndex = nullptr, LightScene::Attempt *scene = nullptr);
 
 #ifdef REND2_SP
 int			RE_GetAnimationCFG(const char* psCFGFilename, char* psDest, int iDestSize);

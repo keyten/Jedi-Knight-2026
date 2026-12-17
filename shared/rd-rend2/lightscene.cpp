@@ -1,6 +1,8 @@
 #include "lightscene.h"
+#include "../bsp_source.h"
 #include "lightrecon/disk.h"
 #include <cmath>
+#include <cstdlib>
 #include <limits>
 #include <cstring>
 #include <yyjson.h>
@@ -93,6 +95,30 @@ double number(yyjson_val *v)
 	return n;
 }
 
+// yyjson has already validated the decimal syntax. Check integrality
+// before relying on the rounded double: 1.0000000000000001 rounds to 1.
+// An exponent can shift the decimal point past trailing zeros (10e-1).
+double integer(yyjson_val *value)
+{
+	double result = number(value);
+	if (result == 0) return 0; // number() rejects underflow to zero
+	const char *token = yyjson_get_raw(value);
+	const char *end = token + strcspn(token, "Ee");
+	const long exponent = *end ? std::strtol(end + 1, nullptr, 10) : 0;
+	const char *dot = std::strchr(token, '.');
+	const long fractional = dot ? long(end - dot - 1) : 0;
+	long zeros = 0;
+	for (const char *p = end; p != token; )
+	{
+		char c = *--p;
+		if (c == '.') continue;
+		if (c != '0') break;
+		++zeros;
+	}
+	require(exponent >= fractional - zeros, "expected exact integer");
+	return result;
+}
+
 float positive(yyjson_val *v)
 {
 	float f = float(number(v));
@@ -174,8 +200,8 @@ struct Validator {
 
 	int index(yyjson_val *value, int count)
 	{
-		double v = number(value);
-		require(v == std::floor(v) && v >= 0 && v < count && --remainingIndices >= 0, "invalid BSP index or index budget");
+		double v = integer(value);
+		require(v >= 0 && v < count && --remainingIndices >= 0, "invalid BSP index or index budget");
 		return int(v);
 	}
 
@@ -349,7 +375,7 @@ struct Validator {
 		object(v, {"format","version","map","bspSha256","space","worldUnitsPerMeter","colorSpace",
 			"calibration","environment","sources"}, [&](const string &k, yyjson_val *v) {
 			if (k == "format") choice(v, {"openjk.lightscene"});
-			else if (k == "version") require(number(v) == 1, "unsupported version");
+			else if (k == "version") require(integer(v) == 1, "unsupported version");
 			else if (k == "map") { identifier(scene.world.map); require(scene.world.map.find("..") == string::npos && str(v) == scene.world.map, "map mismatch"); }
 			else if (k == "bspSha256")
 			{
@@ -369,9 +395,19 @@ struct Validator {
 };
 } // namespace
 
+std::vector<char> ReadChecked(long size, long minimum, long limit,
+	const std::function<int(char *, int)> &read)
+{
+	require(size > 0 && size >= minimum && size <= limit && size <= std::numeric_limits<int>::max(),
+		"VFS open/length error");
+	std::vector<char> bytes(size);
+	require(read(bytes.data(), int(size)) == size, "short VFS read");
+	return bytes;
+}
+
 std::string BspHash(const void *bytes, long size)
 {
-	require(bytes && size > 0 && size <= 512 * 1024 * 1024, "unknown or excessive BSP length");
+	require(bytes && BspSource::validLength(size, 1), "unknown or excessive BSP length");
 	return Hash(bytes, size);
 }
 
@@ -448,5 +484,20 @@ View Decode(const World &world, uint64_t generation, const char *data, size_t by
 		require(entry.second.size() == 64 && entry.second.find_first_not_of("0123456789abcdef") == string::npos, "required cookie unavailable");
 	}
 	return result;
+}
+void Publication::prepare(Attempt &attempt, const char *data, size_t bytes, CookieHash cookie) const
+{
+	attempt.view.reset();
+	attempt.reason.clear();
+	attempt.status = "error";
+	try
+	{
+		attempt.view = Decode(attempt.world, generation + 1, data, bytes, std::move(cookie));
+		attempt.status = attempt.view->sources.empty() ? "empty" : "ready";
+	}
+	catch (const std::exception &e)
+	{
+		attempt.reason = e.what();
+	}
 }
 } // namespace LightScene

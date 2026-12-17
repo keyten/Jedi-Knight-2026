@@ -2,6 +2,7 @@
 
 #include "tr_lightrecon_types.h"
 #include <atomic>
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -12,6 +13,8 @@ using Rend2LightRecon::Vec3;
 constexpr int MaxBytes = 16 * 1024 * 1024;
 constexpr int MaxSources = 16384;
 constexpr size_t MaxVfsPath = 255; // FS_FOpenFileRead uses MAX_ZPATH including NUL.
+std::vector<char> ReadChecked(long size, long minimum, long limit,
+	const std::function<int(char *, int)> &read);
 int CountEntities(const char *text);
 std::string BspHash(const void *bytes, long size);
 
@@ -51,28 +54,55 @@ struct Snapshot {
 };
 
 using View = std::shared_ptr<const Snapshot>;
-using CookieHash = std::string (*)(const std::string &);
+using CookieHash = std::function<std::string(const std::string &)>;
 std::string Hash(const void *bytes, size_t size);
 // Throws on invalid input. No publication or resource loading during parsing.
 View Decode(const World &world, uint64_t generation, const char *data, size_t bytes, CookieHash cookie);
+
+// Kept local during world initialization. An aborted load destroys both
+// the candidate and its diagnostics without exposing either to commands.
+struct Attempt {
+	World world;
+	View view;
+	std::string status, reason;
+};
 
 // Single front-end writer. A render worker holds its own reference for the
 // entire frame, even if the next world is already loading.
 class Publication {
 	View active;
 	uint64_t generation = 0;
+	Attempt last;
+	bool pending = false;
 public:
-	View acquire() const { return std::atomic_load(&active); }
-	void clear() { std::atomic_store(&active, View()); }
-	View prepare(const World &world, const char *data, size_t bytes, CookieHash cookie) const
-	{
-		return Decode(world, generation + 1, data, bytes, cookie);
+	const Attempt &report() const { return last; }
+	bool queueReload() {
+		pending = !last.world.bspSha256.empty();
+		return pending;
 	}
-	void commit(View next)
+	bool takeReload() {
+		bool requested = pending;
+		pending = false;
+		return requested;
+	}
+	View acquire() const { return std::atomic_load(&active); }
+	void clear()
 	{
-		if (!next) return;
-		generation = next->generation;
-		std::atomic_store(&active, std::move(next));
+		pending = false;
+		last = Attempt();
+		std::atomic_store(&active, View());
+	}
+	void prepare(Attempt &attempt, const char *data, size_t bytes, CookieHash cookie) const;
+	void commit(Attempt attempt)
+	{
+		// A failed reload replaces only the diagnostic report. clear() has
+		// already detached the prior view if this is a new world.
+		if (attempt.view)
+		{
+			generation = attempt.view->generation;
+			std::atomic_store(&active, std::move(attempt.view));
+		}
+		last = std::move(attempt);
 	}
 };
 }

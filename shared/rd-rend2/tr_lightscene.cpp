@@ -1,67 +1,58 @@
 #include "tr_local.h"
 #include "tr_lightscene.h"
+#include "../bsp_source.h"
 #include <stdexcept>
 
 namespace {
 using namespace LightScene;
-World world;
 Publication publication;
-bool pending;
-std::string status, reason;
-int cookieBudget;
 
 struct File {
 	fileHandle_t handle = 0;
 	~File() { if (handle) ri.FS_FCloseFile(handle); }
 };
 
-std::vector<char> readFile(const std::string &path, int limit, bool optional = false)
+std::vector<char> readFile(const std::string &path, int limit, bool optional = false, long minimum = 1)
 {
 	if (path.size() > MaxVfsPath) throw std::runtime_error("VFS path too long");
 	File file;
 	long size = ri.FS_FOpenFileRead(path.c_str(), &file.handle, qtrue);
 	if (!file.handle && optional && size < 0) return {};
-	if (!file.handle || size <= 0 || size > limit) throw std::runtime_error("VFS open/length error");
-	std::vector<char> data(size);
-	if (ri.FS_Read(data.data(), int(size), file.handle) != size) throw std::runtime_error("short VFS read");
-	return data;
+	return ReadChecked(file.handle ? size : -1, minimum, limit, [&](char *data, int bytes) {
+		return ri.FS_Read(data, bytes, file.handle);
+	});
 }
 
-std::string cookieHash(const std::string &path)
+void prepare(Attempt &attempt)
 {
-	status = "unavailable";
-	reason = path;
-	auto bytes = readFile(path, cookieBudget);
-	cookieBudget -= int(bytes.size());
-	return LightScene::Hash(bytes.data(), bytes.size());
-}
-
-View prepare(const World &candidate)
-{
-	if (candidate.bspSha256.empty()) return {};
-	status = "error";
-	reason.clear();
 	try
 	{
-		auto data = readFile("maps/" + candidate.map + ".lightscene.json", MaxBytes, true);
+		auto data = readFile("maps/" + attempt.world.map + ".lightscene.json", MaxBytes, true);
 		if (data.empty())
 		{
-			status = "missing";
-			reason = "no scene file";
-			return {};
+			attempt.status = "missing";
+			attempt.reason = "no scene file";
+			return;
 		}
-		cookieBudget = 64 * 1024 * 1024;
-		auto next = publication.prepare(candidate, data.data(), data.size(), cookieHash);
-		// All future dependent lists, histories, shadows and bakes must
-		// match this generation. No legacy cache consumes this input.
-		status = next->sources.empty() ? "empty" : "ready";
-		reason.clear();
-		return next;
+		int budget = 64 * 1024 * 1024;
+		publication.prepare(attempt, data.data(), data.size(), [&](const std::string &path) {
+			try
+			{
+				auto bytes = readFile(path, budget);
+				budget -= int(bytes.size());
+				return LightScene::Hash(bytes.data(), bytes.size());
+			}
+			catch (const std::exception &e)
+			{
+				attempt.status = "unavailable";
+				throw std::runtime_error("cookie " + path + " " + e.what());
+			}
+		});
 	}
 	catch (const std::exception &e)
 	{
-		reason = reason.empty() ? e.what() : "cookie " + reason + " " + e.what();
-		return {};
+		attempt.status = "error";
+		attempt.reason = e.what();
 	}
 }
 
@@ -78,9 +69,12 @@ bool cheats()
 
 void report()
 {
+	const auto &last = publication.report();
+	const auto &status = last.status;
+	const auto &reason = last.reason;
 	auto view = publication.acquire();
 	ri.Printf(PRINT_ALL, "LightScene mode=%d map=%s status=%s reason=%s active=%s ownership=legacy (no adapters)\n",
-		r_lightScene->integer, world.map.c_str(), status.empty() ? "inactive" : status.c_str(),
+		r_lightScene->integer, last.world.map.c_str(), status.empty() ? "inactive" : status.c_str(),
 		reason.empty() ? "-" : reason.c_str(), view ? "yes" : "no");
 	if (!view) return;
 	int rect=0, tube=0, spot=0, point=0, counts[ChannelCount]{};
@@ -107,46 +101,52 @@ LightScene::View R_LightSceneSnapshot()
 
 void R_LightSceneClear()
 {
-	pending = false;
-	world = LightScene::World();
-	status.clear();
-	reason.clear();
 	publication.clear();
 }
 
-void R_LightSceneCapture(LightScene::World &candidate, const void *data, long bytes)
+std::vector<char> R_LightSceneReadBsp(const char *name)
 {
-	try { candidate.bspSha256 = LightScene::BspHash(data, bytes); }
-	catch (const std::exception &e) { status = "error"; reason = e.what(); }
+	try { return readFile(name, BspSource::MaxBytes, false, sizeof(dheader_t)); }
+	catch (const std::exception &e)
+	{
+		ri.Error(ERR_DROP, "BSP %s: %s", name, e.what());
+		return {};
+	}
 }
 
-LightScene::View R_LightScenePrepare(LightScene::World &candidate, const world_t *w)
+void R_LightSceneCapture(LightScene::Attempt &candidate, const void *data, long bytes)
 {
-	candidate.map = w->baseName;
-	if (candidate.bspSha256.empty()) return {};
+	try { candidate.world.bspSha256 = LightScene::BspHash(data, bytes); }
+	catch (const std::exception &e) { candidate.status = "error"; candidate.reason = e.what(); }
+}
+
+void R_LightScenePrepare(LightScene::Attempt &candidate, const world_t *w)
+{
+	auto &world = candidate.world;
+	world.map = w->baseName;
+	if (world.bspSha256.empty()) return;
 	try
 	{
-		if (candidate.map.empty() || candidate.map.find("..") != std::string::npos ||
-			candidate.map.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_.-") != std::string::npos ||
-			"maps/" + candidate.map + ".bsp" != w->name)
+		if (world.map.empty() || world.map.find("..") != std::string::npos ||
+			world.map.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_.-") != std::string::npos ||
+			"maps/" + world.map + ".bsp" != w->name)
 			throw std::runtime_error("noncanonical map path");
-		candidate.surfaces = w->numsurfaces;
-		candidate.entities = LightScene::CountEntities(w->entityString);
+		world.surfaces = w->numsurfaces;
+		world.entities = LightScene::CountEntities(w->entityString);
 	}
 	catch (const std::exception &e)
 	{
-		candidate.bspSha256.clear();
-		status = "error";
-		reason = e.what();
-		return {};
+		world.bspSha256.clear();
+		candidate.status = "error";
+		candidate.reason = e.what();
+		return;
 	}
-	return prepare(candidate);
+	prepare(candidate);
 }
 
-void R_LightSceneFinish(LightScene::World candidate, LightScene::View prepared)
+void R_LightSceneFinish(LightScene::Attempt candidate)
 {
-	world = std::move(candidate);
-	publication.commit(std::move(prepared));
+	publication.commit(std::move(candidate));
 	report();
 }
 
@@ -167,16 +167,15 @@ void R_LightSceneList_f()
 void R_LightSceneReload_f()
 {
 	if (!cheats()) return;
-	if (!tr.world || world.map.empty() || world.bspSha256.empty()) { report(); return; }
-	pending = true;
+	if (!tr.world || !publication.queueReload()) report();
 }
 
 void R_LightSceneBeginFrame()
 {
-	if (!pending) return;
-	pending = false;
-	if (!cheats()) return;
+	if (!publication.takeReload() || !cheats()) return;
 	R_IssuePendingRenderCommands();
-	publication.commit(prepare(world));
-	report();
+	LightScene::Attempt candidate;
+	candidate.world = publication.report().world;
+	prepare(candidate);
+	R_LightSceneFinish(std::move(candidate));
 }

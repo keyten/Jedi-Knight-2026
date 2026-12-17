@@ -311,7 +311,11 @@ static qboolean FS_LooseImageMissing( const directory_t *dir, const char *filena
 	if ( strstr( filename, "//" ) || strstr( filename, "\\\\" ) || strstr( filename, "./" ) || strchr( filename, ':' ) )
 		return qfalse;
 
-	char key[MAX_ZPATH];
+	// Keep the original index key and lookup policy in legacy mode. Long
+	// cookie paths need the exact VFS lookup instead of a truncated key.
+	if (strlen(filename) >= MAX_QPATH && Cvar_VariableIntegerValue("r_lightScene"))
+		return qfalse;
+	char key[MAX_QPATH];
 	Q_strncpyz( key, filename, sizeof( key ) );
 	for ( char *c = key; *c; c++ ) {
 		if ( *c == '\\' )

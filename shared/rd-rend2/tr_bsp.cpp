@@ -26,6 +26,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_loadprofile.h"
 #include "tr_lightrecon.h"
 #include "tr_lightscene.h"
+#include "../bsp_source.h"
 #include "../map_load_profile_version.h"
 
 #define JSON_IMPLEMENTATION
@@ -5000,7 +5001,27 @@ static void R_BuildLightGridTexture(world_t *world)
 		R_BuildLightGridColorTexture(world);
 }
 
-world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::World *scene)
+#ifdef REND2_SP
+static CachedBspSizeFn cachedBspSize;
+extern "C" Q_EXPORT void SetRefCachedBspSizeV1(CachedBspSizeFn query)
+{
+	cachedBspSize = query;
+}
+
+// Restore the previous pin even on ERR_DROP or nested world loads.
+struct BspPin {
+	qboolean *flag = nullptr;
+	qboolean previous = qfalse;
+	void acquire() {
+		flag = ri.gbUsingCachedMapDataRightNow();
+		previous = *flag;
+		*flag = qtrue;
+	}
+	~BspPin() { if (flag) *flag = previous; }
+};
+#endif
+
+world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::Attempt *scene)
 {
 	const int loadStart = ri.Milliseconds();
 	int stageStart = loadStart;
@@ -5035,22 +5056,35 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::World *scene)
 	buffer.v = nullptr;
 	bool usingCachedBsp = false;
 	long sourceBytes = -1;
+	std::vector<char> checkedBsp;
 #ifdef REND2_SP
-	// The collision-cache import has no byte count. For LightScene use one
-	// exact-length VFS buffer for BOTH hashing and constructing the world.
-	usingCachedBsp = !scene && bspIndex == nullptr &&
-		ri.gpvCachedMapDiskImage() &&
-		!strcmp(name, ri.gsCachedMapDiskImage());
-	if (usingCachedBsp)
+	BspPin pin;
+	if (!bspIndex && ri.gpvCachedMapDiskImage() && !strcmp(name, ri.gsCachedMapDiskImage()))
 	{
-		*ri.gbUsingCachedMapDataRightNow() = qtrue;
+		pin.acquire();
 		buffer.v = ri.gpvCachedMapDiskImage();
+		if (cachedBspSize) sourceBytes = cachedBspSize(buffer.v);
+		// Older engines lack a per-allocation size. Never guess from lump
+		// offsets or the aggregate memory for TAG_BSP_DISKIMAGE.
+		usingCachedBsp = !scene || sourceBytes > 0;
+		if (usingCachedBsp && scene && !BspSource::validLength(sourceBytes, sizeof(dheader_t)))
+			ri.Error(ERR_DROP, "Invalid cached BSP size for %s", name);
 	}
 #endif
-	if (!usingCachedBsp)
+	if (!usingCachedBsp && scene)
+	{
+		// The same verified buffer feeds the hash and the renderer.
+		checkedBsp = R_LightSceneReadBsp(name);
+		sourceBytes = static_cast<long>(checkedBsp.size());
+		buffer.v = checkedBsp.data();
+	}
+	else if (!usingCachedBsp)
 	{
 		sourceBytes = ri.FS_ReadFile(name, &buffer.v);
 	}
+	if (scene)
+		ri.Printf(PRINT_ALL, "LightScene BSP source=%s bytes=%ld\n",
+			usingCachedBsp ? "collision" : "VFS", sourceBytes);
 	R_LoadProfilePrint(usingCachedBsp ? "BSP cached handoff" : "BSP file read", stageStart);
 	stageStart = ri.Milliseconds();
 	if (!buffer.b)
@@ -5274,13 +5308,7 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::World *scene)
 	if (bspIndex == nullptr && r_skyDiffuse->integer)
 		R_SkyDiffuseWorldLoaded(worldData, header, sourceBytes);
 
-	if (usingCachedBsp)
-	{
-#ifdef REND2_SP
-		*ri.gbUsingCachedMapDataRightNow() = qfalse;
-#endif
-	}
-	else
+	if (!usingCachedBsp && !scene)
 		ri.FS_FreeFile(buffer.v);
 	R_LoadProfilePrint("BSP total", loadStart);
 
@@ -5324,8 +5352,7 @@ void RE_LoadWorldMap( const char *name ) {
 	R_CvarValidateAll();
 	const bool validateScene = R_LightSceneEnabled();
 	if (validateScene) R_LightSceneClear();
-	LightScene::World candidate;
-	LightScene::View prepared;
+	LightScene::Attempt candidate;
 	LightReconWorldLoad reconstructedWorld(name); // unwinds on ERR_DROP in SP and MP
 	const int loadStart = ri.Milliseconds();
 	R_ShadowCacheInvalidate();
@@ -5405,7 +5432,7 @@ void RE_LoadWorldMap( const char *name ) {
 
 	// Independent legacy/physical PBR calibration and ordinary fog input.
 	R_PBRCalibrateLegacyMap(world);
-	if (validateScene) prepared = R_LightScenePrepare(candidate, world);
+	if (validateScene) R_LightScenePrepare(candidate, world);
 	R_BuildBakedFogLighting(world);
 	// r_entitySunLight: the sun of the light grid
 	R_CalibrateEntitySun(world);
@@ -5437,5 +5464,5 @@ void RE_LoadWorldMap( const char *name ) {
 	reconstructedWorld.Finish(world->numsurfaces,
 		world->lightGridData ? world->numGridArrayElements : 0, tr.numLightmaps);
 	// Until this point an ERR_DROP destroys only the local candidate.
-	if (validateScene) R_LightSceneFinish(std::move(candidate), std::move(prepared));
+	if (validateScene) R_LightSceneFinish(std::move(candidate));
 }

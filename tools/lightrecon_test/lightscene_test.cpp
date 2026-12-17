@@ -1,3 +1,4 @@
+#include "../../shared/bsp_source.h"
 #include "../../shared/rd-rend2/lightscene.h"
 #include <fstream>
 #include <thread>
@@ -79,6 +80,42 @@ static void tests()
 		try { CountEntities(text); } catch (const std::runtime_error &) { continue; }
 		throw std::runtime_error("invalid entity structure accepted");
 	}
+	check(BspSource::validLength(BspSource::MaxBytes, 144));
+	check(!BspSource::validLength(BspSource::MaxBytes+1, 144));
+	check(!BspSource::validLength(143, 144));
+	check(!BspSource::validLength(-1, 144));
+	int reads = 0;
+	auto fakeRead = [&](char *data, int) {
+		++reads;
+		data[0] = 'x';
+		return 144;
+	};
+	for (long size : {-1L, 0L, 143L, BspSource::MaxBytes + 1})
+	{
+		try { ReadChecked(size, 144, BspSource::MaxBytes, fakeRead); }
+		catch (const std::runtime_error &) { continue; }
+		throw std::runtime_error("invalid read size accepted");
+	}
+	check(reads == 0);
+	auto complete = ReadChecked(144, 144, BspSource::MaxBytes, fakeRead);
+	check(complete.size() == 144 && complete[0] == 'x' && reads == 1);
+	bool shortRead = false;
+	try { ReadChecked(145, 144, BspSource::MaxBytes, fakeRead); }
+	catch (const std::runtime_error &) { shortRead = true; }
+	check(shortRead && reads == 2);
+	for (string exact : {"1", "1.0", "1e0", "1.00E+0", "10e-1", "0.01e2", "100.00e-2"})
+	{
+		check(decode(replace(good,"\"version\":1","\"version\":"+exact))->sources.size()==1);
+		check(decode(replace(good,"surface\":1","surface\":"+exact))->sources[0].origin.surface==1);
+	}
+	for (string fractional : {"1.0000000000000001","0.99999999999999999","10000000000000001e-16",
+		"9.99999999999999999E-1", "1e-999", "10.01e-1"})
+	{
+		reject(replace(good,"\"version\":1","\"version\":"+fractional));
+		for (string key : {"surface","entity","fxEntity"})
+			reject(replace(good,"surface\":1",key+"\":"+fractional));
+		reject(replace(good,"surface\":1","surfaces\":["+fractional+"]"));
+	}
 	const string bsp1 = string(144, 'h') + "first";
 	const string bsp2 = string(144, 'h') + "other";
 	auto before = w.bspSha256;
@@ -136,28 +173,41 @@ static void tests()
 	reject(many+","+a+"]}");
 
 	Publication pub;
-	// A failure after decoding but before world initialization completes
-	// must neither expose the candidate nor consume a generation.
+	auto stage = [&](const string &data) {
+		Attempt candidate;
+		candidate.world = w;
+		pub.prepare(candidate, data.data(), data.size(), nullptr);
+		return candidate;
+	};
+	pub.commit(stage(good));
+	auto pinned = pub.acquire();
+	check(pinned && pinned->generation == 1 && pub.report().status == "ready");
+	check(pub.queueReload());
+	// Exercise the actual map transition, including pending command and
+	// diagnostics, then unwind at the point an engine ERR_DROP can occur.
+	pub.clear();
 	try
 	{
-		auto candidate = pub.prepare(w, good.data(), good.size(), nullptr);
-		check(candidate && !pub.acquire());
+		auto candidate = stage(head+"]}");
+		check(candidate.status == "empty" && candidate.view && !pub.acquire());
+		check(pub.report().status.empty() && pub.report().world.map.empty());
 		throw 1;
 	}
 	catch (int) {}
-	check(!pub.acquire());
-	pub.commit(pub.prepare(w, good.data(), good.size(), nullptr));
-	auto pinned = pub.acquire();
-	check(pinned && pinned->generation == 1);
-	try { pub.commit(pub.prepare(w, withCookie.data(), withCookie.size(), nullptr)); }
-	catch (const std::runtime_error &) {}
-	check(pub.acquire()==pinned);
+	check(!pub.acquire() && !pub.takeReload() && !pub.queueReload());
+	check(pub.report().status.empty() && pub.report().reason.empty());
+	pub.commit(stage(good));
+	check(pub.acquire()->generation == 2 && pub.report().world.map == w.map);
+	check(pub.queueReload() && pub.takeReload() && !pub.takeReload());
+	auto recovered = pub.acquire();
+	pub.commit(stage(withCookie));
+	check(pub.acquire()==recovered && pub.report().status == "error" && !pub.report().reason.empty());
 	std::atomic<unsigned> acquired(0), replaced(0);
 	std::thread reader([&]() {
 		for (unsigned i=1; i<=100; ++i)
 		{
 			auto view = pub.acquire();
-			check(view && view->generation == i);
+			check(view && view->generation == i+1);
 			acquired = i;
 			while (replaced < i) std::this_thread::yield();
 			check(view->sources.at(view->byId.at("lamp")).peakCandela == 10);
@@ -167,12 +217,12 @@ static void tests()
 	{
 		while (acquired < i) std::this_thread::yield();
 		auto previous = pub.acquire();
-		try { pub.commit(pub.prepare(w, "{", 1, nullptr)); } catch (const std::runtime_error &) {}
+		pub.commit(stage("{"));
 		check(pub.acquire() == previous);
 		pub.clear();
 		check(!pub.acquire());
-		pub.commit(pub.prepare(w,good.data(),good.size(),nullptr));
-		check(pub.acquire()->generation == i+1);
+		pub.commit(stage(good));
+		check(pub.acquire()->generation == i+2);
 		replaced = i;
 	}
 	reader.join();
