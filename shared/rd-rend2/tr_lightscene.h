@@ -7,6 +7,7 @@ void R_LightSceneCapture(LightScene::Attempt &, const void *, long);
 void R_LightScenePrepare(LightScene::Attempt &, const world_t *);
 bool R_LightSceneDiagnosticsAllowed();
 bool R_LightSceneSkyActive();
+void R_LocalSceneCheckBsp(const world_t *, const void *, long);
 void R_LightSceneSkyLoad(const world_t *, const void *, long, const LightScene::View &);
 void R_LightSceneSkyPublish(const LightScene::View &);
 void R_LightSceneFinish(LightScene::Attempt);

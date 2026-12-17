@@ -780,6 +780,7 @@ inline bool R_LocalSceneRequested()
 	return r_lightScene && r_lightScene->integer == 2 && r_lightSceneLocal && r_lightSceneLocal->integer == 1;
 }
 void R_LocalSceneReport();
+bool R_LocalSceneUnbaked();
 void R_LocalSceneReleaseCookies();
 int R_LocalSceneCookie(const char *path, const char *key, bool rgb);
 extern cvar_t *r_lightSceneDome, *r_lightSceneDirectional;
@@ -1250,13 +1251,16 @@ enum
 #define LS_FOG_ONLY 256
 #define LS_RGB 512
 #define LS_WORLD_ONLY 1024
+#define LS_DIRECT 4096
+#define LS_NO_SPEC 8192
 
 // Unshadowed local points reuse the projected-shadow field in all three
 // transports. -1, 0 and 1 keep their legacy meanings.
 inline float R_LocalSpotTag(int flags)
 {
 	return -float(2 + ((flags & LS_LINEAR) ? 1 : 0) +
-		((flags & LS_FOG_ONLY) ? 2 : 0) + ((flags & LS_WORLD_ONLY) ? 4 : 0));
+		((flags & LS_FOG_ONLY) ? 2 : 0) + ((flags & LS_WORLD_ONLY) ? 4 : 0) +
+		((flags & LS_DIRECT) ? 8 : 0) + ((flags & LS_NO_SPEC) ? 16 : 0));
 }
 #define AREALIGHT_TWO_SIDED		1
 #define AREALIGHT_SPECULAR_ONLY	2	// static stock lamps: the lightmap has the diffuse

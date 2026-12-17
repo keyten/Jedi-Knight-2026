@@ -677,6 +677,9 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	extern int r_numdlights, r_firstSceneDlight;
 	if (s_localScene)
 	{
+		directReason = DirectRestriction();
+		if (directActive != (directReason == nullptr)) localRanking.valid = false;
+		directActive = directReason == nullptr;
 		reusedLocalRanking = false;
 		std::copy(localBase, localBase + 4, localCounts);
 		SubmitLocalPoints(views.data(), numViews, Q_max(0, R_DlightCapacity() - r_numdlights));
@@ -687,9 +690,12 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 			return;
 		}
 		std::fill(localVisible.begin(), localVisible.end(), 0);
-		if (r_volumetricFog->integer != 2 || !r_volumetricAreaLights->integer || R_CompareOff(RC_VOLUMETRICAREALIGHTS))
+		const bool fog = r_volumetricFog->integer == 2 && r_volumetricAreaLights->integer &&
+			!R_CompareOff(RC_VOLUMETRICAREALIGHTS);
+		if (!fog || R_LocalSceneUnbaked())
 			for (size_t i = 0; i < s_al.lights.size(); ++i)
-				if (s_al.lights[i].localFlags & LS_FOG_ONLY)
+				if ((LocalFrameFlags(s_al.lights[i].localFlags) & LS_FOG_ONLY) &&
+					(!fog || !(s_al.lights[i].localFlags & LS_FOG)))
 				{
 					localVisible[i] = 2;
 					++localCounts[s_al.lights[i].type == DLIGHT_LINE].unsupported;
@@ -848,7 +854,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		if (r_pbrPhysical->integer && !l->physical && tr.world)
 			compatibility = tr.world->pbrLegacyCalibration;
 		VectorScale(l->color, l->intensity * scale * compatibility, radiance);
-		int flags = l->localFlags ? l->localFlags | (l->twoSided ? AREALIGHT_TWO_SIDED : 0) : R_MapLightFlags(l);
+		int flags = l->localFlags ? LocalFrameFlags(l->localFlags) | (l->twoSided ? AREALIGHT_TWO_SIDED : 0) : R_MapLightFlags(l);
 		if ( i == s_al.selected )
 			flags |= AREALIGHT_SELECTED;
 		auto *submitted = R_AddAreaDlight(l->type, l->center, l->right, l->up, l->halfWidth, l->halfHeight,

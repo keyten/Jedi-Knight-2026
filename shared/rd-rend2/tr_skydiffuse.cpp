@@ -305,6 +305,20 @@ void R_SkyDiffuseShutdown()
 }
 
 // Use the exact BSP already hashed by LightScene before endian conversion.
+// The local diagnostic and sky share the same black-lump proof. Keep the
+// result for reloads of this BSP only. Reject external lighting overrides.
+static bool localUnbaked;
+bool R_LocalSceneUnbaked() { return localUnbaked; }
+void R_LocalSceneCheckBsp(const world_t *world, const void *bsp, long bytes)
+{
+	char vertex[MAX_QPATH];
+	Com_sprintf(vertex, sizeof(vertex), "maps/%s/vertlight.raw", world->baseName);
+	localUnbaked = bytes >= long(sizeof(dheader_t)) &&
+		UnbakedBsp(static_cast<const dheader_t *>(bsp), bytes) &&
+		!(tr.numLightmaps > 0 && !tr.worldInternalLightmapping) && !world->hdrLightGrid &&
+		ri.FS_ReadFile(vertex, nullptr) < 0;
+}
+
 // Scene files for masked captures are reissued by the diagnostic packer.
 void R_LightSceneSkyLoad(const world_t *world, const void *bsp, long bytes, const LightScene::View &view)
 {
@@ -366,7 +380,7 @@ bool R_LightSceneSkyActive()
 void R_LightSceneSkyInfo()
 {
 	const bool active = R_LightSceneSkyActive();
-	ri.Printf(PRINT_ALL, "LightScene sky: %s; world/objects direct dome=%s disk=%s; local/indirect=legacy; background=unchanged\n",
+	ri.Printf(PRINT_ALL, "LightScene sky: %s; world/objects direct dome=%s disk=%s; local=see local plan if enabled, indirect=legacy; background=unchanged\n",
 		sky.published && !active ? "inactive (forceSun, atmosphere or no enabled energy)" : sky.status,
 		active && sky.shape ? "scene" : "legacy/off",
 		active && VectorLengthSquared(sky.sunRgb) > 0 ? "scene" : "legacy/off");

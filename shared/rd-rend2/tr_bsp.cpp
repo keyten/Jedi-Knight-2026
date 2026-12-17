@@ -5320,6 +5320,8 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::Attempt *scene)
 	R_BindNullVBO();
 	R_BindNullIBO();
 
+	if (scene && R_LocalSceneRequested())
+		R_LocalSceneCheckBsp(worldData, header, sourceBytes);
 	if (scene && R_LightSceneSkyRequested())
 	{
 		R_LightScenePrepare(*scene, worldData);

@@ -3242,7 +3242,7 @@ vec3 EvaluateDynamicLight(
 		if ((flags & 4) != 0) return vec3(0.0);
 #endif
 #if !defined(USE_SPECULARMAP)
-		return vec3(0.0);
+		if ((flags & 8) == 0) return vec3(0.0);
 #endif
 	}
 #endif // USE_LIGHTSCENE_LOCAL
@@ -3363,18 +3363,28 @@ vec3 EvaluateDynamicLight(
 	}
 	#endif
 #ifdef USE_LIGHTSCENE_LOCAL
-#if defined(USE_SPECULARMAP)
 	if (spot2.y < -1.5)
 	{
+		int localFlags = int(-spot2.y) - 2;
+		vec3 localDiffuse = (localFlags & 8) != 0 ?
+			lightColor * s.diffuse * (attenuation * NL / M_PI) : vec3(0.0);
+		g_energyDiffuse += localDiffuse;
+#if defined(USE_SKIN_SSS)
+		g_skinDiffuse += localDiffuse;
+#endif
+#if defined(USE_SPECULARMAP)
+		if ((localFlags & 16) != 0) return localDiffuse;
 		float NH = clamp(dot(s.N, H), 0.0, 1.0);
 		float VH = clamp(dot(s.E, H), 0.0, 1.0);
 		vec3 spec = lightColor * CalcMaterialSpecular(s.specular, s.energyCompensation, s.N, s.materialT,
 			H, NH, NL, s.NE, LH, VH, s.perceptualRoughness, s.materialMask) * attenuation * NL;
 		g_energySpecular += spec;
 		if (int(g_MaterialModel.x + 0.5) != 0) g_materialSpecular += spec;
-		return spec;
-	}
+		return spec + localDiffuse;
+#else
+		return localDiffuse;
 #endif
+	}
 #endif // USE_LIGHTSCENE_LOCAL
 	#if !defined(USE_CLOTH_BRDF)
 	#if defined(USE_SPECULARMAP)
@@ -3902,6 +3912,9 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 	}
 	#endif
 	#endif
+#ifdef USE_LIGHTSCENE_LOCAL
+	if ((light.flags & 8192) != 0) specularOut = vec3(0.0);
+#endif // USE_LIGHTSCENE_LOCAL
 	#if defined(USE_SPECULARMAP)
 	if (int(g_MaterialModel.x + 0.5) != 0)
 		g_materialSpecular += specularOut;
@@ -4096,13 +4109,24 @@ vec3 EvaluateDynamicLightSimple(
 	in float liquidFootprint)
 {
 #ifdef USE_LIGHTSCENE_LOCAL
-	if (spot2.y < -1.5) return vec3(0.0); // diffuse-only path
+	if (spot2.y < -1.5)
+	{
+		int flags = int(-spot2.y) - 2;
+		if ((flags & 8) == 0) return vec3(0.0);
+#if defined(USE_LIGHT_VECTOR)
+		if ((flags & 4) != 0) return vec3(0.0);
+#endif
+	}
 #endif // USE_LIGHTSCENE_LOCAL
 	vec3 L = lightOrigin - position;
 	float sqrLightDist = dot(L, L);
 	float attenuation = CalcPointLightAttenuation(lightRadius, sqrLightDist, sourceRadius);
 	L /= sqrt(sqrLightDist);
 	attenuation *= SpotConeAttenuation(L, spot, spot2.x);
+#ifdef USE_LIGHTSCENE_LOCAL
+	if (spot2.y < -1.5)
+		attenuation = LocalPointAttenuation(L, spot, spot2, sqrLightDist, lightRadius, sourceRadius) / M_PI;
+#endif // USE_LIGHTSCENE_LOCAL
 	vec3 cookie = SpotCookie(-L, spot, spot2, length(position - u_ViewOrigin));
 	#if defined(USE_LIQUID_LOCAL)
 	if (liquidLocal > 0.5)

@@ -14,6 +14,32 @@ std::vector<LocalPoint> localPoints;
 std::vector<unsigned char> localVisible;
 int localCookieFailures;
 float localMilliseconds;
+bool directArea, directSpot, directCookieMissing, directActive;
+const char *directReason = "awaiting view";
+
+const char *DirectRestriction()
+{
+	if (!R_LocalSceneUnbaked()) return "full bake or external data";
+	if (!tr.linearLight || !r_hdr->integer || r_lightReconUse->integer || r_diffuseIBL->integer ||
+		r_ssgi->integer || r_fullbright->integer) return "requires linear HDR without recon, diffuse IBL, SSGI or fullbright";
+	if (directArea && (!s_al.active || !r_ltcMaxLights->integer || r_ltcIntensityScale->value <= 0))
+		return "required LTC unavailable or zero budget";
+	if (directSpot && !r_spotLights->integer) return "required spot disabled";
+	if (directCookieMissing) return "required cookie unavailable";
+	for (const auto &p : localPoints)
+		if ((p.light.areaFlags & LS_DIRECT) && p.light.cookieLayer >= 0 &&
+			(!R_LightCookiesActive() || ((p.light.areaFlags & LS_RGB) && r_spotLightCookies->integer != 2)))
+			return "required cookie disabled";
+	return nullptr;
+}
+
+// Apply one decision to every emitter before assigning scene indices.
+int LocalFrameFlags(int flags)
+{
+	if (!directActive) flags &= ~LS_DIRECT;
+	if (flags & LS_DIRECT) flags &= ~(AREALIGHT_SPECULAR_ONLY | LS_FOG_ONLY);
+	return flags;
+}
 
 // Reuse only the static ranking. Dynamic compaction, capacity checks, light
 // uploads and point/cookie eligibility still run for every scene.
@@ -43,6 +69,8 @@ void ResetLocalLights()
 	for (auto &stats : localCounts) stats = {};
 	for (auto &stats : localBase) stats = {};
 	localCookieFailures = 0;
+	directArea = directSpot = directCookieMissing = directActive = false;
+	directReason = "awaiting view";
 	localMilliseconds = 0;
 	localRanking.valid = reusedLocalRanking = false;
 }
@@ -62,9 +90,15 @@ void BuildLocalLights()
 		++stats.total;
 		int flags = LS_LOCAL | AREALIGHT_SPECULAR_ONLY;
 		if (s.channels[LightScene::Fog]) flags |= LS_FOG;
-		if (!s.channels[LightScene::Specular] || !r_specularMapping->integer) flags |= LS_FOG_ONLY;
+		if (!s.channels[LightScene::Specular] || !r_specularMapping->integer) flags |= LS_FOG_ONLY | LS_NO_SPEC;
+		if (R_LocalSceneUnbaked() && s.channels[LightScene::Direct])
+		{
+			flags |= LS_DIRECT;
+			directArea |= type < 2;
+			directSpot |= spot;
+		}
 		if (!s.channels[LightScene::Objects]) flags |= LS_WORLD_ONLY;
-		if ((flags & LS_FOG_ONLY) && !(flags & LS_FOG))
+		if ((flags & LS_FOG_ONLY) && !(flags & (LS_FOG | LS_DIRECT)))
 		{
 			++stats.unsupported;
 			continue;
@@ -151,6 +185,7 @@ void BuildLocalLights()
 				{
 					++stats.unsupported;
 					++localCookieFailures;
+					directCookieMissing |= (flags & LS_DIRECT) != 0;
 					continue;
 				}
 			}
@@ -176,7 +211,7 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 		const auto &dl = p.light;
 		auto &stats = localCounts[dl.spot ? 3 : 2];
 		if ((dl.spot && !r_spotLights->integer) ||
-			((dl.areaFlags & LS_FOG_ONLY) && r_volumetricFog->integer != 2) ||
+			((LocalFrameFlags(dl.areaFlags) & LS_FOG_ONLY) && (!(dl.areaFlags & LS_FOG) || r_volumetricFog->integer != 2)) ||
 			(dl.cookieLayer >= 0 && (!R_LightCookiesActive() ||
 				((dl.areaFlags & LS_RGB) && r_spotLightCookies->integer != 2))))
 		{
@@ -200,6 +235,7 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 		auto *dl = R_AllocSceneDlight();
 		if (!dl) break;
 		*dl = localPoints[rank.second].light;
+		dl->areaFlags = LocalFrameFlags(dl->areaFlags);
 		++localCounts[dl->spot ? 3 : 2].submitted;
 	}
 }
@@ -207,8 +243,9 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 
 void R_LocalSceneReport()
 {
-	ri.Printf(PRINT_ALL, "Local owner=%s world/object direct+indirect=legacy dome/disk=legacy directReplacement=unsupported LTC=%d spot=%d fog=%d cookiesFailed=%d selection=%.3f ms reused=%d\n",
-		s_localScene ? "LightScene" : "legacy", s_al.active, r_spotLights->integer,
+	ri.Printf(PRINT_ALL, "Local owner=%s world/object localDirect=%s indirect=legacy reason=%s LTC=%d spot=%d fog=%d cookiesFailed=%d selection=%.3f ms reused=%d\n",
+		s_localScene ? "LightScene" : "legacy", directActive ? "unbaked" : "legacy",
+		directReason ? directReason : "-", s_al.active, r_spotLights->integer,
 		r_volumetricFog->integer, localCookieFailures, localMilliseconds, int(reusedLocalRanking));
 	if (!s_localScene) return;
 	if (!s_al.active) ri.Printf(PRINT_ALL, "Local rect/tube require r_forwardPlus, r_ltcAreaLights and LTC texture units\n");
@@ -217,7 +254,7 @@ void R_LocalSceneReport()
 		ri.Printf(PRINT_ALL, "Local submission requires r_dynamiclight and no forced vertex lighting\n");
 	if (!r_specularMapping->integer)
 		ri.Printf(PRINT_ALL, "Local surface highlights require r_specularMapping\n");
-	ri.Printf(PRINT_ALL, "Local capabilities: legacy diffuse only, no local point shadows, water or weather proxies. Fog requires r_volumetricFog 2, LTC fog requires r_volumetricAreaLights 1\n");
+	ri.Printf(PRINT_ALL, "Local capabilities: no local point shadows, water or weather proxies. Fog requires r_volumetricFog 2, LTC fog requires r_volumetricAreaLights 1\n");
 	if (localCookieFailures)
 		ri.Printf(PRINT_ALL, "Local cookie unavailable: check r_lightSceneCookies, r_spotLightCookies, exact path, image decode and 16-layer limit\n");
 	const char *types[] = {"rect", "tube", "point", "spot"};

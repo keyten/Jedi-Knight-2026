@@ -13,7 +13,7 @@ p.add_argument('--physical',type=int,default=0)
 p.add_argument('--budget',type=int,default=64)
 p.add_argument('--fog',type=int,default=0)
 p.add_argument('--forward',type=int,default=1)
-p.add_argument('--case',choices=['campaign','empty','missing','diffuse','cookie-off'],default='campaign')
+p.add_argument('--case',choices=['campaign','empty','missing','diffuse','cookie-off','unbaked'],default='campaign')
 p.add_argument('--maps-list',nargs='+',default=['hoth3','taspir1','vjun3'])
 args=p.parse_args()
 if args.case!='campaign': args.maps_list=['t2_rogue']
@@ -38,6 +38,9 @@ settings=dict(r_hiddenWindow=1,s_initsound=0,cl_renderer="rdsp-rend2",r_lightSce
     r_hdr=1,r_picmip=2,r_shaderProgramLazy=1,r_shaderCompileProcesses=0,
     r_captureShaderTime=0,r_autoExposure=0,con_notifytime=-1,
     cg_bobup=0,cg_bobpitch=0,cg_bobroll=0,cg_runpitch=0,cg_runroll=0)
+if args.case=='unbaked':
+    settings.update(r_linearLighting=1,r_ssgi=0,r_diffuseIBL=0,r_lightReconUse=0,r_fullbright=0,
+                    r_ltcAutoAreaLights=0,r_forceSun=0,r_sunlightMode=0,r_atmosphere=0)
 commands=['set helpUsObi 1','fixedtime 40','wait 60']
 for name in args.maps_list:
     scene=home/f'maps/{name}.lightscene.json'
@@ -56,6 +59,16 @@ for name in args.maps_list:
         scene.write_text(json.dumps(doc))
         (home/'textures').mkdir()
         (home/'textures/ls_test.tga').write_bytes(struct.pack('<BBB9xHHBB',0,0,2,2,2,24,32)+bytes([0,0,255,0,255,0,255,0,0,0,0,0]))
+    if args.case=='unbaked':
+        import sys
+        sys.path.insert(0,str(Path('tools/rend2').resolve()))
+        from capture_sky_diffuse import masked_bsp, read_bsp, sha
+        original,_=read_bsp(args.install/'base',f'maps/{name}.bsp')
+        assert sha(original)==doc['bspSha256']
+        masked=masked_bsp(original)
+        (home/f'maps/{name}.bsp').write_bytes(masked)
+        doc['bspSha256']=sha(masked)
+        scene.write_text(json.dumps(doc))
     if args.case in ('empty','missing','diffuse','cookie-off'):
         legacy=dict(type='rect',center=[1872,-2020,-480],right=[1,0,0],up=[0,0,1],
                     halfWidth=25,halfHeight=25,color=[1,0,0],intensity=10)
@@ -81,7 +94,7 @@ for name in args.maps_list:
         tag=name+'_'+str(cap)
         commands += ['r_ltcMaxLights '+str(cap),'wait 60','screenshot_tga '+tag,'wait 10','echo BENCH_'+tag,'r_speeds 100','wait 180','r_speeds 0','echo END_'+tag,'r_lightSceneInfo']
     commands+=['r_drawentities 1','fx_freeze 0']
-if name=='t2_rogue' and args.case in ('campaign','cookie-off'):
+if name=='t2_rogue' and args.case in ('campaign','cookie-off','unbaked'):
     commands+=['r_drawentities 0','r_spotLightCookieDebug 2','wait 15','screenshot_tga cookie','wait 10',
         'r_spotLightCookieDebug 0','r_lightSceneReload','wait 15','r_lightSceneInfo',
         'r_spotLights 0','wait 10','r_lightSceneInfo','screenshot_tga nospot','wait 10']
@@ -117,12 +130,22 @@ if args.mode==2:
             elif args.case=='diffuse':
                 assert 'Local point total=1 eligible=1' not in log and 'Local spot total=1 eligible=1' not in log
             else:
+                if args.case=='unbaked':
+                    assert 'localDirect=unbaked' in log and 'reason=required spot disabled' in log
+                else:
+                    assert 'localDirect=unbaked' not in log
                 assert 'Local spot total=1 eligible=1 submitted=1' in log
                 assert 'Local point total=1 eligible=1 submitted=1' in log
                 assert 'Local spot total=1 eligible=0 submitted=0 culled=0 dropped=0 unsupported=1' in log
                 assert f'generation={len(args.maps_list)+1} ' in log
                 image=(home/'screenshots/cookie.tga').read_bytes()
                 assert image[16:18]==bytes([24,0])
+                if args.case=='unbaked':
+                    def bridge_mean(name):
+                        data=(home/f'screenshots/{name}.tga').read_bytes()
+                        rows=[data[18+3*(640*y+180):18+3*(640*y+460)] for y in range(14,74)]
+                        return statistics.mean(b''.join(rows))
+                    assert bridge_mean('t2_rogue') > bridge_mean('nospot')+2
                 # Bottom-left blue, bottom-right black. The green corner
                 # above it contributes more on the right at this footprint.
                 def sample(x):
