@@ -31,9 +31,24 @@ reflection are outside this approximation.
 ## Transmitted caustics below water
 
 `r_waterCausticsMode 2` makes direct-light caustics consume the same resolved
-water-body surface state as the modern visible-water pass.  Mode 1 is the
-previous procedural caustic unchanged, and mode 0 disables caustic modulation.
-The default is mode 0.
+water-body surface state as the modern visible-water pass. Mode 1 projects a
+tileable 256×256 texture generated once by Rend2. The texture drifts in world
+space independently of the visible waves. The default mode is 0 (off).
+
+For a quick check, run `exec demo-cfg/91-textured-caustics.cfg` and load
+`devmap t3_hevil`. For a fixed camera in the courtyard pool, enter
+`developer 1` followed by `fxcam -600 400 -440 0 15`. Toggle
+`r_waterCausticsCompare 2` and `r_waterCausticsCompare 0` from that viewpoint.
+Use `cam_disable` to return to the player camera. The comparison capture used
+`r_exposureCompensation 2.5` to lift the dark underwater scene.
+
+The preset enables froxel fog, liquid surface lighting and all three source
+bits. Stock lightmaps can show the pattern with `r_waterCausticsBakedMode 2`
+even with realtime sun disabled. Keep normal or specular mapping enabled for
+the baked-light path. To isolate dynamic lights, set
+`r_waterCausticsLightMask 2` and run `vid_restart`. Aim a point or spot light
+from above the water at the submerged geometry. The texture modulates that
+light's contribution, including its color and falloff.
 
 ## Actual integration
 
@@ -124,8 +139,11 @@ uses those physical ideas, not their data structures or assets.
 
 | CVar | default | meaning |
 | --- | ---: | --- |
-| `r_waterCausticsMode` | 0 | 0 off, 1 original procedural path, 2 actual surface-driven path |
-| `r_volumetricWaterCaustics` | 0.35 | existing caustic strength, preserved for both paths |
+| `r_waterCausticsMode` | 0 | 0 off, 1 procedural texture, 2 actual surface-driven path |
+| `r_volumetricWaterCaustics` | 0.35 | pattern contrast for both paths |
+| `r_volumetricWaterCausticScale` | 160 | texture repeat distance in world units |
+| `r_volumetricWaterCausticSpeed` | 0.06 | texture drift in repeats per second |
+| `r_volumetricWaterCausticFocus` | 48 | depth at which the near-surface contrast ramp reaches full strength |
 | `r_waterCausticsQuality` | 1 | base Jacobian spacing: 0 = 32, 1 = 16, 2 = 8 world units |
 | `r_waterCausticsMaxDepth` | 2048 | deepest receiver with surface-driven contrast |
 | `r_waterCausticsSlope` | 1 | macro/interaction slope multiplier |
