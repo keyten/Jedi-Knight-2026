@@ -1,0 +1,177 @@
+{
+ "bspHash": "d5f21febdf169f7f66661dd3c7a4db0e34caf9e6633bc9329abaab3e036868a1",
+ "colorSpace": "linearRGB",
+ "libraryHash": "f95d850a458fcb1b51064b8e988b7790d7c78e587c8f6e2655ef0c1534b5c883",
+ "libraryVersion": 1,
+ "lights": [
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.61
+   ],
+   "flux": 160,
+   "geometry": {
+    "center": [
+     -1408,
+     -1548,
+     1060
+    ],
+    "direction": [
+     0.0,
+     0.9119215051751063,
+     -0.41036467732879783
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     632,
+     380
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-dais",
+   "mode": "static",
+   "owner": {
+    "range": 1700
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.74,
+    0.85,
+    1
+   ],
+   "flux": 1800,
+   "geometry": {
+    "center": [
+     -1408,
+     275,
+     2350
+    ],
+    "direction": [
+     0.0,
+     -0.8574929257125443,
+     -0.5144957554275266
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     690,
+     480
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-high-north",
+   "mode": "static",
+   "owner": {
+    "range": 3400
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.74,
+    0.85,
+    1
+   ],
+   "flux": 1800,
+   "geometry": {
+    "center": [
+     -1408,
+     -1576,
+     2350
+    ],
+    "direction": [
+     0.0,
+     0.8574929257125443,
+     -0.5144957554275266
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     690,
+     480
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-high-south",
+   "mode": "static",
+   "owner": {
+    "range": 3400
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  }
+ ],
+ "map": "academy3",
+ "sky": {
+  "dome": [
+   0.27,
+   0.32,
+   0.42
+  ],
+  "provisional": true,
+  "state": "sunny",
+  "sun": {
+   "color": [
+    1.12,
+    1,
+    0.72
+   ],
+   "diameter": 0.53,
+   "direction": [
+    0.040569923884808706,
+    -0.817548466157884,
+    0.5744289222861884
+   ]
+  }
+ },
+ "space": "JA_world",
+ "version": 1
+}

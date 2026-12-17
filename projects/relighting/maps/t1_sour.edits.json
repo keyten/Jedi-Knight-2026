@@ -1,0 +1,6731 @@
+[
+ {
+  "reason": "Provisional daylight informed by grid directions and sky art.",
+  "sky": {
+   "dome": [
+    0.3,
+    0.34,
+    0.41
+   ],
+   "provisional": true,
+   "state": "sunny",
+   "sun": {
+    "color": [
+     1.03,
+     0.88,
+     0.62
+    ],
+    "diameter": 0.53,
+    "direction": [
+     0.6330851556805437,
+     -0.4510606717407981,
+     0.6290846175719779
+    ]
+   }
+  }
+ },
+ {
+  "id": "model-1076-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     8640.0,
+     -3776.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     8640.0,
+     -3776.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1107-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     8192.0,
+     -3776.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     8192.0,
+     -3776.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1108-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     7968.0,
+     -4000.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     7968.0,
+     -4000.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1109-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     6784.0,
+     -4160.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     6784.0,
+     -4160.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1110-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     6272.0,
+     -4672.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     6272.0,
+     -4672.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1111-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     5440.0,
+     -3968.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     5440.0,
+     -3968.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1112-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     5984.0,
+     -3424.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     5984.0,
+     -3424.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1113-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     6336.0,
+     -2560.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     6336.0,
+     -2560.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1114-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     5760.0,
+     -2368.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     5760.0,
+     -2368.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1115-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     6528.0,
+     -1920.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     6528.0,
+     -1920.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1116-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     6656.0,
+     -2240.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     6656.0,
+     -2240.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1117-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     8144.0,
+     -2440.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     8144.0,
+     -2440.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1118-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     8144.0,
+     -2264.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     8144.0,
+     -2264.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1119-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     8144.0,
+     -2048.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     8144.0,
+     -2048.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1120-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     8144.0,
+     -1648.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     8144.0,
+     -1648.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1146-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     7624.0,
+     -2440.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     7624.0,
+     -2440.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1147-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     7624.0,
+     -2264.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     7624.0,
+     -2264.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1148-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     7624.0,
+     -2048.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     7624.0,
+     -2048.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1149-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     7624.0,
+     -1648.0,
+     36.0
+    ],
+    "radius": 10.0,
+    "start": [
+     7624.0,
+     -1648.0,
+     26.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1158-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "flux": 3,
+   "geometry": {
+    "end": [
+     7968.0,
+     -4384.0,
+     28.0
+    ],
+    "radius": 10.0,
+    "start": [
+     7968.0,
+     -4384.0,
+     18.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "model-1181-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9450.009618943233,
+     -1659.5,
+     200.0
+    ],
+    "direction": [
+     -0.8660254037844386,
+     -0.5000000000000001,
+     0.0
+    ],
+    "right": [
+     0.5000000000000001,
+     -0.8660254037844386,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1182-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9302.009618943233,
+     -1413.5,
+     200.0
+    ],
+    "direction": [
+     -0.8660254037844386,
+     -0.5000000000000001,
+     0.0
+    ],
+    "right": [
+     0.5000000000000001,
+     -0.8660254037844386,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1183-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     8712.560194134252,
+     -1030.6571894218546,
+     200.0
+    ],
+    "direction": [
+     -0.6293203910498378,
+     -0.7771459614569706,
+     0.0
+    ],
+    "right": [
+     0.7771459614569706,
+     -0.6293203910498378,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1184-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     8258.117714323462,
+     -691.4888873943361,
+     200.0
+    ],
+    "direction": [
+     -0.2588190451025207,
+     -0.9659258262890684,
+     0.0
+    ],
+    "right": [
+     0.9659258262890683,
+     -0.25881904510252063,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.000000000000004
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1185-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7604.0,
+     -643.0,
+     192.0
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1186-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     6736.0,
+     -643.0,
+     192.0
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1187-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     6050.882285676538,
+     -694.4888873943361,
+     200.0
+    ],
+    "direction": [
+     0.2588190451025203,
+     -0.9659258262890684,
+     0.0
+    ],
+    "right": [
+     0.9659258262890684,
+     0.2588190451025203,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1188-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     5655.603646545265,
+     -1029.287280664335,
+     216.0
+    ],
+    "direction": [
+     0.5735764363510462,
+     -0.8191520442889919,
+     0.0
+    ],
+    "right": [
+     0.8191520442889919,
+     0.5735764363510462,
+     0.0
+    ],
+    "size": [
+     14.999999999999998,
+     15.000000000000004
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1189-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     5053.580058519181,
+     -1386.1695855252253,
+     200.0
+    ],
+    "direction": [
+     0.8386705679454243,
+     -0.544639035015027,
+     0.0
+    ],
+    "right": [
+     0.544639035015027,
+     0.838670567945424,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1190-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     4903.580058519181,
+     -1630.1695855252253,
+     200.0
+    ],
+    "direction": [
+     0.8386705679454243,
+     -0.544639035015027,
+     0.0
+    ],
+    "right": [
+     0.544639035015027,
+     0.838670567945424,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1192-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     5820.725571123651,
+     -5393.142490489468,
+     200.0
+    ],
+    "direction": [
+     0.5150380749100542,
+     0.8571673007021123,
+     0.0
+    ],
+    "right": [
+     -0.8571673007021123,
+     0.5150380749100542,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1349-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7080.0,
+     -2842.0,
+     352.0
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1350-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7255.0,
+     -2842.0,
+     352.0
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1351-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7081.0,
+     -3305.0,
+     352.0
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1352-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7254.0,
+     -3305.0,
+     352.0
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1353-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7399.0,
+     -3167.0,
+     352.0
+    ],
+    "direction": [
+     -1.0,
+     1.2246467991473532e-16,
+     0.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-1354-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7399.0,
+     -2977.0,
+     352.0
+    ],
+    "direction": [
+     -1.0,
+     1.2246467991473532e-16,
+     0.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-235-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9846.0,
+     -6444.0,
+     416.0
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-238-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9939.393398282202,
+     -6255.606601717798,
+     416.0
+    ],
+    "direction": [
+     -0.7071067811865477,
+     -0.7071067811865474,
+     0.0
+    ],
+    "right": [
+     0.7071067811865475,
+     -0.7071067811865477,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-245-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9473.0,
+     -5394.0,
+     224.0
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-472-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7024.0,
+     -3449.0,
+     136.0
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-473-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7312.0,
+     -3449.0,
+     136.0
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-474-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7543.0,
+     -3216.0,
+     136.0
+    ],
+    "direction": [
+     -1.0,
+     1.2246467991473532e-16,
+     0.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-475-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7543.0,
+     -2928.0,
+     136.0
+    ],
+    "direction": [
+     -1.0,
+     1.2246467991473532e-16,
+     0.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-476-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7312.0,
+     -2699.0,
+     136.0
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-477-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     7024.0,
+     -2699.0,
+     136.0
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-478-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     6795.0,
+     -3217.0,
+     136.0
+    ],
+    "direction": [
+     1.0,
+     -2.4492935982947064e-16,
+     0.0
+    ],
+    "right": [
+     2.4492935982947064e-16,
+     1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-479-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     6795.0,
+     -2929.0,
+     136.0
+    ],
+    "direction": [
+     1.0,
+     -2.4492935982947064e-16,
+     0.0
+    ],
+    "right": [
+     2.4492935982947064e-16,
+     1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-480-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     6939.0,
+     -3167.0,
+     352.0
+    ],
+    "direction": [
+     1.0,
+     -2.4492935982947064e-16,
+     0.0
+    ],
+    "right": [
+     2.4492935982947064e-16,
+     1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-481-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     6939.0,
+     -2977.0,
+     352.0
+    ],
+    "direction": [
+     1.0,
+     -2.4492935982947064e-16,
+     0.0
+    ],
+    "right": [
+     2.4492935982947064e-16,
+     1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-482-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     6799.0,
+     -3074.0,
+     336.0
+    ],
+    "direction": [
+     1.0,
+     -2.4492935982947064e-16,
+     0.0
+    ],
+    "right": [
+     2.4492935982947064e-16,
+     1.0,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-492-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     4788.418925439075,
+     -4181.865439662745,
+     200.0
+    ],
+    "direction": [
+     0.9612616959383189,
+     0.27563735581699916,
+     0.0
+    ],
+    "right": [
+     -0.27563735581699916,
+     0.9612616959383189,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-493-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     5125.2872806643345,
+     -4580.396353454735,
+     200.0
+    ],
+    "direction": [
+     0.8191520442889919,
+     0.573576436351046,
+     0.0
+    ],
+    "right": [
+     -0.5735764363510462,
+     0.8191520442889919,
+     0.0
+    ],
+    "size": [
+     14.999999999999998,
+     15.000000000000004
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-494-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     5577.725571123651,
+     -5245.142490489468,
+     200.0
+    ],
+    "direction": [
+     0.5150380749100542,
+     0.8571673007021123,
+     0.0
+    ],
+    "right": [
+     -0.8571673007021123,
+     0.5150380749100542,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-495-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9223.712719335665,
+     -4565.396353454735,
+     213.0
+    ],
+    "direction": [
+     -0.8191520442889919,
+     0.5735764363510459,
+     0.0
+    ],
+    "right": [
+     -0.5735764363510459,
+     -0.8191520442889919,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-496-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9789.0,
+     -5617.0,
+     248.0
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-497-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     8526.051211036502,
+     -5386.279278557654,
+     200.0
+    ],
+    "direction": [
+     -0.5299192642332048,
+     0.8480480961564261,
+     0.0
+    ],
+    "right": [
+     -0.8480480961564261,
+     -0.5299192642332048,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-498-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     8773.051211036502,
+     -5238.279278557654,
+     200.0
+    ],
+    "direction": [
+     -0.5299192642332048,
+     0.8480480961564261,
+     0.0
+    ],
+    "right": [
+     -0.8480480961564261,
+     -0.5299192642332048,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "id": "model-8-0",
+  "reason": "Calibrate fixture spill and use a finite LTC emitter.",
+  "set": {
+   "color": [
+    1,
+    0.79,
+    0.48
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     9548.511112605664,
+     -4163.117714323462,
+     200.0
+    ],
+    "direction": [
+     -0.9659258262890682,
+     0.258819045102521,
+     0.0
+    ],
+    "right": [
+     -0.258819045102521,
+     -0.9659258262890682,
+     0.0
+    ],
+    "size": [
+     15.0,
+     15.0
+    ],
+    "type": "rect"
+   }
+  }
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9944.0,
+     -2120.0,
+     170.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7687",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7687
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7687",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9920.0,
+     -3360.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7688",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7688
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7688",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9888.0,
+     -3648.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7689",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7689
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7689",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9856.0,
+     -1800.0,
+     186.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7690",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7690
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7690",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9840.0,
+     -2784.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7691",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7691
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7691",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9824.0,
+     -2496.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7692",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7692
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7692",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9760.0,
+     -1568.0,
+     186.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7693",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7693
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7693",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 19.54909090909091,
+   "geometry": {
+    "center": [
+     9728.0,
+     -2176.0,
+     162.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7694",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7694
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7694",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9624.0,
+     -2632.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7695",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7695
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7695",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9624.0,
+     -3504.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7696",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7696
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7696",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9616.0,
+     -3680.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7697",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7697
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7697",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9600.0,
+     -2496.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7698",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7698
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7698",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9600.0,
+     -3072.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7699",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7699
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7699",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9584.0,
+     -5136.0,
+     266.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7700",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7700
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7700",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9568.0,
+     -2848.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7701",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7701
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7701",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9568.0,
+     -3360.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7702",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7702
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7702",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9552.0,
+     -2208.0,
+     210.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7703",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7703
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7703",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9408.0,
+     -3072.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7704",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7704
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7704",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9376.0,
+     -2656.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7705",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7705
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7705",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9376.0,
+     -3488.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7706",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7706
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7706",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9376.0,
+     -2632.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7707",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7707
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7707",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9376.0,
+     -3504.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7708",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7708
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7708",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     9336.0,
+     -5008.0,
+     266.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7709",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7709
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7709",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     8288.0,
+     -480.0,
+     222.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7710",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7710
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7710",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942108,
+   "geometry": {
+    "center": [
+     7523.646977310846,
+     -2784.3530226891567,
+     342.0034319325332
+    ],
+    "direction": [
+     -0.30151134457776363,
+     -0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     -0.426401432711221
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7711",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7711
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7711",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942244,
+   "geometry": {
+    "center": [
+     7523.6469773108465,
+     -2784.3530226891558,
+     277.996568067467
+    ],
+    "direction": [
+     -0.30151134457776363,
+     -0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     0.426401432711221
+    ],
+    "size": [
+     17.962160352960836,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7712",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7712
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7712",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942534,
+   "geometry": {
+    "center": [
+     7523.6469773108465,
+     -3359.6469773108447,
+     342.00343193253343
+    ],
+    "direction": [
+     -0.30151134457776363,
+     0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     -0.6396021490668313,
+     0.6396021490668313,
+     0.42640143271122094
+    ],
+    "size": [
+     17.96216035296129,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7713",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7713
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7713",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942265,
+   "geometry": {
+    "center": [
+     7523.646977310846,
+     -3359.6469773108447,
+     277.99656806746657
+    ],
+    "direction": [
+     -0.30151134457776363,
+     0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     -0.6396021490668313,
+     0.42640143271122094
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7714",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7714
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7714",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942108,
+   "geometry": {
+    "center": [
+     7455.646977310846,
+     -2716.3530226891567,
+     342.0034319325332
+    ],
+    "direction": [
+     -0.30151134457776363,
+     -0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     -0.426401432711221
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7715",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7715
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7715",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942244,
+   "geometry": {
+    "center": [
+     7455.6469773108465,
+     -2716.3530226891558,
+     277.996568067467
+    ],
+    "direction": [
+     -0.30151134457776363,
+     -0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     0.426401432711221
+    ],
+    "size": [
+     17.962160352960836,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7716",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7716
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7716",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942534,
+   "geometry": {
+    "center": [
+     7455.6469773108465,
+     -3427.6469773108442,
+     342.00343193253343
+    ],
+    "direction": [
+     -0.30151134457776363,
+     0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     -0.6396021490668313,
+     0.6396021490668313,
+     0.42640143271122094
+    ],
+    "size": [
+     17.96216035296129,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7717",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7717
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7717",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942265,
+   "geometry": {
+    "center": [
+     7455.6469773108465,
+     -3427.6469773108442,
+     277.99656806746657
+    ],
+    "direction": [
+     -0.30151134457776363,
+     0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     -0.6396021490668313,
+     0.42640143271122094
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7718",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7718
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7718",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.58861659621578,
+   "geometry": {
+    "center": [
+     7432.0,
+     -3044.2111456180005,
+     627.1055728090005
+    ],
+    "direction": [
+     0.0,
+     0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997378
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7719",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7719
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7719",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596215882,
+   "geometry": {
+    "center": [
+     7432.0,
+     -3099.788854382,
+     627.1055728090001
+    ],
+    "direction": [
+     0.0,
+     -0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997492
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7720",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7720
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7720",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.58861659621578,
+   "geometry": {
+    "center": [
+     7264.0,
+     -3044.2111456180005,
+     627.1055728090005
+    ],
+    "direction": [
+     0.0,
+     0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997378
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7721",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7721
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7721",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596215882,
+   "geometry": {
+    "center": [
+     7264.0,
+     -3099.788854382,
+     627.1055728090001
+    ],
+    "direction": [
+     0.0,
+     -0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997492
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7722",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7722
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7722",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596216298,
+   "geometry": {
+    "center": [
+     7195.788854382,
+     -2808.0,
+     627.105572809001
+    ],
+    "direction": [
+     0.894427190999916,
+     0.0,
+     -0.447213595499958
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997947
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7723",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7723
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7723",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596215882,
+   "geometry": {
+    "center": [
+     7195.788854382,
+     -3336.0,
+     627.1055728090001
+    ],
+    "direction": [
+     0.894427190999916,
+     0.0,
+     -0.447213595499958
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997492
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7724",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7724
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7724",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     7168.0,
+     -1532.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7725",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7725
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7725",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     7168.0,
+     -1916.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7726",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7726
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7726",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     7168.0,
+     -2300.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7727",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7727
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7727",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     7168.0,
+     -3844.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7728",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7728
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7728",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     7168.0,
+     -4108.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7729",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7729
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7729",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     7168.0,
+     -4412.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7730",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7730
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7730",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     7168.0,
+     -4764.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7731",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7731
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7731",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596215882,
+   "geometry": {
+    "center": [
+     7140.211145618002,
+     -2808.0,
+     627.1055728090015
+    ],
+    "direction": [
+     -0.894427190999916,
+     0.0,
+     -0.447213595499958
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997492
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7732",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7732
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7732",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596215882,
+   "geometry": {
+    "center": [
+     7140.211145618002,
+     -3336.0,
+     627.1055728090006
+    ],
+    "direction": [
+     -0.894427190999916,
+     0.0,
+     -0.447213595499958
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997492
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7733",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7733
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7733",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.58861659621578,
+   "geometry": {
+    "center": [
+     7072.0,
+     -3044.2111456180005,
+     627.1055728090001
+    ],
+    "direction": [
+     0.0,
+     0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997378
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7734",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7734
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7734",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596215672,
+   "geometry": {
+    "center": [
+     7072.0,
+     -3099.788854382,
+     627.1055728090006
+    ],
+    "direction": [
+     0.0,
+     -0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997264
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7735",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7735
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7735",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.58861659621578,
+   "geometry": {
+    "center": [
+     6904.0,
+     -3044.2111456180005,
+     627.1055728090001
+    ],
+    "direction": [
+     0.0,
+     0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997378
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7736",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7736
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7736",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 24.588616596215672,
+   "geometry": {
+    "center": [
+     6904.0,
+     -3099.788854382,
+     627.1055728090006
+    ],
+    "direction": [
+     0.0,
+     -0.894427190999916,
+     -0.447213595499958
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     26.832815729997264
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7737",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7737
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7737",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942534,
+   "geometry": {
+    "center": [
+     6880.353022689156,
+     -2716.3530226891558,
+     342.003431932533
+    ],
+    "direction": [
+     0.30151134457776363,
+     -0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     -0.6396021490668313,
+     0.6396021490668313,
+     -0.42640143271122094
+    ],
+    "size": [
+     17.96216035296129,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7738",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7738
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7738",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942265,
+   "geometry": {
+    "center": [
+     6880.353022689156,
+     -2716.3530226891558,
+     277.9965680674675
+    ],
+    "direction": [
+     0.30151134457776363,
+     -0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     -0.6396021490668313,
+     -0.42640143271122094
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7739",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7739
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7739",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942108,
+   "geometry": {
+    "center": [
+     6880.353022689156,
+     -3427.646977310845,
+     342.00343193253366
+    ],
+    "direction": [
+     0.30151134457776363,
+     0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     0.426401432711221
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7740",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7740
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7740",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942244,
+   "geometry": {
+    "center": [
+     6880.353022689156,
+     -3427.646977310845,
+     277.9965680674667
+    ],
+    "direction": [
+     0.30151134457776363,
+     0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     -0.426401432711221
+    ],
+    "size": [
+     17.962160352960836,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7741",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7741
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7741",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942534,
+   "geometry": {
+    "center": [
+     6812.353022689157,
+     -2784.3530226891558,
+     342.003431932533
+    ],
+    "direction": [
+     0.30151134457776363,
+     -0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     -0.6396021490668313,
+     0.6396021490668313,
+     -0.42640143271122094
+    ],
+    "size": [
+     17.96216035296129,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7742",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7742
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7742",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942265,
+   "geometry": {
+    "center": [
+     6812.353022689156,
+     -2784.3530226891558,
+     277.9965680674675
+    ],
+    "direction": [
+     0.30151134457776363,
+     -0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     -0.6396021490668313,
+     -0.42640143271122094
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186104399
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7743",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7743
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7743",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942108,
+   "geometry": {
+    "center": [
+     6812.353022689156,
+     -3359.646977310845,
+     342.00343193253366
+    ],
+    "direction": [
+     0.30151134457776363,
+     0.30151134457776363,
+     -0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     0.426401432711221
+    ],
+    "size": [
+     17.96216035296038,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7744",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7744
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7744",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 5.334489463942244,
+   "geometry": {
+    "center": [
+     6812.353022689156,
+     -3359.646977310845,
+     277.9965680674667
+    ],
+    "direction": [
+     0.30151134457776363,
+     0.30151134457776363,
+     0.9045340337332908
+    ],
+    "right": [
+     0.6396021490668313,
+     0.6396021490668313,
+     -0.426401432711221
+    ],
+    "size": [
+     17.962160352960836,
+     15.556349186103944
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7745",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7745
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7745",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     6188.0,
+     -3072.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7746",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7746
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7746",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     5820.0,
+     -3072.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7747",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7747
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7747",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     5380.0,
+     -3072.0,
+     198.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     120.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7748",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7748
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7748",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     5016.0,
+     -3168.0,
+     394.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7749",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7749
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7749",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4992.0,
+     -2632.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7750",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7750
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7750",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4992.0,
+     -3512.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7751",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7751
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7751",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4976.0,
+     -5008.0,
+     266.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7752",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7752
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7752",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4960.0,
+     -2656.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7753",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7753
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7753",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4960.0,
+     -3488.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7754",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7754
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7754",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4928.0,
+     -3072.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7755",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7755
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7755",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4784.0,
+     -2208.0,
+     210.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7756",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7756
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7756",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4768.0,
+     -2848.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7757",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7757
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7757",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4768.0,
+     -3360.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7758",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7758
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7758",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4768.0,
+     -5120.0,
+     266.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7759",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7759
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7759",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4736.0,
+     -2496.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7760",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7760
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7760",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4744.0,
+     -2632.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7761",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7761
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7761",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4736.0,
+     -3072.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7762",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7762
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7762",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4744.0,
+     -3512.0,
+     434.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7763",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7763
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7763",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4720.0,
+     -3680.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7764",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7764
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7764",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 19.54909090909091,
+   "geometry": {
+    "center": [
+     4608.0,
+     -2176.0,
+     162.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7765",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7765
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7765",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4576.0,
+     -1568.0,
+     186.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7766",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7766
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7766",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4512.0,
+     -2496.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7767",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7767
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7767",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4496.0,
+     -2784.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7768",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7768
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7768",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4480.0,
+     -1800.0,
+     186.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7769",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7769
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7769",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4448.0,
+     -3648.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7770",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7770
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7770",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4416.0,
+     -3360.0,
+     190.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     48.0,
+     48.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7771",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7771
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7771",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4392.0,
+     -2120.0,
+     170.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7772",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7772
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7772",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.78,
+    0.43
+   ],
+   "flux": 35.699999999999996,
+   "geometry": {
+    "center": [
+     4024.0,
+     -3744.0,
+     170.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     128.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-7773",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/desert/light_yellow",
+    "surface": 7773
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-7773",
+  "reason": "Single fixture face, mean spill independent of material animation."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     9040,
+     -4900,
+     248
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     230,
+     148
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-arrival",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "return-arrival",
+  "reason": "Architectural bounce proxy, verify after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 8,
+   "geometry": {
+    "center": [
+     9440,
+     -6000,
+     416
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     96,
+     26
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-turn",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "return-turn",
+  "reason": "Architectural bounce proxy, verify after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     9440,
+     -6272,
+     456
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     120,
+     120
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-landing",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "return-landing",
+  "reason": "Architectural bounce proxy, verify after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 8,
+   "geometry": {
+    "center": [
+     4496,
+     -3208,
+     392
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     130,
+     240
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-west",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "return-west",
+  "reason": "Architectural bounce proxy, verify after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 7,
+   "geometry": {
+    "center": [
+     7056,
+     -2776,
+     376
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     168,
+     120
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-upper",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "return-upper",
+  "reason": "Architectural bounce proxy, verify after GI."
+ }
+]

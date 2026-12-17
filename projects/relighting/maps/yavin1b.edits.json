@@ -1,0 +1,511 @@
+[
+ {
+  "reason": "Cloudy training course or shared sun direction from dominant grid samples.",
+  "sky": {
+   "dome": [
+    0.24,
+    0.3,
+    0.39
+   ],
+   "provisional": true,
+   "state": "sunny",
+   "sun": {
+    "color": [
+     0.78,
+     0.72,
+     0.51
+    ],
+    "diameter": 0.53,
+    "direction": [
+     0.19385057452549162,
+     -0.10400030823137027,
+     0.975502891150978
+    ]
+   }
+  }
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1394.5857864376271,
+     1160.0,
+     205.4142135623731
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.0,
+     0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984624
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-321",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 321
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-321",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1394.585786437627,
+     1160.0,
+     130.58578643762723
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984852
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-322",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 322
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-322",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1394.5857864376271,
+     1008.0,
+     205.4142135623731
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.0,
+     0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984624
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-323",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 323
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-323",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1394.5857864376273,
+     1008.0,
+     130.585786437627
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984624
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-324",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 324
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-324",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1197.414213562373,
+     1160.0,
+     205.41421356237316
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.0,
+     0.7071067811865475
+    ],
+    "right": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984738
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-325",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 325
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-325",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1197.414213562373,
+     1160.0,
+     130.58578643762667
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984852
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-326",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 326
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-326",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1197.414213562373,
+     1008.0,
+     205.4142135623731
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.0,
+     0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984738
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-327",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 327
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-327",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.84,
+    1
+   ],
+   "flux": 1.4,
+   "geometry": {
+    "center": [
+     1197.4142135623733,
+     1008.0,
+     130.5857864376269
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     11.313708498984624
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-328",
+   "mode": "static",
+   "owner": {
+    "range": 680,
+    "shader": "textures/danger/light_danger",
+    "surface": 328
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "fixture-328",
+  "reason": "One emitting surface per physical fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.85,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     1296,
+     1092,
+     208
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     72,
+     308
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-aisle",
+   "mode": "static",
+   "owner": {
+    "range": 500
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "return-aisle",
+  "reason": "Soft architectural return. Recheck with baked GI."
+ }
+]

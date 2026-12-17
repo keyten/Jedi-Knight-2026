@@ -1,0 +1,6738 @@
+[
+ {
+  "active": false,
+  "id": "ltc-0088197792cce97c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-032f07642484c018",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0341d4b0b26e785d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-035c24b5222d5af7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-036f1dcb4e64390a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0499e1507396134e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0564e1c1f6e974ff",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-05817088650864b2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-05ee9140302fb48d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-068d6568c20f6acc",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-08d2c58abe7c48f6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-08f84ebf455b2dce",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0947ebf3ad9654b4",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0995ada8c9b33360",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-09f140ddfd16e5c1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0a3b9bd46f34fda7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0ac26653456ff757",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0af9f458f6fa2748",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0bf0a688c4d33afe",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0de190c14a7b1bf8",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0e5082907ea86d86",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0f86f3383974dbf3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-0fd2c4b638a4ea7d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-1293d30f0f73bbe4",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-12ce953f8aaa0a65",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-1451f9a2dd0bc492",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-150354efc807683b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-16499fcfb6b4fa2e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-16ed40fe9ae5a3d9",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-16f70dd192f224d8",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-16fbea4d2064048c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-189ef67524e01c36",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-191e669eeb3f5b70",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-1933f677c69ea371",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-19eb41277d7f6a62",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-1a22ea901dae99d7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-1ae867a4c044b429",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-1d64b2576f55b25e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-1ec23ac73babf96c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-201aa8fd6217e59c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-20a0b80da94bede5",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-216fcce32a4c692a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-21fdc83a8401ccc2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2236d8a427c67926",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-22c60e4c27798fbe",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-24bea2ffe7225509",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-25f58c18284ef428",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-27c1653c75e3d6eb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-27dd7fa980e7a102",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-281416bd6cf12ede",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-284ac744867ee627",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-28549b3977f9b73b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-28dc5465a641f10e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-29a8be36433a4694",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-29e78998681713d8",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2b2e41506a9674bb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2bb44786e7160dae",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2c357620d6936763",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2d0fc198b164d4ce",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2d98f2ac38e3b99d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2e0e2be404e70cef",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2e5e91ce6ce56e1d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2ec20aee31b21f30",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2f30b431b77fa092",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2f57e09edc516802",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-2f94db25bca31982",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-31f66d96e6b43bbf",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-32e6a118b79d85c1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-332d65c6974f2abb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-343838889b109382",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-351ff64139ceda78",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-366e022c658464f0",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-368ce920ffbb0cae",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-37e6eb2872f49b1d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-38185d3fa69af727",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-399d6fe718d679c5",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3c5c19469ee383d6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3d3438e4f28b987d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3d4f9df7f784e9d1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3d67be9dd00525ce",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3dd545c3eef72db4",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3dfc801158cba513",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3e0cd30675378f8c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3e2aebc8eb62e633",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3ee7d8dcdf0e13d1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3f4cf00508acd004",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-3fac223fa3887a8c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-407553c87b92cec8",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-422bddecc474334a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-426c75de4dca3583",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-432fcea0e2e70f37",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-434aef72eb8b66a1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-44672e58603d9ce5",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-447fe3a1770f9684",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-44a1a36ffa1e86c4",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-44c5640b94750095",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-44d456166b759e86",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-451ffee66e57128f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-458ee7d3f5258db2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-45db3da9a7ac46ce",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-464a079a3e60bee3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-46670cc0473941f3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-476c69f82333667f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-47b1b29aff85d9ef",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-47cff6c44c0195aa",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-4932ecc0c6b528ac",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-4b43147da4cb8258",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-4b4fd5856d530135",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-4bb92626079e2512",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-4eb70863f0655143",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-4f3848d6ac853c92",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-4f5757676c0a72e9",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-50c01088d22f12c7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-50d3678a97e67f75",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5166fe6210e004ad",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5259e1c098835295",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-54466061301e43af",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-56e53246f5b98960",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5790775372d62941",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-57e635d7dc9d3142",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5941990d2eefe869",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5b6b6daf9ad320f6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5bacb0f8b89ada44",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5bf9052df3258c71",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5c8d9090e05fde39",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5d0958e37e294585",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5d81d421258e09e7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5f31110dc6789aef",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-5f3bf5b3772508da",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-60b8470aa8a74e9d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-60d08812b8417bf5",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-61a57e795f0a20c3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-636a4c0aee8d448e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-648d96cf382a077e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-64dc53e13d7ec54a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-65bc3aec19e7d24b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-664d1e5e9787fe15",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-66cb47788befe59c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-67a5706045704584",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-67c982e6351925a7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-67ec120a0a9068ac",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6a9d0063b3958ff3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6b269cd24f945c5e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6b5e6fc48c9cad0f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6be0c898002fdf11",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6cab27626781faba",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6d85c43437f48a2f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6da11f0df58cd692",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6e48ebd65f7fc852",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6e68a15483b4bc48",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6ebbc96e320f5453",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-6fd3d935eaa5a6ac",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-70a55669c3908a2b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-740f137d37c6cbf9",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-74150c7858090806",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-75bc044e6439a914",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-762a007787e8fe51",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-762dac3af65949a3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-763d08875a36bf83",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-76877f7c89d930a1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-77c17b3198269b92",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-77c273b55bb00177",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-784e4ef6f44465aa",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-786bd354f5094264",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-788e3e77cbd1935e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-794931277521fee2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7a821bf0521e2797",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7b0ecb6a2fbc7c5d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7c26dd352c700258",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7c4746cf1de140e3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7c62c485e3bfd7bb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7ca54ef9e802b687",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7d83613e7e552eab",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7e3f93972364d6c5",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7eeec755e29eed36",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7f61ae1b29381e7b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-7ffd2f84f8ca9786",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-810ce2660c1f7e0a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-81413b09ff0a92b7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-814502ad89d2ea8b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-816e018c298b5ccc",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-82cd59d5d53f4d1d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-837461ec426d9883",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-840df71c7d01ea6a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8615b26b57396e0c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8694af6aa1fba6a6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-86a49fd6de9532bf",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-87c96eee28a05496",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8812ec623a4b3513",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-88caaf67e2752256",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8903b9652813d00d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8af999b737aeb569",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8b65295037e2b253",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8d8ca6d6fe4277b7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8e2e01dbf0741fcd",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-8f1640dc1251449a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-90c5543626e74903",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-918ad5c084024498",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-91a1ce3f9662dadb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9204d2fb76741035",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-93d6ac99ed9b96a7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-95cb7bdb62301fbc",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9761496504c72d6e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-98e4009407df84d1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9915201534385a85",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9963d9565e7833d6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9b89594823e746d2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9be287e6522c040c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9ca9be7a2c0f7a10",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9d84b3ce606e3aa9",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9dd79cdbe713fcec",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-9f905f1f571e8969",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a24841e148a3c4e6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a277590e8d55fbce",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a2d0f55aa1cf9ad0",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a2f69ed9a91a1534",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a37dab7861b29a14",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a4156c33e3d019b9",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a4463e8f2529b64f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a4ba8051b437a195",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a5041e2cda819c62",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a54f35c60f009ca1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a6aaeba44cd58e5c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a7832fff2bc874a5",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-a916152c3e74f63b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-aac329d802a245f1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ac047750785bb99a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ad3a7c4cf61b1416",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-adf7e02ca5af30b6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ae39177b523ac09e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ae7093307b4ea0aa",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-aef050658da95ef8",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-aef69d350b5dfa0a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b070f0e8cd9a612f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b081a21d51f7776c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b204e3ebac5e1b4a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b29656d8d7b99d88",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b30c63f96615b12e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b4018ca4648b297c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b424ea6b21921006",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b48f738425661e5a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b579f70c0013ac9b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b62e4e3e98eca5a3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b678874ee161825c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b67cb212aafca9cd",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b73536a329e0720c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-b8f6d29aaa358950",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ba1050c29a20cc41",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-bb3480e1dd08d0e2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-bbd678a502d2f2ba",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-bd1ae2c1a9a366ec",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-be59736cf9c723ee",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-bfdb189e96444f1c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c012ed01fca7e1cd",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c092b1b2b1ab26ac",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c09375e3b8452d40",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c0941fd37d8aefc3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c0d12e95b5621867",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c20a24abc72df033",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c21cdfe2aaf416da",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c2ea3441db48ece1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c30123f986010164",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c4c476c3e4f51c94",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c4d85661ef5a9d78",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c4ed75636b09a3be",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c50ddb4bbac13841",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c707e1e7c4f5d0c7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c7764e6973340f7d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c895e6cbbaf92a61",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-c8bc5e63cbe25f50",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ca03f025c200fff3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ca38a246d551d959",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ca48df54ca2ead86",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-caf5db84326567e1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-cafd09dcfe5f25fb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-cb460fdd0a3a98b3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-cc278ec2d943f874",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ccaebb420161abd2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-cde5714f2ea60d4f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-cdf8ac27bf6c2e9c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-cf22809eedcdc937",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-cfcaccdaf3584480",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d0108d16d642cc16",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d02f8e82048abd51",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d13171f54444c521",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d14ba4e9c8d42cec",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d2a5c014223163cd",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d4f5f02c015ceaab",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d50892fae7a48d6c",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d63c4863cf9276fa",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d6632391baf268da",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d7174232cd9ba931",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d72778d7938d450d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d759d581623d4b8f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d811edae5861d422",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-d815935013df1cda",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-da9fd319914e92d7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-dc30e87930d4187f",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-dd21bda778826adb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ddec5318121c9f71",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ddf9cbb76b529adb",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-df390a45837442d6",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-e152ea5c089c7f69",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-e30677eb5deffc1a",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-e379b944ac39b610",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-e65f63eda82e157e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-e6b97d42e1443a62",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-e7554024ea919977",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-e75e7f7c046838ac",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ea4c8a33b13d42cf",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ea878315f095c3a5",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ea98599509f59e36",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ead27ff583a2037d",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-eba437de3401fdaf",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ee37b79d0c1cb019",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-ef54bdbe5679c4cd",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f005b81b4744943b",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f08cbc058b6688d0",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f1864b2c08327ed7",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f1d4a36eb295cba4",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f24e0621d6b2b161",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f3b43987f8c6bcd3",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f50f47555772ab03",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f555b53f89dfa136",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f5f212da50d6a865",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f62cf1a4db1a18dc",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f7311791bb27694e",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f745e43002416ac2",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-f9e297951bb6f715",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-fa7bd382a467eb85",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-fb5d0543d766e5c1",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "active": false,
+  "id": "ltc-fbecc1cba27934a9",
+  "reason": "Replace isolated texel fits with world panel groups. Exclude moving scenery."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17216.0,
+     170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     -0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-72",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 72
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-72",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17428.0,
+     170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     -0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-73",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 73
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-73",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17644.0,
+     -170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-74",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 74
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-74",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17856.0,
+     -170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-75",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 75
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-75",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17644.0,
+     170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     -0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-76",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 76
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-76",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17216.0,
+     -170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-122",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 122
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-122",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17428.0,
+     -170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-123",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 123
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-123",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.34,
+    0.65,
+    1.0
+   ],
+   "flux": 24,
+   "geometry": {
+    "center": [
+     17856.0,
+     170.089572499564,
+     247.272393124891
+    ],
+    "direction": [
+     0.0,
+     -0.9701425001453319,
+     -0.24253562503633297
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     70,
+     80
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-124",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_light_inside_noclip",
+    "surface": 124
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-124",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     4477.589996836083,
+     0.0,
+     342.45600509803046
+    ],
+    "direction": [
+     0.5299989453609006,
+     0.0,
+     -0.8479983006565125
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-182",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 182
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-182",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     4452.0,
+     13.589996836082701,
+     342.45600509803046
+    ],
+    "direction": [
+     0.0,
+     0.5299989453609006,
+     -0.8479983006565125
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-183",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 183
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-183",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     4452.0,
+     -13.589996836082701,
+     342.45600509803046
+    ],
+    "direction": [
+     0.0,
+     -0.5299989453609006,
+     -0.8479983006565125
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-184",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 184
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-184",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     4316.0,
+     0.0,
+     347.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-185",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 185
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-185",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     4160.0,
+     148.0,
+     347.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-186",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 186
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-186",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     4160.0,
+     -148.0,
+     347.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-187",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 187
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-187",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     4004.0,
+     0.0,
+     347.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-188",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 188
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-188",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     3868.0,
+     13.589996836082701,
+     342.45600509803046
+    ],
+    "direction": [
+     0.0,
+     0.5299989453609006,
+     -0.8479983006565125
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-189",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 189
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-189",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     3868.0,
+     -13.589996836082701,
+     342.45600509803046
+    ],
+    "direction": [
+     0.0,
+     -0.5299989453609006,
+     -0.8479983006565125
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-190",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 190
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-190",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.57,
+    0.49,
+    1.0
+   ],
+   "flux": 12,
+   "geometry": {
+    "center": [
+     3842.4100031639173,
+     0.0,
+     342.45600509803046
+    ],
+    "direction": [
+     -0.5299989453609006,
+     0.0,
+     -0.8479983006565125
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-191",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/light_purple",
+    "surface": 191
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-191",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10848.0,
+     0.0,
+     428.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4625",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4625
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4625",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10760.0,
+     0.0,
+     164.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4626",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4626
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4626",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10520.0,
+     192.0,
+     428.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4627",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4627
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4627",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10520.0,
+     192.0,
+     196.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4628",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4628
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4628",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10520.0,
+     -192.0,
+     428.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4629",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4629
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4629",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10520.0,
+     -192.0,
+     196.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4630",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4630
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4630",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10144.0,
+     192.0,
+     428.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4631",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4631
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4631",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10144.0,
+     192.0,
+     196.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4632",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4632
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4632",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10144.0,
+     -192.0,
+     428.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4633",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4633
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4633",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     10144.0,
+     -192.0,
+     196.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4634",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4634
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4634",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     9888.0,
+     0.0,
+     428.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4635",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4635
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4635",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 34,
+   "geometry": {
+    "center": [
+     9888.0,
+     0.0,
+     196.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4636",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4636
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4636",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6848.0,
+     0.0,
+     361.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     56.0,
+     56.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4637",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4637
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4637",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6634.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4638",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4638
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4638",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6576.0,
+     160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4639",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4639
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4639",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6576.0,
+     -160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4640",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4640
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4640",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6508.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4641",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4641
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4641",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6422.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4642",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4642
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4642",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6352.0,
+     160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4643",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4643
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4643",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6352.0,
+     -160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4644",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4644
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4644",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6288.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4645",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4645
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4645",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6198.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4646",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4646
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4646",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6128.0,
+     160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4647",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4647
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4647",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6128.0,
+     -160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4648",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4648
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4648",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6064.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4649",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4649
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4649",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     5904.0,
+     160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4650",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4650
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4650",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     5904.0,
+     -160.0,
+     437.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4651",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4651
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4651",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     5664.0,
+     0.0,
+     357.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4652",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4652
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4652",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -800.0,
+     0.0,
+     329.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     56.0,
+     56.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4653",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4653
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4653",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1014.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4654",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4654
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4654",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1072.0,
+     160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4655",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4655
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4655",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1072.0,
+     -160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4656",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4656
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4656",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1140.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4657",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4657
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4657",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1226.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4658",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4658
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4658",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1296.0,
+     160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4659",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4659
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4659",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1296.0,
+     -160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4660",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4660
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4660",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1360.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4661",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4661
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4661",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1450.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4662",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4662
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4662",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1520.0,
+     160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4663",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4663
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4663",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1520.0,
+     -160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4664",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4664
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4664",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1584.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4665",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4665
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4665",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1744.0,
+     160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4666",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4666
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4666",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -1744.0,
+     -160.0,
+     405.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     24.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4667",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4667
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4667",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -2008.0,
+     0.0,
+     285.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     40.0,
+     40.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4668",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4668
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4668",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2240.0,
+     52.0,
+     229.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4669",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4669
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4669",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2240.0,
+     -52.0,
+     229.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4670",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4670
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4670",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2432.0,
+     0.0,
+     197.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4671",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4671
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4671",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2527.43219896429,
+     80.56780103571015,
+     209.0963568808294
+    ],
+    "direction": [
+     0.10593367857004705,
+     0.10593367857004705,
+     -0.9887143730568682
+    ],
+    "right": [
+     0.9943731974186643,
+     -0.011285445227720908,
+     0.10533082635864088
+    ],
+    "size": [
+     80.0,
+     80.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4672",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4672
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4672",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2527.43219896429,
+     -80.56780103571015,
+     209.0963568808294
+    ],
+    "direction": [
+     0.10593367857004705,
+     -0.10593367857004705,
+     -0.9887143730568682
+    ],
+    "right": [
+     0.9943731974186643,
+     0.011285445227720908,
+     0.10533082635864088
+    ],
+    "size": [
+     80.0,
+     80.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4673",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4673
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4673",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2688.56780103571,
+     80.56780103571015,
+     209.0963568808294
+    ],
+    "direction": [
+     -0.10593367857004705,
+     0.10593367857004705,
+     -0.9887143730568682
+    ],
+    "right": [
+     0.9943731974186643,
+     0.011285445227720908,
+     -0.10533082635864088
+    ],
+    "size": [
+     80.0,
+     80.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4674",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4674
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4674",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2688.56780103571,
+     -80.56780103571015,
+     209.0963568808294
+    ],
+    "direction": [
+     -0.10593367857004705,
+     -0.10593367857004705,
+     -0.9887143730568682
+    ],
+    "right": [
+     0.9943731974186643,
+     -0.011285445227720908,
+     -0.10533082635864088
+    ],
+    "size": [
+     80.0,
+     80.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4675",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4675
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4675",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.58,
+    0.78,
+    1.0
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     -2808.0,
+     0.0,
+     197.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     24.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4676",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/impdetention/light_blue",
+    "surface": 4676
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4676",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.49,
+    0.23
+   ],
+   "flux": 11,
+   "geometry": {
+    "center": [
+     23072.0,
+     146.83956992117822,
+     312.8858279863527
+    ],
+    "direction": [
+     0.0,
+     -0.9284766929405919,
+     -0.37139067121577224
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     72,
+     24
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4763",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_console5",
+    "surface": 4763
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4763",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.49,
+    0.23
+   ],
+   "flux": 11,
+   "geometry": {
+    "center": [
+     23072.0,
+     -146.83956992117822,
+     312.8858279863527
+    ],
+    "direction": [
+     0.0,
+     0.9284766929405919,
+     -0.37139067121577224
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     72,
+     24
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4764",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_console5",
+    "surface": 4764
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4764",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.49,
+    0.23
+   ],
+   "flux": 11,
+   "geometry": {
+    "center": [
+     22816.0,
+     152.4689506028554,
+     222.73134355506122
+    ],
+    "direction": [
+     0.0,
+     -0.9061831323815331,
+     -0.42288548164626394
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     72,
+     24
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4765",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_console5",
+    "surface": 4765
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4765",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.49,
+    0.23
+   ],
+   "flux": 11,
+   "geometry": {
+    "center": [
+     22816.0,
+     -152.4689506028554,
+     222.73134355506122
+    ],
+    "direction": [
+     0.0,
+     0.9061831323815331,
+     -0.42288548164626394
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     72,
+     24
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4766",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_console5",
+    "surface": 4766
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4766",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     6672.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4775",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4775
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4775",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     6464.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4778",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4778
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4778",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     6240.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4779",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4779
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4779",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     5912.0,
+     0.0,
+     421.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4780",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4780
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4780",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     -976.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4797",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4797
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4797",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     -1184.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4800",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4800
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4800",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     -1408.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4801",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4801
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4801",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.23,
+    0.43,
+    1.0
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     -1736.0,
+     0.0,
+     389.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     14,
+     290
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-4802",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4_blue",
+    "surface": 4802
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-4802",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.43,
+    0.69,
+    1.0
+   ],
+   "flux": 17,
+   "geometry": {
+    "center": [
+     23227.05131672877,
+     76.0,
+     353.15395009690775
+    ],
+    "direction": [
+     -0.31622775707614137,
+     0.0,
+     -0.9486833010307459
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     76
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-6968",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4",
+    "surface": 6968
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-6968",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.43,
+    0.69,
+    1.0
+   ],
+   "flux": 17,
+   "geometry": {
+    "center": [
+     23227.05131672877,
+     0.0,
+     353.15395009690775
+    ],
+    "direction": [
+     -0.31622775707614137,
+     0.0,
+     -0.9486833010307459
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     76
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-6970",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4",
+    "surface": 6970
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-6970",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.43,
+    0.69,
+    1.0
+   ],
+   "flux": 17,
+   "geometry": {
+    "center": [
+     23227.05131672877,
+     -76.0,
+     353.15395009690775
+    ],
+    "direction": [
+     -0.31622775707614137,
+     0.0,
+     -0.9486833010307459
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     76
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-6971",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4",
+    "surface": 6971
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-6971",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.43,
+    0.69,
+    1.0
+   ],
+   "flux": 17,
+   "geometry": {
+    "center": [
+     22645.0,
+     0.0,
+     328.0
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     76,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-6975",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4",
+    "surface": 6975
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-6975",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.43,
+    0.69,
+    1.0
+   ],
+   "flux": 17,
+   "geometry": {
+    "center": [
+     22618.457695736353,
+     72.0,
+     206.2796129309072
+    ],
+    "direction": [
+     0.819231912118386,
+     0.0,
+     -0.5734623563642632
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     76,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-6976",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4",
+    "surface": 6976
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-6976",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.43,
+    0.69,
+    1.0
+   ],
+   "flux": 17,
+   "geometry": {
+    "center": [
+     22618.457695736353,
+     -72.0,
+     206.2796129309072
+    ],
+    "direction": [
+     0.819231912118386,
+     0.0,
+     -0.5734623563642632
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     76,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-6977",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/railtrim4",
+    "surface": 6977
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-6977",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.4,
+    0.53,
+    1.0
+   ],
+   "flux": 26,
+   "geometry": {
+    "center": [
+     17538.0,
+     61.0,
+     72.0
+    ],
+    "direction": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     550,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-8925",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_tracklight",
+    "surface": 8925
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-8925",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.4,
+    0.53,
+    1.0
+   ],
+   "flux": 26,
+   "geometry": {
+    "center": [
+     17538.0,
+     -61.0,
+     72.0
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     550,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "rail-8926",
+   "mode": "static",
+   "owner": {
+    "range": 560,
+    "shader": "textures/rail/rail_tracklight",
+    "surface": 8926
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "rail-8926",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.76,
+    0.68
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     17152.0,
+     0.0,
+     285.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     254,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "aisle-9019-0",
+   "mode": "static",
+   "owner": {
+    "range": 450,
+    "shader": "textures/impdetention/lightnewglow2",
+    "surface": 9019
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "aisle-9019-0",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.76,
+    0.68
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     17408.0,
+     0.0,
+     285.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     254,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "aisle-9019-1",
+   "mode": "static",
+   "owner": {
+    "range": 450,
+    "shader": "textures/impdetention/lightnewglow2",
+    "surface": 9019
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "aisle-9019-1",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.76,
+    0.68
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     17664.0,
+     0.0,
+     285.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     254,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "aisle-9019-2",
+   "mode": "static",
+   "owner": {
+    "range": 450,
+    "shader": "textures/impdetention/lightnewglow2",
+    "surface": 9019
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "aisle-9019-2",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.76,
+    0.68
+   ],
+   "flux": 48,
+   "geometry": {
+    "center": [
+     17920.0,
+     0.0,
+     285.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     254,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "aisle-9019-3",
+   "mode": "static",
+   "owner": {
+    "range": 450,
+    "shader": "textures/impdetention/lightnewglow2",
+    "surface": 9019
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "aisle-9019-3",
+  "reason": "Static carriage luminaire. Power grouped by material and cabin."
+ }
+]

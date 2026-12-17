@@ -1,0 +1,5365 @@
+[
+ {
+  "reason": "Cloudy DOS cubemap. No directional source specified.",
+  "sky": {
+   "dome": [
+    0.32,
+    0.31,
+    0.29
+   ],
+   "provisional": true,
+   "state": "overcast",
+   "sun": null
+  }
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     10692.0,
+     5799.0,
+     -3489.0
+    ],
+    "radius": 13,
+    "start": [
+     10692.0,
+     5799.0,
+     -3521.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-143",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 143,
+    "origin": [
+     10692.0,
+     5799.0,
+     -3536.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-143",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     10692.0,
+     6375.0,
+     -4017.0
+    ],
+    "radius": 13,
+    "start": [
+     10692.0,
+     6375.0,
+     -4049.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-144",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 144,
+    "origin": [
+     10692.0,
+     6375.0,
+     -4064.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-144",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3837.0,
+     2755.0,
+     -2289.0
+    ],
+    "radius": 13,
+    "start": [
+     3837.0,
+     2755.0,
+     -2321.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-472",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 472,
+    "origin": [
+     3837.0,
+     2755.0,
+     -2336.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-472",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3837.0,
+     3325.0,
+     -2289.0
+    ],
+    "radius": 13,
+    "start": [
+     3837.0,
+     3325.0,
+     -2321.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-473",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 473,
+    "origin": [
+     3837.0,
+     3325.0,
+     -2336.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-473",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3709.0,
+     2627.0,
+     -2273.0
+    ],
+    "radius": 13,
+    "start": [
+     3709.0,
+     2627.0,
+     -2305.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-474",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 474,
+    "origin": [
+     3709.0,
+     2627.0,
+     -2320.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-474",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3709.0,
+     3453.0,
+     -2273.0
+    ],
+    "radius": 13,
+    "start": [
+     3709.0,
+     3453.0,
+     -2305.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-475",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 475,
+    "origin": [
+     3709.0,
+     3453.0,
+     -2320.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-475",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     2911.0,
+     3580.0,
+     -2249.0
+    ],
+    "radius": 13,
+    "start": [
+     2911.0,
+     3580.0,
+     -2281.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-476",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 476,
+    "origin": [
+     2911.0,
+     3580.0,
+     -2296.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-476",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     2911.0,
+     2500.0,
+     -2249.0
+    ],
+    "radius": 13,
+    "start": [
+     2911.0,
+     2500.0,
+     -2281.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-477",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 477,
+    "origin": [
+     2911.0,
+     2500.0,
+     -2296.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-477",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3136.0,
+     2872.0,
+     -2357.0
+    ],
+    "radius": 13,
+    "start": [
+     3136.0,
+     2872.0,
+     -2389.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-478",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 478,
+    "origin": [
+     3136.0,
+     2872.0,
+     -2404.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 219
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-478",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3424.0,
+     2872.0,
+     -2357.0
+    ],
+    "radius": 13,
+    "start": [
+     3424.0,
+     2872.0,
+     -2389.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-479",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 479,
+    "origin": [
+     3424.0,
+     2872.0,
+     -2404.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 220
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-479",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3136.0,
+     3208.0,
+     -2357.0
+    ],
+    "radius": 13,
+    "start": [
+     3136.0,
+     3208.0,
+     -2389.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-480",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 480,
+    "origin": [
+     3136.0,
+     3208.0,
+     -2404.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 221
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-480",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     3424.0,
+     3208.0,
+     -2357.0
+    ],
+    "radius": 13,
+    "start": [
+     3424.0,
+     3208.0,
+     -2389.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-481",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 481,
+    "origin": [
+     3424.0,
+     3208.0,
+     -2404.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 222
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-481",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     11792.0,
+     2536.0,
+     -2989.0
+    ],
+    "radius": 13,
+    "start": [
+     11792.0,
+     2536.0,
+     -3021.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-482",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 482,
+    "origin": [
+     11792.0,
+     2536.0,
+     -3036.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 279
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-482",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     11792.0,
+     2808.0,
+     -2989.0
+    ],
+    "radius": 13,
+    "start": [
+     11792.0,
+     2808.0,
+     -3021.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-483",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 483,
+    "origin": [
+     11792.0,
+     2808.0,
+     -3036.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 280
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-483",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     14464.0,
+     -816.0,
+     -3085.0
+    ],
+    "radius": 13,
+    "start": [
+     14464.0,
+     -816.0,
+     -3117.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-484",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 484,
+    "origin": [
+     14464.0,
+     -816.0,
+     -3132.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 281
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-484",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     13760.0,
+     -816.0,
+     -3085.0
+    ],
+    "radius": 13,
+    "start": [
+     13760.0,
+     -816.0,
+     -3117.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-485",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 485,
+    "origin": [
+     13760.0,
+     -816.0,
+     -3132.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 282
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-485",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     14464.0,
+     -448.0,
+     -3085.0
+    ],
+    "radius": 13,
+    "start": [
+     14464.0,
+     -448.0,
+     -3117.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-486",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 486,
+    "origin": [
+     14464.0,
+     -448.0,
+     -3132.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 283
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-486",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     13760.0,
+     -448.0,
+     -3085.0
+    ],
+    "radius": 13,
+    "start": [
+     13760.0,
+     -448.0,
+     -3117.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-487",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 487,
+    "origin": [
+     13760.0,
+     -448.0,
+     -3132.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 284
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-487",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     14464.0,
+     -1184.0,
+     -3085.0
+    ],
+    "radius": 13,
+    "start": [
+     14464.0,
+     -1184.0,
+     -3117.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-488",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 488,
+    "origin": [
+     14464.0,
+     -1184.0,
+     -3132.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 285
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-488",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     14112.0,
+     960.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     14112.0,
+     960.0,
+     -2753.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-489",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 489,
+    "origin": [
+     14112.0,
+     960.0,
+     -2768.0
+    ],
+    "range": 1550,
+    "shader": "models/map_objects/korriban/torch_hang",
+    "surface": 287
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-489",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     14112.0,
+     1568.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     14112.0,
+     1568.0,
+     -2753.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-490",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 490,
+    "origin": [
+     14112.0,
+     1568.0,
+     -2768.0
+    ],
+    "range": 1550,
+    "shader": "models/map_objects/korriban/torch_hang",
+    "surface": 288
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-490",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     13824.0,
+     2032.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     13824.0,
+     2032.0,
+     -2753.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-491",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 491,
+    "origin": [
+     13824.0,
+     2032.0,
+     -2768.0
+    ],
+    "range": 1550,
+    "shader": "models/map_objects/korriban/torch_hang",
+    "surface": 289
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-491",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     13472.0,
+     2384.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     13472.0,
+     2384.0,
+     -2753.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-492",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 492,
+    "origin": [
+     13472.0,
+     2384.0,
+     -2768.0
+    ],
+    "range": 1550,
+    "shader": "models/map_objects/korriban/torch_hang",
+    "surface": 290
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-492",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     12992.0,
+     2672.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     12992.0,
+     2672.0,
+     -2753.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-493",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 493,
+    "origin": [
+     12992.0,
+     2672.0,
+     -2768.0
+    ],
+    "range": 1550,
+    "shader": "models/map_objects/korriban/torch_hang",
+    "surface": 291
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-493",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     12416.0,
+     2672.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     12416.0,
+     2672.0,
+     -2753.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-494",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 494,
+    "origin": [
+     12416.0,
+     2672.0,
+     -2768.0
+    ],
+    "range": 1550,
+    "shader": "models/map_objects/korriban/torch_hang",
+    "surface": 292
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-494",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     13903.0,
+     -1500.0,
+     -2977.0
+    ],
+    "radius": 13,
+    "start": [
+     13903.0,
+     -1500.0,
+     -3009.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-496",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 496,
+    "origin": [
+     13903.0,
+     -1500.0,
+     -3024.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-496",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     14319.0,
+     -1500.0,
+     -2977.0
+    ],
+    "radius": 13,
+    "start": [
+     14319.0,
+     -1500.0,
+     -3009.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-497",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 497,
+    "origin": [
+     14319.0,
+     -1500.0,
+     -3024.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-497",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     13760.0,
+     -1184.0,
+     -3085.0
+    ],
+    "radius": 13,
+    "start": [
+     13760.0,
+     -1184.0,
+     -3117.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-504",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 504,
+    "origin": [
+     13760.0,
+     -1184.0,
+     -3132.0
+    ],
+    "range": 660,
+    "shader": "models/map_objects/korriban/brazier",
+    "surface": 286
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-504",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     9404.0,
+     3124.0,
+     -2537.0
+    ],
+    "radius": 13,
+    "start": [
+     9404.0,
+     3124.0,
+     -2569.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-505",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 505,
+    "origin": [
+     9404.0,
+     3124.0,
+     -2584.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-505",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.34,
+    0.075
+   ],
+   "flux": 14,
+   "geometry": {
+    "end": [
+     9451.0,
+     2231.0,
+     -2521.0
+    ],
+    "radius": 13,
+    "start": [
+     9451.0,
+     2231.0,
+     -2553.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "fire-506",
+   "mode": "static",
+   "owner": {
+    "effect": "env/small_fire",
+    "fxEntity": 506,
+    "origin": [
+     9451.0,
+     2231.0,
+     -2568.0
+    ],
+    "range": 660
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "fire-506",
+  "reason": "One spill per permanent flame."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     13904.0,
+     1747.0,
+     -4624.0
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4648-0",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4648
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4648-0",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     14320.0,
+     1747.0,
+     -4624.0
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4648-1",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4648
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4648-1",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     13187.0,
+     2464.0,
+     -4624.0
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4649-0",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4649
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4649-0",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     13187.0,
+     2880.0,
+     -4624.0
+    ],
+    "direction": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4649-1",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4649
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4649-1",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     13904.0,
+     1741.0,
+     -4624.0
+    ],
+    "direction": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4650-0",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4650
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4650-0",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     14320.0,
+     1741.0,
+     -4624.0
+    ],
+    "direction": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4650-1",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4650
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4650-1",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     13181.0,
+     2464.0,
+     -4624.0
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4651-0",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4651
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4651-0",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 12.48,
+   "geometry": {
+    "center": [
+     13181.0,
+     2880.0,
+     -4624.0
+    ],
+    "direction": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     -0.0
+    ],
+    "size": [
+     416.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4651-1",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4651
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4651-1",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     14395.428571428567,
+     980.5714285714281,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-1",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-1",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     14364.952380952376,
+     1608.3809523809516,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-3",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-3",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     14066.28571428571,
+     1309.714285714285,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-4",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-4",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     13767.619047619044,
+     1011.0476190476186,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-5",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-5",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     14035.80952380952,
+     1937.5238095238087,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-6",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-6",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     13737.142857142853,
+     1638.8571428571422,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-7",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-7",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     13706.666666666662,
+     2266.6666666666656,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-9",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-9",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     13377.523809523806,
+     2595.8095238095225,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-12",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-12",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     13078.85714285714,
+     2297.142857142856,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-13",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-13",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     13048.380952380949,
+     2924.9523809523794,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-15",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-15",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     12749.714285714283,
+     2626.285714285713,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-16",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-16",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     12451.047619047617,
+     2327.6190476190463,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-17",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-17",
+  "reason": "Lava face."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.125,
+    0.015
+   ],
+   "flux": 92.15999999999991,
+   "geometry": {
+    "center": [
+     12420.571428571426,
+     2955.42857142857,
+     -4589.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     465.4782925296586,
+     422.37845062876414
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "lava-4652-19",
+   "mode": "static",
+   "owner": {
+    "range": 1250,
+    "shader": "textures/taspir/ore_lightemitting_lavapool",
+    "surface": 4652
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "lava-4652-19",
+  "reason": "Lava face."
+ },
+ {
+  "id": "fire-143",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     10692.0,
+     5799.0,
+     -3482.0
+    ],
+    "radius": 13,
+    "start": [
+     10692.0,
+     5799.0,
+     -3518.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-144",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     10692.0,
+     6375.0,
+     -4010.0
+    ],
+    "radius": 13,
+    "start": [
+     10692.0,
+     6375.0,
+     -4046.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-472",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3837.0,
+     2755.0,
+     -2282.0
+    ],
+    "radius": 13,
+    "start": [
+     3837.0,
+     2755.0,
+     -2318.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-473",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3837.0,
+     3325.0,
+     -2282.0
+    ],
+    "radius": 13,
+    "start": [
+     3837.0,
+     3325.0,
+     -2318.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-474",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3709.0,
+     2627.0,
+     -2266.0
+    ],
+    "radius": 13,
+    "start": [
+     3709.0,
+     2627.0,
+     -2302.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-475",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3709.0,
+     3453.0,
+     -2266.0
+    ],
+    "radius": 13,
+    "start": [
+     3709.0,
+     3453.0,
+     -2302.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-476",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     2911.0,
+     3580.0,
+     -2242.0
+    ],
+    "radius": 13,
+    "start": [
+     2911.0,
+     3580.0,
+     -2278.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-477",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     2911.0,
+     2500.0,
+     -2242.0
+    ],
+    "radius": 13,
+    "start": [
+     2911.0,
+     2500.0,
+     -2278.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-478",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3136.0,
+     2872.0,
+     -2350.0
+    ],
+    "radius": 13,
+    "start": [
+     3136.0,
+     2872.0,
+     -2386.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-479",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3424.0,
+     2872.0,
+     -2350.0
+    ],
+    "radius": 13,
+    "start": [
+     3424.0,
+     2872.0,
+     -2386.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-480",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3136.0,
+     3208.0,
+     -2350.0
+    ],
+    "radius": 13,
+    "start": [
+     3136.0,
+     3208.0,
+     -2386.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-481",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 40,
+   "geometry": {
+    "end": [
+     3424.0,
+     3208.0,
+     -2350.0
+    ],
+    "radius": 13,
+    "start": [
+     3424.0,
+     3208.0,
+     -2386.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-482",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     11792.0,
+     2536.0,
+     -2982.0
+    ],
+    "radius": 13,
+    "start": [
+     11792.0,
+     2536.0,
+     -3018.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-483",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     11792.0,
+     2808.0,
+     -2982.0
+    ],
+    "radius": 13,
+    "start": [
+     11792.0,
+     2808.0,
+     -3018.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-484",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     14464.0,
+     -816.0,
+     -3078.0
+    ],
+    "radius": 13,
+    "start": [
+     14464.0,
+     -816.0,
+     -3114.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-485",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     13760.0,
+     -816.0,
+     -3078.0
+    ],
+    "radius": 13,
+    "start": [
+     13760.0,
+     -816.0,
+     -3114.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-486",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     14464.0,
+     -448.0,
+     -3078.0
+    ],
+    "radius": 13,
+    "start": [
+     14464.0,
+     -448.0,
+     -3114.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-487",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     13760.0,
+     -448.0,
+     -3078.0
+    ],
+    "radius": 13,
+    "start": [
+     13760.0,
+     -448.0,
+     -3114.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-488",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     14464.0,
+     -1184.0,
+     -3078.0
+    ],
+    "radius": 13,
+    "start": [
+     14464.0,
+     -1184.0,
+     -3114.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-489",
+  "reason": "Carry the pendants down to the curved gallery.",
+  "set": {
+   "color": [
+    1,
+    0.48,
+    0.19
+   ],
+   "flux": 210,
+   "geometry": {
+    "end": [
+     14112.0,
+     960.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     14112.0,
+     960.0,
+     -2750.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-490",
+  "reason": "Carry the pendants down to the curved gallery.",
+  "set": {
+   "color": [
+    1,
+    0.48,
+    0.19
+   ],
+   "flux": 210,
+   "geometry": {
+    "end": [
+     14112.0,
+     1568.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     14112.0,
+     1568.0,
+     -2750.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-491",
+  "reason": "Carry the pendants down to the curved gallery.",
+  "set": {
+   "color": [
+    1,
+    0.48,
+    0.19
+   ],
+   "flux": 210,
+   "geometry": {
+    "end": [
+     13824.0,
+     2032.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     13824.0,
+     2032.0,
+     -2750.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-492",
+  "reason": "Carry the pendants down to the curved gallery.",
+  "set": {
+   "color": [
+    1,
+    0.48,
+    0.19
+   ],
+   "flux": 210,
+   "geometry": {
+    "end": [
+     13472.0,
+     2384.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     13472.0,
+     2384.0,
+     -2750.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-493",
+  "reason": "Carry the pendants down to the curved gallery.",
+  "set": {
+   "color": [
+    1,
+    0.48,
+    0.19
+   ],
+   "flux": 210,
+   "geometry": {
+    "end": [
+     12992.0,
+     2672.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     12992.0,
+     2672.0,
+     -2750.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-494",
+  "reason": "Carry the pendants down to the curved gallery.",
+  "set": {
+   "color": [
+    1,
+    0.48,
+    0.19
+   ],
+   "flux": 210,
+   "geometry": {
+    "end": [
+     12416.0,
+     2672.0,
+     -2740.0
+    ],
+    "radius": 13,
+    "start": [
+     12416.0,
+     2672.0,
+     -2750.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-496",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     13903.0,
+     -1500.0,
+     -2970.0
+    ],
+    "radius": 13,
+    "start": [
+     13903.0,
+     -1500.0,
+     -3006.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-497",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     14319.0,
+     -1500.0,
+     -2970.0
+    ],
+    "radius": 13,
+    "start": [
+     14319.0,
+     -1500.0,
+     -3006.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-504",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     13760.0,
+     -1184.0,
+     -3078.0
+    ],
+    "radius": 13,
+    "start": [
+     13760.0,
+     -1184.0,
+     -3114.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-505",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     9404.0,
+     3124.0,
+     -2530.0
+    ],
+    "radius": 13,
+    "start": [
+     9404.0,
+     3124.0,
+     -2566.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "id": "fire-506",
+  "reason": "Warm bowl spill.",
+  "set": {
+   "color": [
+    1,
+    0.355,
+    0.088
+   ],
+   "flux": 70,
+   "geometry": {
+    "end": [
+     9451.0,
+     2231.0,
+     -2514.0
+    ],
+    "radius": 13,
+    "start": [
+     9451.0,
+     2231.0,
+     -2550.0
+    ],
+    "type": "line"
+   }
+  }
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 46,
+   "geometry": {
+    "center": [
+     12896.0,
+     928.0,
+     -2874.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4643",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/yavin/light_blue",
+    "surface": 4643
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4643",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 46,
+   "geometry": {
+    "center": [
+     12768.0,
+     1184.0,
+     -2874.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4644",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/yavin/light_blue",
+    "surface": 4644
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4644",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 46,
+   "geometry": {
+    "center": [
+     12672.0,
+     928.0,
+     -2874.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4645",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/yavin/light_blue",
+    "surface": 4645
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4645",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 46,
+   "geometry": {
+    "center": [
+     12448.0,
+     1184.0,
+     -2874.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4646",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/yavin/light_blue",
+    "surface": 4646
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4646",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 46,
+   "geometry": {
+    "center": [
+     12448.0,
+     928.0,
+     -2874.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     64.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4647",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/yavin/light_blue",
+    "surface": 4647
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4647",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13564.585786437625,
+     3408.0,
+     -2971.414213562371
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249493335
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4890",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4890
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4890",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13460.58578643763,
+     3632.0,
+     -2971.414213562374
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249493335
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4891",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4891
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4891",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13344.0,
+     3819.4142135623733,
+     -2835.4142135623733
+    ],
+    "direction": [
+     0.0,
+     0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4892",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4892
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4892",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13344.0,
+     3796.5857864376267,
+     -2835.4142135623724
+    ],
+    "direction": [
+     0.0,
+     -0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     5.656854249491516
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4893",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4893
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4893",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13328.0,
+     3379.4142135623733,
+     -2819.4142135623733
+    ],
+    "direction": [
+     0.0,
+     0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492369
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4894",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4894
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4894",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13328.0,
+     3379.4142135623733,
+     -2971.4142135623733
+    ],
+    "direction": [
+     0.0,
+     0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492369
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4895",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4895
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4895",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13324.0,
+     4122.585786437626,
+     -2971.414213562372
+    ],
+    "direction": [
+     0.0,
+     -0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4896",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4896
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4896",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13304.0,
+     4098.585786437627,
+     -2835.4142135623733
+    ],
+    "direction": [
+     0.0,
+     -0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4897",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4897
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4897",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13192.0,
+     4098.585786437627,
+     -2835.4142135623733
+    ],
+    "direction": [
+     0.0,
+     -0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4898",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4898
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4898",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13172.0,
+     4122.585786437626,
+     -2971.414213562372
+    ],
+    "direction": [
+     0.0,
+     -0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4899",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4899
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4899",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13168.0,
+     3379.4142135623733,
+     -2819.4142135623733
+    ],
+    "direction": [
+     0.0,
+     0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4900",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4900
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4900",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13168.0,
+     3379.4142135623733,
+     -2971.4142135623733
+    ],
+    "direction": [
+     0.0,
+     0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492369
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4901",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4901
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4901",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13152.0,
+     3819.4142135623733,
+     -2835.4142135623733
+    ],
+    "direction": [
+     0.0,
+     0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4902",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4902
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4902",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13152.0,
+     3796.5857864376267,
+     -2835.4142135623724
+    ],
+    "direction": [
+     0.0,
+     -0.7071067811865475,
+     -0.7071067811865475
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     32.0,
+     5.656854249491516
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4903",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4903
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4903",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     13035.414213562373,
+     3632.0,
+     -2971.414213562372
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249492426
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4904",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4904
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4904",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     12931.414213562373,
+     3408.0,
+     -2971.414213562374
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     16.0,
+     5.656854249493335
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4905",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/light_whited",
+    "surface": 4905
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4905",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     13412.211145618006,
+     3632.0,
+     -2828.894427190998
+    ],
+    "direction": [
+     -0.894427190999916,
+     0.0,
+     -0.447213595499958
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     256.0,
+     8.94427190999886
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4906",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/doortrim01d",
+    "surface": 4906
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4906",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     13406.585786437627,
+     3632.0,
+     -2821.4142135623692
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     256.0,
+     11.313708498984852
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4907",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/doortrim01d",
+    "surface": 4907
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4907",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     13089.414213562373,
+     3632.0,
+     -2821.4142135623747
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.0,
+     -0.7071067811865475
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     256.0,
+     11.313708498983942
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4908",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/doortrim01d",
+    "surface": 4908
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4908",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.78,
+    0.88,
+    1
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     13083.788854382006,
+     3632.0,
+     -2828.8944271910027
+    ],
+    "direction": [
+     0.894427190999916,
+     0.0,
+     -0.447213595499958
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     256.0,
+     8.944271909999316
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "panel-4909",
+   "mode": "static",
+   "owner": {
+    "range": 550,
+    "shader": "textures/doomgiver/doortrim01d",
+    "surface": 4909
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "panel-4909",
+  "reason": "Visible ship or infirmary fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.97,
+    0.73,
+    0.49
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     10848,
+     2672,
+     -2524
+    ],
+    "direction": [
+     -0.5547001962252291,
+     0.0,
+     -0.8320502943378437
+    ],
+    "right": [
+     0,
+     1,
+     0
+    ],
+    "size": [
+     96,
+     980
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-descent",
+   "mode": "static",
+   "owner": {
+    "range": 1600
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-descent",
+  "reason": "Reflected light following the slope of the vault."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.61,
+    0.38
+   ],
+   "flux": 125,
+   "geometry": {
+    "center": [
+     13096,
+     -952,
+     -2360
+    ],
+    "direction": [
+     0.8944271909999159,
+     0.0,
+     -0.4472135954999579
+    ],
+    "right": [
+     0,
+     1,
+     0
+    ],
+    "size": [
+     340,
+     184
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-west-slope",
+   "mode": "static",
+   "owner": {
+    "range": 1600
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-west-slope",
+  "reason": "Reflected light following the slope of the vault."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.61,
+    0.38
+   ],
+   "flux": 125,
+   "geometry": {
+    "center": [
+     15136,
+     -952,
+     -2376
+    ],
+    "direction": [
+     -0.8944271909999159,
+     0.0,
+     -0.4472135954999579
+    ],
+    "right": [
+     0,
+     1,
+     0
+    ],
+    "size": [
+     340,
+     184
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-east-slope",
+   "mode": "static",
+   "owner": {
+    "range": 1600
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-east-slope",
+  "reason": "Reflected light following the slope of the vault."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.83,
+    0.8,
+    0.73
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     10320,
+     2672,
+     -2232
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     160,
+     92
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-threshold",
+   "mode": "static",
+   "owner": {
+    "range": 920
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-threshold",
+  "reason": "Art-directed reflected light along the ceiling. Recheck after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.59,
+    0.31
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     11296,
+     2672,
+     -2816
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     28,
+     104
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-landing",
+   "mode": "static",
+   "owner": {
+    "range": 920
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-landing",
+  "reason": "Art-directed reflected light along the ceiling. Recheck after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.54,
+    0.29
+   ],
+   "flux": 45,
+   "geometry": {
+    "center": [
+     10824,
+     5960,
+     -3436
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     264,
+     390
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-broken-stair",
+   "mode": "static",
+   "owner": {
+    "range": 920
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-broken-stair",
+  "reason": "Art-directed reflected light along the ceiling. Recheck after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.65,
+    0.72,
+    1
+   ],
+   "flux": 870,
+   "geometry": {
+    "center": [
+     14112,
+     -848,
+     -2172
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     280,
+     1712
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-vault",
+   "mode": "static",
+   "owner": {
+    "range": 1980
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-vault",
+  "reason": "Art-directed reflected light along the ceiling. Recheck after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.68,
+    0.74,
+    1
+   ],
+   "flux": 290,
+   "geometry": {
+    "center": [
+     14112,
+     308,
+     -2240
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     880,
+     352
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-arch",
+   "mode": "static",
+   "owner": {
+    "range": 1980
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-arch",
+  "reason": "Art-directed reflected light along the ceiling. Recheck after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.59,
+    0.36
+   ],
+   "flux": 460,
+   "geometry": {
+    "center": [
+     13248,
+     -924,
+     -2256
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     176,
+     1440
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-west",
+   "mode": "static",
+   "owner": {
+    "range": 1980
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-west",
+  "reason": "Art-directed reflected light along the ceiling. Recheck after GI."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.59,
+    0.36
+   ],
+   "flux": 460,
+   "geometry": {
+    "center": [
+     14976,
+     -924,
+     -2256
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     176,
+     1440
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bounce-east",
+   "mode": "static",
+   "owner": {
+    "range": 1980
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bounce-east",
+  "reason": "Art-directed reflected light along the ceiling. Recheck after GI."
+ }
+]

@@ -1,0 +1,5039 @@
+{
+ "bspHash": "9288e95c18d9fa8517041632e8c932be138eebe8e31b698252c86515a567c5a9",
+ "colorSpace": "linearRGB",
+ "libraryHash": "f95d850a458fcb1b51064b8e988b7790d7c78e587c8f6e2655ef0c1534b5c883",
+ "libraryVersion": 1,
+ "lights": [
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     5057.414213562374,
+     -1217.4142135623733,
+     342.0
+    ],
+    "direction": [
+     0.7071067811865475,
+     -0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "size": [
+     612.0,
+     90.50966799187836
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8572",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8572
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     5057.414213562374,
+     -1854.5857864376271,
+     342.0
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "size": [
+     612.0,
+     90.50966799187881
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8573",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8573
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     4926.585786437628,
+     -1086.5857864376276,
+     342.0
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "size": [
+     612.0,
+     90.5096679918779
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8574",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8574
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     4926.585786437627,
+     -1985.4142135623727,
+     342.0
+    ],
+    "direction": [
+     -0.7071067811865475,
+     -0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     612.0,
+     90.5096679918779
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8575",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8575
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     4289.414213562374,
+     -1086.5857864376271,
+     342.0
+    ],
+    "direction": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "size": [
+     612.0,
+     90.5096679918779
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8576",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8576
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     4289.414213562373,
+     -1985.4142135623736,
+     342.0
+    ],
+    "direction": [
+     0.7071067811865475,
+     -0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     612.0,
+     90.50966799187813
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8577",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8577
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     4158.585786437627,
+     -1217.4142135623736,
+     342.0
+    ],
+    "direction": [
+     -0.7071067811865475,
+     -0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     612.0,
+     90.5096679918779
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8578",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8578
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.71,
+    0.35
+   ],
+   "flux": 23.8,
+   "geometry": {
+    "center": [
+     4158.585786437628,
+     -1854.5857864376276,
+     342.0
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "size": [
+     612.0,
+     90.5096679918779
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8579",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/wedge/pillar_light",
+    "surface": 8579
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     2888.0,
+     -1536.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8762",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8762
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     2560.0,
+     -1208.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8763",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8763
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     2560.0,
+     -1864.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8764",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8764
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     2232.0,
+     512.0,
+     -514.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8765",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8765
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     2232.0,
+     -1536.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8766",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8766
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     1032.0,
+     512.0,
+     -450.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8767",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8767
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     904.0,
+     -1536.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8768",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8768
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     867.2079983265746,
+     867.2079983265746,
+     1151.9774311635035
+    ],
+    "direction": [
+     -0.45850083671267006,
+     -0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.5096679918781,
+     29.276689229613083
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8769",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8769
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     867.2079983265746,
+     867.2079983265746,
+     575.9774311635038
+    ],
+    "direction": [
+     -0.45850083671267006,
+     -0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.5096679918781,
+     29.276689229612998
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8770",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8770
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     867.2079983265745,
+     867.2079983265745,
+     -0.02256883649625463
+    ],
+    "direction": [
+     -0.45850083671267006,
+     -0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.5096679918781,
+     29.276689229613112
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8771",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8771
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     867.2079983265746,
+     867.2079983265746,
+     -576.0225688364964
+    ],
+    "direction": [
+     -0.45850083671267006,
+     -0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.5096679918781,
+     29.276689229612884
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8772",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8772
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     867.2079983265749,
+     156.7920016734254,
+     575.9774311635035
+    ],
+    "direction": [
+     -0.45850083671267006,
+     0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     90.50966799187813,
+     29.276689229613062
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8773",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8773
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     867.2079983265747,
+     156.79200167342543,
+     -0.022568836496482003
+    ],
+    "direction": [
+     -0.45850083671267006,
+     0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     90.50966799187813,
+     29.276689229613055
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8774",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8774
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     867.2079983265747,
+     156.7920016734255,
+     -576.0225688364965
+    ],
+    "direction": [
+     -0.45850083671267006,
+     0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     90.50966799187813,
+     29.276689229612998
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8775",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8775
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     512.0,
+     -1144.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8776",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8776
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     512.0,
+     -1928.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8777",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8777
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     156.7920016734254,
+     867.2079983265749,
+     575.9774311635035
+    ],
+    "direction": [
+     0.45850083671267006,
+     -0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     90.50966799187813,
+     29.276689229613005
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8778",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8778
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     156.79200167342543,
+     867.2079983265747,
+     -0.022568836496482003
+    ],
+    "direction": [
+     0.45850083671267006,
+     -0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     90.50966799187813,
+     29.276689229612998
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8779",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8779
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     156.7920016734255,
+     867.2079983265747,
+     -576.0225688364965
+    ],
+    "direction": [
+     0.45850083671267006,
+     -0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     90.50966799187813,
+     29.276689229612998
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8780",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8780
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     156.79200167342518,
+     156.79200167342518,
+     1151.9774311635035
+    ],
+    "direction": [
+     0.45850083671267006,
+     0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.50966799187808,
+     29.276689229612998
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8781",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8781
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     156.79200167342523,
+     156.79200167342523,
+     575.9774311635034
+    ],
+    "direction": [
+     0.45850083671267006,
+     0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.50966799187808,
+     29.276689229612998
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8782",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8782
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     156.79200167342535,
+     156.79200167342535,
+     -0.022568836496482003
+    ],
+    "direction": [
+     0.45850083671267006,
+     0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.50966799187808,
+     29.276689229613027
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8783",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8783
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 54.4,
+   "geometry": {
+    "center": [
+     156.7920016734254,
+     156.7920016734254,
+     -576.0225688364965
+    ],
+    "direction": [
+     0.45850083671267006,
+     0.45850083671267006,
+     -0.761284418248241
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     90.50966799187808,
+     29.276689229613027
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8784",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8784
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     120.0,
+     -1536.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8785",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8785
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1144.0,
+     512.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8786",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8786
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1208.0,
+     2560.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8787",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8787
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1536.0,
+     2888.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8788",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8788
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1536.0,
+     2232.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8789",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8789
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1536.0,
+     904.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8790",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8790
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1536.0,
+     120.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8791",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8791
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1864.0,
+     2560.0,
+     318.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8792",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8792
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 29.78909090909091,
+   "geometry": {
+    "center": [
+     -1928.0,
+     512.0,
+     446.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     64.0,
+     16.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8793",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/imperial/light_hanger",
+    "surface": 8793
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2848.0,
+     799.9999999999998,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     147.07821048680194,
+     67.88225099390866
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8814",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8814
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2848.0,
+     224.00000000000023,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     147.07821048680216,
+     67.88225099390888
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8815",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8815
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2680.0000000000005,
+     632.0,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     130.10764773832489,
+     45.25483399593941
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8816",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8816
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2679.9999999999995,
+     392.0,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     130.10764773832489,
+     45.25483399593895
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8817",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8817
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2439.9999999999995,
+     632.0,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     130.10764773832489,
+     45.25483399593895
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8818",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8818
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2440.0000000000005,
+     392.0,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     130.10764773832489,
+     45.25483399593918
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8819",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8819
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2272.0000000000005,
+     800.0,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     147.07821048680216,
+     67.88225099390888
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8820",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8820
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.92,
+    0.77
+   ],
+   "flux": 44.199999999999996,
+   "geometry": {
+    "center": [
+     2272.0000000000005,
+     224.0,
+     118.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     147.07821048680216,
+     67.88225099390866
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-8821",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/kejim/kej_lights",
+    "surface": 8821
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     2886.5857864376276,
+     185.4142135623731,
+     320.00000000000017
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     1.0000000000000002
+    ],
+    "size": [
+     256.00000000000006,
+     33.941125496954555
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9381",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9381
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     2233.414213562373,
+     838.5857864376271,
+     320.00000000000017
+    ],
+    "direction": [
+     0.7071067811865475,
+     -0.7071067811865475,
+     0.0
+    ],
+    "right": [
+     -0.0,
+     0.0,
+     1.0000000000000002
+    ],
+    "size": [
+     256.00000000000006,
+     33.9411254969541
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9382",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9382
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     2146.0,
+     602.0,
+     144.0
+    ],
+    "direction": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "size": [
+     608.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9383",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9383
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     2146.0,
+     422.0,
+     144.0
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     -0.0,
+     1.0
+    ],
+    "size": [
+     608.0,
+     32.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9384",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9384
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     671.9999999999999,
+     671.9999999999999,
+     402.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.01933598375626,
+     22.627416997969497
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9385",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9385
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     671.9999999999999,
+     671.9999999999999,
+     -174.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.01933598375626,
+     22.627416997969497
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9386",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9386
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     671.9999999999999,
+     671.9999999999999,
+     -750.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.01933598375626,
+     22.627416997969497
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9387",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9387
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     671.9999999999998,
+     351.99999999999994,
+     402.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.01933598375615,
+     22.627416997969476
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9388",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9388
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     671.9999999999998,
+     351.99999999999994,
+     -174.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.01933598375615,
+     22.627416997969476
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9389",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9389
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     671.9999999999998,
+     351.99999999999994,
+     -750.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.01933598375615,
+     22.627416997969476
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9390",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9390
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     351.9999999999999,
+     671.9999999999999,
+     402.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.0193359837562,
+     22.627416997969476
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9391",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9391
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     351.9999999999999,
+     671.9999999999999,
+     -174.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.0193359837562,
+     22.627416997969476
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9392",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9392
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     351.9999999999999,
+     671.9999999999999,
+     -750.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.0193359837562,
+     22.627416997969476
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9393",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9393
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     351.99999999999994,
+     351.99999999999994,
+     402.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.0193359837562,
+     22.627416997969526
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9394",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9394
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     351.99999999999994,
+     351.99999999999994,
+     -174.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.0193359837562,
+     22.627416997969526
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9395",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9395
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.71,
+    0.86,
+    1
+   ],
+   "flux": 18.7,
+   "geometry": {
+    "center": [
+     351.99999999999994,
+     351.99999999999994,
+     -750.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865475,
+     0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     181.0193359837562,
+     22.627416997969526
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "fixture-9396",
+   "mode": "static",
+   "owner": {
+    "range": 760,
+    "shader": "textures/factory/trimlight",
+    "surface": 9396
+   },
+   "role": "fill",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.9473065367331999,
+    0.9215818562772946,
+    0.7156935005064807
+   ],
+   "flux": 10,
+   "geometry": {
+    "end": [
+     6574.0,
+     72.0,
+     -69.0
+    ],
+    "radius": 3.0,
+    "start": [
+     6574.0,
+     72.0,
+     -84.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "model-283-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 283,
+    "local": {
+     "end": [
+      0,
+      0,
+      67
+     ],
+     "radius": 3,
+     "start": [
+      0,
+      0,
+      52
+     ],
+     "type": "line"
+    },
+    "model": "models/map_objects/factory/light_post_sm.md3",
+    "origin": [
+     6574.0,
+     72.0,
+     -136.0
+    ],
+    "transform": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.9473065367331999,
+    0.9215818562772946,
+    0.7156935005064807
+   ],
+   "flux": 10,
+   "geometry": {
+    "end": [
+     6574.0,
+     952.0,
+     -69.0
+    ],
+    "radius": 3.0,
+    "start": [
+     6574.0,
+     952.0,
+     -84.0
+    ],
+    "type": "line"
+   },
+   "group": null,
+   "id": "model-284-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 284,
+    "local": {
+     "end": [
+      0,
+      0,
+      67
+     ],
+     "radius": 3,
+     "start": [
+      0,
+      0,
+      52
+     ],
+     "type": "line"
+    },
+    "model": "models/map_objects/factory/light_post_sm.md3",
+    "origin": [
+     6574.0,
+     952.0,
+     -136.0
+    ],
+    "transform": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.42,
+    0.68,
+    1
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     -26.0,
+     513.0,
+     73.0
+    ],
+    "direction": [
+     -0.12033097928400087,
+     1.4736294861841812e-17,
+     -0.9927338290924478
+    ],
+    "right": [
+     0.9927338290924478,
+     0.0,
+     -0.12033097928400087
+    ],
+    "size": [
+     16,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-349-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 349,
+    "local": {
+     "center": [
+      25,
+      -1,
+      -7
+     ],
+     "coneDegrees": 46,
+     "direction": [
+      0.120331,
+      0,
+      -0.992734
+     ],
+     "radius": 12,
+     "type": "spot"
+    },
+    "model": "models/map_objects/wedge/tank_lamp.md3",
+    "origin": [
+     -1.0,
+     512.0,
+     80.0
+    ],
+    "transform": [
+     [
+      -1.0,
+      -1.2246467991473532e-16,
+      0.0
+     ],
+     [
+      1.2246467991473532e-16,
+      -1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.42,
+    0.68,
+    1
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     858.0,
+     2559.0,
+     73.0
+    ],
+    "direction": [
+     0.12033097928400087,
+     -2.9472589723683623e-17,
+     -0.9927338290924478
+    ],
+    "right": [
+     0.9927338290924478,
+     -0.0,
+     0.12033097928400087
+    ],
+    "size": [
+     16,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-351-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 351,
+    "local": {
+     "center": [
+      25,
+      -1,
+      -7
+     ],
+     "coneDegrees": 46,
+     "direction": [
+      0.120331,
+      0,
+      -0.992734
+     ],
+     "radius": 12,
+     "type": "spot"
+    },
+    "model": "models/map_objects/wedge/tank_lamp.md3",
+    "origin": [
+     833.0,
+     2560.0,
+     80.0
+    ],
+    "transform": [
+     [
+      1.0,
+      2.4492935982947064e-16,
+      0.0
+     ],
+     [
+      -2.4492935982947064e-16,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.42,
+    0.68,
+    1
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6169.0,
+     307.0,
+     158.0
+    ],
+    "direction": [
+     0.12033097928400087,
+     -2.9472589723683623e-17,
+     -0.9927338290924478
+    ],
+    "right": [
+     0.9927338290924478,
+     -0.0,
+     0.12033097928400087
+    ],
+    "size": [
+     16,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-355-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 355,
+    "local": {
+     "center": [
+      25,
+      -1,
+      -7
+     ],
+     "coneDegrees": 46,
+     "direction": [
+      0.120331,
+      0,
+      -0.992734
+     ],
+     "radius": 12,
+     "type": "spot"
+    },
+    "model": "models/map_objects/wedge/tank_lamp.md3",
+    "origin": [
+     6144.0,
+     308.0,
+     165.0
+    ],
+    "transform": [
+     [
+      1.0,
+      2.4492935982947064e-16,
+      0.0
+     ],
+     [
+      -2.4492935982947064e-16,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.42,
+    0.68,
+    1
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     6169.0,
+     715.0,
+     158.0
+    ],
+    "direction": [
+     0.12033097928400087,
+     -2.9472589723683623e-17,
+     -0.9927338290924478
+    ],
+    "right": [
+     0.9927338290924478,
+     -0.0,
+     0.12033097928400087
+    ],
+    "size": [
+     16,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-356-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 356,
+    "local": {
+     "center": [
+      25,
+      -1,
+      -7
+     ],
+     "coneDegrees": 46,
+     "direction": [
+      0.120331,
+      0,
+      -0.992734
+     ],
+     "radius": 12,
+     "type": "spot"
+    },
+    "model": "models/map_objects/wedge/tank_lamp.md3",
+    "origin": [
+     6144.0,
+     716.0,
+     165.0
+    ],
+    "transform": [
+     [
+      1.0,
+      2.4492935982947064e-16,
+      0.0
+     ],
+     [
+      -2.4492935982947064e-16,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.42,
+    0.68,
+    1
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     3637.61522368915,
+     1591.029437251523,
+     73.0
+    ],
+    "direction": [
+     -0.085086851438535,
+     -0.08508685143853498,
+     -0.9927338290924478
+    ],
+    "right": [
+     0.9963470435418514,
+     0.0,
+     -0.08539653872032436
+    ],
+    "size": [
+     16,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-358-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 358,
+    "local": {
+     "center": [
+      25,
+      -1,
+      -7
+     ],
+     "coneDegrees": 46,
+     "direction": [
+      0.120331,
+      0,
+      -0.992734
+     ],
+     "radius": 12,
+     "type": "spot"
+    },
+    "model": "models/map_objects/wedge/tank_lamp.md3",
+    "origin": [
+     3656.0,
+     1608.0,
+     80.0
+    ],
+    "transform": [
+     [
+      -0.7071067811865477,
+      0.7071067811865475,
+      0.0
+     ],
+     [
+      -0.7071067811865475,
+      -0.7071067811865477,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.42,
+    0.68,
+    1
+   ],
+   "flux": 32,
+   "geometry": {
+    "center": [
+     4070.0,
+     513.0,
+     73.0
+    ],
+    "direction": [
+     -0.12033097928400087,
+     1.4736294861841812e-17,
+     -0.9927338290924478
+    ],
+    "right": [
+     0.9927338290924478,
+     0.0,
+     -0.12033097928400087
+    ],
+    "size": [
+     16,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-359-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 359,
+    "local": {
+     "center": [
+      25,
+      -1,
+      -7
+     ],
+     "coneDegrees": 46,
+     "direction": [
+      0.120331,
+      0,
+      -0.992734
+     ],
+     "radius": 12,
+     "type": "spot"
+    },
+    "model": "models/map_objects/wedge/tank_lamp.md3",
+    "origin": [
+     4095.0,
+     512.0,
+     80.0
+    ],
+    "transform": [
+     [
+      -1.0,
+      -1.2246467991473532e-16,
+      0.0
+     ],
+     [
+      1.2246467991473532e-16,
+      -1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     3648.9289321881347,
+     1600.9289321881345,
+     -12.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865476,
+     0.7071067811865476,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.000000000000002
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-440-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 440,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     3656.0,
+     1608.0,
+     -136.0
+    ],
+    "transform": [
+     [
+      0.7071067811865476,
+      -0.7071067811865476,
+      0.0
+     ],
+     [
+      0.7071067811865476,
+      0.7071067811865476,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.9473065367331999,
+    0.9215818562772946,
+    0.7156935005064807
+   ],
+   "flux": 20,
+   "geometry": {
+    "center": [
+     5984.0,
+     95.0,
+     811.0
+    ],
+    "direction": [
+     0.0,
+     -0.8670139042591278,
+     -0.49828394497650014
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     18.00000198766789
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-46-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 46,
+    "local": {
+     "center": [
+      0,
+      -17,
+      -21
+     ],
+     "direction": [
+      0,
+      -0.867014,
+      -0.498284
+     ],
+     "right": [
+      1,
+      0,
+      0
+     ],
+     "size": [
+      36,
+      18
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/factory/ceiling_light_b.md3",
+    "origin": [
+     5984.0,
+     112.0,
+     832.0
+    ],
+    "transform": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.9473065367331999,
+    0.9215818562772946,
+    0.7156935005064807
+   ],
+   "flux": 20,
+   "geometry": {
+    "center": [
+     5984.0,
+     129.0,
+     811.0
+    ],
+    "direction": [
+     0.0,
+     0.8670139042591278,
+     -0.49828394497650014
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     36.0,
+     18.00000198766789
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-46-1",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 46,
+    "local": {
+     "center": [
+      0,
+      17,
+      -21
+     ],
+     "direction": [
+      0,
+      0.867014,
+      -0.498284
+     ],
+     "right": [
+      1,
+      0,
+      0
+     ],
+     "size": [
+      36,
+      18
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/factory/ceiling_light_b.md3",
+    "origin": [
+     5984.0,
+     112.0,
+     832.0
+    ],
+    "transform": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "key",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     42.0,
+     512.0,
+     -4.0
+    ],
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-769-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 769,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     32.0,
+     512.0,
+     -128.0
+    ],
+    "transform": [
+     [
+      -1.0,
+      -1.2246467991473532e-16,
+      0.0
+     ],
+     [
+      1.2246467991473532e-16,
+      -1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     5632.0,
+     1098.0,
+     436.0
+    ],
+    "direction": [
+     0.0,
+     -0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-794-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 794,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     5632.0,
+     1088.0,
+     312.0
+    ],
+    "transform": [
+     [
+      -1.8369701987210297e-16,
+      1.0,
+      0.0
+     ],
+     [
+      -1.0,
+      -1.8369701987210297e-16,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     4608.0,
+     -10.0,
+     -12.0
+    ],
+    "direction": [
+     -0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-795-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 795,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     4608.0,
+     0.0,
+     -136.0
+    ],
+    "transform": [
+     [
+      6.123233995736766e-17,
+      -1.0,
+      0.0
+     ],
+     [
+      1.0,
+      6.123233995736766e-17,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     4086.0,
+     512.0,
+     -12.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     2.4492935982947064e-16,
+     1.0,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-796-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 796,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     4096.0,
+     512.0,
+     -136.0
+    ],
+    "transform": [
+     [
+      1.0,
+      2.4492935982947064e-16,
+      0.0
+     ],
+     [
+      -2.4492935982947064e-16,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     5073.071067811866,
+     2306.9289321881347,
+     436.0
+    ],
+    "direction": [
+     -0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.7071067811865476,
+     -0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-797-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 797,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     5066.0,
+     2314.0,
+     312.0
+    ],
+    "transform": [
+     [
+      -0.7071067811865475,
+      -0.7071067811865476,
+      0.0
+     ],
+     [
+      0.7071067811865476,
+      -0.7071067811865475,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     4354.928932188134,
+     3025.0710678118653,
+     436.0
+    ],
+    "direction": [
+     0.0,
+     -0.0,
+     -1.0
+    ],
+    "right": [
+     0.7071067811865477,
+     0.7071067811865474,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-798-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 798,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     4362.0,
+     3018.0,
+     312.0
+    ],
+    "transform": [
+     [
+      0.7071067811865474,
+      0.7071067811865477,
+      0.0
+     ],
+     [
+      -0.7071067811865477,
+      0.7071067811865474,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     842.0,
+     2560.0,
+     -12.0
+    ],
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-824-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 824,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     832.0,
+     2560.0,
+     -136.0
+    ],
+    "transform": [
+     [
+      -1.0,
+      -1.2246467991473532e-16,
+      0.0
+     ],
+     [
+      1.2246467991473532e-16,
+      -1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     982.0,
+     512.0,
+     -588.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     2.4492935982947064e-16,
+     1.0,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-921-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 921,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     992.0,
+     512.0,
+     -712.0
+    ],
+    "transform": [
+     [
+      1.0,
+      2.4492935982947064e-16,
+      0.0
+     ],
+     [
+      -2.4492935982947064e-16,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    1.0,
+    0.9646862478944651,
+    0.9130986517934192
+   ],
+   "flux": 14,
+   "geometry": {
+    "center": [
+     1034.0,
+     512.0,
+     -588.0
+    ],
+    "direction": [
+     -0.0,
+     -0.0,
+     -1.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     77.0,
+     10.0
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "model-922-0",
+   "mode": "static",
+   "owner": {
+    "classname": "misc_model_static",
+    "entity": 922,
+    "local": {
+     "center": [
+      -10,
+      0,
+      124
+     ],
+     "direction": [
+      0,
+      0,
+      -1
+     ],
+     "right": [
+      0,
+      1,
+      0
+     ],
+     "size": [
+      77,
+      10
+     ],
+     "type": "rect"
+    },
+    "model": "models/map_objects/wedge/w_door.md3",
+    "origin": [
+     1024.0,
+     512.0,
+     -712.0
+    ],
+    "transform": [
+     [
+      -1.0,
+      -1.2246467991473532e-16,
+      0.0
+     ],
+     [
+      1.2246467991473532e-16,
+      -1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "role": "fill",
+   "source": "model",
+   "units": "relative_flux_v1"
+  }
+ ],
+ "map": "t2_wedge",
+ "sky": {
+  "dome": [
+   0.37,
+   0.32,
+   0.255
+  ],
+  "provisional": true,
+  "state": "sunny",
+  "sun": {
+   "color": [
+    1.18,
+    0.91,
+    0.43
+   ],
+   "diameter": 0.53,
+   "direction": [
+    -0.5248053333253084,
+    -0.6287667707840362,
+    0.5737871644356705
+   ]
+  }
+ },
+ "space": "JA_world",
+ "version": 1
+}

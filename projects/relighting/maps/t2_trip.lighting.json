@@ -1,0 +1,177 @@
+{
+ "bspHash": "1427cdb3ebd9061b62376defe0b56728a9b2d5a0cd61b44938fe73f40cb44c24",
+ "colorSpace": "linearRGB",
+ "libraryHash": "f95d850a458fcb1b51064b8e988b7790d7c78e587c8f6e2655ef0c1534b5c883",
+ "libraryVersion": 1,
+ "lights": [
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.94,
+    0.91,
+    0.82
+   ],
+   "flux": 88,
+   "geometry": {
+    "center": [
+     -3192,
+     -2212,
+     1840
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     410,
+     260
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-mountain",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.89,
+    0.9,
+    0.94
+   ],
+   "flux": 100,
+   "geometry": {
+    "center": [
+     16288,
+     13720,
+     2024
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     224,
+     684
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-passage",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.91,
+    0.88,
+    0.79
+   ],
+   "flux": 62,
+   "geometry": {
+    "center": [
+     -18240,
+     -5632,
+     1952
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     520,
+     192
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "return-vault",
+   "mode": "static",
+   "owner": {
+    "range": 1550
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  }
+ ],
+ "map": "t2_trip",
+ "sky": {
+  "dome": [
+   0.36,
+   0.39,
+   0.42
+  ],
+  "provisional": true,
+  "state": "sunny",
+  "sun": {
+   "color": [
+    0.96,
+    0.9,
+    0.78
+   ],
+   "diameter": 0.53,
+   "direction": [
+    -0.02100946689773669,
+    0.2671203648426522,
+    0.9634341248819254
+   ]
+  }
+ },
+ "space": "JA_world",
+ "version": 1
+}

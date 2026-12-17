@@ -1,0 +1,12023 @@
+[
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.86,
+    1
+   ],
+   "flux": 22,
+   "geometry": {
+    "center": [
+     3464,
+     860,
+     126
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     76,
+     28
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "manual-clinic-door",
+   "mode": "static",
+   "owner": {
+    "surface": 10859
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "manual-clinic-door",
+  "reason": "Clinic door ceiling test"
+ },
+ {
+  "active": false,
+  "id": "ltc-02b68cff0206e22e",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-0347efed41fbdab2",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.4
+  }
+ },
+ {
+  "id": "ltc-07c96f34ca630f54",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.458
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-0830182833b75745",
+  "reason": "Short extraction range stops above the cargo. Keep the tilted fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 118,
+   "geometry": {
+    "center": [
+     -1539.82,
+     882.35,
+     437.87
+    ],
+    "direction": [
+     -1.535974549492463e-05,
+     0.38459406742422136,
+     -0.9230858048232418
+    ],
+    "right": [
+     0.0010999824114218608,
+     -0.9230852399850179,
+     -0.38459385039349786
+    ],
+    "size": [
+     45.96,
+     17.32
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bay-ltc-0830182833b75745",
+   "mode": "static",
+   "owner": {
+    "original": "ltc-0830182833b75745",
+    "range": 960,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bay-ltc-0830182833b75745",
+  "reason": "High bay work light over cargo."
+ },
+ {
+  "id": "ltc-089a596d3fcb0542",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-0dc9c0c9ff739dde",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 7.704
+  }
+ },
+ {
+  "id": "ltc-0e0cfa1c586673e5",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "id": "ltc-0ec63e7486f6654c",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-101965ed7383658c",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 3.161
+  }
+ },
+ {
+  "id": "ltc-10abd54437a27f94",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-14c4296a6236ddfd",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.24
+  }
+ },
+ {
+  "id": "ltc-15068416571c15d9",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-1688e1545e92be07",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 7.648
+  }
+ },
+ {
+  "id": "ltc-19c7ea0ca3a6470f",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.285
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-1a1c92332e07a854",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-1aab20cb04de9f1d",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-1c0035ba15a91736",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-1c4c656f375f7932",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-1d18266b7a61170d",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-1d9ec28714075d8a",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 17.702
+  }
+ },
+ {
+  "id": "ltc-1e267010f90c5a6e",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.258
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-1e472b5bc3cc9e51",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-2590c0b6fe8a7b91",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 21.565
+  }
+ },
+ {
+  "id": "ltc-28254e33daca43c5",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "id": "ltc-294726e4f99c8599",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.491
+  }
+ },
+ {
+  "id": "ltc-2b4d0e0d1560f3ab",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-2e04e8d96a83656b",
+  "reason": "Rebuild the five marker lamps with enough reach for the ice chute."
+ },
+ {
+  "id": "ltc-32676e44b6a8efe2",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "id": "ltc-341e9e8c63c26240",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-39dc9f4d4f901784",
+  "reason": "Short extraction range stops above the cargo. Keep the tilted fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 118,
+   "geometry": {
+    "center": [
+     -560.0,
+     490.35,
+     437.87
+    ],
+    "direction": [
+     2.999948776233742e-08,
+     0.38459408310154675,
+     -0.9230857984192367
+    ],
+    "right": [
+     0.0012999789015136411,
+     -0.9230850184517247,
+     -0.3845937580939588
+    ],
+    "size": [
+     45.96,
+     17.68
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bay-ltc-39dc9f4d4f901784",
+   "mode": "static",
+   "owner": {
+    "original": "ltc-39dc9f4d4f901784",
+    "range": 960,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bay-ltc-39dc9f4d4f901784",
+  "reason": "High bay work light over cargo."
+ },
+ {
+  "id": "ltc-3a178fad426ee1bf",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-3a292d69f7844646",
+  "reason": "Rebuild the five marker lamps with enough reach for the ice chute."
+ },
+ {
+  "active": false,
+  "id": "ltc-3d3e7f380853bd1e",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-3e449d13a8ca4cb8",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-3e78904e1e1f8799",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.306
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-3ed93b6e0d1e0e58",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-3f96344213135739",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-44ec107b14e99be3",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-46f06f1422e1f531",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 2.502
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-473ba509f0a749b4",
+  "reason": "Short extraction range stops above the cargo. Keep the tilted fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 118,
+   "geometry": {
+    "center": [
+     -1539.82,
+     610.15,
+     437.67
+    ],
+    "direction": [
+     3.842933383318217e-05,
+     -0.3845940331193231,
+     -0.9230858184438755
+    ],
+    "right": [
+     0.0013999770895623924,
+     -0.9230848938393175,
+     0.3845937061754972
+    ],
+    "size": [
+     45.96,
+     17.34
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bay-ltc-473ba509f0a749b4",
+   "mode": "static",
+   "owner": {
+    "original": "ltc-473ba509f0a749b4",
+    "range": 960,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bay-ltc-473ba509f0a749b4",
+  "reason": "High bay work light over cargo."
+ },
+ {
+  "id": "ltc-483f0399edb38649",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.796
+  }
+ },
+ {
+  "id": "ltc-48eead80d9510cb9",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.458
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-49feaad77a31a379",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-4a3a9e8afc57cacd",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-4b0e0cc68908e66b",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 3.161
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-4bb0f4d8f2d5dfc5",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-4f97a785a29401d7",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-529d566db03377d9",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 1.847
+  }
+ },
+ {
+  "id": "ltc-53cd5c441ab99ef6",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-5830860485621c3f",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-589ef597acbe734b",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-58d5fad3420fe0c1",
+  "reason": "Rebuild the five marker lamps with enough reach for the ice chute."
+ },
+ {
+  "active": false,
+  "id": "ltc-59def9ddcfd3bee6",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-5ad717b841914a10",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 7.657
+  }
+ },
+ {
+  "id": "ltc-5b608da8aeac65f5",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 3.161
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-5be3b44a399457f1",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-5c831441067a6921",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 9.105
+  }
+ },
+ {
+  "id": "ltc-5d6401ea15242f05",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "id": "ltc-5e1b18bbbbe6b655",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.294
+  }
+ },
+ {
+  "id": "ltc-5e4d05fe12a5ece9",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 3.161
+  }
+ },
+ {
+  "id": "ltc-5e7fef4ce08dbe9a",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-5eb585bd6831ceee",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.337
+  }
+ },
+ {
+  "id": "ltc-6041168134867a93",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 9.093
+  }
+ },
+ {
+  "id": "ltc-63329db4b217e79a",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.396
+  }
+ },
+ {
+  "id": "ltc-642ea7ee8c101e13",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "id": "ltc-65402fb0c4a47a36",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.783
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-66994a4d6c094cf8",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-69aba33a070ea1ed",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-6a2341caee95766b",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 11.975
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-6bf6e57a2b015e39",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-6d48328ae33bfb34",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.625
+  }
+ },
+ {
+  "id": "ltc-6ddb334d24628b8d",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-6f363d70a8114a26",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "id": "ltc-6f8a68e5d31178af",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 9.147
+  }
+ },
+ {
+  "id": "ltc-6f95b4509bbe263b",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.796
+  }
+ },
+ {
+  "id": "ltc-6ff919f29f2d4687",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-70fee96256b5907a",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.329
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-726b896684b822f8",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-72c1d5403ae26798",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 21.484
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-741659f1bea57f63",
+  "reason": "Short extraction range stops above the cargo. Keep the tilted fixture."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 118,
+   "geometry": {
+    "center": [
+     -560.0,
+     218.15,
+     437.67
+    ],
+    "direction": [
+     -2.3099621864657703e-05,
+     -0.38459410428554414,
+     -0.9230857893041184
+    ],
+    "right": [
+     0.0009999841153784897,
+     -0.923085336905884,
+     0.3845938907745672
+    ],
+    "size": [
+     45.96,
+     17.68
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bay-ltc-741659f1bea57f63",
+   "mode": "static",
+   "owner": {
+    "original": "ltc-741659f1bea57f63",
+    "range": 960,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "bay-ltc-741659f1bea57f63",
+  "reason": "High bay work light over cargo."
+ },
+ {
+  "active": false,
+  "id": "ltc-75801d49f2080950",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-764e7104de02b067",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-76b0ad612fbebfd4",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-76b6c6596854b058",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-79065e0861edb927",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-7a31397f3fc1a341",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.335
+  }
+ },
+ {
+  "id": "ltc-7b692510b588ceb4",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-80e9f60d7c705b67",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 20.998
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-825319b441be2044",
+  "reason": "Rebuild the five marker lamps with enough reach for the ice chute."
+ },
+ {
+  "active": false,
+  "id": "ltc-877e18905d2b0316",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-887ae36c3e6eff87",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.329
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-8a3c82e13ca7c50c",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-8db9c9d4445bea23",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-8f137b0a7755b92f",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 21.565
+  }
+ },
+ {
+  "id": "ltc-90aac63f93f075dd",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.337
+  }
+ },
+ {
+  "id": "ltc-90e7bc100641fed5",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 3.161
+  }
+ },
+ {
+  "id": "ltc-9233929cd550fde3",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 2.502
+  }
+ },
+ {
+  "id": "ltc-92fc0ee4672e87f1",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.796
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-93998f8eb80e74bd",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-93ddd232679a8fe2",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.596
+  }
+ },
+ {
+  "id": "ltc-94367debd650349f",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.65
+  }
+ },
+ {
+  "id": "ltc-95c80065fc021381",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-97d01a34b459ffbd",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-98365c974878926f",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.4
+  }
+ },
+ {
+  "id": "ltc-98e008152bad6fe7",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 10.713
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-9aeb0ff01364794b",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-9bc9a669dbc6d622",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.783
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-9c25f70e1ba424cc",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-9ec2e4c6b620b26b",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-9ecfb4eb4211cb45",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-a0c3a6829a95806a",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.258
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-a411561fcd7c04db",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-a59b4d7972219e5b",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-a719adee217b55ac",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 21.565
+  }
+ },
+ {
+  "id": "ltc-a76cb3d53b0279db",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.625
+  }
+ },
+ {
+  "id": "ltc-aa64d7d70c99895a",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 9.159
+  }
+ },
+ {
+  "id": "ltc-aeb65672ce61b8f5",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-aeca038bd4744375",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 17.702
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-b000fa7615ff5fa4",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-b0bbb4ceb0aa379b",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 7.703
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-b148fbfc6ed11dbf",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-b1674ada2c12caef",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 20.998
+  }
+ },
+ {
+  "id": "ltc-b35578e7f878f8b5",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-b43327156940697f",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.329
+  }
+ },
+ {
+  "id": "ltc-b70ffa7c57cd1be9",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-bb853dd4a379d6aa",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-bbc2c41bc5b70b88",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-bcee819dca7c435e",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.785
+  }
+ },
+ {
+  "id": "ltc-c1413a4ebba01318",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.24
+  }
+ },
+ {
+  "id": "ltc-c142ba5d863803be",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.4
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-c2b1eebd75428c4f",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-c603201b671e746d",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-c8dc2cc8883921ac",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-c8e76ea2061ca458",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-cb80cf8d8d0e670e",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-cd4b196e1d1da877",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.607
+  }
+ },
+ {
+  "id": "ltc-cd5e88c8eedb833f",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.491
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-ce8f91c6d400a6b6",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-cf84a2177a7ea749",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-d1d2aea2909de988",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.258
+  }
+ },
+ {
+  "id": "ltc-d4c824135dc431e7",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.285
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-d5bc3025a06fbc71",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-d74811ba29d24315",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-d912288f7f14f63f",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.225
+  }
+ },
+ {
+  "id": "ltc-d9ee77d5c42952c9",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.621
+  }
+ },
+ {
+  "id": "ltc-da244b3b3e94a068",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 11.975
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-da93a36ef75e3f3e",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-db012e9879b22f27",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 2.502
+  }
+ },
+ {
+  "id": "ltc-db9a99fb88c9fd0b",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-dbe3b61df67f1f7e",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-dc817c8cbd621e64",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-de4368b7fde4022f",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-def952f0db9e9463",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-df6e80322af0bdf4",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.783
+  }
+ },
+ {
+  "id": "ltc-e051590dddf3af0f",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.47
+  }
+ },
+ {
+  "id": "ltc-e7681317ac988d7a",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 3.161
+  }
+ },
+ {
+  "id": "ltc-ea34a08a623b1bdf",
+  "reason": "Carry light from the overhead banks to the lower catwalk.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 18.0
+  }
+ },
+ {
+  "id": "ltc-eb9964321d0b67a3",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.329
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-ee4ed139a0a3bf4a",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-ef2a43f7069f6fcd",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-f1f00f29767d0e62",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.479
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-f3933c5425da3711",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-f53b7c5512599618",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 8.337
+  }
+ },
+ {
+  "id": "ltc-f54fbd917651e353",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.336
+  }
+ },
+ {
+  "id": "ltc-f5b2e1b96094554b",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.538
+  }
+ },
+ {
+  "id": "ltc-f5e9fcb5e4fa5bc1",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.258
+  }
+ },
+ {
+  "id": "ltc-f72bc5e05bee8a5d",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 21.621
+  }
+ },
+ {
+  "active": false,
+  "id": "ltc-f9fdc108985f42c6",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-fb38f8bbe36a8ab7",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "active": false,
+  "id": "ltc-fc4d22ec1d5540e2",
+  "reason": "Use one emitter for the complete recessed fixture."
+ },
+ {
+  "id": "ltc-fd144a8a51907469",
+  "reason": "Soft warm ceiling grid in occupied rooms.",
+  "set": {
+   "color": [
+    1,
+    0.91,
+    0.81
+   ],
+   "flux": 5.434
+  }
+ },
+ {
+  "id": "ltc-fdb9455e061d00e0",
+  "reason": "Keep blue-white pool under each hangar tube.",
+  "set": {
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 16.624
+  }
+ },
+ {
+  "active": false,
+  "id": "manual-clinic-door",
+  "reason": "Replace floating test panel with actual aisle fixtures."
+ },
+ {
+  "id": "model-1028-0",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-1028-1",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-1029-0",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-1029-1",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-1031-0",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-1031-1",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-1160-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1161-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1162-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1163-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1164-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1165-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1166-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1176-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1177-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1178-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1179-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1180-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1181-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1182-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1183-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1184-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1185-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1186-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1274-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1275-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1276-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-1289-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-1290-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1291-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1292-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1293-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1294-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1295-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1296-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1297-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1298-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1299-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1300-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1301-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1302-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1303-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1304-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-1305-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-175-0",
+  "reason": "Reading pool on bed.",
+  "set": {
+   "color": [
+    0.8,
+    0.92,
+    1
+   ],
+   "flux": 1.85
+  }
+ },
+ {
+  "id": "model-176-0",
+  "reason": "Reading pool on bed.",
+  "set": {
+   "color": [
+    0.8,
+    0.92,
+    1
+   ],
+   "flux": 1.85
+  }
+ },
+ {
+  "id": "model-177-0",
+  "reason": "Reading pool on bed.",
+  "set": {
+   "color": [
+    0.8,
+    0.92,
+    1
+   ],
+   "flux": 1.85
+  }
+ },
+ {
+  "id": "model-178-0",
+  "reason": "Reading pool on bed.",
+  "set": {
+   "color": [
+    0.8,
+    0.92,
+    1
+   ],
+   "flux": 1.85
+  }
+ },
+ {
+  "id": "model-179-0",
+  "reason": "Reading pool on bed.",
+  "set": {
+   "color": [
+    0.8,
+    0.92,
+    1
+   ],
+   "flux": 1.85
+  }
+ },
+ {
+  "id": "model-180-0",
+  "reason": "Reading pool on bed.",
+  "set": {
+   "color": [
+    0.8,
+    0.92,
+    1
+   ],
+   "flux": 1.85
+  }
+ },
+ {
+  "id": "model-181-0",
+  "reason": "Reading pool on bed.",
+  "set": {
+   "color": [
+    0.8,
+    0.92,
+    1
+   ],
+   "flux": 1.85
+  }
+ },
+ {
+  "id": "model-288-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-295-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-297-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-298-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-302-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-303-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-304-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-328-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-331-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-332-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-347-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-376-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-377-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-379-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-380-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-391-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-392-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-403-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-405-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-406-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-408-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-412-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-414-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-416-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-418-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-442-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-470-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-497-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-499-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-501-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-502-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-504-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-506-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-508-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-520-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-522-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-524-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-526-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-528-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-530-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-540-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-541-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-542-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-543-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-544-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-545-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-546-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-547-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-549-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-551-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-554-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-556-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-573-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-576-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-576-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-577-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-577-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-578-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-578-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-579-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-579-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-580-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-580-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-581-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-581-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-582-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-582-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-583-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-583-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-584-0",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-584-1",
+  "reason": "Blue vertical ribs frame the power hall.",
+  "set": {
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 17.0
+  }
+ },
+ {
+  "id": "model-588-0",
+  "reason": "Cyan cylinder spill in the infirmary.",
+  "set": {
+   "color": [
+    0.18,
+    0.53,
+    1
+   ],
+   "flux": 9.0
+  }
+ },
+ {
+  "id": "model-614-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-615-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-616-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-617-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-621-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-639-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-640-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-641-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-642-0",
+  "reason": "Local amber heat without flooding the room.",
+  "set": {
+   "color": [
+    1,
+    0.205,
+    0.038
+   ],
+   "flux": 2.4
+  }
+ },
+ {
+  "id": "model-659-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-661-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-663-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-664-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-666-0",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-666-1",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-668-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-670-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-672-0",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-672-1",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-676-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 4.0
+  }
+ },
+ {
+  "id": "model-677-0",
+  "reason": "Cyan cylinder spill in the infirmary.",
+  "set": {
+   "color": [
+    0.18,
+    0.53,
+    1
+   ],
+   "flux": 9.0
+  }
+ },
+ {
+  "id": "model-678-0",
+  "reason": "Cyan cylinder spill in the infirmary.",
+  "set": {
+   "color": [
+    0.18,
+    0.53,
+    1
+   ],
+   "flux": 9.0
+  }
+ },
+ {
+  "id": "model-683-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-686-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-687-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-688-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-694-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-695-0",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-695-1",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-696-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-697-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-698-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-759-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-761-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-763-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-765-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-767-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-778-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-781-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-782-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-790-0",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-790-1",
+  "reason": "Portable work lamp aimed across debris.",
+  "set": {
+   "color": [
+    1,
+    0.86,
+    0.65
+   ],
+   "flux": 3.2
+  }
+ },
+ {
+  "id": "model-794-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "id": "model-820-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-822-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-828-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-829-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-831-0",
+  "reason": "Low path markers, keep the overhead key dominant.",
+  "set": {
+   "color": [
+    0.8,
+    0.91,
+    1
+   ],
+   "flux": 1.45
+  }
+ },
+ {
+  "id": "model-837-0",
+  "reason": "Warm doorway rhythm, stronger on the broken perimeter.",
+  "set": {
+   "color": [
+    1,
+    0.76,
+    0.51
+   ],
+   "flux": 2.6
+  }
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 16,
+   "geometry": {
+    "center": [
+     211.395,
+     548.7825,
+     181.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-02b68cff0206e22e",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-02b68cff0206e22e",
+     "ltc-a411561fcd7c04db",
+     "ltc-c2b1eebd75428c4f",
+     "ltc-def952f0db9e9463"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-02b68cff0206e22e",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -1088.5375,
+     1024.52,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-1a1c92332e07a854",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-1a1c92332e07a854",
+     "ltc-5830860485621c3f",
+     "ltc-b000fa7615ff5fa4",
+     "ltc-fb38f8bbe36a8ab7"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-1a1c92332e07a854",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -152.5375,
+     1544.52,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-1aab20cb04de9f1d",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-1aab20cb04de9f1d",
+     "ltc-1c4c656f375f7932",
+     "ltc-3ed93b6e0d1e0e58",
+     "ltc-b148fbfc6ed11dbf"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-1aab20cb04de9f1d",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -1000.5375,
+     -519.48,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-1c0035ba15a91736",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-1c0035ba15a91736",
+     "ltc-44ec107b14e99be3",
+     "ltc-9c25f70e1ba424cc",
+     "ltc-c8e76ea2061ca458"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-1c0035ba15a91736",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 16,
+   "geometry": {
+    "center": [
+     715.395,
+     548.7825,
+     181.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-1d18266b7a61170d",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-1d18266b7a61170d",
+     "ltc-4bb0f4d8f2d5dfc5",
+     "ltc-764e7104de02b067",
+     "ltc-d74811ba29d24315"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-1d18266b7a61170d",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -1088.5375,
+     0.5199999999999999,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-1e472b5bc3cc9e51",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-1e472b5bc3cc9e51",
+     "ltc-66994a4d6c094cf8",
+     "ltc-ce8f91c6d400a6b6",
+     "ltc-fc4d22ec1d5540e2"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-1e472b5bc3cc9e51",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     3833.92,
+     157.08,
+     121.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-3d3e7f380853bd1e",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-3d3e7f380853bd1e"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-3d3e7f380853bd1e",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -1960.5375,
+     88.52,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-3e449d13a8ca4cb8",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-3e449d13a8ca4cb8",
+     "ltc-5be3b44a399457f1",
+     "ltc-9aeb0ff01364794b",
+     "ltc-ef2a43f7069f6fcd"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-3e449d13a8ca4cb8",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -152.58249999999998,
+     -519.475,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-3f96344213135739",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-3f96344213135739",
+     "ltc-726b896684b822f8",
+     "ltc-76b6c6596854b058",
+     "ltc-da93a36ef75e3f3e"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-3f96344213135739",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     3833.92,
+     317.08,
+     121.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-49feaad77a31a379",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-49feaad77a31a379"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-49feaad77a31a379",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 16,
+   "geometry": {
+    "center": [
+     3806.7275,
+     -831.4725000000001,
+     661.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-4a3a9e8afc57cacd",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-4a3a9e8afc57cacd",
+     "ltc-76b0ad612fbebfd4",
+     "ltc-dbe3b61df67f1f7e",
+     "ltc-de4368b7fde4022f"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-4a3a9e8afc57cacd",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -1960.5375,
+     936.52,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-59def9ddcfd3bee6",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-59def9ddcfd3bee6",
+     "ltc-6bf6e57a2b015e39",
+     "ltc-97d01a34b459ffbd",
+     "ltc-f9fdc108985f42c6"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-59def9ddcfd3bee6",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 16,
+   "geometry": {
+    "center": [
+     7484.462500000001,
+     -2083.645,
+     369.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-75801d49f2080950",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-75801d49f2080950",
+     "ltc-877e18905d2b0316",
+     "ltc-d5bc3025a06fbc71",
+     "ltc-ee4ed139a0a3bf4a"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-75801d49f2080950",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 68,
+   "geometry": {
+    "center": [
+     -1000.5375,
+     1544.52,
+     293.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-8a3c82e13ca7c50c",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-8a3c82e13ca7c50c",
+     "ltc-93998f8eb80e74bd",
+     "ltc-c603201b671e746d",
+     "ltc-f3933c5425da3711"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-8a3c82e13ca7c50c",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     3337.92,
+     157.08,
+     121.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-cb80cf8d8d0e670e",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-cb80cf8d8d0e670e"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-cb80cf8d8d0e670e",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.94,
+    0.86
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     3337.92,
+     317.08,
+     121.75
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     18,
+     18
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "recess-ltc-cf84a2177a7ea749",
+   "mode": "static",
+   "owner": {
+    "parts": [
+     "ltc-cf84a2177a7ea749"
+    ],
+    "shader": "textures/hoth/light_01b"
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "recess-ltc-cf84a2177a7ea749",
+  "reason": "One downlight per lens, clear of the trim."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 13,
+   "geometry": {
+    "center": [
+     -1731.0,
+     205.0,
+     635.0
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     10,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "chute-9394",
+   "mode": "static",
+   "owner": {
+    "surface": 9394
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "chute-9394",
+  "reason": "Blue wayfinding along the upper snow shaft."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 13,
+   "geometry": {
+    "center": [
+     -1892.0,
+     655.0,
+     1320.0
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     10,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "chute-9395",
+   "mode": "static",
+   "owner": {
+    "surface": 9395
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "chute-9395",
+  "reason": "Blue wayfinding along the upper snow shaft."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 13,
+   "geometry": {
+    "center": [
+     -1900.0,
+     582.0,
+     1069.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     -0.0,
+     1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "chute-9396",
+   "mode": "static",
+   "owner": {
+    "surface": 9396
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "chute-9396",
+  "reason": "Blue wayfinding along the upper snow shaft."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 13,
+   "geometry": {
+    "center": [
+     -1907.0,
+     399.0,
+     929.0
+    ],
+    "direction": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "right": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "size": [
+     10,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "chute-9397",
+   "mode": "static",
+   "owner": {
+    "surface": 9397
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "chute-9397",
+  "reason": "Blue wayfinding along the upper snow shaft."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 13,
+   "geometry": {
+    "center": [
+     -1913.0,
+     233.99939012527466,
+     855.6257623434067
+    ],
+    "direction": [
+     0.0,
+     0.6246950626373291,
+     -0.7808688282966614
+    ],
+    "right": [
+     -0.0,
+     0.7808688094430303,
+     0.6246950475544242
+    ],
+    "size": [
+     10,
+     10
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "chute-9398",
+   "mode": "static",
+   "owner": {
+    "surface": 9398
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "chute-9398",
+  "reason": "Blue wayfinding along the upper snow shaft."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7964.0,
+     -960.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9410",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9410
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9410",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7964.0,
+     -1088.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9412",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9412
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9412",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7964.0,
+     -1216.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9415",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9415
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9415",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7936.0,
+     -1628.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9433",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9433
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9433",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7936.0,
+     -1748.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9436",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9436
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9436",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7936.0,
+     -1866.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9440",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9440
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9440",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7936.0,
+     -1986.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9442",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9442
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9442",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7936.0,
+     -2104.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9446",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9446
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9446",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7912.0,
+     -1268.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9452",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9452
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9452",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7888.0,
+     -1584.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9459",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9459
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9459",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7884.0,
+     -2150.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9465",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9465
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9465",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7808.0,
+     -1800.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9473",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9473
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9473",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7808.0,
+     -1912.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9476",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9476
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9476",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7784.0,
+     -1268.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9483",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9483
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9483",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7748.0,
+     -2148.0,
+     287.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9492",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9492
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9492",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7734.0,
+     -908.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9498",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9498
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9498",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7552.0,
+     -1696.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9511",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9511
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9511",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7488.0,
+     -908.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9518",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9518
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9518",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7476.0,
+     -1088.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9527",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9527
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9527",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7476.0,
+     -1216.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9529",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9529
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9529",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7422.0,
+     -1696.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9536",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9536
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9536",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7290.0,
+     -1696.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9541",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9541
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9541",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7156.0,
+     -1696.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9547",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9547
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9547",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     7058.0,
+     -1712.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9555",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9555
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9555",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     6854.0,
+     -1712.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9563",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9563
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9563",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     6526.0,
+     -1712.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9574",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9574
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9574",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     6510.0,
+     460.0,
+     -17.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9580",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9580
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9580",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     6188.0,
+     -1546.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9604",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9604
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9604",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     6188.0,
+     -1694.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9606",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9606
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9606",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     6188.0,
+     -1842.0,
+     371.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9609",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9609
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9609",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5332.0,
+     -352.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9625",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9625
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9625",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5332.0,
+     -480.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9628",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9628
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9628",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5332.0,
+     -608.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9630",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9630
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9630",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5332.0,
+     -736.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9634",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9634
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9634",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5323.0,
+     -960.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9639",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9639
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9639",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5248.0,
+     -268.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9647",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9647
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9647",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5120.0,
+     -268.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9670",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9670
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9670",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     5024.0,
+     -1225.0,
+     567.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9675",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9675
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9675",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4994.0,
+     -268.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9682",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9682
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9682",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4900.0,
+     -1225.0,
+     567.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9692",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9692
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9692",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4864.0,
+     -268.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9709",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9709
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9709",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4776.0,
+     -1225.0,
+     567.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9724",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9724
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9724",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4734.0,
+     -268.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9742",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9742
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9742",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4648.0,
+     -1225.0,
+     567.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9752",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9752
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9752",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4606.0,
+     -268.0,
+     439.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9771",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9771
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9771",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4396.0,
+     -1655.0,
+     535.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9799",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9799
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9799",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4347.0,
+     -2272.0,
+     599.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9806",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9806
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9806",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4276.0,
+     -2201.0,
+     599.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9817",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9817
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9817",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4276.0,
+     -2343.0,
+     599.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9822",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9822
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9822",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4266.0,
+     -1655.0,
+     535.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9826",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9826
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9826",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4238.0,
+     -848.0,
+     231.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9836",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9836
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9836",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4238.0,
+     -848.0,
+     111.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9839",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9839
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9839",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4205.0,
+     -2272.0,
+     599.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9844",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9844
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9844",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4136.0,
+     -1655.0,
+     535.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9851",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9851
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9851",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     4085.0,
+     836.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9872",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9872
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9872",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     4085.0,
+     704.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9876",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9876
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9876",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     4006.0,
+     -1655.0,
+     535.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9891",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9891
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9891",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3968.0,
+     1013.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9897",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9897
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9897",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3904.0,
+     824.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9904",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9904
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9904",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3844.0,
+     1013.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9915",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9915
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9915",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3836.0,
+     756.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9921",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9921
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9921",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3832.0,
+     896.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9927",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9927
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9927",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     3812.0,
+     -1140.0,
+     191.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9937",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9937
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9937",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     3808.0,
+     -252.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9942",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9942
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9942",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     3808.0,
+     -520.0,
+     191.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9948",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9948
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9948",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     3808.0,
+     -680.0,
+     191.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9953",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9953
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9953",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     3808.0,
+     -984.0,
+     191.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9958",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9958
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9958",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     3808.0,
+     -1262.0,
+     111.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9963",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9963
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9963",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3776.0,
+     512.0,
+     95.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9976",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9976
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9976",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.85,
+    0.67
+   ],
+   "flux": 5.5,
+   "geometry": {
+    "center": [
+     3776.0,
+     -32.0,
+     95.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9978",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9978
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9978",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3776.0,
+     606.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9984",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9984
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9984",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3764.0,
+     826.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9989",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9989
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9989",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3588.0,
+     850.0,
+     151.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-9999",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 9999
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-9999",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3586.0,
+     736.0,
+     151.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10005",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10005
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10005",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3584.0,
+     628.0,
+     151.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10011",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10011
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10011",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3404.0,
+     824.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10034",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10034
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10034",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3392.0,
+     512.0,
+     95.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10042",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10042
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10042",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3394.0,
+     606.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10047",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10047
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10047",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3334.0,
+     896.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10054",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10054
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10054",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3334.0,
+     756.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10059",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10059
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10059",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3328.0,
+     1013.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10064",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10064
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10064",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3264.0,
+     828.0,
+     183.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10070",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10070
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10070",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3200.0,
+     1013.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10077",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10077
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10077",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3083.0,
+     832.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10085",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10085
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10085",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.73,
+    0.88,
+    1
+   ],
+   "flux": 3.6,
+   "geometry": {
+    "center": [
+     3083.0,
+     704.0,
+     119.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.0,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     10,
+     4
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "pin-10089",
+   "mode": "static",
+   "owner": {
+    "shader": "textures/colors/white",
+    "surface": 10089
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "pin-10089",
+  "reason": "Recessed white service lamp omitted from shader extraction."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7125.8,
+     657.6,
+     -75.19999999999999
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-606",
+   "mode": "static",
+   "owner": {
+    "entity": 606,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-606",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7096.8,
+     657.6,
+     -75.19999999999999
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-607",
+   "mode": "static",
+   "owner": {
+    "entity": 607,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-607",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7043.2,
+     590.4,
+     -75.19999999999999
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-608",
+   "mode": "static",
+   "owner": {
+    "entity": 608,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-608",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7096.8,
+     497.6,
+     -75.19999999999999
+    ],
+    "direction": [
+     6.123233995736766e-17,
+     1.0,
+     0.0
+    ],
+    "right": [
+     -1.0,
+     6.123233995736766e-17,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-609",
+   "mode": "static",
+   "owner": {
+    "entity": 609,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-609",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7318.4,
+     589.8,
+     -50.199999999999996
+    ],
+    "direction": [
+     -1.0,
+     1.2246467991473532e-16,
+     0.0
+    ],
+    "right": [
+     -1.2246467991473532e-16,
+     -1.0,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-610",
+   "mode": "static",
+   "owner": {
+    "entity": 610,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-610",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7328.999285732506,
+     814.8894444302729,
+     -51.199999999999996
+    ],
+    "direction": [
+     -0.7071067811865475,
+     0.7071067811865476,
+     0.0
+    ],
+    "right": [
+     -0.7071067811865476,
+     -0.7071067811865475,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-611",
+   "mode": "static",
+   "owner": {
+    "entity": 611,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-611",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7072.2,
+     430.4,
+     -75.19999999999999
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-612",
+   "mode": "static",
+   "owner": {
+    "entity": 612,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-612",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.35,
+    1,
+    0.76
+   ],
+   "flux": 0.85,
+   "geometry": {
+    "center": [
+     7159.2,
+     430.4,
+     -75.19999999999999
+    ],
+    "direction": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0.0
+    ],
+    "right": [
+     1.0,
+     -1.8369701987210297e-16,
+     0.0
+    ],
+    "size": [
+     19,
+     14
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "display-613",
+   "mode": "static",
+   "owner": {
+    "entity": 613,
+    "model": "models/map_objects/hoth/console_on.md3",
+    "range": 110
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "display-613",
+  "reason": "Short green spill from powered terminals only."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1460.0,
+     776.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     1.2246467991473532e-16,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1168",
+   "mode": "static",
+   "owner": {
+    "entity": 1168,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1168",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1928.0,
+     236.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1169",
+   "mode": "static",
+   "owner": {
+    "entity": 1169,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1169",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1928.0,
+     492.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1170",
+   "mode": "static",
+   "owner": {
+    "entity": 1170,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1170",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1716.0,
+     776.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     1.2246467991473532e-16,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1172",
+   "mode": "static",
+   "owner": {
+    "entity": 1172,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1172",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1132.0,
+     -392.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1173",
+   "mode": "static",
+   "owner": {
+    "entity": 1173,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1173",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1132.0,
+     -648.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.8369701987210297e-16,
+     -1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1174",
+   "mode": "static",
+   "owner": {
+    "entity": 1174,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1174",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1432.0,
+     -868.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     -2.4492935982947064e-16,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1175",
+   "mode": "static",
+   "owner": {
+    "entity": 1175,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1175",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     2600.0,
+     -868.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     -2.4492935982947064e-16,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1188",
+   "mode": "static",
+   "owner": {
+    "entity": 1188,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1188",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     2900.0,
+     -646.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1189",
+   "mode": "static",
+   "owner": {
+    "entity": 1189,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1189",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     2900.0,
+     -390.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1190",
+   "mode": "static",
+   "owner": {
+    "entity": 1190,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1190",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     2900.0,
+     -134.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1191",
+   "mode": "static",
+   "owner": {
+    "entity": 1191,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1191",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     7362.0,
+     -388.0,
+     -11.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     -2.4492935982947064e-16,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1193",
+   "mode": "static",
+   "owner": {
+    "entity": 1193,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1193",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     6910.0,
+     -388.0,
+     -11.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1.0,
+     -2.4492935982947064e-16,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1194",
+   "mode": "static",
+   "owner": {
+    "entity": 1194,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1194",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     6652.0,
+     -126.0,
+     -11.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1195",
+   "mode": "static",
+   "owner": {
+    "entity": 1195,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1195",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     6652.0,
+     130.0,
+     -11.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1196",
+   "mode": "static",
+   "owner": {
+    "entity": 1196,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1196",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     6652.0,
+     722.0,
+     -11.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     6.123233995736766e-17,
+     1.0,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1197",
+   "mode": "static",
+   "owner": {
+    "entity": 1197,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1197",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1204.0,
+     776.0,
+     121.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     -1.0,
+     1.2246467991473532e-16,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1306",
+   "mode": "static",
+   "owner": {
+    "entity": 1306,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1306",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 10,
+   "geometry": {
+    "center": [
+     1012.0,
+     -76.0,
+     122.0
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     0.7071067811865474,
+     -0.7071067811865477,
+     0
+    ],
+    "size": [
+     146,
+     50
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "ice-1307",
+   "mode": "static",
+   "owner": {
+    "entity": 1307,
+    "model": "models/map_objects/hoth/hall.md3",
+    "range": 235
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "ice-1307",
+  "reason": "Soft transmitted light through the crown of the ice tunnel."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.9,
+    0.78
+   ],
+   "flux": 18,
+   "geometry": {
+    "center": [
+     5200,
+     -736,
+     537
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     116,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "store-9658",
+   "mode": "static",
+   "owner": {
+    "surface": 9658
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "store-9658",
+  "reason": "Storage aisle white strips."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    1,
+    0.9,
+    0.78
+   ],
+   "flux": 18,
+   "geometry": {
+    "center": [
+     5200,
+     -928,
+     537
+    ],
+    "direction": [
+     0,
+     0,
+     -1
+    ],
+    "right": [
+     1,
+     0,
+     0
+    ],
+    "size": [
+     116,
+     16
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "store-9664",
+   "mode": "static",
+   "owner": {
+    "surface": 9664
+   },
+   "role": "key",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "store-9664",
+  "reason": "Storage aisle white strips."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 255,
+   "geometry": {
+    "center": [
+     9199.122148108916,
+     -2056.2247679549637,
+     565.0521075229775
+    ],
+    "direction": [
+     -0.10973148638557893,
+     -0.7780959943704688,
+     -0.6184865596278085
+    ],
+    "right": [
+     0.9846232660466404,
+     0.0,
+     -0.17469122462117814
+    ],
+    "size": [
+     290,
+     180
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-76-9200",
+   "mode": "static",
+   "owner": {
+    "surface": 76
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-76-9200",
+  "reason": "Soft skylight through fractured ice. Local substitute for transmission."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 56,
+   "geometry": {
+    "center": [
+     10403.986271006828,
+     -2050.0,
+     152.06388844811985
+    ],
+    "direction": [
+     0.4982838758534584,
+     0.0,
+     -0.8670139439850176
+    ],
+    "right": [
+     0.8670139439850176,
+     -0.0,
+     0.4982838758534584
+    ],
+    "size": [
+     164,
+     94
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-12068-10400",
+   "mode": "static",
+   "owner": {
+    "surface": 12068
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-12068-10400",
+  "reason": "Soft skylight through fractured ice. Local substitute for transmission."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 15,
+   "geometry": {
+    "center": [
+     8398.95838424239,
+     126.12174004665522,
+     102.14781967341352
+    ],
+    "direction": [
+     -0.1302019697010514,
+     0.1402175058319015,
+     -0.9815225408233105
+    ],
+    "right": [
+     0.9913160239432813,
+     0.0,
+     -0.13150110521696592
+    ],
+    "size": [
+     100,
+     72
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-275-8400",
+   "mode": "static",
+   "owner": {
+    "surface": 275
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-275-8400",
+  "reason": "Soft skylight through fractured ice. Local substitute for transmission."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 6,
+   "geometry": {
+    "center": [
+     6656.554992261255,
+     459.44061498545983,
+     1.4472041153864623
+    ],
+    "direction": [
+     0.569374032656969,
+     -0.06992312681752251,
+     -0.8190994855766922
+    ],
+    "right": [
+     0.8211092467307137,
+     -0.0,
+     0.5707710617518376
+    ],
+    "size": [
+     74,
+     46
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-12322-6652",
+   "mode": "static",
+   "owner": {
+    "surface": 12322
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-12322-6652",
+  "reason": "Soft skylight through fractured ice. Local substitute for transmission."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 11,
+   "geometry": {
+    "center": [
+     7020.0,
+     660.0,
+     20.0
+    ],
+    "direction": [
+     0.0,
+     0.0,
+     -1.0
+    ],
+    "right": [
+     1.0,
+     -0.0,
+     0.0
+    ],
+    "size": [
+     102,
+     62
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-12217-7020",
+   "mode": "static",
+   "owner": {
+    "surface": 12217
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-12217-7020",
+  "reason": "Soft skylight through fractured ice. Local substitute for transmission."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 6,
+   "geometry": {
+    "center": [
+     7294.796367082656,
+     802.3942911298878,
+     18.927888620518605
+    ],
+    "direction": [
+     0.34954588533198816,
+     0.5492863912359816,
+     -0.7590139224351744
+    ],
+    "right": [
+     0.9083088662063591,
+     -0.0,
+     0.41830013575292846
+    ],
+    "size": [
+     66,
+     44
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-12217-7292",
+   "mode": "static",
+   "owner": {
+    "surface": 12217
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-12217-7292",
+  "reason": "Soft skylight through fractured ice. Local substitute for transmission."
+ },
+ {
+  "active": false,
+  "id": "ltc-101965ed7383658c",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     2348.07,
+     -447.25,
+     13.57
+    ],
+    "direction": [
+     -0.7071067811865476,
+     0.0,
+     -0.7071067811865476
+    ],
+    "right": [
+     0.0034999571257878126,
+     0.9999877502250893,
+     -0.0034999571257878126
+    ],
+    "size": [
+     35.9,
+     30.02
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bridge-ltc-101965ed7383658c",
+   "mode": "static",
+   "owner": {
+    "animated": false,
+    "confidence": 0.97,
+    "original": "ltc-101965ed7383658c",
+    "range": 580,
+    "review": false,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "bridge-ltc-101965ed7383658c",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "active": false,
+  "id": "ltc-4b0e0cc68908e66b",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     1748.42,
+     -447.25,
+     14.08
+    ],
+    "direction": [
+     0.7071067811865476,
+     0.0,
+     -0.7071067811865476
+    ],
+    "right": [
+     0.0034999571257878126,
+     0.9999877502250893,
+     0.0034999571257878126
+    ],
+    "size": [
+     35.9,
+     30.02
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bridge-ltc-4b0e0cc68908e66b",
+   "mode": "static",
+   "owner": {
+    "animated": false,
+    "confidence": 0.97,
+    "original": "ltc-4b0e0cc68908e66b",
+    "range": 580,
+    "review": false,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "bridge-ltc-4b0e0cc68908e66b",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "active": false,
+  "id": "ltc-5b608da8aeac65f5",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     1748.42,
+     -247.25,
+     14.08
+    ],
+    "direction": [
+     0.7071067811865476,
+     0.0,
+     -0.7071067811865476
+    ],
+    "right": [
+     0.0034999571257878126,
+     0.9999877502250893,
+     0.0034999571257878126
+    ],
+    "size": [
+     35.9,
+     30.02
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bridge-ltc-5b608da8aeac65f5",
+   "mode": "static",
+   "owner": {
+    "animated": false,
+    "confidence": 0.97,
+    "original": "ltc-5b608da8aeac65f5",
+    "range": 580,
+    "review": false,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "bridge-ltc-5b608da8aeac65f5",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "active": false,
+  "id": "ltc-5e4d05fe12a5ece9",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     1748.42,
+     -639.25,
+     14.08
+    ],
+    "direction": [
+     0.7071067811865476,
+     0.0,
+     -0.7071067811865476
+    ],
+    "right": [
+     0.0034999571257878126,
+     0.9999877502250893,
+     0.0034999571257878126
+    ],
+    "size": [
+     35.9,
+     30.02
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bridge-ltc-5e4d05fe12a5ece9",
+   "mode": "static",
+   "owner": {
+    "animated": false,
+    "confidence": 0.97,
+    "original": "ltc-5e4d05fe12a5ece9",
+    "range": 580,
+    "review": false,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "bridge-ltc-5e4d05fe12a5ece9",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "active": false,
+  "id": "ltc-90e7bc100641fed5",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     2348.07,
+     -247.25,
+     13.57
+    ],
+    "direction": [
+     -0.7071067811865476,
+     0.0,
+     -0.7071067811865476
+    ],
+    "right": [
+     0.0034999571257878126,
+     0.9999877502250893,
+     -0.0034999571257878126
+    ],
+    "size": [
+     35.9,
+     30.02
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bridge-ltc-90e7bc100641fed5",
+   "mode": "static",
+   "owner": {
+    "animated": false,
+    "confidence": 0.97,
+    "original": "ltc-90e7bc100641fed5",
+    "range": 580,
+    "review": false,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "bridge-ltc-90e7bc100641fed5",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "active": false,
+  "id": "ltc-e7681317ac988d7a",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": true,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": true,
+    "specular": true
+   },
+   "color": [
+    0.66,
+    0.86,
+    1
+   ],
+   "flux": 9,
+   "geometry": {
+    "center": [
+     2348.07,
+     -639.25,
+     13.57
+    ],
+    "direction": [
+     -0.7071067811865476,
+     0.0,
+     -0.7071067811865476
+    ],
+    "right": [
+     0.0034999571257878126,
+     0.9999877502250893,
+     -0.0034999571257878126
+    ],
+    "size": [
+     35.9,
+     30.02
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "bridge-ltc-e7681317ac988d7a",
+   "mode": "static",
+   "owner": {
+    "animated": false,
+    "confidence": 0.97,
+    "original": "ltc-e7681317ac988d7a",
+    "range": 580,
+    "review": false,
+    "shader": "textures/hoth/lights_tube"
+   },
+   "role": "key",
+   "source": "shader",
+   "units": "relative_flux_v1"
+  },
+  "id": "bridge-ltc-e7681317ac988d7a",
+  "reason": "Existing angled banks need to reach the lower bridge walkway."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 3,
+   "geometry": {
+    "center": [
+     7678.1661885380745,
+     -176.2246651649475,
+     -42.96944618225098
+    ],
+    "direction": [
+     -0.3056352436542511,
+     0.88997483253479,
+     0.3384256362915039
+    ],
+    "right": [
+     -0.7421457551676429,
+     0.0,
+     -0.6702385232785781
+    ],
+    "size": [
+     40,
+     30
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-turn-274",
+   "mode": "static",
+   "owner": {
+    "surface": 274
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-turn-274",
+  "reason": "Cold transmitted fill at the ice opening, keeping the corridor side darker."
+ },
+ {
+  "add": {
+   "channels": {
+    "direct": true,
+    "fog": false,
+    "indirect": true,
+    "liveDiffuse": false,
+    "objects": true,
+    "shadows": false,
+    "specular": true
+   },
+   "color": [
+    0.38,
+    0.65,
+    1
+   ],
+   "flux": 15,
+   "geometry": {
+    "center": [
+     10296.348211236298,
+     -562.3852469921112,
+     10.680851936340332
+    ],
+    "direction": [
+     0.05803520604968071,
+     -0.3975411653518677,
+     -0.9157471656799316
+    ],
+    "right": [
+     0.9979978523972325,
+     -0.0,
+     0.06324781901782686
+    ],
+    "size": [
+     106,
+     72
+    ],
+    "type": "rect"
+   },
+   "group": null,
+   "id": "frost-turn-12070",
+   "mode": "static",
+   "owner": {
+    "surface": 12070
+   },
+   "role": "fill",
+   "source": "manual",
+   "units": "relative_flux_v1"
+  },
+  "id": "frost-turn-12070",
+  "reason": "Cold transmitted fill at the ice opening, keeping the corridor side darker."
+ },
+ {
+  "id": "model-639-0",
+  "reason": "Warm landmark under the walkway.",
+  "set": {
+   "flux": 4.8
+  }
+ },
+ {
+  "id": "display-606",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ },
+ {
+  "id": "display-607",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ },
+ {
+  "id": "display-608",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ },
+ {
+  "id": "display-609",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ },
+ {
+  "id": "display-610",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ },
+ {
+  "id": "display-611",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ },
+ {
+  "id": "display-612",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ },
+ {
+  "id": "display-613",
+  "reason": "Local monitor spill. Keep green detail in the additive texture.",
+  "set": {
+   "flux": 0.22
+  }
+ }
+]
