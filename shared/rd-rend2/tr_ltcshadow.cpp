@@ -473,7 +473,7 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 		for (int i = 0; i < refdef->num_dlights; ++i)
 		{
 			dlight_t *light = &refdef->dlights[i];
-			if (light->areaType != DLIGHT_RECT || light->areaId < 0 ||
+			if (light->areaType != DLIGHT_RECT || light->areaId < 0 || ((light->areaFlags & LS_LOCAL) && light->noShadow) ||
 				(light->areaFlags & AREALIGHT_DYNAMIC))
 				continue;
 			qboolean build;

@@ -697,7 +697,7 @@ static void WP_Simulate( const trRefdef_t *refdef, const viewParms_t *view )
 	for ( int l = 0; l < refdef->num_dlights && numLights < (int)ARRAY_LEN(lights); l++ )
 	{
 		const dlight_t *dl = &refdef->dlights[l];
-		if ( dl->areaType != 0 || dl->radius <= 0.0f )
+		if ( (dl->areaFlags & LS_LOCAL) || dl->areaType != 0 || dl->radius <= 0.0f )
 			continue;
 		// attenuation reaches 0 at the radius (lightall CalcLightAttenuation)
 		if ( Distance(dl->origin, camera) > radius + dl->radius )

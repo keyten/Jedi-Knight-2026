@@ -792,7 +792,10 @@ void R_ForwardPlusPrepareScene( const trRefdef_t *refdef )
 		s_fp.importance[i] = R_DlightImportance(refdef->dlights + i, refdef->vieworg);
 		s_fp.order[i] = i;
 	}
-	std::sort(s_fp.order, s_fp.order + n, [](int a, int b) {
+	std::sort(s_fp.order, s_fp.order + n, [refdef](int a, int b) {
+		const int localA = refdef->dlights[a].areaFlags & LS_LOCAL;
+		const int localB = refdef->dlights[b].areaFlags & LS_LOCAL;
+		if (localA != localB) return localA < localB;
 		return s_fp.importance[a] != s_fp.importance[b] ?
 			s_fp.importance[a] > s_fp.importance[b] : a < b;
 	});
@@ -1358,7 +1361,7 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 		{
 			const float projected = (dl->spotShadowSlot >= 0 && dl->spotShadowSlot == s_fp.shadowSlot[i]) ? 1.0f : 0.0f;
 			VectorSet4(t + 8, (float)s_fp.shadowSlot[i], cookiesActive ? (float)dl->cookieLayer : -1.0f,
-				dl->spotCosInner, projected);
+				dl->spotCosInner, (dl->areaFlags & LS_LOCAL) ? R_LocalSpotTag(dl->areaFlags) : projected);
 		}
 		else
 			VectorSet4(t + 8,

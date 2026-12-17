@@ -3074,7 +3074,7 @@ static void RB_IterateStagesGlass(shaderCommands_t *input, const VertexArraysPro
 	for (int i = 0; i < backEnd.refdef.num_dlights; ++i)
 	{
 		const dlight_t& light = backEnd.refdef.dlights[i];
-		if (light.areaType || light.spot || light.radius <= 0) continue;
+		if ((light.areaFlags & LS_LOCAL) || light.areaType || light.spot || light.radius <= 0) continue;
 		vec3_t offset;
 		VectorSubtract(light.origin, backEnd.viewParms.ori.origin, offset);
 		const float distance = VectorLengthSquared(offset);

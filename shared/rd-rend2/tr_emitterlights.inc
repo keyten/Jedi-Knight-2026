@@ -1190,7 +1190,7 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     const bool profile = s_probeEmitterCollection && r_characterLightProfile->integer == 1;
     using Clock = std::chrono::steady_clock;
     const auto start = profile ? Clock::now() : Clock::time_point{};
-    for (const int s : FogNearbyWorldEmitters(world,viewOrigin)) {
+    if (!s_localScene) for (const int s : FogNearbyWorldEmitters(world,viewOrigin)) {
         if (context.triangles>=FogEmitterTriangleLimit()) break;
         FogBsp(tr.world->surfaces+world.firstSurface+s,nullptr,patches);
     }

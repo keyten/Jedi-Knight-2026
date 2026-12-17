@@ -42,6 +42,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 
 #include "tr_local.h"
 #include "tr_loadprofile.h"
+#include "lightscene.h"
 #include "json.h"
 #include "lightrecon/emission_geometry.h"
 #include "tr_ltc_data.h"
@@ -64,6 +65,8 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 
 struct mapAreaLight_t
 {
+	int localFlags;
+	bool noShadow;
 	int type;					// DLIGHT_RECT, DLIGHT_LINE
 	vec3_t center;
 	vec3_t right;
@@ -403,6 +406,8 @@ static void R_ClearImageAverages( void );
 static void R_ClearAreaCandidates( void );
 static void R_ClearFogEmitterCache( void );
 
+#include "tr_lightscene_local.inc"
+
 static void R_CacheMapAreaLightMetrics( void )
 {
 	s_mapInfluences.clear();
@@ -431,6 +436,11 @@ static void R_LoadAreaLightFile( void )
 	s_al.lights.clear();
 	s_previousMapSelection.clear();
 	s_al.selected = -1;
+	if (R_LocalSceneRequested())
+	{
+		BuildLocalLights();
+		if (s_localScene) return;
+	}
 	if ( !s_al.mapName[0] )
 		return;
 
@@ -495,6 +505,7 @@ void R_LoadAreaLights( const char *mapName )
 
 void R_ClearAreaLights( void )
 {
+	ResetLocalLights();
 	R_EmitterProbeClear();
 	R_LtcShadowInvalidate();
 	s_al.lights.clear();
@@ -519,6 +530,7 @@ void R_ReloadAreaLights_f( void )
 		ri.Printf(PRINT_ALL, "r_ltcReloadLights: no map loaded\n");
 		return;
 	}
+	if (s_localScene) { R_LocalSceneReport(); return; }
 	R_LtcShadowInvalidate();
 	R_LoadAreaLightFile();
 	R_CacheMapAreaLightMetrics();
@@ -644,7 +656,7 @@ void R_LtcSelectionStats_f(void)
 void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *renderViews, int numRenderViews)
 {
 	s_selectionStats = {};
-	if ( !s_al.active || (fd->rdflags & RDF_NOWORLDMODEL) || !tr.world )
+	if ( (!s_al.active && !s_localScene) || (fd->rdflags & RDF_NOWORLDMODEL) || !tr.world )
 		return;
 
 	const auto start = std::chrono::steady_clock::now();
@@ -662,6 +674,16 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	s_selectionStats.views = numViews;
 
 	extern int r_numdlights, r_firstSceneDlight;
+	if (s_localScene)
+	{
+		for (auto &c : localCounts) c.visible = c.submitted = 0;
+		localCounts[2].unsupported = localCounts[2].total;
+		localCounts[3].unsupported = localCounts[3].total;
+		for (const auto &p : localPoints) --localCounts[p.light.spot ? 3 : 2].unsupported;
+		SubmitLocalPoints(views.data(), numViews, Q_max(0, R_DlightCapacity() - r_numdlights));
+		if (!s_al.active) return;
+		std::fill(localVisible.begin(), localVisible.end(), 0);
+	}
 	const bool cull = r_ltcCull->integer != 0;
 	if (cull)
 	{
@@ -728,6 +750,11 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 			const float score = influence.Importance(distSq, s_previousMapSelection[i] != 0);
 			if (!(score > 0.0f) || !std::isfinite(score))
 				return;
+			if (s_localScene && !localVisible[i])
+			{
+				localVisible[i] = 1;
+				++localCounts[s_al.lights[i].type == DLIGHT_LINE].visible;
+			}
 			++s_selectionStats.eligible;
 			if (cull)
 				Rend2Ltc::KeepBest(ranked, {-score, i}, budget);
@@ -737,7 +764,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		if (cull)
 		{
 			s_selectionStats.nodes += s_mapLightTree.Query(view, admit, [&]() {
-				return (int)ranked.size() == budget ? -ranked.front().first : 0.0f;
+				return !s_localScene && (int)ranked.size() == budget ? -ranked.front().first : 0.0f;
 			});
 			std::sort_heap(ranked.begin(), ranked.end());
 		}
@@ -782,13 +809,19 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		if (r_pbrPhysical->integer && !l->physical && tr.world)
 			compatibility = tr.world->pbrLegacyCalibration;
 		VectorScale(l->color, l->intensity * scale * compatibility, radiance);
-		int flags = R_MapLightFlags(l);
+		int flags = l->localFlags ? l->localFlags | (l->twoSided ? AREALIGHT_TWO_SIDED : 0) : R_MapLightFlags(l);
 		if ( i == s_al.selected )
 			flags |= AREALIGHT_SELECTED;
-		if ( !R_AddAreaDlight(l->type, l->center, l->right, l->up, l->halfWidth, l->halfHeight,
-				l->halfDiagonal, l->range, radiance, flags, i, l->physical) )
+		auto *submitted = R_AddAreaDlight(l->type, l->center, l->right, l->up, l->halfWidth, l->halfHeight,
+				l->halfDiagonal, l->range, radiance, flags, i, l->physical);
+		if (!submitted)
 		{
 			break;
+		}
+		if (l->localFlags)
+		{
+			submitted->noShadow = l->noShadow ? qtrue : qfalse;
+			++localCounts[l->type == DLIGHT_LINE].submitted;
 		}
 		s_previousMapSelection[i] = 1;
 		s_previousMapLights.push_back(i);
@@ -798,6 +831,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	s_selectionStats.selected = (int)s_previousMapLights.size();
 	s_selectionStats.milliseconds =
 		std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+	if (s_localScene) localMilliseconds = s_selectionStats.milliseconds;
 }
 
 static void R_AddRuntimeAreaLight( const vec3_t center, const vec3_t right, const vec3_t up,

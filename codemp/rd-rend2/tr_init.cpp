@@ -639,7 +639,7 @@ cvar_t  *r_forwardPlusDebug;
 cvar_t  *r_forwardPlusDebugLight;
 cvar_t  *r_forwardPlusMaxShadowLights;
 cvar_t  *r_forwardPlusCompute;
-cvar_t *r_lightScene;
+cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
 cvar_t  *r_ltcAreaLights;
 cvar_t  *r_ltcDebug;
 cvar_t  *r_ltcDebugLight;
@@ -2980,6 +2980,8 @@ void R_Register( void )
 	r_forwardPlusCompute = R_Cvar( "r_forwardPlusCompute", "1", CVAR_ARCHIVE, "Forward+: 1 = cluster lists built by a GL 4.3 compute shader when available (r_gl43), 0 = built on the CPU" );
 	R_CvarRange( r_forwardPlusCompute, 0, 1, qtrue );
 
+	r_lightSceneLocal = R_CvarInt("r_lightSceneLocal", "0", CVAR_LATCH, 0, 1, "LightScene 2 static local specular and fog (vid_restart)");
+	r_lightSceneCookies = R_CvarInt("r_lightSceneCookies", "0", CVAR_LATCH, 0, 1, "Enable authored LightScene spot cookies (vid_restart)");
 	r_lightScene = R_CvarInt("r_lightScene", "0", CVAR_LATCH, 0, 2, "Static LightScene: 0 off, 1 validate, 2 allow consumers (vid_restart)");
 	r_ltcAreaLights = R_Cvar( "r_ltcAreaLights", "0", CVAR_ARCHIVE | CVAR_LATCH, "LTC rectangle / line area lights (maps/<map>.arealights.json, saber lines), requires r_forwardPlus 1" );
 	r_ltcDebug = R_Cvar( "r_ltcDebug", "0", CVAR_CHEAT | CVAR_LATCH, "LTC debug: 1-8 lighting, 9 static visibility, 10 cache slot, 11 saber cube, 12 saber screen, 13 confidence, 14 hybrid visibility" );

@@ -1575,7 +1575,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	{
 		const dlight_t *dl = sceneLights + lightIndexes[i];
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
-			r_ltcSaberAreaLights->integer != 2);
+			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
 		vec3_t nearest;
 		VectorCopy(dl->origin, nearest);
 		float radius = dl->radius;
@@ -1619,8 +1619,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	for ( int i = 0; i < numSceneLights; i++ )
 	{
 		const dlight_t *dl = sceneLights + candidates[i].light;
+		if ((dl->areaFlags & LS_LOCAL) && (!(dl->areaFlags & LS_FOG) ||
+			(dl->areaType != DLIGHT_POINT && (!r_volumetricAreaLights->integer ||
+				R_CompareOff(RC_VOLUMETRICAREALIGHTS))))) continue;
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
-			r_ltcSaberAreaLights->integer != 2);
+			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
 		froxelLightRange_t *range = &ranges[numLights];
 		if ( !R_VolumetricLightRange(view, froxelProjection, dl, lineFog, tileSize, tilesX, tilesY, range) )
 			continue;
@@ -1652,7 +1655,9 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			// The API's range is the old single-blade point-light radius in SP.
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
-			if (r_pbrPhysical->integer)
+			if (dl->areaFlags & LS_LOCAL)
+				VectorSet4(t + 4, dl->color[0]*.25f, dl->color[1]*.25f, dl->color[2]*.25f, -1.f);
+			else if (r_pbrPhysical->integer)
 				VectorSet4(t + 4, dl->areaFogColor[0], dl->areaFogColor[1],
 					dl->areaFogColor[2], (float)shadowLayer);
 			else
@@ -1679,7 +1684,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2], dl->radius);
 			VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], (float)shadowLayer);
 			VectorSet4(t + 8, dl->spotDir[0], dl->spotDir[1], dl->spotDir[2], dl->spotCosOuter);
-			VectorSet4(t + 12, dl->spotCosInner, projected,
+			VectorSet4(t + 12, dl->spotCosInner, (dl->areaFlags & LS_LOCAL) ? R_LocalSpotTag(dl->areaFlags) : projected,
 				cookiesActive ? (float)dl->cookieLayer : -1.0f, dl->cookieRoll);
 			VectorSet4(t + 16, dl->emitterRadius, 0.0f, 0.0f, 0.0f);
 		}

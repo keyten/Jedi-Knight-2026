@@ -774,7 +774,14 @@ extern cvar_t  *r_forwardPlusDebugLight;
 extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
-extern cvar_t *r_lightScene;
+extern cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
+inline bool R_LocalSceneRequested()
+{
+	return r_lightScene && r_lightScene->integer == 2 && r_lightSceneLocal && r_lightSceneLocal->integer == 1;
+}
+void R_LocalSceneReport();
+void R_LocalSceneReleaseCookies();
+int R_LocalSceneCookie(const char *path, const char *key, bool rgb);
 inline bool R_LightSceneEnabled() { return r_lightScene && (r_lightScene->integer == 1 || r_lightScene->integer == 2); }
 void R_LightSceneInfo_f();
 void R_LightSceneList_f();
@@ -1229,6 +1236,21 @@ enum
 };
 
 // area light flags, packed in the Forward+ light data (lightall.glsl)
+// Internal dlight flags. Keep the low bits of the existing LTC ABI.
+#define LS_LOCAL 32
+#define LS_LINEAR 64
+#define LS_FOG 128
+#define LS_FOG_ONLY 256
+#define LS_RGB 512
+#define LS_WORLD_ONLY 1024
+
+// Unshadowed local points reuse the projected-shadow field in all three
+// transports. -1, 0 and 1 keep their legacy meanings.
+inline float R_LocalSpotTag(int flags)
+{
+	return -float(2 + ((flags & LS_LINEAR) ? 1 : 0) +
+		((flags & LS_FOG_ONLY) ? 2 : 0) + ((flags & LS_WORLD_ONLY) ? 4 : 0));
+}
 #define AREALIGHT_TWO_SIDED		1
 #define AREALIGHT_SPECULAR_ONLY	2	// static stock lamps: the lightmap has the diffuse
 #define AREALIGHT_DYNAMIC		4	// scene light (saber, API), else map file light

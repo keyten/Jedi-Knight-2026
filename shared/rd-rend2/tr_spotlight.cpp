@@ -69,6 +69,8 @@ float R_SpotConeAttenuation( const dlight_t *dl, const vec3_t point )
 	if ( len < 1e-6f )
 		return 1.0f;
 	const float cosAngle = DotProduct(L, dl->spotDir) / len;
+	if (dl->areaFlags & LS_LINEAR)
+		return Com_Clamp(0.0f, 1.0f, (cosAngle - dl->spotCosOuter) / (dl->spotCosInner - dl->spotCosOuter));
 	return R_SpotSmoothstep(dl->spotCosOuter, dl->spotCosInner, cosAngle);
 }
 

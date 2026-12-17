@@ -5441,7 +5441,7 @@ void RE_LoadWorldMap( const char *name ) {
 
 	// LTC area lights: maps/<map>.arealights.json, else r_ltcAutoAreaLights
 	// candidates from the emissive surfaces (used with r_ltcAreaLights)
-	R_LoadAreaLights(world->baseName);
+	if (!R_LocalSceneRequested()) R_LoadAreaLights(world->baseName);
 	R_LoadProfilePrint("world area lights", postBspStart);
 	const int staticLightingStart = ri.Milliseconds();
 

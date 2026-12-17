@@ -58,7 +58,8 @@ rejects a cookie outside a spot group).
 static struct
 {
 	char names[MAX_LIGHT_COOKIES][MAX_QPATH];
-	int numCookies;
+	int numCookies, localCount;
+	char localKeys[MAX_LIGHT_COOKIES][65];
 	qboolean unitsOk;
 	qboolean unitsChecked;
 } s_cookie;
@@ -88,7 +89,7 @@ qboolean R_LightCookiesActive( void )
 void R_LightCookiesShutdown( void )
 {
 	tr.lightCookieArray = NULL;
-	s_cookie.numCookies = 0;
+	s_cookie.numCookies = s_cookie.localCount = 0;
 	s_cookie.unitsChecked = qfalse;
 }
 
@@ -178,11 +179,21 @@ static void R_LightCookieConvert( const byte *pic, int w, int h, byte *out )
 	}
 }
 
-static qboolean R_LightCookieUpload( const char *name, int layer )
+static qboolean R_LightCookieUpload( const char *name, int layer, int localMode = 0 )
 {
 	byte *pic = NULL;
 	int width = 0, height = 0;
-	R_LoadImage(name, &pic, &width, &height);
+	if (localMode)
+	{
+		char resolved[MAX_QPATH];
+		R_LoadImageSource(name, &pic, &width, &height, resolved, sizeof(resolved));
+		if (strcmp(name, resolved))
+		{
+			if (pic) Z_Free(pic);
+			return qfalse;
+		}
+	}
+	else R_LoadImage(name, &pic, &width, &height);
 	if ( !pic || width <= 0 || height <= 0 )
 	{
 		if ( pic )
@@ -191,6 +202,23 @@ static qboolean R_LightCookieUpload( const char *name, int layer )
 		return qfalse;
 	}
 	byte *data = (byte *)Z_Malloc(LIGHT_COOKIE_SIZE * LIGHT_COOKIE_SIZE * 4, TAG_TEMP_WORKSPACE, qfalse);
+	// LightScene masks are linear transmission. RGB is sRGB decoded before
+	// filtering. Ignore legacy occluder alpha, replicate masks for either sampler.
+	if (localMode)
+	{
+		for (int i = 0; i < width * height; ++i)
+		{
+			byte *p = pic + 4*i;
+			if (localMode == 2)
+				for (int c = 0; c < 3; ++c)
+				{
+					const float x = p[c] / 255.f;
+					p[c] = byte(255.f * (x <= .04045f ? x / 12.92f : powf((x+.055f)/1.055f, 2.4f)) + .5f);
+				}
+			else p[1] = p[2] = p[0];
+			p[3] = 255;
+		}
+	}
 	R_LightCookieConvert(pic, width, height, data);
 	Z_Free(pic);
 
@@ -228,7 +256,7 @@ int RE_RegisterLightCookie( const char *name )
 		if ( !Q_stricmp(s_cookie.names[i], path) )
 			return i + 1;
 	}
-	if ( s_cookie.numCookies >= MAX_LIGHT_COOKIES )
+	if ( s_cookie.numCookies + s_cookie.localCount >= MAX_LIGHT_COOKIES )
 	{
 		ri.Printf(PRINT_WARNING, "light cookie: more than %d cookies, \"%s\" ignored\n", MAX_LIGHT_COOKIES, path);
 		return 0;
@@ -241,6 +269,23 @@ int RE_RegisterLightCookie( const char *name )
 	Q_strncpyz(s_cookie.names[layer], path, sizeof(s_cookie.names[layer]));
 	s_cookie.numCookies++;
 	return layer + 1;
+}
+
+// Allocate downwards. Releasing a scene cannot renumber live FX handles.
+void R_LocalSceneReleaseCookies() { s_cookie.localCount = 0; }
+
+int R_LocalSceneCookie(const char *path, const char *key, bool rgb)
+{
+	if (strlen(path) >= MAX_QPATH || !R_LightCookieUnitsOk()) return 0;
+	for (int i = 0; i < s_cookie.localCount; ++i)
+		if (!strcmp(s_cookie.localKeys[i], key)) return MAX_LIGHT_COOKIES - i;
+	if (s_cookie.numCookies + s_cookie.localCount >= MAX_LIGHT_COOKIES) return 0;
+	if (!tr.lightCookieArray) R_LightCookieCreateArray();
+	const int handle = MAX_LIGHT_COOKIES - s_cookie.localCount;
+	if (!tr.lightCookieArray || !R_LightCookieUpload(path, handle-1, rgb ? 2 : 1)) return 0;
+	Q_strncpyz(s_cookie.localKeys[s_cookie.localCount], key, 65);
+	++s_cookie.localCount;
+	return handle;
 }
 
 const char *R_LightCookieName( int layer )
@@ -262,7 +307,7 @@ void R_SpotSetCookie( dlight_t *dl, int handle, const vec3_t up )
 {
 	dl->cookieLayer = -1;
 	dl->cookieRoll = 0.0f;
-	if ( !dl->spot || handle <= 0 || handle > s_cookie.numCookies )
+	if ( !dl->spot || handle <= 0 || (handle > s_cookie.numCookies && (!(dl->areaFlags & LS_LOCAL) || handle > MAX_LIGHT_COOKIES || handle <= MAX_LIGHT_COOKIES - s_cookie.localCount)) )
 		return;
 	dl->cookieLayer = handle - 1;
 	if ( up && DotProduct(up, up) > 1e-8f )

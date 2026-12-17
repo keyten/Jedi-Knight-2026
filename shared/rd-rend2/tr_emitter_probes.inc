@@ -273,7 +273,7 @@ void R_EmitterPrepareScene(trRefdef_t *scene)
 	for (int i = 0; i < scene->num_dlights; ++i)
 	{
 		const dlight_t &l = scene->dlights[i];
-		if (l.areaType != DLIGHT_RECT && l.areaType != DLIGHT_LINE)
+		if ((l.areaFlags & LS_LOCAL) || (l.areaType != DLIGHT_RECT && l.areaType != DLIGHT_LINE))
 			continue;
 		if (!r_emitterLightProbes->integer && !ProbeShadowsWanted() &&
 			(r_characterLighting->integer == 1 || !(r_characterLightSources->integer & CHAR_AREA)))
