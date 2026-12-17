@@ -10,6 +10,54 @@ namespace {
 using namespace LightScene;
 Publication publication;
 
+struct BackgroundView {
+	int frame = -1;
+	bool calibrated = false;
+	const char *reason = nullptr;
+};
+BackgroundView backgroundViews[2];
+
+const char *backgroundOffReason(bool scene)
+{
+	if (!r_lightSceneBackground->integer) return "disabled";
+	if (r_lightScene->integer != 2) return "requires r_lightScene 2";
+	if (!scene) return "no active validated scene";
+	if (!std::isfinite(r_lightSceneBackgroundEV->value)) return "non-finite EV";
+	if (!r_lightSceneBackgroundEV->value) return "zero EV";
+	if (!tr.world || !r_hdr->integer || !tr.renderFbo || !tr.renderImage ||
+		tr.renderImage->internalFormat != GL_RGBA16F || !tr.linearLight || !r_pbrPhysical->integer)
+		return "requires physical linear HDR";
+	// The atmosphere composites the main view, including any sky portal
+	// contribution. Keep the stock input intact in both views when requested.
+	if (r_atmosphere->integer) return "procedural atmosphere requested";
+	if (r_fastsky->integer) return "fast sky enabled";
+	if (R_SurfaceMaterialDebugActive()) return "material debug view";
+	return nullptr;
+}
+
+void reportBackground(bool scene)
+{
+	if (const char *reason = backgroundOffReason(scene))
+	{
+		ri.Printf(PRINT_ALL, "LightScene background=unchanged reason=%s\n", reason);
+		return;
+	}
+	const float ev = Com_Clamp(-16.0f, 8.0f, r_lightSceneBackgroundEV->value);
+	ri.Printf(PRINT_ALL, "LightScene background EV=%g gain=%g\n", ev, std::exp2(ev));
+	for (int i = 0; i < 2; ++i)
+	{
+		const auto &view = backgroundViews[i];
+		const bool recent = view.frame >= 0 && view.frame >= tr.frameCount - 1;
+		const char *status = "unchanged";
+		if (recent && view.calibrated)
+			status = view.reason ? "partial" : "scaled";
+		ri.Printf(PRINT_ALL, "LightScene background view=%s background=%s reason=%s\n",
+			i ? "skyportal" : "main", status,
+			recent ? (view.reason ? view.reason : "-") :
+				(!i && tr.world->skyboxportal ? "sky portal owns the background" : "no stock sky submitted"));
+	}
+}
+
 struct File {
 	fileHandle_t handle = 0;
 	~File() { if (handle) ri.FS_FCloseFile(handle); }
@@ -88,6 +136,7 @@ void report()
 	if (r_lightScene->integer == 2 && r_lightSceneGrid->integer) SceneGrid::report();
 	if (R_LocalSceneRequested()) R_LocalSceneReport();
 	if (R_LightSceneSkyRequested()) R_LightSceneSkyInfo();
+	reportBackground(bool(view));
 	if (!view) return;
 	if (R_LightSceneSkyRequested())
 		ri.Printf(PRINT_ALL, "LightScene raw lux horizontal=%g diskHorizontal=%g diameterDeg=%g toEmitter=(%g %g %g) scenePerNit=%g\n",
@@ -116,10 +165,31 @@ LightScene::View R_LightSceneSnapshot()
 	return r_lightScene && r_lightScene->integer == 2 ? publication.acquire() : LightScene::View();
 }
 
+float R_LightSceneBackgroundGain()
+{
+	if (!r_lightSceneBackground->integer || r_lightScene->integer != 2 ||
+		backgroundOffReason(bool(publication.acquire())))
+		return 1.0f;
+	return std::exp2(Com_Clamp(-16.0f, 8.0f, r_lightSceneBackgroundEV->value));
+}
+
+void RB_LightSceneBackgroundNote(bool skyPortal, const char *reason)
+{
+	auto &view = backgroundViews[skyPortal ? 1 : 0];
+	if (view.frame != tr.frameCount)
+		view = {tr.frameCount, false, nullptr};
+	if (reason)
+		view.reason = reason;
+	else
+		view.calibrated = true;
+}
+
 void R_LightSceneClear()
 {
 	SceneGrid::current = {};
 	publication.clear();
+	for (auto &view : backgroundViews)
+		view = {};
 }
 
 std::vector<char> R_LightSceneReadBsp(const char *name)

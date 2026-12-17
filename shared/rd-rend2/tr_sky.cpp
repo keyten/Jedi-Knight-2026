@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_sky.c
 #include "tr_local.h"
+#include "tr_lightscene.h"
 
 #define SKY_SUBDIVISIONS		8
 #define HALF_SKY_SUBDIVISIONS	(SKY_SUBDIVISIONS/2)
@@ -360,7 +361,7 @@ static void MakeSkyVec( float s, float t, int axis, float outSt[2], vec3_t outXY
 static vec3_t	s_skyPoints[SKY_SUBDIVISIONS+1][SKY_SUBDIVISIONS+1];
 static float	s_skyTexCoords[SKY_SUBDIVISIONS+1][SKY_SUBDIVISIONS+1][2];
 
-static void DrawSkySide( struct image_s *image, const int mins[2], const int maxs[2] )
+static void DrawSkySide( struct image_s *image, const int mins[2], const int maxs[2], float gain )
 {
 	const uint32_t SKY_BOX_VERTEX_ATTRIBUTES = ATTR_POSITION | ATTR_TEXCOORD0 | ATTR_COLOR | ATTR_NORMAL;
 	int s, t;
@@ -442,6 +443,8 @@ static void DrawSkySide( struct image_s *image, const int mins[2], const int max
 
 	shaderProgram_t *sp = &tr.lightallShader[0];
 	float colorScale = backEnd.refdef.colorScale * tr.identityLight;
+	if (gain != 1.0f)
+		colorScale *= gain;
 	uniformDataWriter.Start(sp);
 	RB_SetFoliageMotionUniforms(uniformDataWriter, FOLIAGE_NONE);
 	uniformDataWriter.SetUniformVec4(
@@ -501,7 +504,7 @@ static void DrawSkySide( struct image_s *image, const int mins[2], const int max
 	tess.maxIndex = maxIndex;
 }
 
-static void DrawSkyBox( shader_t *shader )
+static void DrawSkyBox( shader_t *shader, float gain )
 {
 	int		i;
 
@@ -568,7 +571,7 @@ static void DrawSkyBox( shader_t *shader )
 
 		DrawSkySide( shader->sky.outerbox[i],
 			         sky_mins_subd,
-					 sky_maxs_subd );
+					 sky_maxs_subd, gain );
 	}
 
 }
@@ -825,6 +828,49 @@ void RB_DrawSun( float scale, shader_t *shader ) {
 }
 
 
+static const char *SkyBackgroundStages(unsigned int &radianceStages)
+{
+	if (!tess.shader->sky.cloudHeight)
+		return nullptr;
+
+	for (int i = 0; i < MAX_SHADER_STAGES && tess.xstages[i]; ++i)
+	{
+		const shaderStage_t &stage = *tess.xstages[i];
+		if (stage.ss)
+			continue;
+		const unsigned int src = stage.stateBits & GLS_SRCBLEND_BITS;
+		const unsigned int dst = stage.stateBits & GLS_DSTBLEND_BITS;
+		// These stages transmit the existing sky through an RGB filter.
+		if ((src == GLS_SRCBLEND_DST_COLOR && dst == GLS_DSTBLEND_ZERO) ||
+			(src == GLS_SRCBLEND_ZERO && (dst == GLS_DSTBLEND_SRC_COLOR ||
+				dst == GLS_DSTBLEND_ONE_MINUS_SRC_COLOR)))
+			continue;
+		if ((src & (GLS_SRCBLEND_DST_COLOR | GLS_SRCBLEND_ONE_MINUS_DST_COLOR)) ||
+			(dst & (GLS_DSTBLEND_SRC_COLOR | GLS_DSTBLEND_ONE_MINUS_SRC_COLOR)))
+			return "unsupported stock cloud blend";
+
+		const bool unlit = !stage.glslShaderGroup || (stage.glslShaderGroup == tr.lightallShader &&
+			!(stage.glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK));
+		switch (stage.rgbGen)
+		{
+			case CGEN_IDENTITY:
+			case CGEN_IDENTITY_LIGHTING:
+			case CGEN_CONST:
+			case CGEN_WAVEFORM:
+			case CGEN_VERTEX:
+			case CGEN_EXACT_VERTEX:
+			case CGEN_ONE_MINUS_VERTEX:
+				break;
+			default:
+				return "unsupported stock cloud color generator";
+		}
+		if (!unlit || stage.bundle[0].isLightmap || stage.emissiveProvenance != EMISSIVE_NONE)
+			return "unsupported stock cloud shading";
+		radianceStages |= 1u << i;
+	}
+	return nullptr;
+}
+
 /*
 ================
 RB_StageIteratorSky
@@ -848,17 +894,37 @@ void RB_StageIteratorSky( void ) {
 	// to be drawn
 	RB_ClipSkyPolygons( &tess );
 
-	// draw the outer skybox
-	if ( tess.shader->sky.outerbox[0] &&
-			tess.shader->sky.outerbox[0] != tr.defaultImage ) {
-		DrawSkyBox( tess.shader );
+	const bool outer = tess.shader->sky.outerbox[0] &&
+		tess.shader->sky.outerbox[0] != tr.defaultImage;
+	unsigned int radianceStages = 0;
+	float gain = 1.0f;
+	const auto &view = backEnd.viewParms;
+	if (!backEnd.depthFill && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) &&
+		!(view.flags & (VPF_DEPTHSHADOW | VPF_SHADER_WARMUP)) &&
+		(view.viewParmType == VPT_MAIN || view.viewParmType == VPT_SKYPORTAL))
+	{
+		gain = R_LightSceneBackgroundGain();
+		if (gain != 1.0f)
+		{
+			const char *reason = nullptr;
+			if (glState.currentFBO != tr.renderFbo || backEnd.currentEntity != &tr.worldEntity)
+				reason = "unsupported stock sky target";
+			else
+				reason = SkyBackgroundStages(radianceStages);
+			if (!reason && !outer && !radianceStages)
+				reason = "no stock sky radiance";
+			RB_LightSceneBackgroundNote(view.isSkyPortal != qfalse, reason);
+			if (reason)
+				gain = 1.0f;
+		}
 	}
+	if (outer)
+		DrawSkyBox(tess.shader, gain);
 
-	// generate the vertexes for all the clouds, which will be drawn
-	// by the generic shader routine
-	R_BuildCloudData( &tess );
-
-	RB_StageIteratorGeneric();
+	// Cloud radiance shares the skybox gain. Keep fog passes and blend
+	// coefficients on their existing path, including transmission stages.
+	R_BuildCloudData(&tess);
+	RB_StageIteratorSkyClouds(gain, radianceStages);
 
 	// note that sky was drawn so we will draw a sun later
 	backEnd.skyRenderedThisView = qtrue;
