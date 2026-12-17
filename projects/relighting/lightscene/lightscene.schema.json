@@ -1,0 +1,533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenJK static light scene v1",
+  "$defs": {
+    "colorY1": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "origin": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "manual",
+            "model",
+            "shader"
+          ]
+        },
+        "entity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "shader": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "surface": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "fxEntity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "effect": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind"
+      ]
+    },
+    "cookie": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "pattern": "^([a-zA-Z0-9_-]+/)+[a-zA-Z0-9_-]+\\.(tga|png|jpg)$"
+        },
+        "up": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "mode": {
+          "enum": [
+            "mask",
+            "rgb"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "up",
+        "mode"
+      ]
+    },
+    "rect": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "rect"
+          ]
+        },
+        "center": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "direction": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "right": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "size": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "luminanceNits": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "center",
+        "direction",
+        "right",
+        "size",
+        "luminanceNits"
+      ]
+    },
+    "tube": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "tube"
+          ]
+        },
+        "start": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "end": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "luminanceNits": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "start",
+        "end",
+        "radius",
+        "luminanceNits"
+      ]
+    },
+    "point": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "point"
+          ]
+        },
+        "center": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "peakCandela": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "center",
+        "radius",
+        "peakCandela"
+      ]
+    },
+    "spot": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "spot"
+          ]
+        },
+        "center": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "direction": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "cosInner": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "cosOuter": {
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        },
+        "falloff": {
+          "enum": [
+            "linearCosine",
+            "smoothstep"
+          ]
+        },
+        "peakCandela": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "cookie": {
+          "$ref": "#/$defs/cookie"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "center",
+        "radius",
+        "direction",
+        "cosInner",
+        "cosOuter",
+        "falloff",
+        "peakCandela"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_][a-z0-9_.-]{0,62}$"
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "colorY1": {
+          "$ref": "#/$defs/colorY1"
+        },
+        "rangeWorld": {
+          "type": "number",
+          "minimum": 16,
+          "maximum": 8192
+        },
+        "emitter": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/rect"
+            },
+            {
+              "$ref": "#/$defs/tube"
+            },
+            {
+              "$ref": "#/$defs/point"
+            },
+            {
+              "$ref": "#/$defs/spot"
+            }
+          ]
+        },
+        "channels": {
+          "type": "object",
+          "properties": {
+            "direct": {
+              "type": "boolean"
+            },
+            "indirect": {
+              "type": "boolean"
+            },
+            "objects": {
+              "type": "boolean"
+            },
+            "specular": {
+              "type": "boolean"
+            },
+            "fog": {
+              "type": "boolean"
+            },
+            "shadows": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "direct",
+            "indirect",
+            "objects",
+            "specular",
+            "fog",
+            "shadows"
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "origin",
+        "colorY1",
+        "rangeWorld",
+        "emitter",
+        "channels"
+      ]
+    },
+    "dome": {
+      "type": "object",
+      "properties": {
+        "profile": {
+          "enum": [
+            "sunny",
+            "overcast"
+          ]
+        },
+        "diffuseHorizontalLux": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "colorY1": {
+          "$ref": "#/$defs/colorY1"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "profile",
+        "diffuseHorizontalLux",
+        "colorY1"
+      ]
+    },
+    "directional": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "sun",
+            "moon"
+          ]
+        },
+        "toEmitter": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "number"
+          }
+        },
+        "diameterDegrees": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 180
+        },
+        "directNormalLux": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "colorY1": {
+          "$ref": "#/$defs/colorY1"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "toEmitter",
+        "diameterDegrees",
+        "directNormalLux",
+        "colorY1"
+      ]
+    }
+  },
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "openjk.lightscene"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "map": {
+      "type": "string",
+      "pattern": "^[a-z0-9_][a-z0-9_.-]{0,62}$"
+    },
+    "bspSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "space": {
+      "enum": [
+        "JA_world"
+      ]
+    },
+    "worldUnitsPerMeter": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "colorSpace": {
+      "enum": [
+        "linearRec709"
+      ]
+    },
+    "calibration": {
+      "enum": [
+        "previewEquivalent",
+        "physicalAuthored"
+      ]
+    },
+    "environment": {
+      "type": "object",
+      "properties": {
+        "period": {
+          "enum": [
+            "day",
+            "twilight",
+            "night",
+            "space",
+            "interior"
+          ]
+        },
+        "dome": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/dome"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "directional": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/directional"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "period",
+        "dome",
+        "directional"
+      ]
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 16384,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "map",
+    "bspSha256",
+    "space",
+    "worldUnitsPerMeter",
+    "colorSpace",
+    "calibration",
+    "environment",
+    "sources"
+  ]
+}
