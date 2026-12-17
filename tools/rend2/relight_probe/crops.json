@@ -1,0 +1,22 @@
+[
+ {"id": "k1_academy3", "stock": "academy3", "cls": ["K1"], "lo": [-2048, 0, 1024], "hi": [-1024, 1024, 2048], "margin": 512,
+  "symptom": "48% of the map's error; bake darker (71 vs 79): sun patches from the windows are missing, the solver uses 3 suns"},
+ {"id": "k1_t1_fatal", "stock": "t1_fatal", "cls": ["K1", "K3"], "lo": [0, -1024, 4096], "hi": [1024, 1024, 5120], "margin": 512,
+  "symptom": "17% of the error; lit corridors come out dark, a purple blob instead of the lamp"},
+ {"id": "k2_duel6", "stock": "mp/duel6", "cls": ["K2", "K6"], "lo": [-1024, -2048, 0], "hi": [0, -1024, 1024], "margin": 512,
+  "symptom": "11% of the error; bake too bright (143 vs 117) on a saturated outdoor map"},
+ {"id": "k3_t2_dpred", "stock": "t2_dpred", "cls": ["K3", "K6", "K7"], "lo": [-512, -4608, 512], "hi": [512, -4096, 1024], "margin": 512,
+  "symptom": "15% of the error; a wall blown out white, floor blue instead of brown"},
+ {"id": "k3_hoth3", "stock": "hoth3", "cls": ["K3", "K5"], "lo": [6144, -2048, 0], "hi": [7168, -1024, 1024], "margin": 512,
+  "symptom": "10% of the error; lit rooms come out dark"},
+ {"id": "k4_duel5", "stock": "mp/duel5", "cls": ["K4", "K6"], "lo": [-1024, -1024, -1024], "hi": [512, 1024, 0], "margin": 512,
+  "symptom": "23% of the error; arena floor twice too bright (cyan blob), red light on the tower lost"},
+ {"id": "k4_ctf5", "stock": "mp/ctf5", "cls": ["K4", "K7"], "lo": [4096, 2048, -1024], "hi": [5120, 3072, 0], "margin": 512,
+  "symptom": "11% of the error; bake too bright (100 vs 76)"},
+ {"id": "s_duel8", "stock": "mp/duel8", "cls": ["SRC"], "lo": [-512, 1024, 256], "hi": [512, 2048, 1280], "margin": 512, "symptom": "source-map crop for truth checks (box with the most true light energy, 25 true lights)"},
+ {"id": "s_kor1", "stock": "kor1", "cls": ["SRC"], "lo": [-512, -512, -2304], "hi": [512, 512, -1280], "margin": 512, "symptom": "source-map crop for truth checks (box with the most true light energy, 22 true lights)"},
+ {"id": "s_ctf4", "stock": "mp/ctf4", "cls": ["SRC"], "lo": [3584, -2560, -768], "hi": [4608, -1536, 256], "margin": 512, "symptom": "source-map crop for truth checks (box with the most true light energy, 74 true lights)"},
+ {"id": "s_t1_rail", "stock": "t1_rail", "cls": ["SRC"], "lo": [3584, -512, -256], "hi": [4608, 512, 768], "margin": 512, "symptom": "source-map crop for truth checks (box with the most true light energy, 38 true lights)"},
+ {"id": "s_ffa5", "stock": "mp/ffa5", "cls": ["SRC"], "lo": [-768, 512, -512], "hi": [256, 1536, 512], "margin": 512, "symptom": "source-map crop for truth checks (box with the most true light energy, 15 true lights)"},
+ {"id": "s_t2_rancor", "stock": "t2_rancor", "cls": ["SRC"], "lo": [-3328, 2560, 1024], "hi": [-2304, 3584, 2048], "margin": 512, "symptom": "source-map crop for truth checks (box with the most true light energy, 118 true lights)"}
+]
