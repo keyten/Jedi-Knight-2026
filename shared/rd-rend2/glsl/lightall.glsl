@@ -5062,19 +5062,24 @@ void main()
   if(ssdmHit.w>0.0 && !ssdmAccepted) ssdmDraw=false;
   if(!ssdmAccepted && min(min(destBary.x,destBary.y),destBary.z)<-1e-5) ssdmDraw=false;
  }
- // Depth of the original plane at the destination is required even outside its old footprint.
- if(u_SSDMParams.x>0.0) gl_FragDepth=dot(destBary,vec3(ssdm_Clip[0].z/ssdm_Clip[0].w,
-  ssdm_Clip[1].z/ssdm_Clip[1].w,ssdm_Clip[2].z/ssdm_Clip[2].w))*0.5+0.5;
+ vec3 clipDepth=vec3(ssdm_Clip[0].z/ssdm_Clip[0].w,
+  ssdm_Clip[1].z/ssdm_Clip[1].w,ssdm_Clip[2].z/ssdm_Clip[2].w);
+ const float depthBias=2.0/16777215.0;
+ if(u_SSDMParams.x>0.0)
+  gl_FragDepth=max(dot(destBary,clipDepth)*0.5+0.5-depthBias,0.0);
  if(ssdmAccepted)
  {
   vec2 sourcePixel=ssdmHit.xy*vec2(textureSize(u_SSDMHitMap,0));
   vec3 bary=SSDMBarycentrics(sourcePixel);
-  // A gathered source belongs to exactly one original triangle, including UV seams.
-  if(min(min(bary.x,bary.y),bary.z)<-1e-5) ssdmDraw=false;
-  float plane=dot(bary,vec3(ssdm_Clip[0].z/ssdm_Clip[0].w,
-   ssdm_Clip[1].z/ssdm_Clip[1].w,ssdm_Clip[2].z/ssdm_Clip[2].w))*0.5+0.5;
-  float original=texture(u_SSDMDepthMap,ssdmHit.xy).r;
+  ivec2 sourceTexel=ivec2(floor(sourcePixel));
+  vec3 sampleBary=SSDMBarycentrics(vec2(sourceTexel)+0.5);
+  // The flat depth was rasterized at the texel center. Comparing it to the
+  // subpixel hit rejects the correct triangle on steep, curved silhouettes.
+  if(min(min(sampleBary.x,sampleBary.y),sampleBary.z)<-1e-5) ssdmDraw=false;
+  float plane=dot(sampleBary,clipDepth)*0.5+0.5;
+  float original=texelFetch(u_SSDMDepthMap,sourceTexel,0).r;
   if(abs(plane-original)>max(2e-6,abs(original)*2e-6)) ssdmDraw=false;
+  if(min(min(bary.x,bary.y),bary.z)<-1e-5) bary=sampleBary;
   vec3 destView=var_ViewDir.xyz;
   SSDMAttributes(SSDMPerspective(bary));
   texCoords=var_TexCoords.xy; lmCoords=var_TexCoords.zw;
@@ -5087,7 +5092,7 @@ void main()
   var_ViewDir.xyz=destView*max(t,0.0);
   // The shared D24 prepass owns exact depth. A colour-only comparison can
   // otherwise lose alternating pixels to float->D24 rounding on real drivers.
-  gl_FragDepth=max(ssdmHit.z-2.0/16777215.0,0.0);
+  gl_FragDepth=max(ssdmHit.z-depthBias,0.0);
  }
  g_ssdmGradX=dFdx(texCoords); g_ssdmGradY=dFdy(texCoords);
  // Rejecting a root at a seam must not select an arbitrarily blurry mip.

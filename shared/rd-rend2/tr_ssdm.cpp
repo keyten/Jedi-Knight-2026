@@ -2,11 +2,12 @@
 #include "tr_local.h"
 
 static const int SSDM_MAX_LEVELS = 6;
-static bool s_resources, s_capture, s_ready;
+static bool s_resources, s_modelResources, s_capture, s_ready;
 static int s_levels, s_captureDraws;
 static image_t *s_field, *s_seed, *s_flatDepth, *s_hit[2];
 static FBO_t *s_captureFbo, *s_fieldFbo[SSDM_MAX_LEVELS], *s_hitFbo[2][SSDM_MAX_LEVELS];
 static FBO_t *s_depthFbo;
+static std::unordered_map<unsigned, int> s_modelOwners;
 
 reliefMapping_t R_ReliefMapping(void)
 {
@@ -26,12 +27,14 @@ void R_CreateSSDMImages(int width, int height)
 {
 	if (!tr.textureColorShader[0].program)
 	{
-		GLint units = 0, geometryComponents=0, fragmentComponents=0;
+		GLint units = 0, combinedUnits = 0, geometryComponents=0, fragmentComponents=0;
 		qglGetIntegerv(GL_MAX_GEOMETRY_OUTPUT_COMPONENTS,&geometryComponents);
 		qglGetIntegerv(GL_MAX_FRAGMENT_INPUT_COMPONENTS,&fragmentComponents);
 		qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &units);
+		qglGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &combinedUnits);
 		s_resources = R_ReliefMapping() == RELIEF_SSDM && r_normalMapping->integer &&
 			units > TB_SSDM_COORD && geometryComponents>=96 && fragmentComponents>=96 && r_ext_framebuffer_multisample->integer < 2;
+		s_modelResources = s_resources && combinedUnits > TB_SSDM_MODEL_COORD;
 		if (R_ReliefMapping() == RELIEF_SSDM && !s_resources)
 			ri.Printf(PRINT_WARNING, "SSDM: needs normal mapping, 19 fragment texture units, 96 geometry/fragment components and MSAA off; using normal mapping\n");
 	}
@@ -77,41 +80,90 @@ qboolean RB_SSDMWantsView(void)
 		backEnd.viewParms.viewParmType==VPT_MAIN && !RB_WeatherImpactPass() && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) &&
 		!(backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_ORTHOGRAPHIC)));
 }
-void RB_SSDMBeginView(void) { s_capture = s_ready = false; }
-qboolean RB_SSDMEligible(const shader_t *shader, const shaderStage_t *stage)
+void RB_SSDMBeginView(void)
 {
-	const int lightType = stage ? stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK : 0;
-	return (qboolean)(s_resources && shader && stage && shader->sort==SS_OPAQUE &&
+	s_capture = s_ready = false;
+	s_modelOwners.clear();
+}
+
+shaderProgram_t *RB_SSDMModelProgram(const shaderStage_t *stage)
+{
+	shaderProgram_t *base = &tr.lightallShader[stage->glslShaderIndex & ~LIGHTDEF_USE_PARALLAXMAP];
+	shaderProgram_t *program = GLSL_GetDrawVariant(base, GLSLV_SSDM_MODEL);
+	return program == base ? nullptr : program;
+}
+
+qboolean RB_SSDMEligible(const shader_t *shader, const shaderStage_t *stage, int fogNum,
+	const trRefEntity_t *entity)
+{
+	if (!(s_resources && shader && stage && entity && !fogNum && shader->sort==SS_OPAQUE &&
 		shader->numUnfoggedPasses==1 && !shader->numDeforms && !shader->useDistortion &&
-		!shader->voronoiRelief &&
+		!shader->voronoiRelief && shader->depthPrepass != DEPTHPREPASS_SKIP &&
 		stage->glslShaderGroup==tr.lightallShader &&
-		(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX) &&
 		(stage->glslShaderIndex & LIGHTDEF_USE_PARALLAXMAP) &&
 		stage->alphaTestType==ALPHA_TEST_NONE &&
 		!(stage->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS | GLS_DEPTHTEST_DISABLE)) &&
-		stage->bundle[0].tcGen==TCGEN_TEXTURE && !stage->bundle[0].numTexMods);
+		stage->bundle[0].tcGen==TCGEN_TEXTURE && !stage->bundle[0].numTexMods))
+		return qfalse;
+
+	const int lightType = stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK;
+	if (entity == &tr.worldEntity)
+		return (qboolean)(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX);
+
+	return (qboolean)(s_modelResources && lightType == LIGHTDEF_USE_LIGHT_VECTOR &&
+		entity->e.reType == RT_MODEL && (entity->e.renderfx & RF_STATIC_MODEL) &&
+		!entity->e.frame && !entity->e.oldframe && !entity->e.ghoul2 &&
+		entity->plantBoneOffset < 0 && !entity->plantCutDraw && !shader->entityMergable &&
+		R_GetModelByHandle(entity->e.hModel)->type == MOD_MESH &&
+		RB_SSDMWantsView() && RB_SSDMModelProgram(stage));
+}
+
+static int SSDMOwner(const shader_t *shader, const trRefEntity_t *entity)
+{
+	if (entity == &tr.worldEntity)
+		return shader->index + 1;
+
+	// Keep the IDs exact as floats and distinguish copies of a shared material.
+	const unsigned key = (unsigned)(entity - backEnd.refdef.entities) * MAX_SHADERS + shader->index;
+	if (s_capture)
+		return s_modelOwners.emplace(key, MAX_SHADERS + 1 + (int)s_modelOwners.size()).first->second;
+
+	const auto owner = s_modelOwners.find(key);
+	return owner != s_modelOwners.end() ? owner->second : 0;
 }
 void RB_SSDMSetupDraw(const shader_t *shader, const shaderStage_t *stage, int fogNum,
 	UniformDataWriter& uniforms, SamplerBindingsWriter& samplers)
 {
 	if (!s_resources) return;
-	const bool eligible = RB_SSDMEligible(shader,stage) && !fogNum &&
-		backEnd.currentEntity==&tr.worldEntity && RB_SSDMWantsView();
-	if (s_capture && eligible) ++s_captureDraws;
-	const vec4_t params = { eligible && (s_capture || s_ready) ? (float)(shader->index+1) : 0.0f,
+	const bool eligible = (s_capture || s_ready) && RB_SSDMWantsView() &&
+		RB_SSDMEligible(shader, stage, fogNum, backEnd.currentEntity);
+	const int owner = eligible ? SSDMOwner(shader, backEnd.currentEntity) : 0;
+	if (s_capture && owner) ++s_captureDraws;
+	const vec4_t params = { (float)owner,
 		r_ssdmStrength->value, Q_min(r_ssdmMaxDisplacement->value,(float)(4 << (s_levels-1))), (float)r_ssdmDebug->integer };
 	const vec4_t viewport = { (float)backEnd.viewParms.viewportX,(float)backEnd.viewParms.viewportY,
 		(float)backEnd.viewParms.viewportWidth,(float)backEnd.viewParms.viewportHeight };
 	const image_t *normal=stage->bundle[TB_NORMALMAP].image[0];
-	const vec4_t control={(float)r_ssdmSilhouette->integer,params[2],normal && normal->ssdmHeightOnly ? 1.0f : 0.0f,0};
+	const int lightType = stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK;
+	const vec4_t control={(float)r_ssdmSilhouette->integer,params[2],normal && normal->ssdmHeightOnly ? 1.0f : 0.0f,
+		s_capture && lightType == LIGHTDEF_USE_LIGHT_VERTEX ? 1.0f : 0.0f};
 	uniforms.SetUniformVec4(UNIFORM_SSDMCONTROL,control);
 	uniforms.SetUniformVec4(UNIFORM_SSDMPARAMS,params);
 	uniforms.SetUniformVec4(UNIFORM_SSDMVIEWPORT,viewport);
-	if (!s_capture && stage->glslShaderGroup==tr.lightallShader &&
-		(stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK)==LIGHTDEF_USE_LIGHTMAP)
+	if (s_capture)
+		samplers.AddStaticImage(tr.renderDepthImage, TB_SSDM_COORD);
+	else if (stage->glslShaderGroup==tr.lightallShader)
 	{
-		samplers.AddStaticImage(s_hit[0],TB_SSDM_HIT);
-		samplers.AddStaticImage(s_flatDepth,TB_SSDM_COORD);
+		if (lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX)
+		{
+			samplers.AddStaticImage(s_hit[0], TB_SSDM_HIT);
+			samplers.AddStaticImage(s_flatDepth, TB_SSDM_COORD);
+		}
+		else if (eligible && lightType == LIGHTDEF_USE_LIGHT_VECTOR)
+		{
+			samplers.AddStaticImage(s_hit[0], TB_SSDM_MODEL_HIT);
+			samplers.AddStaticImage(s_flatDepth, TB_SSDM_MODEL_COORD);
+		}
 	}
 }
 void RB_SSDMBeginCapture(void)

@@ -42,6 +42,13 @@ def compile_all():
    (0x8B30,src['fragment'])],'material '+str(extra),attributes=ATTRS,outputs=OUTPUTS)
   programs['material'+str(extra)]=p
   print('PASS expanded material compile/link',extra,flush=True)
+ defs_grid=['USE_LIGHT','USE_LIGHT_VECTOR','USE_NORMALMAP','USE_SPECULARMAP','USE_PHYSICAL_PBR',
+  'USE_ENTITY_GRID','USE_ENTITY_GPU_GRID','ENTITY_GRID_LDR_RANGE 4.0','USE_SSDM']
+ src_grid=sources(dict(program='lightall',defines=defs_grid))
+ compile_program([(0x8B31,src_grid['vertex']),
+  (0x8DD9,common_header(defs_grid)+shader('ssdm_geometry','Geometry')),
+  (0x8B30,src_grid['fragment'])],'static model with GPU light grid',attributes=ATTRS,outputs=OUTPUTS)
+ print('PASS expanded static model material with GPU light grid',flush=True)
  src=sources(dict(program='lightall',defines=defs))
  programs['reference']=compile_program([(0x8B31,src['vertex']),(0x8B30,src['fragment'])],'reference',attributes=ATTRS,outputs=OUTPUTS)
  for kind,defines in [('debug_actual',defs+['USE_SSDM']),('debug_reference',defs)]:

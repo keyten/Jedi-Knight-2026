@@ -2456,6 +2456,9 @@ static permutationResult_t GLSL_LoadPermutation(
 {
 	if (filter.variantDestination)
 	{
+		if (filter.variant == GLSLV_SSDM_MODEL)
+			return GLSL_LoadGPUShader(builder, program, name, attribs, xfbVariables,
+				extra, programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
         if (filter.variant == GLSLV_MD3_INSTANCING)
             return GLSL_LoadMd3InstanceGPUShader(builder, program, name, attribs,
                 extra, programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
@@ -4482,9 +4485,13 @@ static int GLSL_LoadGPUProgramLightAll(
 		if (useSkyDiffuse && lightType && filter.variant != GLSLV_MD3_INSTANCING)
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_SKY_DIFFUSE\n");
 
-		if (R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) &&
-			(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX))
+		const bool ssdmModel = filter.variantDestination && filter.variant == GLSLV_SSDM_MODEL;
+		const bool useSSDM = R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) &&
+			(lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX || ssdmModel);
+		if (useSSDM)
 			Q_strcat(extradefines, sizeof(extradefines), "#define USE_SSDM\n");
+		if (ssdmModel)
+			Q_strcat(name, sizeof(name), "_SSDM");
 
 		if (r_hdr->integer && !glRefConfig.floatLightmap)
 			Q_strcat(extradefines, sizeof(extradefines), "#define RGBM_LIGHTMAP\n");
@@ -4739,8 +4746,7 @@ static int GLSL_LoadGPUProgramLightAll(
 
   GPUProgramDesc ssdmDesc=*programDesc;
   GPUShaderDesc ssdmStages[3];
-  if(R_SSDMResourcesEnabled() && !useFastLight && !(i & LIGHTDEF_USE_PARALLAXMAP) &&
-     (lightType == LIGHTDEF_USE_LIGHTMAP || lightType == LIGHTDEF_USE_LIGHT_VERTEX))
+  if(useSSDM)
   {
    const GPUProgramDesc *geometry=ssdmGeometry;
    for(size_t j=0;j<programDesc->numShaders;++j) ssdmStages[j]=programDesc->shaders[j];
@@ -4755,7 +4761,7 @@ static int GLSL_LoadGPUProgramLightAll(
 		if (result == PERMUTATION_FAILED)
 		{
             if (filter.variantDestination && (filter.variant == GLSLV_MD3_INSTANCING ||
-                filter.variant == GLSLV_NO_LOCAL_LIGHTS)) continue;
+                filter.variant == GLSLV_NO_LOCAL_LIGHTS || ssdmModel)) continue;
 			ri.Error(ERR_FATAL, "Could not load lightall shader!");
 		}
 
@@ -4795,8 +4801,8 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_InitUniforms(program);
 
 			qglUseProgram(program->program);
-			GLSL_SetUniformInt(program, UNIFORM_SSDMHITMAP, TB_SSDM_HIT);
-			GLSL_SetUniformInt(program, UNIFORM_SSDMDEPTHMAP, TB_SSDM_COORD);
+			GLSL_SetUniformInt(program, UNIFORM_SSDMHITMAP, ssdmModel ? TB_SSDM_MODEL_HIT : TB_SSDM_HIT);
+			GLSL_SetUniformInt(program, UNIFORM_SSDMDEPTHMAP, ssdmModel ? TB_SSDM_MODEL_COORD : TB_SSDM_COORD);
 			GLSL_SetUniformInt(program, UNIFORM_DIFFUSEMAP,  TB_DIFFUSEMAP);
 			GLSL_SetUniformInt(program, UNIFORM_SKYDIFFUSEBUFFER, TB_SKYDIFFUSE);
 			GLSL_SetUniformInt(program, UNIFORM_DETAILTEXTUREMAP, TB_DETAILTEXTURE);
@@ -5562,6 +5568,7 @@ static int GLSL_LoadGPUProgramSSDM(ShaderProgramBuilder& builder, Allocator& scr
  GLSL_InitUniforms(&tr.ssdmCaptureShader);
  qglUseProgram(tr.ssdmCaptureShader.program);
  GLSL_SetUniformInt(&tr.ssdmCaptureShader,UNIFORM_NORMALMAP,TB_NORMALMAP);
+ GLSL_SetUniformInt(&tr.ssdmCaptureShader,UNIFORM_SSDMDEPTHMAP,TB_SSDM_COORD);
  qglUseProgram(0);
  GLSL_FinishGPUShader(&tr.ssdmCaptureShader);
  const char *defines[]={"#define SSDM_DOWNSAMPLE\n","","#define SSDM_DEPTH\n","#define SSDM_VELOCITY\n"};
@@ -7099,7 +7106,8 @@ shaderProgram_t *GLSL_GetDrawVariant(shaderProgram_t *base, glslVariant_t varian
 	if (cached)
 		return cached->program ? cached : base;
 	const int lastFamily = variant == GLSLV_MD3_INSTANCING ? LAZY_GENERIC :
-        (variant == GLSLV_STONE_SURFACE || variant == GLSLV_NO_LOCAL_LIGHTS) ? LAZY_LIGHTALL : LAZY_REFRACTION;
+        (variant == GLSLV_STONE_SURFACE || variant == GLSLV_NO_LOCAL_LIGHTS || variant == GLSLV_SSDM_MODEL)
+		? LAZY_LIGHTALL : LAZY_REFRACTION;
 	for (int f = LAZY_LIGHTALL; f <= lastFamily; ++f)
 	{
 		const lazyFamily_t& family = GLSL_LazyFamily(f);

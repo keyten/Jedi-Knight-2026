@@ -1952,8 +1952,13 @@ static void RB_SubmitDrawSurfsForDepthFill(
 
 		if (RB_RockEdgeCapturing() && !RB_RockEdgeEligible(shader, *drawSurf->surface, entityNum))
 			continue;
-		if (RB_SSDMCapturing() && !RB_SSDMEligible(shader, shader->stages[0]))
-			continue;
+		if (RB_SSDMCapturing())
+		{
+			const trRefEntity_t *entity = entityNum == REFENTITYNUM_WORLD ?
+				&tr.worldEntity : &backEnd.refdef.entities[entityNum];
+			if (!RB_SSDMEligible(shader, shader->stages[0], drawSurf->fogIndex, entity))
+				continue;
+		}
 
 		// a water surface drawn by the water program must stay out of the depth
 		// it reads (an opaque sorted water shader would have no depth behind it)

@@ -8388,7 +8388,7 @@ void CG_DrawMiscStaticModels( void ) {
 	ent.nonNormalizedAxes = qtrue;
 
 	// static models don't project shadows
-	ent.renderfx = RF_NOSHADOW;
+	ent.renderfx = RF_NOSHADOW | RF_STATIC_MODEL;
 
 	for( i = 0; i < cgs.numMiscStaticModels; i++ ) {
 		VectorCopy(cgs.miscStaticModels[i].org, cullorg);

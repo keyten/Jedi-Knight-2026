@@ -40,7 +40,7 @@ static bool RigidEntity(const trRefEntity_t& entity)
 {
     const refEntity_t& e = entity.e;
     if (e.reType != RT_MODEL || e.ghoul2 || e.frame || e.oldframe ||
-        (e.renderfx & ~(RF_LIGHTING_ORIGIN | RF_NOSHADOW)) || entity.mirrored ||
+        (e.renderfx & ~(RF_LIGHTING_ORIGIN | RF_NOSHADOW | RF_STATIC_MODEL)) || entity.mirrored ||
         entity.plantCutDraw || entity.plantCutDebris || entity.plantBoneOffset >= 0 ||
         entity.phongTessStrength > 0 || !Rend2Md3::UniformPositiveTransform(e.axis, e.modelScale))
         return false;

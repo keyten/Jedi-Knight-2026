@@ -2084,7 +2084,9 @@ enum
 	TB_FOLIAGEOPAQUESHADOW = 33, // combined unit; independent of weather and plant bones
 	TB_DETAILTEXTURE      = 32, // combined texture unit for the lightall detail array
 	TB_WATERREFLECTIONCAUSTIC = 34, // combined unit, lightmapped receivers only
-	MAX_TEXTURE_UNITS = 35	// glstate_t bookkeeping, GL_SelectTexture limit
+	TB_SSDM_MODEL_HIT     = 35, // entity light-grid textures use the world SSDM slots
+	TB_SSDM_MODEL_COORD   = 36,
+	MAX_TEXTURE_UNITS = 37	// glstate_t bookkeeping, GL_SelectTexture limit
 };
 
 // linear depth mip levels of the GTAO depth chain (tr_ao.cpp)
@@ -3363,6 +3365,7 @@ enum glslVariant_t
 	GLSLV_STONE_SURFACE,
 	GLSLV_MD3_INSTANCING,
 	GLSLV_NO_LOCAL_LIGHTS,
+	GLSLV_SSDM_MODEL,
 	GLSLV_COUNT
 };
 
@@ -7655,7 +7658,9 @@ void R_CreateSSDMImages(int width, int height);
 void R_CreateSSDMFBOs(void);
 qboolean RB_SSDMWantsView(void);
 qboolean RB_SSDMCapturing(void);
-qboolean RB_SSDMEligible(const shader_t *shader, const shaderStage_t *stage);
+qboolean RB_SSDMEligible(const shader_t *shader, const shaderStage_t *stage, int fogNum,
+	const trRefEntity_t *entity);
+shaderProgram_t *RB_SSDMModelProgram(const shaderStage_t *stage);
 void RB_SSDMBeginView(void);
 void RB_SSDMBeginCapture(void);
 void RB_SSDMEndCapture(void);

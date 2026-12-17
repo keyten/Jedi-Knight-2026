@@ -2093,7 +2093,9 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 			pStage = &fogStage;
 		}
 
-		if (RB_SSDMCapturing() && (input->fogNum || !RB_SSDMEligible(input->shader, pStage)))
+		const bool ssdm = RB_SSDMWantsView() &&
+			RB_SSDMEligible(input->shader, pStage, input->fogNum, backEnd.currentEntity);
+		if (RB_SSDMCapturing() && !ssdm)
 			continue;
 		stateBits = pStage->stateBits;
 		if (RB_WeatherImpactPass())
@@ -2213,14 +2215,16 @@ static void RB_IterateStagesGeneric( shaderCommands_t *input, const VertexArrays
 		}
 
 		sp = SelectShaderProgram(stage, pStage, pStage->glslShaderGroup, useAlphaTestGE192, forceRefraction);
-		if (!RB_RockEdgeCapturing() && !RB_SSDMEligible(input->shader, pStage))
+		if (ssdm && !backEnd.depthFill && backEnd.currentEntity != &tr.worldEntity)
+			sp = RB_SSDMModelProgram(pStage);
+		if (!RB_RockEdgeCapturing() && !ssdm)
 			sp = RB_SurfaceProgram(sp, input, !forceRefraction && pStage->glslShaderGroup == tr.lightallShader);
 		assert(sp);
 		if (input->pomMode != POM_MODE_NONE)
 			stateBits = RB_PomSilhouetteStateBits(stateBits, qfalse);
 		if (RB_RockEdgeCapturing() || RB_SSDMCapturing())
 			stateBits = GLS_DEPTHFUNC_EQUAL; // capture visible flat geometry, leave depth intact
-		else if (!backEnd.depthFill && RB_SSDMWantsView() && RB_SSDMEligible(input->shader, pStage))
+		else if (!backEnd.depthFill && ssdm)
 			// Exact depth was committed before AO. Colour uses a comparison bias,
 			// never writes that bias back into the shared depth seen by SSR/SSGI.
 			stateBits &= ~(GLS_DEPTHFUNC_BITS | GLS_DEPTHMASK_TRUE);

@@ -138,11 +138,14 @@ inverse mapping, depth and velocity work. Material draw overhead is part of main
 
 ## Supported surfaces and limits
 
-The current path accepts opaque, single-pass, static world lightmapped materials with genuine
-height, ordinary texture coordinates and no animated tcMods, deformation, legacy fog-volume pass
-or procedural Voronoi relief. Other materials retain normal mapping in SSDM mode. Main perspective
-views are supported; shadows, mirrors/portals, animated entities and transparent materials retain
-their existing geometry. POM mode retains its existing wider material support.
+The current path accepts opaque, single-pass world surfaces with lightmap or vertex lighting
+and rigid level MD3 props with entity lighting. Eligible materials need genuine height, ordinary
+texture coordinates and no animated tcMods, deformation, legacy fog-volume pass or procedural
+Voronoi relief. Static props use a dedicated lightall variant with separate texture units for
+the entity light grid and SSDM. Copies of a shared prop material have independent displacement
+owners. Vertex-lit world surfaces hold their flat depth where recessed relief crosses a depth discontinuity.
+Main perspective views are supported. Shadows, mirrors, portals, animated entities and
+transparent materials retain their existing geometry. POM mode supports a wider range of materials.
 
 SSDM requires normal mapping, at least 19 fragment texture units, at least 96 geometry output /
 fragment input components, and MSAA disabled. Unsupported configurations print a warning and
@@ -198,3 +201,25 @@ Both frames use bias 0.5, default height scale and fixed exposure +2.5. Only SSD
 changes. Both before and after repeats are pixel exact. No test lights are used.
 See the [analytical selection and capture recipe](../tools/rend2/feature_gallery/sessions/ssdm/README.md)
 for material counts, rejected viewpoints, settings and source receipts.
+
+## Optional Yavin bark materials
+
+`tools/rend2/build_yavin_bark_pk3.py` reads from a local game installation with NumPy and Pillow.
+Place the resulting PK3 in the active game directory.
+
+```text
+python tools/rend2/build_yavin_bark_pk3.py <GameData/base> zzzz_rend2_yavin_bark.pk3
+```
+
+`tree09`, `tree06` and `treebarkstump` have tangent-space normals and shallow height.
+The root atlases `tree09c`, `tree2b` and `tree05`, and the spiky `tree08` strip, have
+tangent-space normals. The pack also sets spatial roughness and dielectric reflectance through
+seven RMO maps. The height is an estimate from the diffuse texture's local contrast.
+Set `r_reliefMapping 1` for POM or `2` for SSDM and run `vid_restart`. The bark normal and
+roughness maps apply with either mode. A distance fade such as `r_reliefFadeStart 240` and
+`r_reliefFadeEnd 750` limits displacement to nearby trunks.
+
+An audit of the 57 distinct stock BSPs found the same Yavin tree assets on `yavin1`,
+`yavin2`, `t2_dpred`, `mp/duel6` and `mp/ctf3`, in addition to `yavin1b`.
+The assets appear as MD3 props or baked BSP triangles. The lightmapped `treebarkstump`
+brush material occurs on `yavin1` and `yavin1b`.

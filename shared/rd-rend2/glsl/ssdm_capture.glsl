@@ -18,10 +18,12 @@ layout(std140) uniform Camera
 	vec4 u_SunShadowSnap;  // grid steps per NDC unit x/y (0 = off), translation on that grid
 };
 uniform sampler2D u_NormalMap;
+uniform sampler2D u_SSDMDepthMap;
 uniform vec4 u_NormalScale;
 uniform float u_ParallaxBias;
 uniform vec4 u_PomLod;
 uniform vec4 u_SSDMParams; // material owner, strength, max pixels, debug
+uniform vec4 u_SSDMControl;
 uniform vec4 u_SSDMViewport;
 in vec4 var_TexCoords;
 in vec4 var_ViewDir;
@@ -51,6 +53,25 @@ void main()
  vec2 delta=(hit.xy/hit.w-base.xy/base.w)*0.5*u_SSDMViewport.zw;
  // Bound the displacement before solving, consistently in XY and depth.
  float bound=min(1.0,u_SSDMParams.z/max(length(delta),1e-6));
+ vec2 depthSlope=vec2(dFdx(gl_FragCoord.z),dFdy(gl_FragCoord.z));
+ if(u_SSDMControl.w>0.5 && h<0.0)
+ {
+  // Baked model triangles can end abruptly against another surface. Hold
+  // their recessed height at a visibility break so the flat footprint
+  // does not leave holes where the background was never captured.
+  int reach=int(ceil(length(delta)*bound))+2;
+  ivec2 texel=ivec2(gl_FragCoord.xy);
+  ivec2 lo=ivec2(u_SSDMViewport.xy);
+  ivec2 hi=lo+ivec2(u_SSDMViewport.zw)-1;
+  const ivec2 directions[4]=ivec2[4](ivec2(-1,0),ivec2(1,0),ivec2(0,-1),ivec2(0,1));
+  for(int i=0;i<4;++i)
+  {
+   ivec2 neighbor=clamp(texel+reach*directions[i],lo,hi);
+   float expected=gl_FragCoord.z+dot(depthSlope,vec2(neighbor-texel));
+   if(abs(texelFetch(u_SSDMDepthMap,neighbor,0).r-expected)>2e-6)
+    bound=0.0;
+  }
+ }
  hit=u_viewProjectionMatrix*vec4(P+N*h*bound,1.0);
  delta=(hit.xy/hit.w-base.xy/base.w)*0.5*u_SSDMViewport.zw;
  if (hit.z < -hit.w || hit.z>hit.w) discard;

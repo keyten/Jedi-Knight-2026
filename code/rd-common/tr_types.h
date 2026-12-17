@@ -86,6 +86,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #define RF_CHARACTER_NO_CULL 0x20000000 // flying/large body: retain offscreen shadows
 #define RDF_CINEMATIC       0x40000000 // scripted camera, explicitly set by cgame
 #define RF_FX_PREVPOS       0x40000000 // RT_SPRITE: oldorigin = the sprite's position last frame (r_fxMotionBlur)
+#define RF_STATIC_MODEL     0x40000000 // RT_MODEL: rigid level prop with a static world transform
 
 #define RF_MORELIGHT		0x4000000	// allways have some light (viewmodel, some items) | SP version which is different from MP
 
