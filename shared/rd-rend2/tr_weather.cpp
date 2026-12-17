@@ -138,6 +138,17 @@ namespace
 		precipitationState_t precipitation = {};
 	} s_persistentWetness;
 
+	struct
+	{
+		double clock = 0.0;
+		float time = 0.0f;
+		float density = 0.0f;
+		float sinceStart = 0.0f;
+		float sinceStop = 0.0f;
+		bool raining = false;
+		unsigned frame = ~0u;
+	} s_puddleDrops;
+
 	struct persistentRippleState_t
 	{
 		bool resources = false;
@@ -146,8 +157,7 @@ namespace
 		int lastTime = 0;
 		unsigned lastFrame = ~0u;
 		const world_t *world = nullptr;
-	} s_persistentRipple;
-	persistentRippleState_t s_persistentWaterRipple;
+	} s_persistentWaterRipple;
 
 	// Fresh particles, resting, at random heights, in the slot's layout.
 	std::vector<byte> RainParticles(const weatherObject_t& ws, size_t bufferSize)
@@ -1913,12 +1923,9 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 		// at the frame's simulation, not between the views of a frame
 		const bool splashes = rainSlot &&
 			(precipitation.consumerMask & PRECIP_CONSUMER_SPLASHES);
-		const bool realRipples = rainSlot &&
-			(precipitation.consumerMask & PRECIP_CONSUMER_PUDDLES) &&
-			r_weatherPuddleRipples->integer >= 2;
 		const bool waterRain = rainSlot &&
 			(precipitation.consumerMask & PRECIP_CONSUMER_WATER_RAIN);
-		const bool impacts = splashes || realRipples || waterRain;
+		const bool impacts = splashes || waterRain;
 		if (weatherObject->vbo == nullptr)
 			GenerateRainModel(
 				tr.weatherSystem->weatherSlots[weatherType],
@@ -2518,25 +2525,14 @@ bool R_IsPuffing()
 
 /*
 ==============================================================================
-Real puddle ripples (r_weatherPuddleRipples 2/3)
-
-Fresh impact records are rasterized straight from the rain transform-feedback
-VBO into a small additive impulse texture. A GL 3.2 fullscreen ping-pong pass
-then integrates an RG height/velocity wave field. No event crosses the CPU.
+Rain impacts on classified water bodies (r_waterRainRipples).
 ==============================================================================
 */
 
 void R_CreateWeatherRippleImages(void)
 {
-	s_persistentRipple = {};
+	s_puddleDrops = {};
 	s_persistentWaterRipple = {};
-	const int size = Com_Clamp(64, 1024,
-		r_weatherPuddleRippleResolution ? r_weatherPuddleRippleResolution->integer : 256);
-	tr.weatherRippleImpulseImage = R_ScreenCreateImage(
-		"*weatherRippleImpulse", size, size, GL_R16F, qfalse);
-	for (int i = 0; i < 2; ++i)
-		tr.weatherRippleFieldImage[i] = R_ScreenCreateImage(
-			va("*weatherRippleField%d", i), size, size, GL_RG16F, qtrue);
 	const int waterSize = 128 << Com_Clampi(0, 2,
 		r_waterRainRippleQuality ? r_waterRainRippleQuality->integer : 1);
 	tr.weatherWaterRippleImpulseImage = R_ScreenCreateImage(
@@ -2548,14 +2544,6 @@ void R_CreateWeatherRippleImages(void)
 
 void R_CreateWeatherRippleFBOs(void)
 {
-	tr.weatherRippleImpulseFbo = tr.weatherRippleImpulseImage ?
-		R_ScreenCreateLevelFBO("_weatherRippleImpulse", tr.weatherRippleImpulseImage, 0) : nullptr;
-	for (int i = 0; i < 2; ++i)
-		tr.weatherRippleFieldFbo[i] = tr.weatherRippleFieldImage[i] ?
-			R_ScreenCreateLevelFBO(va("_weatherRippleField%d", i),
-				tr.weatherRippleFieldImage[i], 0) : nullptr;
-	s_persistentRipple.resources = tr.weatherRippleImpulseFbo &&
-		tr.weatherRippleFieldFbo[0] && tr.weatherRippleFieldFbo[1];
 	tr.weatherWaterRippleImpulseFbo = tr.weatherWaterRippleImpulseImage ?
 		R_ScreenCreateLevelFBO("_weatherWaterRippleImpulse", tr.weatherWaterRippleImpulseImage, 0) : nullptr;
 	for (int i = 0; i < 2; ++i)
@@ -2568,11 +2556,7 @@ void R_CreateWeatherRippleFBOs(void)
 
 void R_WeatherRippleReset(void)
 {
-	s_persistentRipple.valid = false;
-	s_persistentRipple.current = 0;
-	s_persistentRipple.lastTime = 0;
-	s_persistentRipple.lastFrame = ~0u;
-	s_persistentRipple.world = nullptr;
+	s_puddleDrops = {};
 	s_persistentWaterRipple.valid = false;
 	s_persistentWaterRipple.current = 0;
 	s_persistentWaterRipple.lastTime = 0;
@@ -2588,15 +2572,18 @@ static void RB_ClearWeatherRippleFbo(FBO_t *fbo)
 	qglClearBufferfv(GL_COLOR, 0, clear);
 }
 
-static void RB_WeatherRippleChannel(persistentRippleState_t& state, bool waterPass,
-	image_t *impulseImage, image_t *fieldImage[2], FBO_t *impulseFbo, FBO_t *fieldFbo[2])
+static void RB_WeatherWaterRipples()
 {
-	const int mode = Com_Clampi(0, 3, r_weatherPuddleRipples->integer);
+	auto& state = s_persistentWaterRipple;
+	image_t *impulseImage = tr.weatherWaterRippleImpulseImage;
+	image_t **fieldImage = tr.weatherWaterRippleFieldImage;
+	FBO_t *impulseFbo = tr.weatherWaterRippleImpulseFbo;
+	FBO_t **fieldFbo = tr.weatherWaterRippleFieldFbo;
 	if (!state.resources || !tr.weatherSystem ||
 		!tr.weatherSystem->depthMapValid || !tr.weatherImpactClassImage ||
 		!backEnd.refdef.precipitation.primaryView)
 		return;
-	if ((!waterPass && mode < 2) || (waterPass && !r_waterRainRipples->integer))
+	if (!r_waterRainRipples->integer)
 	{
 		state.valid = false;
 		return;
@@ -2639,10 +2626,9 @@ static void RB_WeatherRippleChannel(persistentRippleState_t& state, bool waterPa
 		GLSL_SetUniformMatrix4x4(&tr.weatherRippleImpulseShader,
 			UNIFORM_WEATHERMVP, tr.weatherSystem->weatherMVP);
 		const vec4_t inject = { diameter,
-			Com_Clamp(0.0f, 8.0f, waterPass ? r_waterRainRippleImpulse->value :
-				r_weatherPuddleRippleImpulse->value), coverageScale,
-			waterPass ? 1.0f + Com_Clamp(0.0f, 1.0f, r_waterRainRippleDensity->value) : 0.0f };
-		GLSL_SetUniformVec4(&tr.weatherRippleImpulseShader, UNIFORM_PUDDLERIPPLEFIELD, inject);
+			Com_Clamp(0.0f, 8.0f, r_waterRainRippleImpulse->value), coverageScale,
+			Com_Clamp(0.0f, 1.0f, r_waterRainRippleDensity->value) };
+		GLSL_SetUniformVec4(&tr.weatherRippleImpulseShader, UNIFORM_WATERRIPPLESTEP, inject);
 		GL_BindToTMU(tr.weatherImpactClassImage, TB_NORMALMAP);
 		vertexAttribute_t impactAttrib = rain.attribsTemplate[2];
 		// This pass runs before the current view queues RB_SimulateWeather. vbo is
@@ -2667,9 +2653,9 @@ static void RB_WeatherRippleChannel(persistentRippleState_t& state, bool waterPa
 	const vec4_t update = { dt,
 		Com_Clamp(0.0f, 20.0f, r_weatherPuddleRippleDamping->value),
 		Com_Clamp(0.0f, 20.0f, r_weatherPuddleRipplePropagation->value), 4.0f };
-	GLSL_SetUniformVec4(&tr.weatherRippleUpdateShader, UNIFORM_PUDDLERIPPLEFIELD, update);
+	GLSL_SetUniformVec4(&tr.weatherRippleUpdateShader, UNIFORM_WATERRIPPLESTEP, update);
 	const vec4_t edge = { tr.weatherSystem->depthRangeWorld,
-		MAX(8.0f, 2.0f * worldPerFieldTexel), coverageScale, waterPass ? 1.0f : 0.0f };
+		MAX(8.0f, 2.0f * worldPerFieldTexel), coverageScale, 0.0f };
 	GLSL_SetUniformVec4(&tr.weatherRippleUpdateShader, UNIFORM_SPLASHPARAMS, edge);
 	GL_BindToTMU(fieldImage[state.current], TB_COLORMAP);
 	GL_BindToTMU(impulseImage, TB_NORMALMAP);
@@ -2685,14 +2671,41 @@ static void RB_WeatherRippleChannel(persistentRippleState_t& state, bool waterPa
 	state.world = tr.world;
 }
 
+static void RB_WeatherPuddleDrops()
+{
+	const auto& precipitation = backEnd.refdef.precipitation;
+	auto& drops = s_puddleDrops;
+	if (!precipitation.primaryView || drops.frame == backEndData->realFrameNumber)
+		return;
+
+	const float now = backEnd.refdef.floatTime;
+	const float dt = now - drops.time;
+	if (drops.frame == ~0u || dt < 0.0f || dt > 1.0f)
+		drops = {};
+	drops.frame = backEndData->realFrameNumber;
+	drops.time = now;
+	const float elapsed = Com_Clamp(0.0f, 0.1f, dt);
+	const float step = elapsed * Com_Clamp(0.1f, 8.0f, r_weatherPuddleRippleRate->value);
+	drops.clock = fmod(drops.clock + step, 4096.0);
+
+	const bool raining = (precipitation.consumerMask & PRECIP_CONSUMER_PUDDLES) != 0;
+	if (raining)
+	{
+		drops.density = Com_Clamp(0.0f, 1.0f, precipitation.normalizedIntensity * 1.6f);
+		drops.sinceStart = drops.raining ? MIN(drops.sinceStart + step, 1.0f) : 0.0f;
+		drops.sinceStop = 0.0f;
+	}
+	else
+	{
+		drops.sinceStop = MIN(drops.sinceStop + step, 1.0f);
+	}
+	drops.raining = raining;
+}
+
 void RB_WeatherRippleUpdate(void)
 {
-	if (!R_WeatherWetnessFilmEnabled())
-		RB_WeatherRippleChannel(s_persistentRipple, false, tr.weatherRippleImpulseImage,
-			tr.weatherRippleFieldImage, tr.weatherRippleImpulseFbo, tr.weatherRippleFieldFbo);
-	RB_WeatherRippleChannel(s_persistentWaterRipple, true, tr.weatherWaterRippleImpulseImage,
-		tr.weatherWaterRippleFieldImage, tr.weatherWaterRippleImpulseFbo,
-		tr.weatherWaterRippleFieldFbo);
+	RB_WeatherPuddleDrops();
+	RB_WeatherWaterRipples();
 }
 
 image_t *R_WeatherWaterRippleImage(qboolean source)
@@ -3100,7 +3113,6 @@ void RB_WeatherWetnessBind(const shader_t *shader, const shaderStage_t *pStage,
 		uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLEPARAMS2, off);
 		uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLEHEIGHT, off);
 		uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLERIPPLE, off);
-		uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLERIPPLEFIELD, off);
 		uniformDataWriter.SetUniformVec4(UNIFORM_RUNOFFPARAMS, off);
 		uniformDataWriter.SetUniformVec4(UNIFORM_RUNOFFPARAMS2, off);
 		uniformDataWriter.SetUniformVec4(UNIFORM_RUNOFFFRAME, off);
@@ -3114,7 +3126,7 @@ void RB_WeatherWetnessBind(const shader_t *shader, const shaderStage_t *pStage,
 		(float)(r_weatherRunoffTrailDebug && r_weatherRunoffTrailDebug->integer ?
 			40 + Com_Clampi(1, 2, r_weatherRunoffTrailDebug->integer) :
 			(r_weatherPuddleRippleDebug->integer ?
-			36 + Com_Clampi(1, 4, r_weatherPuddleRippleDebug->integer) :
+			16 + Com_Clampi(1, 4, r_weatherPuddleRippleDebug->integer) :
 			((persistentWorld && r_weatherWetnessPersistenceDebug->integer) ?
 				32 : r_weatherSurfaceDebug->integer))),
 		0.5f * (float)glConfig.vidWidth
@@ -3169,51 +3181,20 @@ void RB_WeatherWetnessBind(const shader_t *shader, const shaderStage_t *pStage,
 	uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLEPARAMS2, puddle2);
 	uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLEHEIGHT, puddleHeight);
 
-	// rain ripples on the puddles (lightall PuddleRipples): the ring clock is
-	// integrated here once per frame, so r_weatherPuddleRippleRate changes never
-	// jump the phase, and wrapped at 256 cycles for float precision (the
-	// shader wraps its ring index the same way, so the wrap is seamless)
-	static double rippleClock = 0.0;
-	static int rippleFrame = -1;
-	static float rippleTime = 0.0f;
-	if (rippleFrame != tr.frameCount)
-	{
-		const float dt = backEnd.refdef.floatTime - rippleTime;
-		if (rippleFrame >= 0 && dt > 0.0f)
-			rippleClock = fmod(rippleClock + MIN(dt, 0.1f) * Com_Clamp(0.0f, 8.0f, r_weatherPuddleRippleRate->value), 256.0);
-		rippleFrame = tr.frameCount;
-		rippleTime = backEnd.refdef.floatTime;
-	}
-	const int rippleMode = R_CompareOff(RC_PUDDLERIPPLES) ? 0 : Com_Clampi(0, 3, r_weatherPuddleRipples->integer);
-	const bool realField = rippleMode >= 2 && s_persistentRipple.resources &&
-		s_persistentRipple.valid && coverage > 0.0f;
-	// Share of procedural cells that ring each cycle: light rain fewer than a
-	// downpour (1000 / 2000 particles). Zero stops new hybrid fallback rings
-	// after the rain, while an existing real field remains visible as it damps.
-	const float rainAmount = precipitation.current ? Com_Clamp(0.3f, 1.0f,
-		precipitation.normalizedIntensity * 2.5f) : 0.0f;
-	const bool rippleActive = coverage > 0.0f &&
-		((rippleMode == 1 && precipitation.current) || (rippleMode >= 2 && realField));
+	// Every draw samples the same world-space drop clock. Keep the waves
+	// already in flight when rain stops on a persistent puddle.
+	const bool rippleActive = coverage > 0.0f && r_weatherPuddleRipples->integer > 0 &&
+		!R_CompareOff(RC_PUDDLERIPPLES) && s_puddleDrops.density > 0.0f &&
+		s_puddleDrops.sinceStart > 0.0f && s_puddleDrops.sinceStop < 0.70f;
 	const vec4_t ripple = {
 		rippleActive ? Com_Clamp(0.0f, 2.0f, r_weatherPuddleRippleStrength->value) : 0.0f,
 		1.0f / Com_Clamp(4.0f, 256.0f, r_weatherPuddleRippleScale->value),
-		(float)rippleClock,
-		rainAmount
+		(float)s_puddleDrops.clock, s_puddleDrops.density
 	};
+	const vec2_t rippleAge = { s_puddleDrops.sinceStop,
+		MIN(1.0f, s_puddleDrops.sinceStart + s_puddleDrops.sinceStop) };
 	uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLERIPPLE, ripple);
-	const vec4_t rippleField = {
-		(float)rippleMode,
-		Com_Clamp(0.25f, 4.0f, r_weatherPuddleRippleFieldScale->value),
-		Com_Clamp(64.0f, 16384.0f, r_weatherPuddleRippleDistance->value),
-		realField ? 1.0f : 0.0f
-	};
-	uniformDataWriter.SetUniformVec4(UNIFORM_PUDDLERIPPLEFIELD, rippleField);
-	if (realField)
-	{
-		image_t *rippleImage = r_weatherPuddleRippleDebug->integer == 1 ?
-			tr.weatherRippleImpulseImage : tr.weatherRippleFieldImage[s_persistentRipple.current];
-		samplerBindingsWriter.AddStaticImage(rippleImage, TB_PUDDLERIPPLE);
-	}
+	uniformDataWriter.SetUniformVec2(UNIFORM_PUDDLERIPPLEAGE, rippleAge);
 
 	// runoff (lightall RunoffStreaks): gravity driven film on slopes and
 	// walls. World geometry, and entities with r_weatherRunoffEntities, whose

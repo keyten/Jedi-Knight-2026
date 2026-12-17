@@ -5543,8 +5543,7 @@ void R_CreateBuiltinImages( void ) {
 	// Normalized R8 is color-renderable in core GL 3.2.  Classes are encoded
 	// as class / (WEATHER_IMPACT_COUNT - 1) and read with texelFetch, so no
 	// integer render-target or filtering extension is required.
-	// Also consumed by real puddle-ripple injection. Keep it resident so modes
-	// 1 -> 2/3 can be switched live without a vid_restart.
+	// The water body rain field also reads this attachment.
 	tr.weatherImpactClassImage = R_CreateImage(
 		"*weatherImpactClass", nullptr, 1024, 1024, IMGTYPE_COLORALPHA,
 		IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE, GL_R8);

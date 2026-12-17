@@ -1043,9 +1043,8 @@ uniform vec4 u_WetnessParams3; // facing floor, physical porosity (0/1), materia
 uniform vec4 u_PuddleParams;   // coverage (0: off, < 0: excluded draw), roughness, slope min, slope max
 uniform vec4 u_PuddleParams2;  // 1 / pattern scale, edge model on, fringe darkening, film roughness
 uniform vec4 u_PuddleHeight;   // relief depth low, 1 / (high - low) (0: no usable height), softness, fill bias
-uniform vec4 u_PuddleRipple;   // slope strength (0: off), 1 / cell size (world), ring clock (cycles, mod 256), density
-uniform sampler2D u_PuddleRippleMap; // real impact field: height + velocity (debug 1: impulses)
-uniform vec4 u_PuddleRippleField; // mode, weather-map coverage scale, real distance, field valid
+uniform vec4 u_PuddleRipple; // normal slope scale, 1 / cell size, drop clock, density
+uniform vec2 u_PuddleRippleAge; // youngest and oldest valid impacts, in clock cycles
 uniform vec4 u_RunoffParams;   // strength (0: off, < 0: excluded draw), 1 / scale (world), flow clock (cells, mod 256), probe offset (world)
 uniform vec4 u_RunoffParams2;  // wind shear x, y (per unit of fall), windward amount, pattern origin z
 uniform vec4 u_RunoffFrame;    // pattern frame: horizontal axis a1 (world xy), origin xy
@@ -4552,101 +4551,97 @@ vec3 RunoffPattern(in vec3 worldPosition, in vec3 geometricNormal)
 	return result;
 }
 
-// Rain ripples on standing water (r_weatherPuddleRipples): expanding rings that only
-// tilt the water normal, so direct light, IBL, SSR and SSGI all show them.
-// 3 hashes of the PuddleHash family, 0..1.
-vec3 RippleHash3(vec2 p)
+// Deterministic per-cell timing and per-impact variation in world space.
+uint PuddleDropHash(uint x)
 {
-	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
-	p3 += dot(p3, p3.yxz + 33.33);
-	return fract((p3.xxy + p3.yzz) * p3.zyx);
+	x ^= x >> 16;
+	x *= 0x7feb352du;
+	x ^= x >> 15;
+	x *= 0x846ca68bu;
+	return x ^ (x >> 16);
 }
 
-// One expanding ring. p, center, maxRadius and width share one unit (world
-// or cell); phase 0..1 is its life. The wave packet x (1 - x^2)^2 (leading
-// crest, trailing trough, no trig) is 2 x width wide around the front at
-// phase x maxRadius and fades while the ring grows. Returns (height, dh/dp),
-// the height scaled so the slope peaks at amp in any unit. Future splash
-// impacts (world center, spawn time) can call this next to the procedural
-// rings.
-vec3 RippleRing(vec2 p, vec2 center, float phase, float amp, float maxRadius, float width)
+float PuddleDropRandom(uint x)
 {
-	vec2 v = p - center;
-	float invD = inversesqrt(max(dot(v, v), 1e-8));
-	float x = (dot(v, v) * invD - phase * maxRadius) / width;
-	float w = max(1.0 - x * x, 0.0);
-	float a = amp * min(phase * 16.0, 1.0) * (1.0 - phase) * (1.0 - phase);
-	float height = a * width * x * w * w;
-	float slope = a * w * (1.0 - 5.0 * x * x);	// d height / d distance
-	return vec3(height, v * (slope * invD));
+	return float(PuddleDropHash(x) >> 8) * (1.0 / 16777216.0);
 }
 
-// One jittered, rotated cell grid in world XY. Every cell hosts one ring at a
-// time that stays inside it (center jitter 0.18 + radius 0.3 + half packet
-// 0.07: the last 17 % of its life, at < 3 % amplitude, may touch the edge), so
-// one ring per layer is enough. Each ring cycle takes the next point of a per
-// cell R2 sequence: a new center, strength and whether the cell rings at all
-// (density). The small jitter box would make rings start from the same spots
-// in a long static shot, so the whole grid moves every 4 clock cycles (an
-// epoch); a ring that would live across an epoch change is skipped (1 of 4
-// per cell), so no ring is ever cut. A layer is empty at its epoch change,
-// so the layers' clocks are staggered (clockOffset) to keep the rain steady.
-// Returns (height, dh/dxy) in world units.
-vec3 RippleLayer(vec2 worldXY, mat2 rot, float scale, float seed, float clockOffset, float footprint)
+// A compact capillary-gravity wave train. The cosine envelope travels at
+// group speed while individual crests move through it at phase speed.
+// Return the height and its radial derivative in cell units.
+vec2 PuddleWavePacket(float distance, float age, float wavelength,
+	float groupSpeed, float phaseSpeed, float halfWidth, float footprint)
 {
-	const float radius = 0.3;
-	const float width = 0.07;
-	float toCell = u_PuddleRipple.y * scale;
-	float clock = u_PuddleRipple.z + clockOffset;
-	float epoch = floor(clock * 0.25);
-	// mod 64: the clock wraps at 256 cycles = 64 epochs
-	vec2 q = rot * (worldXY * toCell) + seed + fract(mod(epoch, 64.0) * vec2(0.7548777, 0.5698403));
-	vec2 cell = floor(q);
-	vec3 h = RippleHash3(cell + seed);
-	float cycle = clock + h.z;
-	float ringIndex = mod(floor(cycle), 256.0);	// same wrap as the clock
-	vec3 r = fract(h + ringIndex * vec3(0.7548777, 0.5698403, 0.6180340));
-	float birth = floor(cycle) - h.z;	// clock time the ring started
-	float amp = step(r.z, u_PuddleRipple.w) * (0.6 + 0.4 * r.x) *
-		step(4.0 * epoch, birth) * step(birth, 4.0 * epoch + 3.0);
-	// rings narrower than about a pixel (2 x width) would alias: fade them
-	// out to the flat surface
-	amp *= clamp(1.43 - footprint * toCell * (0.7 / width), 0.0, 1.0);
-	vec3 ring = RippleRing(q, cell + 0.5 + (r.xy - 0.5) * 0.36, fract(cycle), amp, radius, width);
-	// cell -> world: height / toCell, gradient (row vector) x rot
-	return vec3(ring.x / toCell, ring.yz * rot);
+	float x = (distance - groupSpeed * age) / halfWidth;
+	float resolvedWeight = 1.0 - smoothstep(0.32, 0.90, footprint / wavelength);
+	if (abs(x) >= 1.0 || resolvedWeight <= 0.0)
+		return vec2(0.0);
+
+	const float pi = 3.14159265;
+	float k = 2.0 * pi / wavelength;
+	float phase = k * (distance - phaseSpeed * age);
+	float window = 0.5 + 0.5 * cos(pi * x);
+	float windowSlope = -0.5 * pi / halfWidth * sin(pi * x);
+	float wave = sin(phase) / k;
+	return resolvedWeight * vec2(wave * window, cos(phase) * window + wave * windowSlope);
 }
 
-// Procedural rings: 3 layers at different angles and scales hide the grids.
-// Modes 2/3 replace or complement these with the real field below.
-vec3 PuddleRipples(vec2 worldXY, float footprint)
+vec3 PuddleRainRipples(vec2 worldXY, vec2 worldDX, vec2 worldDY)
 {
-	vec3 sum = RippleLayer(worldXY, mat2(1.0, 0.0, 0.0, 1.0), 1.0, 0.0, 0.0, footprint);
-	sum += RippleLayer(worldXY, mat2(0.7986, 0.6018, -0.6018, 0.7986), 0.79, 3.3, 4.0 / 3.0, footprint);
-	sum += RippleLayer(worldXY, mat2(0.3256, -0.9455, 0.9455, 0.3256), 1.27, 7.7, 8.0 / 3.0, footprint);
-	return sum;
-}
+	float toCell = u_PuddleRipple.y;
+	vec2 q = worldXY * toCell;
+	vec2 dx = worldDX * toCell;
+	vec2 dy = worldDY * toCell;
+	ivec2 base = ivec2(floor(q - 0.5));
+	vec3 ripples = vec3(0.0);
 
-// Persistent field generated from the exact rain impact xyz. Coordinates use
-// the weather projection on both injection and lookup, avoiding camera-relative
-// swimming and keeping splash/ripple centers identical.
-vec3 RealPuddleRipples(vec2 worldXY)
-{
-	vec2 weatherUV = (u_WeatherMvp * vec4(worldXY, 0.0, 1.0)).xy * 0.5 + 0.5;
-	vec2 uv = (weatherUV - 0.5) / max(u_PuddleRippleField.y, 0.125) + 0.5;
-	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))))
-		return vec3(0.0);
-	vec2 texel = 1.0 / vec2(textureSize(u_PuddleRippleMap, 0));
-	float h = texture(u_PuddleRippleMap, uv).r;
-	float hx = texture(u_PuddleRippleMap, uv + vec2(texel.x, 0.0)).r -
-		texture(u_PuddleRippleMap, uv - vec2(texel.x, 0.0)).r;
-	float hy = texture(u_PuddleRippleMap, uv + vec2(0.0, texel.y)).r -
-		texture(u_PuddleRippleMap, uv - vec2(0.0, texel.y)).r;
-	// d(field uv)/d(world xy), including the configurable coverage scale.
-	vec2 uvPerWorld = vec2(length(u_WeatherMvp[0].xy), length(u_WeatherMvp[1].xy)) *
-		(0.5 / max(u_PuddleRippleField.y, 0.125));
-	vec2 slope = vec2(hx, hy) * 0.5 / texel * uvPerWorld;
-	return vec3(h, slope);
+	// Centers can move up to 0.25 cells from their anchor. Wave packets
+	// have compact support within 0.75 cells, so these four anchors cover
+	// all contributing drops even when a ring crosses into another cell.
+	for (int i = 0; i < 4; ++i)
+	{
+		ivec2 cell = base + ivec2(i & 1, i >> 1);
+		uint seed = PuddleDropHash(uint(cell.x) * 0x9e3779b9u ^ uint(cell.y) * 0x85ebca6bu);
+		float clock = u_PuddleRipple.z + PuddleDropRandom(seed);
+		uint cycle = uint(floor(clock)) & 4095u; // continuous across the clock wrap
+		uint drop = PuddleDropHash(seed ^ (cycle * 0xc2b2ae35u));
+		float age = fract(clock) - 0.25 * PuddleDropRandom(drop + 1u);
+		if (age < u_PuddleRippleAge.x || age >= min(u_PuddleRippleAge.y, 0.70))
+			continue;
+
+		float chance = PuddleDropRandom(drop + 2u);
+		float density = smoothstep(chance, chance + 0.08, u_PuddleRipple.w);
+		float size = PuddleDropRandom(drop + 3u);
+		float lifetime = mix(0.46, 0.70, size);
+		if (density <= 0.0 || age >= lifetime)
+			continue;
+
+		vec2 center = vec2(cell) + 0.25 + 0.5 *
+			vec2(PuddleDropRandom(drop + 4u), PuddleDropRandom(drop + 5u));
+		vec2 delta = q - center;
+		// Soften the radial distance at the origin for a continuous slope.
+		float distance = sqrt(dot(delta, delta) + 0.00016);
+		vec2 radial = delta / distance;
+		float footprint = length(vec2(dot(radial, dx), dot(radial, dy)));
+		float wavelength = mix(0.077, 0.115, size);
+		float speed = mix(0.60, 0.73, size);
+		float spread = mix(0.60, 1.15, smoothstep(0.03, 0.36, age));
+		vec2 wave = PuddleWavePacket(distance, age, wavelength,
+			speed, speed * 0.88, wavelength * spread, footprint);
+
+		// A short-wavelength forerunner travels faster and damps sooner.
+		float capillary = 1.0 - smoothstep(0.09, 0.38, age);
+		if (capillary > 0.0)
+			wave += 0.32 * capillary * PuddleWavePacket(distance, age, wavelength * 0.62,
+				0.90, 0.64, wavelength * 0.57, footprint);
+
+		float rise = smoothstep(0.016, 0.10, age);
+		float decay = 1.0 - smoothstep(0.13, lifetime, age);
+		float momentum = mix(0.28, 1.0, size * size);
+		float weight = density * momentum * rise * decay / (1.0 + 1.6 * age);
+		ripples += weight * vec3(wave.x / toCell, wave.y * radial);
+	}
+	return ripples;
 }
 
 #if defined(USE_PARALLAXMAP)
@@ -5423,7 +5418,9 @@ void main()
 	}
 #else
 	// pixel footprint of the undisplaced surface, taken in uniform control flow
-	float rippleFootprint = length(fwidth((u_ViewOrigin - var_ViewDir.xyz).xy));
+	vec2 rippleWorldXY = (u_ViewOrigin - var_ViewDir.xyz).xy;
+	vec2 rippleDX = dFdx(rippleWorldXY);
+	vec2 rippleDY = dFdy(rippleWorldXY);
 	if (u_WetnessParams.x > 0.0 || u_WetnessParams2.z > 0.0 || u_WaterContact[0].x > 0.0)
 	{
 		vec3 wetGeoNormal = normalize(vertexNormal);
@@ -5505,27 +5502,13 @@ void main()
 			}
 			N = normalize(mix(N, wetGeoNormal, flatten));
 
-			// rain ripples: only on the submerged core, fading out before its
-			// edge, so no ring reaches the fringe film or dry stone
-			// r_weatherPuddleRipplesCompare 1: still puddles left of the split line
-			if (u_PuddleRipple.x > 0.0 && !R_CompareOriginal(RC_PUDDLERIPPLES) && (puddle > 0.35 ||
-				(u_WetnessParams2.z >= 17.0 && u_WetnessParams2.z <= 20.0) ||
-				(u_WetnessParams2.z >= 37.0 && u_WetnessParams2.z <= 40.0)))
+			// Tilt standing water only. The fringe blends back to the undisturbed film.
+			bool rippleDebug = u_WetnessParams2.z >= 17.0 && u_WetnessParams2.z <= 20.0;
+			if (u_PuddleRipple.x > 0.0 && !R_CompareOriginal(RC_PUDDLERIPPLES) &&
+				(puddle > 0.30 || rippleDebug))
 			{
-				vec2 rippleWorldXY = (u_ViewOrigin - viewDir).xy;
-				float rippleMode = u_PuddleRippleField.x;
-				vec3 proceduralRipple = rippleMode != 2.0 ?
-					PuddleRipples(rippleWorldXY, rippleFootprint) : vec3(0.0);
-				vec3 realRipple = (rippleMode >= 2.0 && u_PuddleRippleField.w > 0.5) ?
-					RealPuddleRipples(rippleWorldXY) : vec3(0.0);
-				float realWeight = 1.0 - smoothstep(0.75 * u_PuddleRippleField.z,
-					u_PuddleRippleField.z, length((u_ViewOrigin - viewDir).xy - u_ViewOrigin.xy));
-				ripple = rippleMode == 1.0 ? proceduralRipple :
-					rippleMode == 2.0 ? realRipple * realWeight :
-					mix(proceduralRipple, realRipple, realWeight);
-				if (u_WetnessParams2.z >= 37.0 && u_WetnessParams2.z <= 39.0)
-					ripple = realRipple;
-				rippleMask = smoothstep(0.35, 0.9, puddle);
+				ripple = PuddleRainRipples(rippleWorldXY, rippleDX, rippleDY);
+				rippleMask = smoothstep(0.30, 0.88, puddle);
 				rippleSlope = ripple.yz * (u_PuddleRipple.x * rippleMask);
 				// height field normal (-dh/dx, -dh/dy, 1), kept in the water plane
 				vec3 tilt = vec3(-rippleSlope, 0.0);
@@ -5537,8 +5520,8 @@ void main()
 		if (u_RainFlow.z > 0.0 && wetness > 0.0 && wetGeoNormal.z > 0.5)
 		{
 			vec2 wind = u_RainFlow.xy / (1.0 + length(u_RainFlow.xy));
-			vec2 q = (u_ViewOrigin - var_ViewDir.xyz).xy - wind * (u_RainFlow.w * 42.0);
-			float fade = 1.0 - smoothstep(0.7, 3.0, rippleFootprint);
+			vec2 q = rippleWorldXY - wind * (u_RainFlow.w * 42.0);
+			float fade = 1.0 - smoothstep(0.7, 3.0, max(length(rippleDX), length(rippleDY)));
 			vec2 waves = vec2(PuddleValueNoise(q * 0.71), PuddleValueNoise(q * 0.93 + 31.7)) - 0.5;
 			vec3 tilt = vec3(waves, 0.0) * (0.12 * wetness * fade * u_RainFlow.z);
 			N = normalize(N + tilt - wetGeoNormal * dot(wetGeoNormal, tilt));
@@ -6763,17 +6746,6 @@ void main()
 			debugColor = vec3(puddleDarkening);
 		else if (u_WetnessParams2.z == 36.0) // final edge-model normal
 			debugColor = N * 0.5 + 0.5;
-		else if (u_WetnessParams2.z == 37.0) // exact impact impulse target
-			debugColor = mix(vec3(0.02, 0.02, 0.08), vec3(1.0, 0.35, 0.05),
-				clamp(abs(ripple.x) * 2.0, 0.0, 1.0));
-		else if (u_WetnessParams2.z == 38.0) // persistent real ripple height
-			debugColor = vec3(0.5 + clamp(ripple.x * 0.5, -0.5, 0.5));
-		else if (u_WetnessParams2.z == 39.0) // persistent real ripple velocity
-			debugColor = vec3(0.5 + clamp(texture(u_PuddleRippleMap,
-				((u_WeatherMvp * vec4((u_ViewOrigin - viewDir).xy, 0.0, 1.0)).xy * 0.5) /
-				max(u_PuddleRippleField.y, 0.125) + 0.5).g * 0.1, -0.5, 0.5));
-		else if (u_WetnessParams2.z == 40.0) // final normal with real field applied
-			debugColor = N * 0.5 + 0.5;
 		else if (u_WetnessParams2.z >= 27.0 && u_WetnessParams2.z <= 31.0)
 		{
 			// material weather controls: 27 on (green) / excluded (red),
@@ -6821,7 +6793,7 @@ void main()
 			debugColor = mix(mix(vec3(0.15 + 0.5 * (1.0 - max(puddleDepth, 0.0))), vec3(0.2, 0.9, 0.9), puddleEdge),
 				vec3(0.05, 0.2, 1.0), puddle);
 		else if (u_WetnessParams2.z == 17.0)	// ripple height, ungated (+-0.5 = peak), bluish on puddles
-			debugColor = mix(vec3(0.5 + ripple.x * u_PuddleRipple.y * 22.4),
+			debugColor = mix(vec3(clamp(0.5 + ripple.x * u_PuddleRipple.y * 100.0, 0.0, 1.0)),
 				vec3(0.1, 0.35, 1.0), 0.3 * puddle);
 		else if (u_WetnessParams2.z == 18.0)	// slope applied to N: red = x, green = y
 			debugColor = vec3(clamp(0.5 + 1.5 * rippleSlope, 0.0, 1.0), 0.5);

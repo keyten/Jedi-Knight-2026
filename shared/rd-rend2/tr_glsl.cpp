@@ -454,8 +454,8 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_PuddleParams2",		GLSL_VEC4, 1 },
 	{ "u_PuddleHeight",		GLSL_VEC4, 1 },
 	{ "u_PuddleRipple",		GLSL_VEC4, 1 },
-	{ "u_PuddleRippleMap",	GLSL_INT, 1 },
-	{ "u_PuddleRippleField", GLSL_VEC4, 1 },
+	{ "u_PuddleRippleAge",	GLSL_VEC2, 1 },
+	{ "u_WaterRippleStep",	GLSL_VEC4, 1 },
 	{ "u_RunoffParams",		GLSL_VEC4, 1 },
 	{ "u_RunoffParams2",		GLSL_VEC4, 1 },
 	{ "u_RunoffFrame",		GLSL_VEC4, 1 },
@@ -4828,7 +4828,6 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_SetUniformInt(program, UNIFORM_FPLUSGRID,    TB_FPLUS_GRID);
 			GLSL_SetUniformInt(program, UNIFORM_FPLUSINDICES, TB_FPLUS_INDICES);
 			GLSL_SetUniformInt(program, UNIFORM_WEATHERDEPTHMAP, TB_WEATHERDEPTH);
-			GLSL_SetUniformInt(program, UNIFORM_PUDDLERIPPLEMAP, TB_PUDDLERIPPLE);
 			GLSL_SetUniformInt(program, UNIFORM_LTCMATRIXMAP, TB_LTC_MATRIX);
 			GLSL_SetUniformInt(program, UNIFORM_LTCAMPLITUDEMAP, TB_LTC_AMPLITUDE);
 			GLSL_SetUniformInt(program, UNIFORM_LTCSHADOWMAP, TB_LTC_SHADOW);

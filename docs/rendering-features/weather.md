@@ -423,35 +423,23 @@ Glossy puddles form on flat exposed floors and ground, with no map changes. On t
 
 ## Rain rings in puddles
 
-Raindrops make spreading rings in puddles that distort reflections. Needs [puddles](#puddles).
+Raindrop impacts send out short trains of concentric waves across standing water.
+The waves bend reflected lights and scenery, soften at the puddle fringe, and
+fade as the rain lets up. Needs [puddles](#puddles).
 
-**Cost:** light to medium.
+- `r_weatherPuddleRipples 1` — enabled. Use 0 for still puddles.
+- `r_weatherPuddleRippleStrength 0.15` — how much the waves bend reflections.
+- `r_weatherPuddleRippleScale 14` — wave size and spacing in world units.
+- `r_weatherPuddleRippleRate 1.1` — potential impacts per second per cell. Rain intensity controls how many occur.
 
-- `r_weatherPuddleRipples 0` — **0** off. **1** a repeating pattern of rings. **2** rings where drops actually land. **3** real rings nearby, pattern farther away.
+**Compare** with `r_weatherPuddleRipplesCompare 1` for a split screen or 2 for still puddles.
 
-**Compare:** `r_weatherPuddleRipplesCompare` — 1 split screen (still puddles left), 2 off.
-- `r_weatherPuddleRippleStrength 0.35` — how much rings bend reflections.
-- `r_weatherPuddleRippleScale 20` — ring size.
-- `r_weatherPuddleRippleRate 1.1` — rings per second (mode 1).
-- `r_weatherPuddleRippleDistance 1500` — modes 2–3: how far real rings are drawn.
-
-**How it works.** In modes 2 and 3 every rain impact pushes a small water-height field, which spreads and settles like waves.
-
-- `r_weatherPuddleRippleImpulse 0.45` — push per drop.
-- `r_weatherPuddleRipplePropagation 10` — wave speed.
-- `r_weatherPuddleRippleDamping 2.5` — how fast waves die out.
-- `r_weatherPuddleRippleFieldScale 1` — area covered by the field.
-- `r_weatherPuddleRippleResolution 256` *(restart)* — field resolution (64–1024).
-
-**Debug**
-
-- `r_weatherSurfaceDebug 17..20` — ring height, normal offset, masking, final normal.
-- `r_weatherPuddleRippleDebug 1..4` — impacts, height, velocity, final normal.
+**Debug** with `r_weatherSurfaceDebug 17..20` or `r_weatherPuddleRippleDebug 1..4` for height, normal offset, masking and final normal.
 
 Design notes: [rend2-puddle-ripples.md](../rend2-puddle-ripples.md).
 
 <!-- gallery:weather/rain-rings-in-puddles -->
-**Before / after:** vjun1, Crouched on the deck with the low lamps reflected in the puddles. Pattern mode 1, ripple strength 0.35, coverage 0.6, height-map shaping off, exposure +0.5.
+**Archive capture.** The previous ripple shader on vjun1, with the low lamps reflected in the puddles.
 
 ![Still puddle reflections](../rendering-gallery/weather/rain-rings-in-puddles-before.jpg)
 

@@ -604,13 +604,10 @@ extern cvar_t  *r_weatherPuddleRipples;
 extern cvar_t  *r_weatherPuddleRippleStrength;
 extern cvar_t  *r_weatherPuddleRippleScale;
 extern cvar_t  *r_weatherPuddleRippleRate;
-extern cvar_t  *r_weatherPuddleRippleImpulse;
+extern cvar_t  *r_weatherPuddleRippleDebug;
 extern cvar_t  *r_weatherPuddleRippleDamping;
 extern cvar_t  *r_weatherPuddleRipplePropagation;
-extern cvar_t  *r_weatherPuddleRippleResolution;
 extern cvar_t  *r_weatherPuddleRippleFieldScale;
-extern cvar_t  *r_weatherPuddleRippleDistance;
-extern cvar_t  *r_weatherPuddleRippleDebug;
 extern cvar_t  *r_waterRainRipples;
 extern cvar_t  *r_waterRainRippleDensity;
 extern cvar_t  *r_waterRainRippleImpulse;
@@ -2015,9 +2012,6 @@ enum
 	// static rain occlusion depth map (tr.weatherDepthImage) of lightall,
 	// r_weatherWetness (tr_weather.cpp). Needs GL_MAX_TEXTURE_IMAGE_UNITS > 19.
 	TB_WEATHERDEPTH  = 19,
-	// Real rain ripple field. This aliases the foliage field unit deliberately:
-	// puddles are static opaque world draws; foliage draws are never eligible.
-	TB_PUDDLERIPPLE  = 23,
 
 	// LTC area light lookup tables of lightall (tr_arealights.cpp, USE_LTC).
 	// Needs GL_MAX_TEXTURE_IMAGE_UNITS > 21, else r_ltcAreaLights stays off.
@@ -3211,9 +3205,9 @@ typedef enum
 	UNIFORM_PUDDLEPARAMS,		// coverage (<= 0 off, < 0 ineligible), roughness, slope min, slope max
 	UNIFORM_PUDDLEPARAMS2,		// 1 / scale, edge model on, fringe darkening, film roughness
 	UNIFORM_PUDDLEHEIGHT,		// relief depth low, 1 / (high - low) (0: no height), softness, fill bias
-	UNIFORM_PUDDLERIPPLE,		// slope strength (0 off), 1 / cell size, ring clock (cycles mod 256), density
-	UNIFORM_PUDDLERIPPLEMAP,	// real impact height/velocity field
-	UNIFORM_PUDDLERIPPLEFIELD,	// real field/update/injection parameters
+	UNIFORM_PUDDLERIPPLE,		// slope scale, 1 / cell size, drop clock (cycles mod 4096), density
+	UNIFORM_PUDDLERIPPLEAGE,	// youngest and oldest valid impacts, in cycles
+	UNIFORM_WATERRIPPLESTEP,	// water body rain field injection/integration parameters
 	UNIFORM_RUNOFFPARAMS,		// strength (0 off, < 0 ineligible), 1 / scale, flow clock (cells mod 256), probe offset (world)
 	UNIFORM_RUNOFFPARAMS2,		// wind shear x, y (per unit of fall), windward amount, frame origin z
 	UNIFORM_RUNOFFFRAME,		// pattern frame: horizontal axis a1 (world xy), origin xy
@@ -4863,8 +4857,6 @@ typedef struct trGlobals_s {
 	image_t					*weatherSurfaceImage;	// world geometry only, maps with weather brushes (r_rainSplashes)
 	image_t					*weatherImpactClassImage; // R8 top-down surface class beside weather depth
 	image_t					*weatherWetnessImage[2]; // RG flat/steep water, B weather depth, A runoff trail history
-	image_t					*weatherRippleImpulseImage;
-	image_t					*weatherRippleFieldImage[2]; // RG16F height + velocity
 	image_t					*weatherWaterRippleImpulseImage; // classified real-water source only
 	image_t					*weatherWaterRippleFieldImage[2]; // RG16F height + velocity
 	image_t					*smaaSearchImage;
@@ -4982,8 +4974,6 @@ typedef struct trGlobals_s {
 	FBO_t					*weatherDepthFbo;
 	FBO_t					*weatherSurfaceFbo;
 	FBO_t					*weatherWetnessFbo[2];
-	FBO_t					*weatherRippleImpulseFbo;
-	FBO_t					*weatherRippleFieldFbo[2];
 	FBO_t					*weatherWaterRippleImpulseFbo;
 	FBO_t					*weatherWaterRippleFieldFbo[2];
 	FBO_t					*smaaEdgeFbo;
