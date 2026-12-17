@@ -64,6 +64,8 @@ set(MPRend2Files
 	"${SharedDir}/rd-rend2/tr_spotlight.cpp"
 	"${SharedDir}/rd-rend2/tr_lightcookie.cpp"
 	"${SharedDir}/rd-rend2/tr_forwardplus.cpp"
+	"${SharedDir}/rd-rend2/lightscene.cpp"
+	"${SharedDir}/rd-rend2/tr_lightscene.cpp"
 	"${SharedDir}/rd-rend2/tr_arealights.cpp"
 	"${SharedDir}/rd-rend2/tr_ltcshadow.cpp"
 	"${SharedDir}/rd-rend2/tr_ltcscreen.cpp"

@@ -640,6 +640,7 @@ cvar_t  *r_forwardPlusDebug;
 cvar_t  *r_forwardPlusDebugLight;
 cvar_t  *r_forwardPlusMaxShadowLights;
 cvar_t  *r_forwardPlusCompute;
+cvar_t *r_lightScene;
 cvar_t  *r_ltcAreaLights;
 cvar_t  *r_ltcDebug;
 cvar_t  *r_ltcDebugLight;
@@ -2101,6 +2102,9 @@ static consoleCommand_t	commands[] = {
 	{ "r_autoPOMSilhouette",	R_AutoPomSilhouette_f },
 	{ "r_forwardPlusSpawnTestLights",	R_SpawnTestLights_f },
 	{ "r_forwardPlusBenchmark",	R_ForwardPlusBenchmark_f },
+	{ "r_lightSceneInfo", R_LightSceneInfo_f },
+	{ "r_lightSceneList", R_LightSceneList_f },
+	{ "r_lightSceneReload", R_LightSceneReload_f },
 	{ "r_ltcReloadLights",	R_ReloadAreaLights_f },
 	{ "r_ltcShadowStats",	R_LtcShadowStats_f },
 	{ "r_ltcBakeStaticShadows", R_LtcBakeStaticShadows_f },
@@ -2968,6 +2972,7 @@ void R_Register( void )
 	r_forwardPlusCompute = R_Cvar( "r_forwardPlusCompute", "1", CVAR_ARCHIVE, "Forward+: 1 = cluster lists built by a GL 4.3 compute shader when available (r_gl43), 0 = built on the CPU" );
 	R_CvarRange( r_forwardPlusCompute, 0, 1, qtrue );
 
+	r_lightScene = R_CvarInt("r_lightScene", "0", CVAR_LATCH, 0, 2, "Static LightScene: 0 off, 1 validate, 2 allow consumers (vid_restart)");
 	r_ltcAreaLights = R_Cvar( "r_ltcAreaLights", "0", CVAR_ARCHIVE | CVAR_LATCH, "LTC rectangle / line area lights (maps/<map>.arealights.json, saber lines), requires r_forwardPlus 1" );
 	r_ltcDebug = R_Cvar( "r_ltcDebug", "0", CVAR_CHEAT | CVAR_LATCH, "LTC debug: 1-8 lighting, 9 static visibility, 10 cache slot, 11 saber cube, 12 saber screen, 13 confidence, 14 hybrid visibility" );
 	R_CvarRange( r_ltcDebug, 0, 14, qtrue );
@@ -4383,6 +4388,7 @@ void RE_Shutdown( qboolean destroyWindow, qboolean restarting ) {
 
 	R_ShutdownBackEndFrameData();
 
+	R_LightSceneClear();
 	R_ShutdownWeatherSystem();
 
 	R_ShutdownFonts();

@@ -583,6 +583,7 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 	backEndData->currentFrame = thisFrame;
 	thisFrame->hasMainView = qfalse; // set by the first world scene, tr_motionblur.cpp
 	// latches r_forwardPlus for the whole frame (no switch between scenes)
+	if (stereoFrame != STEREO_RIGHT && R_LightSceneEnabled()) R_LightSceneBeginFrame();
 	R_ForwardPlusBeginFrame();
 	R_PomSilhouetteBeginFrame();
 	R_PomBeginFrame();

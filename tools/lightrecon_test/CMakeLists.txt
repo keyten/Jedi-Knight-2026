@@ -542,3 +542,8 @@ add_test(NAME lightrecon_resolved_sun COMMAND lightrecon_resolved_sun_test)
 add_executable(lightrecon_sun_fixture_tool lightrecon_sun_fixture_tool.cpp)
 target_link_libraries(lightrecon_sun_fixture_tool rend2_lightrecon_core)
 set_target_properties(lightrecon_sun_fixture_tool PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+
+add_executable(lightscene_test lightscene_test.cpp ../../shared/rd-rend2/lightscene.cpp)
+target_link_libraries(lightscene_test rend2_lightrecon_core Threads::Threads)
+set_target_properties(lightscene_test PROPERTIES CXX_STANDARD 11 CXX_STANDARD_REQUIRED YES CXX_EXTENSIONS NO)
+add_test(NAME lightscene COMMAND lightscene_test)

@@ -775,6 +775,15 @@ extern cvar_t  *r_forwardPlusDebugLight;
 extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
+extern cvar_t *r_lightScene;
+inline bool R_LightSceneEnabled() { return r_lightScene && (r_lightScene->integer == 1 || r_lightScene->integer == 2); }
+void R_LightSceneInfo_f();
+void R_LightSceneList_f();
+void R_LightSceneReload_f();
+void R_LightSceneClear();
+void R_LightSceneCapture(const char *, const void *, long);
+void R_LightSceneBeginFrame();
+
 extern cvar_t  *r_ltcAreaLights;
 extern cvar_t  *r_ltcDebug;
 extern cvar_t  *r_ltcDebugLight;
@@ -4227,6 +4236,7 @@ typedef struct {
 	int			liquidSkipped[4];		// fog contents, too many sides / not axial, capacity, outside model 0
 	float		liquidLoadMsec;
 } world_t;
+void R_LightSceneWorld(const world_t *);
 
 void R_SkyDiffuseWorldLoaded(const world_t *world, const void *bsp, long sourceBytes);
 
