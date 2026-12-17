@@ -4267,9 +4267,11 @@ static void RB_UpdateEntityConstants(
 {
 	RB_Md3InstanceBeginScene();
 	R_UpdateEntityLightGridTextures(tr.world);
+	const bool profileSH = r_characterLightProfile->integer == 1 && !(refdef->rdflags & RDF_NOWORLDMODEL);
+	double shUs = 0;
 	const dlight_t *blades[MAX_RENDER_DLIGHTS];
 	int bladeCount = 0;
-	if (r_ltcSaberGrid->value > 0.0f && tr.world && !(refdef->rdflags & RDF_NOWORLDMODEL) &&
+	if (!r_characterLighting->integer && r_ltcSaberGrid->value > 0.0f && tr.world && !(refdef->rdflags & RDF_NOWORLDMODEL) &&
 		!r_fullbright->integer && !refdef->doLAGoggles && !r_entityLightGridDebug->integer)
 	{
 		for (int i = 0; i < refdef->num_dlights; ++i)
@@ -4283,7 +4285,7 @@ static void RB_UpdateEntityConstants(
 	if (r_lightReconUse->integer && r_lightReconEntities->integer && tr.world &&
 		!(refdef->rdflags & RDF_NOWORLDMODEL) && !r_fullbright->integer &&
 		!refdef->doLAGoggles && !r_entityLightGridDebug->integer &&
-		(!refdef->resolvedSun.canonical || refdef->resolvedSun.entityDiffuse))
+		(!refdef->resolvedSun.canonical || refdef->resolvedSun.entityDiffuse || r_characterLighting->integer))
 		irradiance = R_ReconstructedLighting();
 	const bool useIrradiance = irradiance.GetCapability(Rend2LightRecon::Capability::ReflectedIrradianceSH).status ==
 		Rend2LightRecon::Status::Ok;
@@ -4322,14 +4324,48 @@ static void RB_UpdateEntityConstants(
 		R_SetupEntityLighting(refdef, ent);
 
 		EntityBlock entityBlock = {};
-		if (useIrradiance)
+		const bool character = R_CharacterReceiver(refdef, ent);
+		const bool environment = (r_characterLightSources->integer & CHAR_ENVIRONMENT) != 0;
+		if (useIrradiance && (character ? environment : (!refdef->resolvedSun.canonical || refdef->resolvedSun.entityDiffuse)))
 			RB_UpdateEntityIrradiance(entityBlock, *ent, irradiance, i);
-		RB_UpdateEntityLightConstants(entityBlock, ent);
+		if (character)
+		{
+			// Leave gridParams.z at zero even when the BSP GPU grid is enabled.
+			// Preserve the independent C04 coefficients above. A valid axis keeps
+			// half-vector math finite even though the synthetic direct lobe is zero.
+			VectorSet4(entityBlock.lightOrigin, 0, 0, 1, 300);
+			VectorSet(entityBlock.modelLightDir, 0, 0, 1);
+			if (entityBlock.gridMinimum[3] >= 0)
+				VectorScale(ent->ambientLight, 1.0f / 255, entityBlock.ambientLight);
+			entityBlock.emitterProbeParams[3] = 1.0f;
+			// Sun mode 1 sends a white modulation factor to the world shader.
+			// Recover the map sun colour for this receiver, never a BSP grid sample.
+			if ((r_characterLightSources->integer & CHAR_SUN) && r_sunlightMode->integer &&
+				r_depthPrepass->integer && (tr.sunParsed || r_forceSun->integer || refdef->resolvedSun.canonical))
+			{
+				if (r_sunlightMode->integer == 1 && !refdef->resolvedSun.canonical)
+				{
+					float scale = powf(2.0f, r_mapOverBrightBits->integer - tr.overbrightBits - 8);
+					if (r_forceSun->integer)
+						scale *= r_forceSunLightScale->value;
+					VectorScale(tr.sunLight, scale, entityBlock.entitySun);
+				}
+				entityBlock.entitySun[3] = 2.0f;
+			}
+		}
+		else
+			RB_UpdateEntityLightConstants(entityBlock, ent);
 		if (bladeCount)
 			RB_AddSaberGrid(entityBlock, *ent, blades, bladeCount);
 		RB_UpdateEntityMatrixConstants(entityBlock, ent);
 		RB_UpdateEntityModelConstants(entityBlock, ent);
+		const auto probeStart = profileSH ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 		R_EmitterProbeEntity(entityBlock, refdef, ent, i);
+		// Keep the character flag even for receivers outside the SH budget.
+		if (entityBlock.emitterProbeParams[3] > 0)
+			entityBlock.emitterProbeParams[3] = 1.0f + r_characterPointLimit->value;
+		if (profileSH)
+			shUs += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - probeStart).count();
 		RB_Md3InstanceCacheEntity(i, *ent, entityBlock);
 
 		if (entityBlock == worldEntityBlock)
@@ -4422,6 +4458,8 @@ static void RB_UpdateEntityConstants(
 	}
 
 	RB_UpdateSkyEntityConstants(frame, refdef);
+	if (profileSH)
+		ri.Printf(PRINT_ALL, "charCPU sh=%.1f\n", shUs);
 }
 
 static void RB_UpdateGhoul2Constants(gpuFrame_t *frame, const trRefdef_t *refdef, bool includeCulled = false)
@@ -4460,7 +4498,8 @@ static void RB_UpdateGhoul2Constants(gpuFrame_t *frame, const trRefdef_t *refdef
 void RB_PrepareEmitterBones(trRefdef_t *refdef)
 {
 	refdef->emitterBonesPrepared = qfalse;
-	if ((!r_emitterLightProbes->integer || R_CompareOff(RC_EMITTER_PROBES)) &&
+	if (!(r_characterLighting->integer && (r_characterLightSources->integer & CHAR_MATERIAL)) &&
+		(!r_emitterLightProbes->integer || R_CompareOff(RC_EMITTER_PROBES)) &&
 		(!r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS)))
 		return;
 	if (!tr.world || (refdef->rdflags & RDF_NOWORLDMODEL))

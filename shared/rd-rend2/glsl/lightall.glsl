@@ -629,6 +629,26 @@ uniform sampler2D u_DiffuseMap;
 uniform sampler2D u_VoronoiHeight;
 #endif
 
+#if defined(CHARACTER_SOURCES)
+// w selects only world Ghoul2 receivers. z is independent: 0 outside the
+// receiver budget, 1 material SH, 2 also LTC SH, 3 also plain point SH.
+bool CharacterReceiver() { return u_EmitterProbeParams.w > 0.5; }
+// w = 1 + linear peak limit on characters. Preserve hue, N.L and BRDF
+// detail by rolling off incident light before evaluating the material.
+float CharacterPointAttenuation(float attenuation, vec3 color)
+{
+	float limit = u_EmitterProbeParams.w - 1.0;
+	float peak = attenuation * max(color.r, max(color.g, color.b));
+	float knee = 0.25 * limit;
+	if (limit <= 0.0 || peak <= knee)
+		return attenuation;
+	float excess = peak - knee;
+	float span = limit - knee;
+	return attenuation * ((knee + span * (excess / (span + excess))) / peak);
+}
+bool CharacterSource(int family) { return (CHARACTER_SOURCES & family) != 0; }
+#endif
+
 #if defined(USE_EMITTER_PROBES)
 vec3 MaterialEmitterLight(vec3 N, float worldZ)
 {
@@ -1003,7 +1023,7 @@ uniform float u_LeafFlutterDebug;	// r_leafFlutterDebug 8: color by var_LeafFlut
 uniform vec4 u_SpecularAAParams;
 #endif
 
-#if defined(USE_LIQUID_SUN) || defined(USE_LIQUID_LOCAL) || defined(USE_LIQUID_BAKED)
+#if defined(USE_LIQUID_SUN) || defined(USE_LIQUID_LOCAL) || defined(USE_LIQUID_BAKED) || defined(USE_WATER_REFLECTION_CAUSTICS)
 // underwater direct light (tr_liquid.cpp RB_LiquidSurfaceSetupDraw): x 1 = this draw takes it
 uniform vec4 u_LiquidSurface;
 #endif
@@ -1012,6 +1032,7 @@ uniform vec4 u_LiquidSurface;
 // rain wetness, tr_weather.cpp RB_WeatherWetnessBind
 uniform sampler2D u_WeatherDepthMap; // static depth, or persistent water/depth (rg)
 uniform mat4 u_WeatherMvp;
+uniform vec4 u_RainFlow;
 // Film shares the weather bindings. Its response fields carry film strength,
 // absorption strength and normal flattening. Params2.w carries the automatic
 // absorption scale. Params3 carries world leveling, authored porosity
@@ -3190,6 +3211,10 @@ vec3 EvaluateDynamicLight(
 	in vec4 spot2,
 	in float liquidLocal)
 {
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(4))
+		return vec3(0.0);
+	#endif
 	vec3  L  = lightOrigin - s.position;
 	float sqrLightDist = dot(L, L);
 
@@ -3197,7 +3222,7 @@ vec3 EvaluateDynamicLight(
 	#if defined(USE_DSHADOWS)
 		vec3 sampleVector = L;
 	#endif
-	L /= sqrt(sqrLightDist);
+	L /= sqrt(max(sqrLightDist, 1e-12));
 	float cone = SpotConeAttenuation(L, spot, spot2.x);
 	attenuation *= cone;
 	// out of range or outside the cone: every term below scales with the
@@ -3283,6 +3308,10 @@ vec3 EvaluateDynamicLight(
 	}
 	#endif
 
+	#if defined(CHARACTER_SOURCES)
+	if (spot2.x < -0.5 && CharacterReceiver())
+		attenuation = CharacterPointAttenuation(attenuation, lightColor);
+	#endif
 	float NL = clamp(dot(s.N, L), 0.0, 1.0);
 	#if defined(USE_SPECULARMAP)
 	vec3  H  = normalize(L + s.E);
@@ -3313,6 +3342,12 @@ vec3 EvaluateDynamicLight(
 	vec3 reflectance = s.diffuse;
 	// skin transmission below (USE_SKIN_SSS) tints with the plain albedo
 	vec3 directDiffuse = s.diffuse;
+	#endif
+	#if defined(CHARACTER_SOURCES)
+	// Same predicate as CharacterPointSH. Keep per-light specular and
+	// transmission, including their view-dependent material responses.
+	if (u_EmitterProbeParams.z > 2.5 && shadowLayer < 0 && spot2.x < -0.5)
+		reflectance = vec3(0.0);
 	#endif
 	#if defined(USE_SSGI)
 	// the diffuse lobe only (view independent), after shadows and receiver
@@ -3557,6 +3592,21 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 	inout LtcSurfaceCache cache)
 {
 #if defined(USE_EMITTER_PROBES)
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver())
+	{
+		if (!CharacterSource(2))
+			return vec3(0.0);
+		// Static lamps are specular-only on a baked world. Characters have
+		// no baked direct term. Suppress only the diffuse we actually sampled.
+		bool projected = u_EmitterProbeParams.z > 1.5 && (light.flags & AREALIGHT_PROBE_DIFFUSE) != 0 &&
+			(light.type == FPLUS_TYPE_LINE ? u_ShadowDebug.w == 0.0 : light.shadowSlot < 0);
+		light.flags &= ~AREALIGHT_SPECULAR_ONLY;
+		if (projected)
+			light.flags |= AREALIGHT_SPECULAR_ONLY;
+	}
+	else
+	#endif
 	if (u_EmitterProbeParams.z > 0.5 && (light.flags & AREALIGHT_PROBE_DIFFUSE) != 0)
 		light.flags |= AREALIGHT_SPECULAR_ONLY;
 #endif
@@ -3995,6 +4045,12 @@ vec3 EvaluateDynamicLightSimple(
 	}
 	#endif
 	float NL = clamp(dot(N, L), 0.0, 1.0);
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(4))
+		return vec3(0.0);
+	if (spot2.x < -0.5 && CharacterReceiver())
+		attenuation = CharacterPointAttenuation(attenuation, lightColor);
+	#endif
 	return lightColor * cookie * attenuation * NL;
 }
 
@@ -5472,6 +5528,17 @@ void main()
 			}
 		}
 
+		// Filter the wind ripples before the projected wavelength becomes subpixel.
+		if (u_RainFlow.z > 0.0 && wetness > 0.0 && wetGeoNormal.z > 0.5)
+		{
+			vec2 wind = u_RainFlow.xy / (1.0 + length(u_RainFlow.xy));
+			vec2 q = (u_ViewOrigin - var_ViewDir.xyz).xy - wind * (u_RainFlow.w * 42.0);
+			float fade = 1.0 - smoothstep(0.7, 3.0, rippleFootprint);
+			vec2 waves = vec2(PuddleValueNoise(q * 0.71), PuddleValueNoise(q * 0.93 + 31.7)) - 0.5;
+			vec3 tilt = vec3(waves, 0.0) * (0.12 * wetness * fade * u_RainFlow.z);
+			N = normalize(N + tilt - wetGeoNormal * dot(wetGeoNormal, tilt));
+		}
+
 		// Runoff: where puddles fade out with the slope, a film runs down.
 		// Classes blend smoothly: up facing flat -> puddle (puddleSlope),
 		// sloped / near vertical -> runoff (the exact complement), down
@@ -6000,6 +6067,18 @@ void main()
 		ambientColor += mix(low, high, t - float(a)) * var_Color.rgb;
 	}
 	#endif
+	#if defined(CHARACTER_SOURCES)
+	// Apply after all legacy grid/minlight and blade-fill adjustments.
+	if (CharacterReceiver())
+	{
+		lightColor = vec3(0.0);
+		ambientColor = u_AmbientLight * var_Color.rgb;
+		#if defined(USE_RECON_ENTITY_IRRADIANCE)
+		if (u_GridMinimum.w < 0.0)
+			ambientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb;
+		#endif
+	}
+	#endif
 	vec3 unoccludedLighting = lightColor + ambientColor;
 	// direction of indirect (environment) light: bent towards the unoccluded
 	// directions by GTAO, never used for direct light
@@ -6170,6 +6249,10 @@ void main()
 	// one EnvBRDF lookup for the cubemap and the SSR weight
 	vec3 iblWeight = SpecularIBLWeight(envBrdf, specularAO, energyCompensation);
 	vec3 cubemapReflection = CalcIBLRadiance(roughness, N, E, u_ViewOrigin, viewDir, iblLighting) * iblWeight * specOcclusion;
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(16))
+		iblWeight = cubemapReflection = vec3(0.0);
+	#endif
 	out_Color.rgb += cubemapReflection;
 	g_energySpecular += cubemapReflection;
 	if (materialType != 0)
@@ -6198,6 +6281,10 @@ void main()
 #else
 	vec3 iblSpecular = CalcIBLContribution(roughness, N, E, u_ViewOrigin,
 		viewDir, NE, specularAO, envBrdf, energyCompensation, iblLighting) * specOcclusion;
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver() && !CharacterSource(16))
+		iblSpecular = vec3(0.0);
+	#endif
 	out_Color.rgb += iblSpecular;
 	g_energySpecular += iblSpecular;
 	if (materialType != 0)
@@ -6257,6 +6344,10 @@ void main()
     int sunPolicy = int(u_PrimaryLightRadius + 0.5);
     #if defined(USE_LIGHT_VECTOR)
     bool sunDiffuseAllowed = (sunPolicy & 4) != 0;
+    #if defined(CHARACTER_SOURCES)
+    // No original diffuse on this receiver, so no baked sun to subtract.
+    sunDiffuseAllowed = sunDiffuseAllowed || CharacterReceiver();
+    #endif
     #else
     bool sunDiffuseAllowed = (sunPolicy & 2) != 0;
     #endif
@@ -6269,6 +6360,23 @@ void main()
     #endif
 
     #if defined(USE_ENTITY_SUN_SPLIT)
+	#if defined(CHARACTER_SOURCES)
+	if (CharacterReceiver())
+	{
+		// Visibility without N.L: the BRDF below already applies it once.
+		#if defined(USE_PRIMARY_LIGHT)
+		lightColor = u_PrimaryLightColor;
+		#else
+		lightColor = u_PrimaryLightRadius >= 1.0 ? u_PrimaryLightColor : u_EntitySun.rgb;
+		#if defined(USE_PHYSICAL_PBR)
+		if (u_PrimaryLightRadius < 1.0)
+			lightColor *= u_PBRParams.z;
+		#endif
+		#endif
+		lightColor *= entitySunSplit ? entitySunVisibility : 0.0;
+	}
+	else
+	#endif
 	if (entitySunSplit)
 	{
 		// the sun of the light grid: a legacy measurement like the grid light
@@ -7013,9 +7121,31 @@ void main()
 			out_Glow = vec4(0.0);
 			return;
 		}
+		#if defined(CHARACTER_SOURCES)
+		if (!CharacterReceiver() || CharacterSource(16))
+		#endif
 		out_Color.rgb += dome;
+		#if defined(CHARACTER_SOURCES)
+		if (!CharacterReceiver() || (CharacterSource(8) && u_EntitySun.w < 0.5))
+		#endif
 		if (any(greaterThan(u_SkyDiffuseSunRgb.rgb, vec3(0.0))))
 			out_Color.rgb += u_SkyDiffuseSunRgb.rgb * SkyDiffuseSun(origin, shadingN) * reflectance;
+	}
+#endif
+
+#if defined(USE_WATER_REFLECTION_CAUSTICS)
+	if (u_LiquidSurface.y > 0.5)
+	{
+#if defined(PER_PIXEL_LIGHTING)
+		float reflectedCaustic = WaterReflectionCaustic(u_ViewOrigin - viewDir, vertexNormal);
+#else
+		float reflectedCaustic = WaterReflectionCaustic(var_Position, normalize(var_Normal));
+#endif
+		vec3 reflectedLight = lightmapColor.rgb * var_Color.rgb * diffuse.rgb;
+#if defined(PER_PIXEL_LIGHTING) && defined(USE_PHYSICAL_PBR)
+		reflectedLight *= u_PBRParams.z;
+#endif
+		out_Color.rgb += reflectedLight * reflectedCaustic;
 	}
 #endif
 	out_Color.a = diffuse.a;

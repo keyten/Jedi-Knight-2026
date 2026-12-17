@@ -414,6 +414,7 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_FroxelExtinction",		GLSL_INT, 1 },
 	{ "u_FroxelCarryT",			GLSL_INT, 1 },
 	{ "u_LiquidPlanes",			GLSL_INT, 1 },
+	{ "u_WaterReflectionCausticMap", GLSL_INT, 1 },
 	{ "u_LiquidCausticMap",		GLSL_INT, 1 },
 	{ "u_LiquidSurface",		GLSL_VEC4, 1 },
 
@@ -472,8 +473,10 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_WeatherType",			GLSL_INT, 1 },
 	{ "u_RainStreak",			GLSL_VEC4, 1 },
 	{ "u_RainShade",			GLSL_VEC4, 1 },
+	{ "u_RainFlow",			GLSL_VEC4, 1 },
 	{ "u_RainLod",			GLSL_VEC4, 1 },
 	{ "u_RainLight",			GLSL_VEC4, 1 },
+	{ "u_RainProfileEnabled",	GLSL_INT, 1 },
 	{ "u_RainDynamic",			GLSL_VEC4, 1 },
 	{ "u_CameraVelocity",		GLSL_VEC3, 1 },
 
@@ -4451,7 +4454,7 @@ static int GLSL_LoadGPUProgramLightAll(
 	const GPUShaderDesc *pomPbrLibrary = nullptr;
 	const GPUShaderDesc *pomPbrLiquidLibrary = nullptr;
 	const bool useFastLight =
-		(!r_normalMapping->integer && !r_specularMapping->integer &&
+		(!r_characterLighting->integer && !r_normalMapping->integer && !r_specularMapping->integer &&
 		 !((r_ltcSaberRange->integer || r_ltcSaberGrid->value > 0.0f) && r_ltcAreaLights->integer));
 	GLint maxFragmentSamplers = 0;
 	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentSamplers);
@@ -4461,6 +4464,7 @@ static int GLSL_LoadGPUProgramLightAll(
 	const bool useEntityGrid = r_entityLightGrid->integer == 1 || useEntityGpuGrid;
 	const bool useBevelNormals = R_BevelEnabled();
 	const bool useSkyDiffuse = R_SkyDiffuseSupported();
+	const bool reflectedCaustics = liquidLibrary && R_WaterReflectionCausticsEnabled();
 	for ( int i = 0; i < LIGHTDEF_COUNT; i++ )
 	{
 		int lightType = i & LIGHTDEF_LIGHTTYPE_MASK;
@@ -4534,6 +4538,9 @@ static int GLSL_LoadGPUProgramLightAll(
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIQUIDS\n");
 			if (liquidLibrary && (r_waterCausticsLightMask->integer & 2))
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIQUID_LOCAL\n");
+			if (reflectedCaustics && lightType == LIGHTDEF_USE_LIGHTMAP)
+				Q_strcat(extradefines, sizeof(extradefines), va(
+					"#define USE_WATER_REFLECTION_CAUSTICS\n#define MAX_GPU_WATER_REFLECTORS %d\n#define WATER_REFLECTION_REACH %.1f\n", MAX_GPU_WATER_REFLECTORS, WATER_REFLECTION_REACH));
 			if (liquidLibrary && (r_waterCausticsLightMask->integer & 4))
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIQUID_BAKED\n");
 
@@ -4569,8 +4576,10 @@ static int GLSL_LoadGPUProgramLightAll(
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHT_VECTOR\n");
 					if (r_ltcSaberGrid->value > 0.0f && r_ltcAreaLights->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_SABER_GRID\n");
-					if (r_emitterLightProbes->integer)
+					if (r_emitterLightProbes->integer || r_characterLighting->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
+					if (r_characterLighting->integer)
+						Q_strcat(extradefines, sizeof(extradefines), va("#define CHARACTER_SOURCES %d\n", r_characterLightSources->integer));
 					if (r_lightReconEntities->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_RECON_ENTITY_IRRADIANCE\n");
 					Q_strcat(extradefines, sizeof(extradefines), va("#define ENTITY_GRID_LDR_RANGE %d.0\n", MAXLIGHTMAPS));
@@ -4653,7 +4662,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			}
 
 			// r_entitySunLight: models light the sun apart from the grid (tr_light.cpp)
-			if (lightType == LIGHTDEF_USE_LIGHT_VECTOR && R_EntitySunSplitWanted())
+			if (lightType == LIGHTDEF_USE_LIGHT_VECTOR && (R_EntitySunSplitWanted() || (r_characterLighting->integer && r_sunlightMode->integer)))
 			{
 				Q_strcat(name, sizeof(name), "_ESUN");
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_ENTITY_SUN_SPLIT\n");
@@ -4824,6 +4833,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_SetUniformInt(program, UNIFORM_LIGHTCOOKIEMAP, TB_LIGHTCOOKIES);
 			GLSL_SetUniformInt(program, UNIFORM_LIQUIDPLANES, TB_LIQUIDPLANES);
 			GLSL_SetUniformInt(program, UNIFORM_LIQUIDCAUSTICMAP, TB_LIQUIDCAUSTICS);
+			GLSL_SetUniformInt(program, UNIFORM_WATERREFLECTIONCAUSTICMAP, TB_WATERREFLECTIONCAUSTIC);
 			GLSL_SetUniformInt(program, UNIFORM_CLOUDSHADOWMAP, TB_CLOUDSHADOW);
 			if ( variant == 1 )
 				GLSL_SetPomSilhouetteUnits(program);
@@ -6543,6 +6553,7 @@ static int GLSL_LoadGPUProgramWeather(
 	qglUseProgram(tr.weatherShader.program);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_SHADOWMAP, TB_SHADOWMAP);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_DIFFUSEMAP, TB_DIFFUSEMAP);
+	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_DELUXEMAP, TB_DELUXEMAP);
 	// r_rainStreakLighting: merged light grid, read in the vertex shader
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_VOLUMETRICLIGHTMAP, TB_LIGHTMAP);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_FPLUSLIGHTS, TB_FPLUS_LIGHTS);

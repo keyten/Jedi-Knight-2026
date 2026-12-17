@@ -42,10 +42,84 @@ layout(std140) uniform Liquids
 	vec4 u_LiquidWaveOmega[MAX_GPU_LIQUIDS * 2];
 	ivec4 u_LiquidSlices[FROXEL_MAX_SLICES / 4];	// per froxel slice: bit i = brush i may touch it
 	LiquidSpatialNode u_LiquidSpatial[MAX_GPU_LIQUIDS * 2 - 1];
+#if defined(USE_WATER_REFLECTION_CAUSTICS)
+	vec4 u_WaterReflection;
+	vec4 u_WaterReflectionMins[MAX_GPU_WATER_REFLECTORS];
+	vec4 u_WaterReflectionMaxs[MAX_GPU_WATER_REFLECTORS];
+#endif
 };
 
 uniform samplerBuffer u_LiquidPlanes;
 uniform sampler2D u_LiquidCausticMap;	// tiling sun caustic pattern, mean 1 (mips too)
+
+#if defined(USE_WATER_REFLECTION_CAUSTICS)
+uniform sampler2D u_WaterReflectionCausticMap;
+
+// Broad illumination over the pool, projected back towards the water along
+// an oblique lobe on walls and a vertical lobe on ceilings.
+float WaterReflectionCaustic(in vec3 p, in vec3 normal)
+{
+	int count = int(u_WaterReflection.x);
+	if (count == 0)
+		return 0.0;
+
+	vec2 slope = normal.xy * 0.75;
+	float footprint = length(fwidth(p.xy + slope * p.z)) * u_LiquidCaustics.x;
+	if (normal.z > 0.45 || p.z <= u_WaterReflection.z || p.z >= u_WaterReflection.w || footprint >= 0.16)
+		return 0.0;
+	float bestHeight = WATER_REFLECTION_REACH;
+	float edgeWeight = 0.0;
+	vec2 source = vec2(0.0);
+	for (int i = 0; i < count; ++i)
+	{
+		vec4 mins = u_WaterReflectionMins[i], maxs = u_WaterReflectionMaxs[i];
+		float height = p.z - mins.z;
+		if (height <= 0.0 || height >= bestHeight)
+			continue;
+
+		vec2 hit = p.xy + slope * height;
+		vec2 edge = min(hit - mins.xy, maxs.xy - hit);
+		float distanceToEdge = min(edge.x, edge.y);
+		if (distanceToEdge < 0.0)
+			continue;
+
+		vec3 surfacePoint = vec3(hit, mins.z);
+		int first = int(mins.w);
+		for (int side = 6; side < int(maxs.z); ++side)
+		{
+			vec4 plane = texelFetch(u_LiquidPlanes, first + side);
+			distanceToEdge = min(distanceToEdge, plane.w - dot(plane.xyz, surfacePoint));
+		}
+		if (distanceToEdge < -0.05)
+			continue;
+
+		bestHeight = height;
+		source = hit;
+		edgeWeight = smoothstep(0.0, 16.0, distanceToEdge);
+	}
+	if (edgeWeight <= 0.0)
+		return 0.0;
+
+	vec2 uv = source * u_LiquidCaustics.x;
+	float phase = u_LiquidCaustics.y;
+	float lod = log2(max(footprint * 256.0, 1.0));
+	float pattern = textureLod(u_WaterReflectionCausticMap, uv + vec2(0.71, 0.29) * phase, lod).r;
+	// The smaller detail lobe loses definition first. Skip its fetch once it
+	// is minified and fade the remaining lobe before the pattern aliases.
+	float detailWeight = 0.4 * (1.0 - smoothstep(0.035, 0.08, footprint));
+	if (detailWeight > 0.0)
+	{
+		float detail = textureLod(u_WaterReflectionCausticMap,
+			uv * 1.37 + vec2(-0.43, 0.61) * phase + vec2(0.5), lod + 0.45).r;
+		pattern = mix(pattern, detail, detailWeight);
+	}
+	pattern = max(pattern - 1.0, 0.0) * (1.0 - smoothstep(0.065, 0.16, footprint));
+	float reach = smoothstep(0.0, 16.0, bestHeight) *
+		(1.0 - smoothstep(96.0, WATER_REFLECTION_REACH, bestHeight));
+	float facing = clamp(dot(normal, normalize(vec3(slope, -1.0))), 0.0, 1.0);
+	return u_WaterReflection.y * pattern * facing * reach * edgeWeight;
+}
+#endif
 
 #define LIQUID_WATER 0
 #define LIQUID_MAX_HITS 8

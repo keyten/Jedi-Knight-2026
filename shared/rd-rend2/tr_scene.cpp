@@ -1192,18 +1192,48 @@ void RE_BeginScene(const refdef_t *fd, int warmupFlags)
 
 	//ri.Printf(PRINT_ALL, "RE_BeginScene Frame: %i, skyportal: %i, entities: %i\n", backEndData->realFrameNumber, int(tr.world->skyboxportal && (tr.refdef.rdflags & RDF_SKYBOXPORTAL)), tr.refdef.num_entities);
 	const auto gatherStart = std::chrono::steady_clock::now();
+	const bool profileLights = r_characterLightProfile->integer == 1 && !(fd->rdflags & RDF_NOWORLDMODEL);
+	auto bonesStart = gatherStart, bonesEnd = gatherStart;
 	// ray traced shadows: the entities the tracer takes over, before the
 	// shadow map views decide what they still have to draw
 	if (!warmupFlags)
 	{
 		R_CharacterCullBeginScene(fd);
 		R_RtScenePrepare(&tr.refdef);
+		if (profileLights) bonesStart = std::chrono::steady_clock::now();
 		RB_PrepareEmitterBones(&tr.refdef);
+		if (profileLights) bonesEnd = std::chrono::steady_clock::now();
 	}
 	R_GatherFrameViews(&tr.refdef, fd, warmupFlags);
 	if ( r_shadowStats->integer )
 		shadowStats.gatherUs += R_ShadowStatsUs(gatherStart);
+	const auto blockStart = profileLights ? std::chrono::steady_clock::now() : gatherStart;
 	RB_UpdateConstants(&tr.refdef);
+	if (profileLights)
+	{
+		const auto end = std::chrono::steady_clock::now();
+		ri.Printf(PRINT_ALL, "charCPU bones=%.1f gather=%.1f constants=%.1f\n",
+			std::chrono::duration<double, std::micro>(bonesEnd - bonesStart).count(),
+			std::chrono::duration<double, std::micro>(blockStart - bonesEnd).count(),
+			std::chrono::duration<double, std::micro>(end - blockStart).count());
+	}
+	else if (r_characterLightProfile->integer == 2 && !(fd->rdflags & RDF_NOWORLDMODEL))
+	{
+		int points = 0, areas = 0;
+		vec3_t power = {};
+		for (int i = 0; i < tr.refdef.num_dlights; ++i)
+		{
+			const auto &l = tr.refdef.dlights[i];
+			if (l.areaType == DLIGHT_POINT)
+			{
+				++points;
+				VectorAdd(power, l.color, power);
+			}
+			else ++areas;
+		}
+		ri.Printf(PRINT_ALL, "charFX t=%d points=%d rgb=%.3f/%.3f/%.3f areas=%d sun=%d\n",
+			tr.refdef.time, points, power[0], power[1], power[2], areas, (int)tr.sunParsed);
+	}
 
 	R_PushDebugGroup(AL_SCENE, va("Scene_%i", backEndData->currentFrame->currentScene));
 }

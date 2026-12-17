@@ -200,6 +200,7 @@ cvar_t	*r_volumetricWaterCaustics;
 cvar_t	*r_volumetricWaterCausticScale;
 cvar_t	*r_volumetricWaterCausticSpeed;
 cvar_t	*r_volumetricWaterCausticFocus;
+cvar_t	*r_waterReflectionCaustics;
 cvar_t	*r_waterCausticsMode, *r_waterCausticsQuality, *r_waterCausticsMaxDepth;
 cvar_t	*r_waterCausticsSlope, *r_waterCausticsFilter, *r_waterCausticsDebug;
 cvar_t	*r_waterCausticsLightMask, *r_waterCausticsLocalMaxLights;
@@ -901,6 +902,7 @@ cvar_t *r_debugWeather;
 cvar_t *r_weatherCull;
 cvar_t *r_weatherDebugChunks;
 cvar_t *r_rainStreaks;
+cvar_t *r_rainStreakProfiles;
 cvar_t *r_rainVolume;
 cvar_t *r_rainVolumeStrength;
 cvar_t *r_rainVolumeHeavyMultiplier;
@@ -922,6 +924,8 @@ cvar_t *r_waterParticlesBubbles;
 cvar_t *r_waterParticlesDistance;
 cvar_t *r_waterParticlesProfile;
 cvar_t *r_waterParticlesDebug;
+cvar_t *r_rainDensity;
+cvar_t *r_rainWindEffects;
 cvar_t *r_rainStreakWidth;
 cvar_t *r_rainStreakLength;
 cvar_t *r_rainStreakOpacity;
@@ -2313,6 +2317,12 @@ void R_Register( void )
 	R_CvarRange(r_rainLODMid, 1.0f, 32768.0f, qfalse);
 	R_CvarRange(r_rainLODDensityFloor, 0.05f, 1.0f, qfalse);
 	R_CvarRange(r_rainLODFarVolumeCoupling, 0.0f, 1.0f, qfalse);
+	r_rainDensity = R_Cvar("r_rainDensity", "1", CVAR_ARCHIVE,
+		"Heavy rain particle multiplier (1-6), applied on the next heavyrain command");
+	R_CvarRange(r_rainDensity, 1, 6, qtrue);
+	r_rainWindEffects = R_Cvar("r_rainWindEffects", "0", CVAR_ARCHIVE,
+		"Wind-driven rain sheets, surface shear, spray and wet-film normals (0-1)");
+	R_CvarRange(r_rainWindEffects, 0, 1, qfalse);
 	r_rainStreakWidth = R_Cvar("r_rainStreakWidth", "1", CVAR_ARCHIVE,
 		"r_rainStreaks: streak width scale");
 	r_rainStreakLength = R_Cvar("r_rainStreakLength", "1", CVAR_ARCHIVE,
@@ -2321,6 +2331,9 @@ void R_Register( void )
 		"r_rainStreaks: rain opacity scale");
 	r_rainStreakLighting = R_Cvar("r_rainStreakLighting", "1", CVAR_ARCHIVE,
 		"r_rainStreaks: 0 fixed tint (legacy brightness), 1 lit by the light grid and the sun");
+	r_rainStreakProfiles = R_Cvar("r_rainStreakProfiles", "1", CVAR_ARCHIVE,
+		"Use the optional Columbia rain streak profile pack on resolved modern streaks");
+	R_CvarRange(r_rainStreakProfiles, 0, 1, qtrue);
 	r_rainDynamicLighting = R_Cvar("r_rainDynamicLighting", "1", CVAR_ARCHIVE,
 		"Rain streak/splash dynamic lights: 0 current grid/sun only, 1 strongest nearby, 2 limited Forward+/UBO lights");
 	r_rainDynamicMaxLights = R_Cvar("r_rainDynamicMaxLights", "4", CVAR_ARCHIVE,
@@ -3273,6 +3286,9 @@ void R_Register( void )
 	R_CvarRange(r_volumetricWaterCausticSpeed, 0.0f, 4.0f, qfalse);
 	r_volumetricWaterCausticFocus = R_Cvar("r_volumetricWaterCausticFocus", "48", CVAR_ARCHIVE, "r_volumetricWater: depth below the surface where the caustics reach full contrast (world units)");
 	R_CvarRange(r_volumetricWaterCausticFocus, 1.0f, 4096.0f, qfalse);
+	r_waterReflectionCaustics = R_Cvar("r_waterReflectionCaustics", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"Reflect a procedural water caustic pattern onto lightmapped walls and ceilings (0 off, 1 full strength); requires froxel water");
+	R_CvarRange(r_waterReflectionCaustics, 0.0f, 1.0f, qfalse);
 	r_waterCausticsMode = R_Cvar("r_waterCausticsMode", "0", CVAR_ARCHIVE, "underwater caustics: 0 off, 1 original procedural, 2 actual water-surface driven");
 	R_CvarRange(r_waterCausticsMode, 0, 2, qtrue);
 	r_waterCausticsQuality = R_Cvar("r_waterCausticsQuality", "1", CVAR_ARCHIVE, "surface-driven caustic derivative quality: 0 32u, 1 16u, 2 8u base spacing");
