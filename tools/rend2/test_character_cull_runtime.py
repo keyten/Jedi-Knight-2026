@@ -46,7 +46,7 @@ def prepare(args):
         r_ssao=0, r_aoMode=0, r_bloom=0, r_skinSSS=0,
         r_sunlightMode=1 if args.shadows else 0, r_sunShadows=int(args.shadows),
         r_forceSun=int(args.shadows), r_dlightMode=1, r_shadows=0,
-        r_sunShadowMode=1 if args.shadows else 0, r_sunShadowCache=0,
+        r_sunShadowMode=1 if args.shadows else 0, r_sunShadowCache=1 if args.shadows else 0,
         r_speeds=0, r_phongTessellation=0, con_notifytime=-1,
         cg_bobup=0, cg_bobpitch=0, cg_bobroll=0, cg_runpitch=0, cg_runroll=0)
     commands = ['wait 90', 'devmap mp/ffa3', 'wait 180', 'exitview', 'cam_disable',
@@ -66,7 +66,7 @@ def prepare(args):
             commands += [f'r_characterCull {enabled}', 'wait 120', f'echo CHAR_BENCH_BEGIN_{index}_{enabled}',
                 'r_sunShadowBenchmark 360', 'wait 400', f'echo CHAR_BENCH_END_{index}_{enabled}']
         commands += ['com_maxfps 60', 'com_maxfpsUnfocused 60', 'com_maxfpsMinimized 60', 'r_characterCullStats 2']
-    for name, position in [('visible','671 -369 -70 270'),('near','671 -669 -70 90')]:
+    for name, position in [('visible','671 -369 -70 270'),('near','581 -669 -70 90')]:
         commands += ['uimenu cull_resume', 'wait 10', f'setviewpos {position}', 'wait 30', 'uimenu cull_freeze', 'wait 30']
         commands += phase(name+'_off',0) + phase(name+'_on',1)
     commands += ['echo CHARACTER_CULL_RUNTIME_DONE', 'wait 10', 'quit']
@@ -90,6 +90,7 @@ def analyze(runtime, home, args):
     assert any(a>0 for a,b in phases['far_on']['counts']), 'no distant body reached the enabled policy'
     assert all(a==0 for a,b in phases['visible_on']['counts']), 'turn-back view did not restore characters'
     assert phases['far_on']['protected']>0, 'no protected body reached policy'
+    assert all(a==0 for a,b in phases['near_on']['counts']), 'near zone did not retain all ordinary bodies'
     for name in ('far_off','far_repeat','visible_off','near_off'):
         assert all(a==0 for a,b in phases[name]['counts']),(name,'disabled still culls')
     from PIL import Image
@@ -123,6 +124,7 @@ if __name__=='__main__':
     parser.add_argument('--velocity',action='store_true')
     parser.add_argument('--shadows',action='store_true')
     parser.add_argument('--benchmark',action='store_true')
+    parser.add_argument('--timeout',type=int,default=240,help='Own process timeout in seconds')
     parser.add_argument('--allow-foreign-correctness',action='store_true',help='Permit non-isolated functional checks only; forbidden with --benchmark')
     parser.add_argument('--run',action='store_true',help='Otherwise only stage the private run')
     parser.add_argument('--analyze-only',action='store_true')
@@ -136,7 +138,7 @@ if __name__=='__main__':
         startup=subprocess.STARTUPINFO();startup.dwFlags|=subprocess.STARTF_USESHOWWINDOW;startup.wShowWindow=0
         with (runtime/'launch.log').open('w') as output:
             process=subprocess.Popen(launch,cwd=runtime,startupinfo=startup,stdout=output,stderr=output)
-            try: code=process.wait(timeout=900)
+            try: code=process.wait(timeout=args.timeout)
             except subprocess.TimeoutExpired:
                 process.terminate();raise
             assert code==0,code
