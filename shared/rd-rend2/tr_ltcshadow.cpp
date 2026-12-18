@@ -14,6 +14,8 @@ OpenJK is free software under the GNU General Public License version 2.
 #include <array>
 #include <vector>
 
+extern void R_LocalShadowNote(int areaId, const char *state);
+
 struct ltcShadowCacheEntry_t
 {
 	int areaId;
@@ -294,7 +296,18 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 {
 	*build = qfalse;
 	const int slots = R_LtcShadowCacheSlots();
-	const uint64_t projectionKey = s_bakedMode ? R_LtcProjectionKey(light) : 0;
+	const bool local = (light->areaFlags & LS_LOCAL) != 0;
+	uint64_t projectionKey = (s_bakedMode || local) ? R_LtcProjectionKey(light) : 0;
+	if (local)
+	{
+		const uint64_t identity = R_LocalShadowIdentity(light->areaId);
+		if (!identity) return -1;
+		const unsigned visibility[] = {unsigned(tr.sunShadowCasterGeneration), unsigned(r_drawworld->integer),
+			unsigned(refdef->rdflags & RDF_ForceSightOn), unsigned(r_ltcStaticShadows->integer)};
+		projectionKey = R_LtcBakeHash(projectionKey, &identity, sizeof(identity));
+		projectionKey = R_LtcBakeHash(projectionKey, visibility, sizeof(visibility));
+		projectionKey = R_LtcBakeHash(projectionKey, refdef->areamask, sizeof(refdef->areamask));
+	}
 	for (int i = 0; i < slots; ++i)
 	{
 		if (s_cache[i].areaId != light->areaId)
@@ -379,7 +392,6 @@ static void R_LtcShadowAppendCube(const dlight_t *light, const vec3_t origin,
 		{{0,0,-1},{1,0,0},{0,1,0}},
 		{{0,0, 1},{-1,0,0},{0,1,0}}
 	};
-	(void)light;
 	for (int face = 0; face < 6; ++face)
 	{
 		if (tr.numCachedViewParms >= (int)ARRAY_LEN(tr.cachedViewParms))
@@ -396,6 +408,7 @@ static void R_LtcShadowAppendCube(const dlight_t *light, const vec3_t origin,
 			VectorCopy(axes[face][axis], parms.ori.axis[axis]);
 		parms.targetFbo = tr.ltcShadowScratchFbo;
 		parms.targetFboLayer = layerBase + face;
+		parms.localBrushCasters = (light->areaFlags & LS_LOCAL) != 0;
 		parms.currentViewParm = tr.numCachedViewParms;
 		parms.viewParmType = VPT_LTC_SHADOWS;
 		R_RotateForViewer(&parms.world, &parms);
@@ -413,9 +426,26 @@ static qboolean R_LtcShadowHasCharacter(const trRefdef_t *refdef, const dlight_t
 	for (int i = 0; i < refdef->num_entities; ++i)
 	{
 		const refEntity_t *ent = &refdef->entities[i].e;
-		if (ent->reType != RT_MODEL || !ent->ghoul2)
-			continue;
-		const float distanceSq = DistanceSquared(ent->origin, light->origin);
+		if (ent->reType != RT_MODEL) continue;
+		float distanceSq = DistanceSquared(ent->origin, light->origin);
+		if (!ent->ghoul2)
+		{
+			if (!(light->areaFlags & LS_LOCAL)) continue;
+			const model_t *model = R_GetModelByHandle(ent->hModel);
+			if (!model || model->type != MOD_BRUSH) continue;
+			// Inline doors can have a world-space pivot far outside their bounds.
+			vec3_t delta, closest;
+			VectorSubtract(light->origin, ent->origin, delta);
+			VectorCopy(ent->origin, closest);
+			const auto &bounds = model->data.bmodel->bounds;
+			for (int axis = 0; axis < 3; ++axis)
+			{
+				float d = DotProduct(delta, ent->axis[axis]);
+				d = Com_Clamp(bounds[0][axis], bounds[1][axis], d);
+				VectorMA(closest, d, ent->axis[axis], closest);
+			}
+			distanceSq = DistanceSquared(closest, light->origin);
+		}
 		const float influence = light->radius + 64.0f;
 		if (distanceSq < influence * influence)
 		{
@@ -461,6 +491,7 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 		(refdef->rdflags & RDF_NOWORLDMODEL))
 		return;
 
+	if (!s_bakedMode && R_LocalSceneRequested()) s_bakedSceneKey = 0;
 	if (s_bakedMode)
 	{
 		const uint32_t flags = refdef->rdflags & RDF_ForceSightOn;
@@ -479,6 +510,8 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 			qboolean build;
 			const int slot = R_LtcShadowReserve(refdef, light, &build);
 			light->areaShadowSlot = slot;
+			if (light->areaFlags & LS_LOCAL)
+				R_LocalShadowNote(light->areaId, slot < 0 ? "atlas or build budget" : build ? "building" : "resident");
 			if (!build)
 				continue;
 			for (int sample = 0; sample < LTC_STATIC_SHADOW_SAMPLES; ++sample)
@@ -513,7 +546,10 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 	for (int slot = 0; slot < selected; ++slot)
 	{
 		dlight_t *light = &refdef->dlights[candidates[slot].light];
+		if ((light->areaFlags & LS_LOCAL) &&
+			tr.numCachedViewParms + LTC_SHADOW_LAYERS_PER_LIGHT > MAX_CACHED_VIEW_PARMS) continue;
 		light->areaDynamicShadowSlot = slot;
+		if (light->areaFlags & LS_LOCAL) R_LocalShadowNote(light->areaId, "resident + dynamic");
 		++s_dynamicLightsThisFrame;
 		for (int sample = 0; sample < LTC_STATIC_SHADOW_SAMPLES; ++sample)
 		{

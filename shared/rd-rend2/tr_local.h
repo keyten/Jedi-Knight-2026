@@ -785,6 +785,8 @@ inline bool R_LocalSceneRequested()
 {
 	return r_lightScene && r_lightScene->integer == 2 && r_lightSceneLocal && r_lightSceneLocal->integer == 1;
 }
+extern cvar_t *r_lightSceneShadows, *r_lightSceneFog;
+uint64_t R_LocalShadowIdentity(int areaId);
 void R_LocalSceneReport();
 bool R_LocalSceneUnbaked();
 void R_LocalSceneReleaseCookies();
@@ -3688,6 +3690,7 @@ typedef struct {
 	int				viewportX, viewportY, viewportWidth, viewportHeight;
 	FBO_t			*targetFbo;
 	int				targetFboLayer;
+	bool            localBrushCasters;
 	int				sunShadowCacheBank;
 	int				sunShadowCacheSourceBank;
 	int				sunShadowScrollX, sunShadowScrollY;
@@ -7588,6 +7591,7 @@ int R_ForwardPlusNumShadowSlots(void);
 int R_ForwardPlusShadowSlotLight(int slot);
 int R_ForwardPlusLightShadowSlot(int light);
 int R_GetUboDlights(const trRefdef_t *refdef, int *lightIndexes, int *shadowLayers);
+unsigned R_LocalFogHistory(unsigned key, const trRefdef_t *scene);
 int R_GetDlightList(const trRefdef_t *refdef, int *lightIndexes, int *shadowLayers, int maxLights);
 void RB_UpdateForwardPlus(struct gpuFrame_t *frame, const trRefdef_t *refdef);
 void RB_ForwardPlusCameraParams(int viewParm, CameraBlock *cameraBlock);

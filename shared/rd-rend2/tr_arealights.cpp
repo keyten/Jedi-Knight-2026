@@ -43,7 +43,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 #include "tr_local.h"
 #include "lightscene_local_math.h"
 #include "tr_loadprofile.h"
-#include "lightscene.h"
+#include "tr_lightscene.h"
 #include "json.h"
 #include "lightrecon/emission_geometry.h"
 #include "tr_ltc_data.h"
@@ -67,6 +67,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 struct mapAreaLight_t
 {
 	int localFlags;
+	size_t sceneSource;
 	bool noShadow;
 	int type;					// DLIGHT_RECT, DLIGHT_LINE
 	vec3_t center;
@@ -681,6 +682,8 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	extern int r_numdlights, r_firstSceneDlight;
 	if (s_localScene)
 	{
+		fogReason = LocalFogRestriction();
+		std::fill(localVisibility.begin(), localVisibility.end(), "culled or outside light budget");
 		directReason = DirectRestriction();
 		if (directActive != (directReason == nullptr)) localRanking.valid = false;
 		directActive = directReason == nullptr;
@@ -694,7 +697,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 			return;
 		}
 		std::fill(localVisible.begin(), localVisible.end(), 0);
-		const bool fog = r_volumetricFog->integer == 2 && r_volumetricAreaLights->integer &&
+		const bool fog = !fogReason && r_volumetricAreaLights->integer &&
 			!R_CompareOff(RC_VOLUMETRICAREALIGHTS);
 		if (!fog || R_LocalSceneUnbaked())
 			for (size_t i = 0; i < s_al.lights.size(); ++i)
@@ -755,7 +758,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	struct candidate_t { int light, rank; float score; };
 	static std::vector<candidate_t> order;
 	static std::vector<Rend2Ltc::Rank> ranked;
-	const bool localFog = s_localScene && r_volumetricFog->integer == 2 &&
+	const bool localFog = s_localScene && !fogReason &&
 		r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS);
 	const size_t viewBytes = numViews * sizeof(views[0]);
 	const bool reuse = s_localScene && localRanking.valid && localRanking.budget == budget &&
@@ -870,7 +873,12 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		}
 		if (l->localFlags)
 		{
-			submitted->noShadow = l->noShadow ? qtrue : qfalse;
+			R_LocalShadowNote(i, "no shadow resources");
+			const bool fogOnly = (flags & LS_FOG_ONLY) != 0;
+			const bool fogShadows = r_volumetricFogDlightShadows->integer && r_dlightMode->integer >= 2 &&
+				tr.pointShadowArrayImage;
+			submitted->noShadow = l->noShadow || !r_lightSceneShadows->integer || l->type != DLIGHT_RECT ||
+				(fogOnly && !fogShadows) ? qtrue : qfalse;
 			++localCounts[l->type == DLIGHT_LINE].submitted;
 		}
 		s_previousMapSelection[i] = 1;

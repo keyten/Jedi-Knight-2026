@@ -2201,7 +2201,11 @@ void R_SortAndSubmitDrawSurfs( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	// it is possible for some views to not have any surfaces
 	// Cache build views still have to clear their target, and dynamic cache
 	// views still have to copy the static layer when no dynamic caster exists.
+	// A moving door can leave a previously populated cube face empty.
+	// Still submit the clear for every local face, including recycled slots.
 	if (numDrawSurfs < 1 &&
+		!((tr.viewParms.flags & (VPF_LTC_STATIC_SHADOW | VPF_LTC_DYNAMIC_SHADOW)) &&
+			tr.viewParms.localBrushCasters) &&
 		!(tr.viewParms.flags & (VPF_SUN_STATIC_SHADOW | VPF_SUN_DYNAMIC_SHADOW | VPF_SUN_VERIFY_SHADOW |
 			VPF_SUN_HARD_SHADOW)))
 		return;
@@ -2454,7 +2458,8 @@ void R_GenerateDrawSurfs( viewParms_t *viewParms, trRefdef_t *refdef ) {
 	if (viewParms->flags & VPF_LTC_DYNAMIC_SHADOW)
 	{
 		for (int i = 0; i < refdef->num_entities; ++i)
-			if (refdef->entities[i].e.reType == RT_MODEL && refdef->entities[i].e.ghoul2)
+			if (refdef->entities[i].e.reType == RT_MODEL && (refdef->entities[i].e.ghoul2 ||
+				(viewParms->localBrushCasters && R_GetModelByHandle(refdef->entities[i].e.hModel)->type == MOD_BRUSH)))
 				R_AddEntitySurface(refdef, &refdef->entities[i], i);
 		return;
 	}
