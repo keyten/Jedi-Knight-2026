@@ -66,6 +66,8 @@ def assignments(log, name):
     # Each map load precedes its two shots. Do not borrow a counter from
     # the previous map when the current map has no assignment pass.
     prefix = log.split('TEST_'+name+'-cube', 1)[0].rsplit('TEST_', 1)[-1]
+    if 'LightScene room support=1 validated=1 linear=1 probes=1\n' not in prefix:
+        raise ValueError('Expected one stock runtime probe for '+name)
     rows = re.findall(r'LightScene BSP probes surfaces=(\d+) unbounded=(\d+) unmatched=(\d+) assigned=(\d+)', prefix)
     if len(rows) != 1:
         raise ValueError('Expected one BSP assignment pass for '+name)
@@ -75,7 +77,7 @@ def assignments(log, name):
     return total, unbounded, unmatched, assigned
 
 
-def coverage(root, name):
+def coverage(root, name, digest, room):
     # SSR debug 11 is the emitter proxy term. With entities off it gives
     # the same background as 8, including non-receiver stages and post FX.
     matches = list(root.glob('tour*/home/OpenJK/screenshots/'+name+'-cube.tga'))
@@ -86,6 +88,11 @@ def coverage(root, name):
     if 'ROOM_DONE' not in log:
         raise ValueError('Incomplete capture '+str(path))
     block = log.split('TEST_'+name+'-cube', 1)[1].split('TEST_', 1)[0]
+    if 'bsp='+digest not in block:
+        raise ValueError('Capture BSP differs from export for '+name)
+    prefix = log.split('TEST_'+name+'-cube', 1)[0].rsplit('TEST_', 1)[-1]
+    if prefix.count('room probe ready=1') != room:
+        raise ValueError('Room capture mismatch for '+name)
     if 'Local owner=LightScene' not in block or 'localDirect=legacy' not in block:
         raise ValueError('Unexpected ownership '+name)
     def hdr(tag):
@@ -124,8 +131,9 @@ def main():
             if 'cubemaps/'+name+'/env.json' in files:
                 raise ValueError('Environment override takes priority over BSP entities on '+name)
             archive, entry = files['maps/'+name+'.bsp']
-            writer.writerow((name, *inspect_bsp(archive.read(entry), scene),
-                             *coverage(args.captures, name)))
+            inventory = inspect_bsp(archive.read(entry), scene)
+            writer.writerow((name, *inventory,
+                             *coverage(args.captures, name, scene['bspSha256'], inventory[-1])))
 
 
 if __name__ == '__main__':
