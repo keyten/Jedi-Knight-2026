@@ -92,7 +92,16 @@ def run(args):
                  'rend2_glslc.exe', 'jagamex86_64.dll'):
         shutil.copy2(args.bin / file, target)
     shutil.copy2(target / 'jagamex86_64.dll', home)
+    if args.shader_dir:
+        shaders = list(args.shader_dir.glob('*.glsl'))
+        if not shaders:
+            raise ValueError('Expected GLSL sources in '+str(args.shader_dir))
+        (home / 'glsl').mkdir()
+        for shader in shaders:
+            shutil.copy2(shader, home / 'glsl')
     commands, shots = [], []
+    if args.external_glsl is not None:
+        commands.append('set r_externalGLSL '+str(args.external_glsl))
     if args.materials:
         commands.extend(['set r_autoPBR 2', 'set r_autoPBRConvert 1'])
     if args.wet:
@@ -217,6 +226,10 @@ if __name__ == '__main__':
     p.add_argument('output', type=Path)
     p.add_argument('--bin', type=Path, required=True)
     p.add_argument('--install', type=Path, default=Path('C:/Program Files (x86)/Steam/steamapps/common/Jedi Academy/GameData'))
+    p.add_argument('--external-glsl', type=int, choices=[0, 1],
+                   help='Test built-in or external loading independently of file presence')
+    p.add_argument('--shader-dir', type=Path,
+                   help='Copy *.glsl overrides into the isolated profile')
     p.add_argument('--maps', nargs='+', default=['hoth3'])
     for flag in ('room', 'cube', 'ssr', 'local'):
         p.add_argument('--'+flag, type=int, choices=[0,1], default=1)

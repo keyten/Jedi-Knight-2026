@@ -99,9 +99,11 @@ GPUProgramDesc ParseProgramSource( Allocator& allocator, const char *text )
 #else
 				Com_Printf(S_COLOR_YELLOW "Unclosed block marker\n");
 #endif
-				break;
+				return {};
 			}
 
+			if (numBlocks == MAX_BLOCKS)
+				return {};
 			Block *block = blocks + numBlocks++;
 			block->blockHeaderTitle = text + startHeaderTitle;
 			block->blockHeaderTitleLength = endHeaderTitle - startHeaderTitle;
@@ -152,6 +154,9 @@ GPUProgramDesc ParseProgramSource( Allocator& allocator, const char *text )
 
 	theProgram.shaders = ojkAllocArray<GPUShaderDesc>(allocator, theProgram.numShaders);
 
+	if (!theProgram.shaders)
+		return {};
+
 	int shaderIndex = 0;
 	for ( size_t shaderType = 0;
 			shaderType < theProgram.numShaders;
@@ -164,6 +169,8 @@ GPUProgramDesc ParseProgramSource( Allocator& allocator, const char *text )
 		}
 
 		char *source = ojkAllocString(allocator, block->blockTextLength);
+		if (!source)
+			return {};
 
 		strncpy_s(
 			source,
