@@ -166,10 +166,54 @@ build/ls-mask.py, build/lamp-builtin.py, build/ls-dark.py, build/lsfix/Release/r
 Уникальный дубль не доказан. Коррекция не применяется, эмиссия основного
 вида и отражённый свет на стенах сохранены.
 
-Отдельная диагностическая попытка с r_externalGLSL 1 завершалась AV
-в фазе инициализации GLSL ещё до чтения BSP как на исходной, так и на
-итоговой DLL с r_cubeMapping 0 (external-before и external-after).
-Это оставшийся отдельный случай. Все результаты выше с встроенными GLSL.
+Результаты выше получены со встроенными GLSL.
+
+## Загрузка внешних GLSL
+
+На SP до исправления (b4b114130) с r_externalGLSL 1 и r_cubeMapping 0
+процесс падал до чтения BSP. При отсутствии glsl/generic.glsl
+FS_ReadFile вернул −1 и нулевой указатель. LoadProgramSource принял
+ненулевой размер за успех. Первое чтение text[i] дало 0xC0000005
+по адресу 0. Стек рендерера с символами от места сбоя
+
+```text
+ParseProgramSource+0x54
+LoadProgramSource+0x9d
+GLSL_LoadGPUProgramGeneric+0x7f
+GLSL_RunStartupLoaders+0x89
+GLSL_LoadGPUShaders+0x3a9
+R_Init+0x3f5
+RE_BeginRegistration+0xe
+```
+
+Если файл программы отсутствует, пуст или содержит неполный набор стадий,
+загрузчик использует встроенную программу. Полные внешние исходники
+с CRLF приводятся к LF перед разбором маркеров. В режиме 1 выделяем
+2 МиБ временной памяти для исходников, поскольку одновременные копии
+lightall и его локального варианта превышают 512 КиБ. Ошибки компиляции
+GLSL по-прежнему обрабатывает штатный компилятор.
+
+В скрытом SP на hoth3 проверены 105 файлов из shared/rd-rend2/glsl.
+Для LF и CRLF все 12 кадров с cubemap совпали побайтно с режимом 0.
+Без cubemap пустой lightall.glsl и generic.glsl только с вершинной
+стадией дали те же 12 кадров, что и профиль без внешних файлов.
+После обновления базы до 227040b4a повторный запуск без файлов
+завершился с кодом 0. В двух запусках с полным набором файлов
+совпали все 11 кадров между режимами 0 и 1, включая diffuse, specular
+и кадр после r_lightSceneReload. В режиме 1 журнал подтвердил разбор
+внешнего lightall.glsl. MP проверен только компиляцией.
+
+Для повторения из корня репозитория нужны экспорт hoth3 и папка SP
+в $bin. Каждому запуску нужен новый каталог. Первый случай воспроизводит
+условия сбоя, следующие два сравнивают одинаковый набор файлов при
+выключенной и включённой загрузке внешних программ.
+
+```powershell
+$test = 'tools/rend2/capture_lightscene_reflections.py'
+python $test build/glsl-missing --bin $bin --external-glsl 1 --cube 0 --room 0 --energy
+python $test build/glsl-off --bin $bin --external-glsl 0 --shader-dir shared/rd-rend2/glsl --energy --reload
+python $test build/glsl-on --bin $bin --external-glsl 1 --shader-dir shared/rd-rend2/glsl --energy --reload
+```
 
 ## Стоимость
 

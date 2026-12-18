@@ -1165,6 +1165,11 @@ static size_t GLSL_LoadGPUShaderSource(
 	if ( r_externalGLSL->integer )
 	{
 		shaderTextLen = ri.FS_ReadFile(filename, (void **)&buffer);
+		if (buffer && shaderTextLen <= 0)
+		{
+			ri.FS_FreeFile(buffer);
+			buffer = nullptr;
+		}
 		// A per-stage override would bypass local variant selection above.
 		if (buffer && R_LocalSceneRequested() && fallback &&
 			(strstr(fallback, "LocalPointAttenuation") || strstr(fallback, "LS_LOCAL")))
@@ -3390,18 +3395,43 @@ static const GPUProgramDesc *LoadProgramSource(
 
 	if ( r_externalGLSL->integer )
 	{
-		char *buffer;
+		char *buffer = nullptr;
 		char programPath[MAX_QPATH];
 		Com_sprintf(programPath, sizeof(programPath), "glsl/%s.glsl", programName);
 
-		long size = ri.FS_ReadFile(programPath, (void **)&buffer);
-		if ( size )
+		// FS_ReadFile returns -1 and a null buffer for a missing override.
+		// An empty file may still own a buffer that must be released.
+		const long size = ri.FS_ReadFile(programPath, (void **)&buffer);
+		if (buffer && size > 0)
 		{
-			GPUProgramDesc *externalProgramDesc = ojkAlloc<GPUProgramDesc>(allocator);
-			*externalProgramDesc = ParseProgramSource(allocator, buffer);
-			result = externalProgramDesc;
-			ri.FS_FreeFile(buffer);
+			// FS reads binary data, while compact_glsl reads in text mode.
+			// Give the shared parser the same LF-terminated block markers.
+			char *dst = buffer;
+			for (const char *src = buffer; *src; ++src)
+				if (*src != '\r' || src[1] != '\n')
+					*dst++ = *src;
+			*dst = 0;
+
+			void *mark = allocator.Mark();
+			const GPUProgramDesc parsed = ParseProgramSource(allocator, buffer);
+			bool complete = parsed.numShaders == fallback.numShaders && parsed.numShaders != 0;
+			for (size_t i = 0; complete && i < parsed.numShaders; ++i)
+				complete = parsed.shaders[i].type == fallback.shaders[i].type && parsed.shaders[i].source[0];
+			auto *external = complete ? ojkAlloc<GPUProgramDesc>(allocator) : nullptr;
+			if (external)
+			{
+				*external = parsed;
+				result = external;
+				ri.Printf(PRINT_DEVELOPER, "GLSL: parsed external %s\n", programPath);
+			}
+			else
+			{
+				allocator.ResetTo(mark);
+				ri.Printf(PRINT_WARNING, "GLSL: incomplete %s, using built-in program\n", programPath);
+			}
 		}
+		if (buffer)
+			ri.FS_FreeFile(buffer);
 	}
 
 	// Resolve local-light additions before hashing the program. Even the
@@ -7121,13 +7151,20 @@ static void GLSL_PrepareLazy( ShaderProgramBuilder& builder, Allocator& allocato
 	GLSL_LazyFamily(family).load(builder, allocator, prepare);
 }
 
+// External lightall keeps the parsed stages alongside the LightScene
+// variant and its libraries. The two source copies alone exceed 512 KiB.
+static size_t GLSL_ProgramScratchSize(size_t builtInBytes)
+{
+	return r_externalGLSL->integer ? 2 * 1024 * 1024 : builtInBytes;
+}
+
 // builds the wanted permutations of a family that are not loaded yet
 static int GLSL_BuildLazy( int family, const uint8_t *wanted )
 {
 	// may run inside a frame: keep the program the renderer has bound
 	GLint previousProgram = 0;
 	qglGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
-	Allocator allocator(512 * 1024);
+	Allocator allocator(GLSL_ProgramScratchSize(512 * 1024));
 	ShaderProgramBuilder builder;
 	// a single program (GLSL_EnsureProgram) is compiled here
 	const lazyFamily_t& lazyFamily = GLSL_LazyFamily(family);
@@ -7191,7 +7228,7 @@ shaderProgram_t *GLSL_GetDrawVariant(shaderProgram_t *base, glslVariant_t varian
 		if (address < begin || address >= begin + family.count * sizeof(*base)) continue;
 		GLint previousProgram = 0;
 		qglGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
-		Allocator allocator(1024 * 1024);
+		Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
 		ShaderProgramBuilder builder;
 		auto& target = s_drawVariants[variant][base];
 		GLSL_PermutationFilter filter = {};
@@ -7957,7 +7994,7 @@ void GLSL_LoadGPUShaders()
 
 	int startTime = ri.Milliseconds();
 
-	Allocator allocator(512 * 1024);
+	Allocator allocator(GLSL_ProgramScratchSize(512 * 1024));
 	ShaderProgramBuilder builder;
 	GLSL_LazyBegin();
 	s_lightallDebug = GLSL_LightallDebugWanted();
