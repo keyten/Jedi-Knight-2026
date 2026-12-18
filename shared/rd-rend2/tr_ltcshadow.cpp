@@ -33,7 +33,6 @@ static int s_buildsThisFrame, s_dynamicLightsThisFrame, s_saberProxyCubes, s_sab
 static int s_statsFrame = -1;
 static int s_bakedHits;
 static bool s_bakedMode;
-static uint64_t s_bakedSceneKey;
 static constexpr uint32_t LTC_BAKED_VERSION = 1;
 static constexpr int LTC_BAKED_TEXELS = LTC_STATIC_SHADOW_SIZE * LTC_STATIC_SHADOW_SIZE * LTC_SHADOW_LAYERS_PER_LIGHT;
 
@@ -116,9 +115,9 @@ static bool R_LtcCanBake(const trRefdef_t *refdef, const dlight_t *light)
 	return true;
 }
 
-static uint64_t R_LtcProjectionKey(const dlight_t *light)
+static uint64_t R_LtcProjectionKey(const dlight_t *light, uint64_t sceneKey)
 {
-	uint64_t key = R_LtcBakeHash(s_bakedSceneKey, &LTC_BAKED_VERSION, sizeof(LTC_BAKED_VERSION));
+	uint64_t key = R_LtcBakeHash(sceneKey, &LTC_BAKED_VERSION, sizeof(LTC_BAKED_VERSION));
 	key = R_LtcBakeHash(key, light->origin, sizeof(light->origin));
 	key = R_LtcBakeHash(key, light->areaRight, sizeof(light->areaRight));
 	key = R_LtcBakeHash(key, light->areaUp, sizeof(light->areaUp));
@@ -292,12 +291,12 @@ static qboolean R_LtcShadowSlotNeeded(const trRefdef_t *refdef, int areaId)
 }
 
 static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
-	qboolean *build)
+	uint64_t sceneKey, qboolean *build)
 {
 	*build = qfalse;
 	const int slots = R_LtcShadowCacheSlots();
 	const bool local = (light->areaFlags & LS_LOCAL) != 0;
-	uint64_t projectionKey = (s_bakedMode || local) ? R_LtcProjectionKey(light) : 0;
+	uint64_t projectionKey = (s_bakedMode || local) ? R_LtcProjectionKey(light, sceneKey) : 0;
 	if (local)
 	{
 		const uint64_t identity = R_LocalShadowIdentity(light->areaId);
@@ -306,7 +305,6 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 			unsigned(refdef->rdflags & RDF_ForceSightOn), unsigned(r_ltcStaticShadows->integer)};
 		projectionKey = R_LtcBakeHash(projectionKey, &identity, sizeof(identity));
 		projectionKey = R_LtcBakeHash(projectionKey, visibility, sizeof(visibility));
-		projectionKey = R_LtcBakeHash(projectionKey, refdef->areamask, sizeof(refdef->areamask));
 	}
 	for (int i = 0; i < slots; ++i)
 	{
@@ -491,12 +489,17 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 		(refdef->rdflags & RDF_NOWORLDMODEL))
 		return;
 
-	if (!s_bakedMode && R_LocalSceneRequested()) s_bakedSceneKey = 0;
+	// LTC depth views skip the camera PVS and area mask. Opening a portal
+	// changes neither the static world nor the emitter. Rebuilding every
+	// local cube here would blank fog lights for one frame per queued lamp.
+	// Moving brushes are rendered separately in the dynamic overlay.
+	const uint64_t worldKey = s_bakedMode ? R_StaticShadowDiskKey() : 0;
+	uint64_t legacyKey = 0;
 	if (s_bakedMode)
 	{
 		const uint32_t flags = refdef->rdflags & RDF_ForceSightOn;
-		s_bakedSceneKey = R_LtcBakeHash(R_StaticShadowDiskKey(), refdef->areamask, sizeof(refdef->areamask));
-		s_bakedSceneKey = R_LtcBakeHash(s_bakedSceneKey, &flags, sizeof(flags));
+		legacyKey = R_LtcBakeHash(worldKey, refdef->areamask, sizeof(refdef->areamask));
+		legacyKey = R_LtcBakeHash(legacyKey, &flags, sizeof(flags));
 	}
 	const bool emitterPolicy = r_emitterShadows->integer && !R_CompareOff(RC_EMITTER_SHADOWS);
 	if (r_ltcStaticShadows->integer > 0 && !emitterPolicy)
@@ -508,7 +511,8 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 				(light->areaFlags & AREALIGHT_DYNAMIC))
 				continue;
 			qboolean build;
-			const int slot = R_LtcShadowReserve(refdef, light, &build);
+			const int slot = R_LtcShadowReserve(refdef, light,
+				(light->areaFlags & LS_LOCAL) ? worldKey : legacyKey, &build);
 			light->areaShadowSlot = slot;
 			if (light->areaFlags & LS_LOCAL)
 				R_LocalShadowNote(light->areaId, slot < 0 ? "atlas or build budget" : build ? "building" : "resident");

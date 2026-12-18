@@ -8,7 +8,60 @@ import argparse
 import zipfile
 
 
-def capture(reference, out, enabled, seeded, mode=2):
+def door_sequence():
+    # Unlock the existing Hall_Entrance pair, enter the trigger and back out.
+    # The physical player moves independently of the fixed render camera.
+    camera = "fxcam 6352 -2550 663 -90 1"
+    far = "setviewpos 6352 -2510 680 -90"
+    near = "setviewpos 6390 -2698 674 -90"
+    cfg = ["set helpUsObi 1", "developer 0", "devmap hoth2", "wait 330", "set helpUsObi 1",
+           "fixedtime 16", "developer 1", "r_captureShaderTime 1000", "cam_disable", "lock_disable",
+           "exitview", "god", "notarget", "cg_draw2D 0", "cg_drawGun 0", "cg_thirdPerson 0",
+           "con_notifytime -1", "fx_freeze 2", "use Hall_Entrance", far, "wait 30", camera, "wait 100",
+           camera, "wait 50", "r_lightSceneInfo", "r_ltcShadowStats", "screenshot_tga closed-scene",
+           "wait 8", "cam_disable", near, "wait 26", far, "wait 4", camera, "wait 30",
+           "r_lightSceneInfo", "r_ltcShadowStats", "screenshot_tga open-scene", "wait 65"]
+    for i in range(42):
+        cfg += [camera, "wait 4", f"screenshot_tga cycle-{i:02d}", "wait 4"]
+    return cfg + ["r_lightSceneInfo", "r_ltcShadowStats", "screenshot_tga return-scene",
+                  "wait 80", "screenshot_tga settled-scene", "wait 8"]
+
+
+def check_door(home, log):
+    assert "map=hoth2 status=ready" in log and "fog local=scene" in log
+    assert len(re.findall(r"id=panel-5891-0 .*shadow=resident \+ dynamic", log)) >= 3
+
+    def read(name):
+        data = (home / "screenshots" / (name + ".tga")).read_bytes()
+        assert len(data) == 18 + 640*360*3
+        # Bottom-up BGR. Locate the green indicators separately from the
+        # region used to measure fog, so timing can vary across machines.
+        def crop(x, y, w, h):
+            return b"".join(data[18+((359-j)*640+x)*3:18+((359-j)*640+x+w)*3] for j in range(y, y+h))
+        center = max(crop(298, 79, 44, 39)[1::3])
+        side = max(crop(193, 79, 28, 39)[1::3])
+        return center, side, crop(248, 135, 144, 110)
+
+    center, side, initial = read("closed-scene")
+    assert center > 160 and side < 100
+    def error(region):
+        return sum(abs(x-y) for x, y in zip(region, initial)) / len(initial)
+
+    center, side, opened = read("open-scene")
+    assert center < 160 and side > 100 and error(opened) > 10
+    errors = []
+    for i in range(42):
+        center, side, region = read(f"cycle-{i:02d}")
+        if center > 160 and side < 100:
+            errors.append(error(region))
+    assert errors and max(errors) < 5, errors
+    for name in ("return-scene", "settled-scene"):
+        center, side, region = read(name)
+        assert center > 160 and side < 100 and error(region) < 1
+    print("Door ROI RGB8 MAE, open / worst closed / settled", error(opened), max(errors), error(region))
+
+
+def capture(reference, out, enabled, seeded, mode=2, door=False):
     root = Path(__file__).resolve().parents[2]
     home = out / "home/base"
     home.mkdir(parents=True)
@@ -24,12 +77,22 @@ def capture(reference, out, enabled, seeded, mode=2):
                     r_autoExposure=0, r_cameraExposure=0, r_picmip=2, r_shaderProgramLazy=1, r_shaderProgramCache=0,
                     r_mode=-1, r_customwidth=384, r_customheight=216, r_swapInterval=0, com_maxfps=90,
                     com_maxfpsUnfocused=90, com_maxfpsMinimized=90, r_motionBlur=0, r_toneMap=1, in_mouse=0, in_nograb=1)
+    if door:
+        settings.update(r_customwidth=640, r_customheight=360, r_cameraAperture=5.6,
+                        r_volumetricFogHeightOpaqueDistance=850, r_volumetricFogHeightBase=700,
+                        r_volumetricFogFar=800, r_volumetricFogQuality=2, r_volumetricFogDlightScale=1,
+                        r_sunlightMode=0, r_atmosphere=0, r_volumetricFogHistoryWeight=.85,
+                        r_volumetricFogJitter=0, r_ltcAutoAreaLights=0, r_ltcMaxLights=32)
     (home / "openjk_sp.cfg").write_text("".join(f'set {k} "{v}"\n' for k, v in settings.items()))
     cfg = ["wait 10"]
     maps = ["hoth2", "t3_stamp", "hoth3"] if enabled and mode == 2 else ["hoth2"]
     with zipfile.ZipFile(home / "zz_visibility.pk3", "x", zipfile.ZIP_DEFLATED) as z:
         for name in maps:
             member = f"maps/{name}.lightscene.json"
+            if door:
+                z.write(root / "build/relighting/lightscene" / member, member)
+                cfg += door_sequence()
+                break
             doc = json.loads((root / "build/relighting/lightscene" / member).read_bytes())
             if name == "hoth3":
                 doc["bspSha256"] = "0" * 64
@@ -67,6 +130,8 @@ def capture(reference, out, enabled, seeded, mode=2):
                        startupinfo=subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0))
     log = (home / "qconsole.log").read_text(errors="replace")
     assert "VIS_DONE" in log
+    if door:
+        return check_door(home, log)
     if mode == 0:
         assert "LightScene BSP source=" not in log and "LightScene fog local=" not in log
         assert "LightScene fog history key changes" not in log
@@ -98,7 +163,13 @@ if __name__ == "__main__":
     for key in ("reference", "out", "seeded"):
         parser.add_argument(key, type=lambda p: Path(p).resolve())
     parser.add_argument("--legacy", action="store_true", help="compare child flags with r_lightScene 0, ordinary PBR")
+    parser.add_argument("--door", action="store_true", help="Hoth2 moving door with all exported lights")
     args = parser.parse_args()
+    if args.door:
+        if args.legacy:
+            parser.error("--door uses the active scene")
+        capture(args.reference, args.out, 1, args.seeded, door=True)
+        raise SystemExit
     runs = [capture(args.reference, args.out / str(flag), flag, args.seeded, 0 if args.legacy else 2)
             for flag in (1, 0)]
     if args.legacy:
