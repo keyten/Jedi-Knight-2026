@@ -135,6 +135,8 @@ void report()
 		R_SceneGridRequested() ? "see object grid plan" : R_LocalSceneRequested() ? "see local and sky plans" : R_LightSceneSkyRequested() ? "see sky plan" : "legacy (no adapters)");
 	if (r_lightScene->integer == 2 && r_lightSceneGrid->integer) SceneGrid::report();
 	if (R_LocalSceneRequested()) R_LocalSceneReport();
+	else if (r_lightScene->integer == 2 && (r_lightSceneFog->integer || r_lightSceneShadows->integer))
+		ri.Printf(PRINT_ALL, "LightScene fog/shadows require r_lightSceneLocal 1\n");
 	if (R_LightSceneSkyRequested()) R_LightSceneSkyInfo();
 	reportBackground(bool(view));
 	if (!view) return;

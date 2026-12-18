@@ -1144,6 +1144,14 @@ void R_VolumetricEmitterMesh(const shader_t *shader,const srfVert_t *vertices,in
         s_fogEmit->triangles = consumed;
     }
 }
+namespace {
+bool LocalStaticFogConflict()
+{
+	return FogAnimate() || FogStages() || FogCompiler() || FogAdditive() ||
+		FogEmitterFlag(r_volumetricPatchLights, RC_VOLEMIT_PATCHLIGHTS);
+}
+}
+
 qboolean R_VolumetricLegacyEmitter(const dlight_t *light) {
     if(!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive()) return qtrue;
     if(light->areaId<0 || light->areaId>=(int)s_al.lights.size()) return qtrue;

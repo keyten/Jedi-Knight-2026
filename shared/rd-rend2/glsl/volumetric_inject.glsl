@@ -1329,6 +1329,19 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 #endif
 			}
 #ifdef USE_LIGHTSCENE_LOCAL
+			// Approximate a radiating capsule by its projected area. The
+			// nearest segment point sets the phase direction and range.
+			if (lineLight && physical.y > 0.5)
+			{
+				float rangeSq = sqrDist / (radius * radius);
+				if (rangeSq >= 1.0 || FroxelOriginal(RC_VOLUMETRICAREALIGHTS)) continue;
+				float r = physical.x;
+				float projectedLength = 2.0 * spot2.x * length(cross(spot.xyz, centerRay)) /
+					max(length(centerRay), 1e-4);
+				float projectedArea = r * (2.0 * projectedLength + M_PI * r);
+				float fade = 1.0 - rangeSq * rangeSq;
+				attenuation = fade * fade * min(0.5, projectedArea / (4.0 * M_PI * sqrDist));
+			}
 			if (!rectangle && !lineLight && spot2.y < -1.5)
 				attenuation = LocalPointAttenuation(L * inversesqrt(sqrDist), spot, spot2, sqrDist, radius, physical.x);
 #endif // USE_LIGHTSCENE_LOCAL

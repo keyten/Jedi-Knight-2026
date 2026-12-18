@@ -106,6 +106,7 @@ struct froxelState_t
 	float nearZ, farZ;
 	int debug;
 	unsigned int mediumKey;
+	unsigned localHistoryCuts;
 	int cameraLiquid;			// LIQUID_* class at the camera (r_volumetricWater), -1 = none
 	unsigned int frameIndex;
 
@@ -1532,6 +1533,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	block->lightTilesY = 0;
 	VectorSet4(block->selfShadowLights, -1.0f, -1.0f, -1.0f, -1.0f);
 	s_vfl.hasLights = qfalse;
+	if (R_LocalSceneRequested() && r_lightSceneFog->integer) s_vfl.stats = {};
 
 	if ( !s_vfl.lightBuffers[0] || r_volumetricFogDlightScale->value <= 0.0f )
 		return;
@@ -1600,7 +1602,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			radius * radius / Q_max(DistanceSquared(view->ori.origin, nearest), minDistSq);
 	}
 	std::sort(candidates, candidates + numSceneLights,
-		[](const fogCandidate_t& a, const fogCandidate_t& b) {
+		[sceneLights](const fogCandidate_t& a, const fogCandidate_t& b) {
+			// Keep external gameplay lights when a cluster reaches its limit.
+			const int localA = sceneLights[a.light].areaFlags & LS_LOCAL;
+			const int localB = sceneLights[b.light].areaFlags & LS_LOCAL;
+			if (localA != localB) return localA < localB;
 			return a.score != b.score ? a.score > b.score : a.light < b.light;
 		});
 
@@ -1637,7 +1643,13 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		{
 			// Keep the five-texel ABI: right/width, up/type, height/flags/shadows.
 			float emitterFar = dl->radius + dl->areaHalfDiagonal;
-			const int emitterCube = R_EmitterShadowCube(refdef, dl, &emitterFar);
+			// Do not leak an unoccluded local lamp through a wall while
+			// its four cubes are still waiting for the per-frame budget.
+			if ((dl->areaFlags & LS_LOCAL) && !dl->noShadow && dl->areaShadowSlot < 0 &&
+				r_ltcStaticShadows->integer && r_volumetricFogDlightShadows->integer &&
+				r_dlightMode->integer >= 2 && tr.pointShadowArrayImage && tr.ltcShadowArrayImage &&
+				(!r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS))) continue;
+			const int emitterCube = (dl->areaFlags & LS_LOCAL) ? -1 : R_EmitterShadowCube(refdef, dl, &emitterFar);
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
 			VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], emitterCube >= 0 ? (float)(emitterCube / LTC_STATIC_SHADOW_SAMPLES) : (float)dl->areaShadowSlot);
@@ -1656,7 +1668,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
 			if (dl->areaFlags & LS_LOCAL)
-				VectorSet4(t + 4, dl->color[0]*.25f, dl->color[1]*.25f, dl->color[2]*.25f, -1.f);
+				VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], -1.f);
 			else if (r_pbrPhysical->integer)
 				VectorSet4(t + 4, dl->areaFogColor[0], dl->areaFogColor[1],
 					dl->areaFogColor[2], (float)shadowLayer);
@@ -1665,7 +1677,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 					dl->color[2] * 0.25f, (float)shadowLayer);
 			VectorSet4(t + 8, dl->areaRight[0], dl->areaRight[1], dl->areaRight[2], dl->radius);
 			VectorSet4(t + 12, dl->halfWidth, -1.0f, -1.0f, -1000.0f);
-			VectorSet4(t + 16, dl->halfHeight, 0.0f, 0.0f, 0.0f);
+			VectorSet4(t + 16, dl->halfHeight, (dl->areaFlags & LS_LOCAL) ? 1.0f : 0.0f, 0.0f, 0.0f);
 		}
 		else if ( dl->areaType == DLIGHT_LINE )
 		{
@@ -1859,6 +1871,8 @@ r_vfogLightStats: the froxel light lists of the last main view with lights
 void R_VolumetricLightStats_f( void )
 {
 	const auto& st = s_vfl.stats;
+	if (R_LocalSceneRequested() && r_lightSceneFog->integer)
+		ri.Printf(PRINT_ALL, "LightScene fog history key changes=%u\n", s_vf.localHistoryCuts);
 	ri.Printf(PRINT_ALL, "Froxel fog light lists (r_volumetricFogLightTile %d -> %d froxels)\n",
 		r_volumetricFogLightTile->integer, R_VolumetricLightTileSize());
 	if ( !st.clusters )
@@ -2593,6 +2607,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// history
 	const int debug = r_volumetricFogDebug->integer;
 	unsigned int mediumKey = R_VolumetricMediumKey(refdef, rainActive);
+	if (R_LocalSceneRequested()) mediumKey = R_LocalFogHistory(mediumKey, refdef);
 	if ( liquidsAvailable )
 		mediumKey = R_LiquidsMediumKey(mediumKey);
 	// the liquid around the camera, once per view (collision of the world model,
@@ -2642,6 +2657,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.nearZ = nearZ;
 	s_vf.farZ = farZ;
 	s_vf.debug = debug;
+	if (R_LocalSceneRequested() && r_lightSceneFog->integer && s_vf.mediumKey != mediumKey)
+		++s_vf.localHistoryCuts;
 	s_vf.mediumKey = mediumKey;
 	s_vf.cameraLiquid = cameraLiquid;
 	s_vf.frameIndex++;

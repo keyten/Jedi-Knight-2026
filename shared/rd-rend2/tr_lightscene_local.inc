@@ -13,9 +13,31 @@ struct LocalPoint {
 std::vector<LocalPoint> localPoints;
 std::vector<unsigned char> localVisible;
 int localCookieFailures;
+std::vector<const char *> localVisibility;
 float localMilliseconds;
 bool directArea, directSpot, directCookieMissing, directActive;
 const char *directReason = "awaiting view";
+
+const char *fogReason = "awaiting view";
+static bool LocalStaticFogConflict();
+
+const char *LocalFogRestriction()
+{
+	if (!r_lightSceneFog->integer) return "disabled";
+	if (r_volumetricFog->integer != 2 || !R_VolumetricFroxelEnabled() || !r_drawfog->integer || !r_depthPrepass->integer ||
+		r_volumetricFogDlightScale->value <= 0) return "requires froxels, depth and dlight scale";
+	if (r_volumetricFogStaticScale->value != 0) return "unsplit baked grid (requires r_volumetricFogStaticScale 0)";
+	if (LocalStaticFogConflict()) return "unsplit material emitters";
+	if (localCookieFailures) return "missing cookie";
+	for (const auto &p : localPoints)
+		if ((p.light.areaFlags & LS_FOG) && p.light.cookieLayer >= 0 &&
+			(!R_LightCookiesActive() || ((p.light.areaFlags & LS_RGB) && r_spotLightCookies->integer != 2)))
+			return "cookie disabled";
+	if (!r_dynamiclight->integer || r_vertexLight->integer == 1) return "dynamic lights unavailable";
+	if (localPoints.empty() && (!s_al.active || !r_volumetricAreaLights->integer ||
+		R_CompareOff(RC_VOLUMETRICAREALIGHTS))) return "area disabled";
+	return nullptr;
+}
 
 const char *DirectRestriction()
 {
@@ -36,6 +58,7 @@ const char *DirectRestriction()
 // Apply one decision to every emitter before assigning scene indices.
 int LocalFrameFlags(int flags)
 {
+	if (fogReason) flags &= ~LS_FOG;
 	if (!directActive) flags &= ~LS_DIRECT;
 	if (flags & LS_DIRECT) flags &= ~(AREALIGHT_SPECULAR_ONLY | LS_FOG_ONLY);
 	return flags;
@@ -66,11 +89,12 @@ void ResetLocalLights()
 	s_localScene.reset();
 	localPoints.clear();
 	localVisible.clear();
+	localVisibility.clear();
 	for (auto &stats : localCounts) stats = {};
 	for (auto &stats : localBase) stats = {};
 	localCookieFailures = 0;
 	directArea = directSpot = directCookieMissing = directActive = false;
-	directReason = "awaiting view";
+	directReason = fogReason = "awaiting view";
 	localMilliseconds = 0;
 	localRanking.valid = reusedLocalRanking = false;
 }
@@ -80,6 +104,7 @@ void BuildLocalLights()
 	ResetLocalLights();
 	s_localScene = R_LightSceneSnapshot();
 	if (!s_localScene) return;
+	localVisibility.resize(s_localScene->sources.size(), "awaiting view");
 	// Stable ID order is also the final tie breaker for both selectors.
 	for (const auto &entry : s_localScene->byId)
 	{
@@ -89,7 +114,7 @@ void BuildLocalLights()
 		auto &stats = localCounts[type];
 		++stats.total;
 		int flags = LS_LOCAL | AREALIGHT_SPECULAR_ONLY;
-		if (s.channels[LightScene::Fog]) flags |= LS_FOG;
+		if (r_lightSceneFog->integer && s.channels[LightScene::Fog]) flags |= LS_FOG;
 		if (!s.channels[LightScene::Specular] || !r_specularMapping->integer) flags |= LS_FOG_ONLY | LS_NO_SPEC;
 		if (R_LocalSceneUnbaked() && s.channels[LightScene::Direct])
 		{
@@ -108,6 +133,7 @@ void BuildLocalLights()
 			mapAreaLight_t l{};
 			l.type = type ? DLIGHT_LINE : DLIGHT_RECT;
 			l.localFlags = flags;
+			l.sceneSource = entry.second;
 			l.noShadow = !s.channels[LightScene::Shadows];
 			l.range = s.rangeWorld;
 			l.physical = qtrue;
@@ -145,7 +171,10 @@ void BuildLocalLights()
 		LocalPoint p{};
 		auto &dl = p.light;
 		CopySceneVector(s.center, dl.origin);
-		dl.areaId = dl.cookieLayer = dl.spotShadowSlot = -1;
+		// Negative IDs stay outside the map-area namespace. Preserve the
+		// identity of even coincident spots for the temporal history.
+		dl.areaId = -2 - int(entry.second);
+		dl.cookieLayer = dl.spotShadowSlot = -1;
 		dl.areaFlags = flags;
 		dl.noShadow = qtrue; // independent highlights never displace gameplay shadow slots
 		dl.radius = s.rangeWorld;
@@ -211,7 +240,7 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 		const auto &dl = p.light;
 		auto &stats = localCounts[dl.spot ? 3 : 2];
 		if ((dl.spot && !r_spotLights->integer) ||
-			((LocalFrameFlags(dl.areaFlags) & LS_FOG_ONLY) && (!(dl.areaFlags & LS_FOG) || r_volumetricFog->integer != 2)) ||
+			((LocalFrameFlags(dl.areaFlags) & LS_FOG_ONLY) && (!(dl.areaFlags & LS_FOG) || fogReason)) ||
 			(dl.cookieLayer >= 0 && (!R_LightCookiesActive() ||
 				((dl.areaFlags & LS_RGB) && r_spotLightCookies->integer != 2))))
 		{
@@ -241,13 +270,81 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 }
 } // namespace
 
+void R_LocalShadowNote(int areaId, const char *state)
+{
+	if (s_localScene && areaId >= 0 && size_t(areaId) < s_al.lights.size())
+		localVisibility[s_al.lights[areaId].sceneSource] = state;
+}
+
+uint64_t R_LocalShadowIdentity(int areaId)
+{
+	if (!s_localScene || areaId < 0 || size_t(areaId) >= s_al.lights.size()) return 0;
+	const auto &scene = *s_localScene;
+	const auto &source = scene.sources[s_al.lights[areaId].sceneSource];
+	uint64_t hash = 14695981039346656037ULL;
+	for (const auto *part : {&scene.world.bspSha256, &scene.sha256, &source.id})
+		for (unsigned char c : *part) hash = (hash ^ c) * 1099511628211ULL;
+	return hash;
+}
+
+unsigned R_LocalFogHistory(unsigned key, const trRefdef_t *scene)
+{
+	if (!s_localScene || !r_lightSceneFog->integer) return key;
+	auto mix = [&](unsigned value) { key = (key ^ value) * 16777619u; };
+	mix(unsigned(s_localScene->generation));
+	mix(fogReason == nullptr);
+	mix(r_volumetricAreaLights->integer);
+	mix(R_CompareOff(RC_VOLUMETRICAREALIGHTS));
+	mix(r_spotLights->integer);
+	mix(r_spotLightCookies->integer);
+	mix(r_ltcStaticShadows->integer);
+	mix(r_ltcShadowBaked->integer);
+	mix(r_emitterShadows->integer);
+	mix(r_ltcMaxLights->integer);
+	mix(r_volumetricFogRectLOD->integer);
+	mix(r_ltcIntensityScale->modificationCount);
+	mix(r_volumetricFogDlightScale->modificationCount);
+	mix(r_volumetricFogStaticScale->modificationCount);
+	mix(R_CompareOff(RC_SPOTCOOKIES));
+	mix(r_dlightMode->integer);
+	mix(r_volumetricFogDlightShadows->integer);
+	for (int i = 0; i < scene->num_dlights; ++i)
+	{
+		const auto &l = scene->dlights[i];
+		if ((l.areaFlags & (LS_LOCAL | LS_FOG)) != (LS_LOCAL | LS_FOG)) continue;
+		mix(l.areaId);
+		mix(l.cookieLayer);
+		mix(l.areaShadowSlot);
+		mix(l.areaDynamicShadowSlot);
+	}
+	return key;
+}
+
 void R_LocalSceneReport()
 {
 	ri.Printf(PRINT_ALL, "Local owner=%s world/object localDirect=%s indirect=legacy reason=%s LTC=%d spot=%d fog=%d cookiesFailed=%d selection=%.3f ms reused=%d\n",
 		s_localScene ? "LightScene" : "legacy", directActive ? "unbaked" : "legacy",
 		directReason ? directReason : "-", s_al.active, r_spotLights->integer,
 		r_volumetricFog->integer, localCookieFailures, localMilliseconds, int(reusedLocalRanking));
-	if (!s_localScene) return;
+	if (!s_localScene) {
+		ri.Printf(PRINT_ALL, "LightScene fog/shadows: no active publication\n");
+		return;
+	}
+	ri.Printf(PRINT_ALL, "LightScene fog local=%s directional=legacy shadows=%d full bake unchanged\n",
+		fogReason ? fogReason : "scene", r_lightSceneShadows->integer);
+	if (localMilliseconds > 0 && R_LightSceneDiagnosticsAllowed() && (r_lightSceneFog->integer || r_lightSceneShadows->integer))
+		for (const auto &s : s_localScene->sources)
+		{
+			const char *shadow = !r_lightSceneShadows->integer ? "off" :
+				!s.channels[LightScene::Shadows] ? "channel" : s.kind != "rect" ? "unsupported shape" :
+				!s_al.active || !r_ltcStaticShadows->integer || !tr.ltcShadowArrayImage ? "LTC unavailable" :
+				r_emitterShadows->integer && !R_CompareOff(RC_EMITTER_SHADOWS) ? "emitter policy" : localVisibility[&s - s_localScene->sources.data()];
+			const char *fog = !s.channels[LightScene::Fog] ? "channel" : fogReason ? fogReason :
+				(s.kind == "rect" || s.kind == "tube") && (!s_al.active || !r_volumetricAreaLights->integer ||
+				R_CompareOff(RC_VOLUMETRICAREALIGHTS)) ? "area disabled" :
+				s.kind == "spot" && !r_spotLights->integer ? "spot disabled" : "subject to view budget";
+			ri.Printf(PRINT_ALL, "LightScene id=%s fog=%s shadow=%s\n", s.id.c_str(), fog, shadow);
+		}
 	if (!s_al.active) ri.Printf(PRINT_ALL, "Local rect/tube require r_forwardPlus, r_ltcAreaLights and LTC texture units\n");
 	if (!r_spotLights->integer) ri.Printf(PRINT_ALL, "Local spot disabled by r_spotLights\n");
 	if (!r_dynamiclight->integer || r_vertexLight->integer == 1)
