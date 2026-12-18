@@ -20,19 +20,21 @@ struct Decision {
 	bool active = false;
 };
 
-struct Grid {
-	std::vector<Placement> positions;
-	std::unordered_map<uintptr_t, Decision> history;
+struct Stats {
 	unsigned rejected = 0, insufficient = 0;
 	float legacy = 0, reconstructed = 0, ratio = -1, confidence = 0, support = 0;
 	bool accepted = false;
 	vec3_t receiver{};
-	std::vector<Node> nodes;
-	std::vector<int> lookup;
-	std::string reason;
 	unsigned queries = 0, models = 0, characters = 0, brushes = 0, styles = 0, blocked = 0;
 	double us = 0;
 	vec3_t dc{}, direction{};
+};
+struct Grid : Stats {
+	std::vector<Node> nodes;
+	std::vector<int> lookup;
+	std::vector<Placement> positions;
+	std::unordered_map<uintptr_t, Decision> history;
+	std::string reason;
 };
 Grid current;
 
@@ -82,9 +84,9 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	// rejects duplicate keys, path overrides, BOMs and trailing bytes.
 	const std::string header(json.begin(), json.end());
 	const bool relocated = header.find(R"({"version":2,)") == 0;
-	std::string expected = std::string(
-		R"({"version":1,"generator":"rbsp-fibonacci32-area4-disk4-dome32bounce16-lambert1",)"
-		R"("basis":"real-orthonormal:+1,x,y,z,xy,yz,3zz-1,xz,xx-yy","units":"linearRec709 E/pi nit","scale":1,"axes":"JA_world Z up","origin":)") +
+	std::string expected = std::string(relocated ? R"({"version":2,)" : R"({"version":1,)") +
+		R"("generator":"rbsp-fibonacci32-area4-disk4-dome32bounce16-lambert1",)"
+		R"("basis":"real-orthonormal:+1,x,y,z,xy,yz,3zz-1,xz,xx-yy","units":"linearRec709 E/pi nit","scale":1,"axes":"JA_world Z up","origin":)" +
 		triple(w.lightGridOrigin) + ",\"step\":" + triple(w.lightGridSize) +
 		",\"dimensions\":" + triple(w.lightGridBounds) +
 		R"(,"layout":"LE u32 x-fast index + 9 RGB f32; absent invalid; closed bounds","array":"grid.bin","materials":"grid.rho","bspSha256":")" +
@@ -96,7 +98,6 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	{
 		const int size = int(data.size()/sizeof(Node)*sizeof(Placement));
 		auto bytes = readFile(root + "grid.pos", size, false, size);
-		expected.replace(11, 1, "2");
 		expected.pop_back();
 		expected += R"(,"placement":"grid.pos","policy":"connected-v1","placementSha256":")" + digest(bytes) + "\"}";
 		result.positions.resize(size/sizeof(Placement));
@@ -184,7 +185,12 @@ bool guard(Grid &g, const trRefEntity_t &ent, uintptr_t key, const float *origin
 	}
 	// A partial replacement cannot reproduce multipoint lighting and diffuse IBL.
 	// Keep the previous whole-receiver choice in the transition band.
-	if (g.history.size() >= 2*MAX_REFENTITIES) g.history.clear();
+	if (g.history.size() >= 2*MAX_REFENTITIES)
+	{
+		for (auto it = g.history.begin(); it != g.history.end(); )
+			if (it->second.frame < tr.frameCount-1) it = g.history.erase(it);
+			else ++it;
+	}
 	auto &d = g.history[key];
 	bool retain = d.active && d.frame >= tr.frameCount-1 && d.model == ent.e.hModel &&
 		DistanceSquared(d.origin, origin) < 128*128;
@@ -254,7 +260,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 		total += weight;
 	}
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
-	{ ++g.insufficient; return false; }
+	{ ++g.insufficient; if (key == ~uintptr_t(0)) g.support = total; return false; }
 	// Convert the positive Cartesian basis into ReflectedEntityLight's
 	// signed m=-l..l order. E/pi is already convolved.
 	const float scale = (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)/total;
@@ -286,6 +292,31 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 	VectorNormalize(g.direction);
 	if (ent.e.ghoul2) ++g.characters; else ++g.models;
 	return true;
+}
+// Coordinate diagnostics use the same visibility and calibration as a real
+// receiver, without contributing to frame counters or inheriting model history.
+void probe()
+{
+	if (!R_SceneGridRequested() || !r_lightSceneGridGuard->integer ||
+		!tr.world || current.nodes.empty() || ri.Cmd_Argc() != 4) return;
+	trRefEntity_t ent{};
+	for (int i = 0; i < 3; ++i)
+	{
+		ent.e.origin[i] = float(atof(ri.Cmd_Argv(i+1)));
+		if (!std::isfinite(ent.e.origin[i])) return;
+	}
+	EntityBlock block{};
+	auto &stats = static_cast<Stats &>(current);
+	const Stats saved = stats;
+	stats = {};
+	const uintptr_t key = ~uintptr_t(0);
+	const bool ok = sample(block, ent, key);
+	ri.Printf(PRINT_ALL, "Grid probe (%g %g %g) legacy=%g L2=%g ratio=%g support=%g minSupport=0.25 confidence=%g weight=%d status=%s\n",
+		ent.e.origin[0], ent.e.origin[1], ent.e.origin[2], stats.legacy, stats.reconstructed,
+		stats.ratio, stats.support, stats.confidence, int(ok),
+		ok ? "accepted" : stats.rejected ? "energy" : stats.styles ? "style" : "support/bounds");
+	current.history.erase(key);
+	stats = saved;
 }
 } // namespace SceneGrid
 

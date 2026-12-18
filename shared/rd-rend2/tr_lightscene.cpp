@@ -248,7 +248,12 @@ void R_LightSceneFinish(LightScene::Attempt candidate)
 
 bool R_LightSceneDiagnosticsAllowed() { return cheats(); }
 
-void R_LightSceneInfo_f() { if (cheats()) report(); }
+void R_LightSceneInfo_f()
+{
+	if (!cheats()) return;
+	report();
+	SceneGrid::probe();
+}
 
 void R_LightSceneList_f()
 {
