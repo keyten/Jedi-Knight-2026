@@ -62,6 +62,19 @@ def inspect_bsp(data, scene):
     return 'none', 0, '-', int(room)
 
 
+def assignments(log, name):
+    # Each map load precedes its two shots. Do not borrow a counter from
+    # the previous map when the current map has no assignment pass.
+    prefix = log.split('TEST_'+name+'-cube', 1)[0].rsplit('TEST_', 1)[-1]
+    rows = re.findall(r'LightScene BSP probes surfaces=(\d+) unbounded=(\d+) unmatched=(\d+) assigned=(\d+)', prefix)
+    if len(rows) != 1:
+        raise ValueError('Expected one BSP assignment pass for '+name)
+    total, unbounded, unmatched, assigned = map(int, rows[0])
+    if total != unbounded + unmatched + assigned:
+        raise ValueError('Inconsistent BSP counts for '+name)
+    return total, unbounded, unmatched, assigned
+
+
 def coverage(root, name):
     # SSR debug 11 is the emitter proxy term. With entities off it gives
     # the same background as 8, including non-receiver stages and post FX.
@@ -85,7 +98,7 @@ def coverage(root, name):
     channels = positive.split()
     peak = ImageChops.lighter(ImageChops.lighter(*channels[:2]), channels[2])
     histogram = peak.histogram()
-    return (sum(histogram[1:]), sum(histogram[3:]), peak.getextrema()[1],
+    return (*assignments(log, name), sum(histogram[1:]), sum(histogram[3:]), peak.getextrema()[1],
             format(hdr('cube') - hdr('emitters'), '.8g'))
 
 
@@ -95,7 +108,7 @@ def main():
     parser.add_argument('captures', type=Path)
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow(('map', 'entity', 'count', 'origin', 'room', 'positive_pixels', 'above_2', 'peak_8bit', 'hdr_roi_delta'))
+    writer.writerow(('map', 'entity', 'count', 'origin', 'room', 'surfaces', 'unbounded', 'unmatched', 'assigned', 'positive_pixels', 'above_2', 'peak_8bit', 'hdr_roi_delta'))
     with ExitStack() as stack:
         files = {}
         for path in sorted(args.base.glob('assets?.pk3')):
@@ -108,6 +121,8 @@ def main():
         for path in exports:
             scene = json.loads(path.read_bytes())
             name = scene['map']
+            if 'cubemaps/'+name+'/env.json' in files:
+                raise ValueError('Environment override takes priority over BSP entities on '+name)
             archive, entry = files['maps/'+name+'.bsp']
             writer.writerow((name, *inspect_bsp(archive.read(entry), scene),
                              *coverage(args.captures, name)))

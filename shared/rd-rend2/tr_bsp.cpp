@@ -3578,6 +3578,7 @@ static void R_AssignCubemapsToWorldSurfaces(world_t *worldData)
 	int i;
 
 	w = worldData;
+	int bounded = 0, assigned = 0;
 
 	for (i = 0; i < w->numsurfaces; i++)
 	{
@@ -3601,8 +3602,15 @@ static void R_AssignCubemapsToWorldSurfaces(world_t *worldData)
 		}
 
 		surf->cubemapIndex = R_CubemapForPoint(surfOrigin);
-		//ri.Printf(PRINT_ALL, "surface %d has cubemap %d\n", i, surf->cubemapIndex);
+		++bounded;
+		assigned += surf->cubemapIndex != 0;
 	}
+
+	// Before merging or material rejection. An index alone says nothing
+	// about BRDF weight, screen visibility or even a specular texture.
+	if (r_lightScene->integer == 2 && r_lightSceneReflections->integer)
+		ri.Printf(PRINT_ALL, "LightScene BSP probes surfaces=%d unbounded=%d unmatched=%d assigned=%d\n",
+			w->numsurfaces, w->numsurfaces - bounded, bounded - assigned, assigned);
 }
 
 
