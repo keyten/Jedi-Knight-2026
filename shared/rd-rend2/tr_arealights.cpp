@@ -658,6 +658,10 @@ void R_LtcSelectionStats_f(void)
 void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *renderViews, int numRenderViews)
 {
 	s_selectionStats = {};
+	// A loading view can have an active Forward+ pipeline before the map
+	// light set (including its selection cvars) is initialized.
+	if (R_LocalSceneRequested() && !s_al.mapName[0])
+		return;
 	if ( (!s_al.active && !s_localScene) || (fd->rdflags & RDF_NOWORLDMODEL) || !tr.world )
 		return;
 

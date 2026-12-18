@@ -3,6 +3,7 @@
 
 extern cvar_t *r_lightSceneBackground, *r_lightSceneBackgroundEV;
 
+bool R_RoomProbeSupported();
 float R_LightSceneBackgroundGain();
 void RB_LightSceneBackgroundNote(bool skyPortal, const char *reason);
 void RB_StageIteratorSkyClouds(float gain, unsigned int stages);

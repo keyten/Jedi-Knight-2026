@@ -3378,11 +3378,11 @@ void R_SetupPshadowMaps(trRefdef_t *refdef)
 	}
 }
 
-void R_RenderCubemapSide(int cubemapIndex, int cubemapSide, bool bounce)
+void R_RenderCubemapSide(const cubemap_t &probe, int cubemapIndex, int cubemapSide, bool bounce)
 {
 	refdef_t refdef = {};
 
-	VectorCopy(tr.cubemaps[cubemapIndex].origin, refdef.vieworg);
+	VectorCopy(probe.origin, refdef.vieworg);
 	refdef.fov_x = 90;
 	refdef.fov_y = 90;
 	refdef.width = tr.renderCubeFbo[cubemapSide]->width;
