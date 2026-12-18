@@ -38,7 +38,7 @@ def fragment(name):
 
 
 def program(name, compute, rgb, shadows, media=False, probe=None, legacy_bits=False, liquids=False,
-            physical=False, normal_view=False):
+            physical=False, normal_view=False, local=False):
     constants = (ROOT / 'shared/rd-rend2/tr_local.h').read_text()
     defines = ''.join(f'#define {key} {value}\n' for key, value in re.findall(
         r'^#define\s+(MAX_GPU_\w+|FROXEL_\w+|VOL_PARTICLE_POOL)\s+(\d+)\b', constants, re.M))
@@ -50,6 +50,7 @@ def program(name, compute, rgb, shadows, media=False, probe=None, legacy_bits=Fa
     defines += '#define r_FBufScale vec2(1.0 / 7.0, 1.0 / 5.0)\n'
     if name in ['volumetric_inject', 'volumetric_debug']:
         defines += '#define USE_FROXEL_NOISE\n#define USE_FROXEL_PARTICLES\n'
+    defines += '#define USE_LIGHTSCENE_LOCAL\n' if local else ''
     defines += '#define USE_FROXEL_RGB\n' if rgb else ''
     defines += '#define USE_SHADOWS2\n' if shadows else ''
     defines += '#define USE_FROXEL_COMPUTE\n' if compute else ''

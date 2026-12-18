@@ -23,9 +23,13 @@ void main()
 def main():
     window, ctx = context(b'Volumetric rectangle regression')
     try:
-        shader = program('volumetric_inject', True, False, False, probe=PROBE)
+        for physical in (False, True):
+            for compute in (False, True):
+                variant = program('volumetric_inject', compute, False, False, physical=physical, local=True)
+                gl('glDeleteProgram', None, U)(variant)
+        shader = program('volumetric_inject', True, False, False, probe=PROBE, local=True)
         gl('glUseProgram', None, U)(shader)
-        buffers = [uniform_buffer(shader, 'VolumetricFog', {}, 0),
+        buffers = [uniform_buffer(shader, 'VolumetricFog', {'u_FroxelShadowParams': (0, 0, 1, 0)}, 0),
                    uniform_buffer(shader, 'Lights', {}, 1)]
         for unit, name in enumerate(SAMPLERS):
             loc = gl('glGetUniformLocation', I, U, C.c_char_p)(shader, name.encode())
@@ -76,6 +80,53 @@ def main():
                 expected = omega / (4 * math.pi) * (1 - (z / 100)**4)**2
             for got, colour in zip(result[:3], (2, 1, .5)):
                 assert math.isfinite(got) and abs(got - expected * colour) < 2e-5, (z, compare, list(result), expected)
+        def array_texture(name, width, layers, data, depth=False):
+            tex = U()
+            gl('glGenTextures', None, I, C.POINTER(U))(1, C.byref(tex))
+            textures.append(tex)
+            gl('glActiveTexture', None, U)(0x84C0 + SAMPLERS.index(name))
+            gl('glBindTexture', None, U, U)(0x8C1A, tex)
+            for param in (0x2800, 0x2801):
+                gl('glTexParameteri', None, U, U, I)(0x8C1A, param, 0x2600)
+            if depth:
+                gl('glTexParameteri', None, U, U, I)(0x8C1A, 0x884C, 0x884E)
+            gl('glTexImage3D', None, U, I, I, I, I, I, I, U, U, P)(
+                0x8C1A, 0, 0x81A5 if depth else 0x8814, width, 1, layers, 0,
+                0x1902 if depth else 0x1908, 0x1406, (F * len(data))(*data))
+
+        def sample(light, x, z):
+            gl('glBindBuffer', None, U, U)(0x8C2A, buffers[3])
+            gl('glBufferSubData', None, U, C.c_ssize_t, C.c_ssize_t, P)(0x8C2A, 0, 80, (F * 20)(*light))
+            gl('glUniform4f', None, I, F, F, F, F)(loc, x, 0, z, 0)
+            gl('glDispatchCompute', None, U, U, U)(1, 1, 1)
+            gl('glMemoryBarrier', None, U)(0x2000)
+            gl('glGetBufferSubData', None, U, C.c_ssize_t, C.c_ssize_t, P)(0x90D2, 0, C.sizeof(result), result)
+            return result[0]
+
+        # Static wall, clear slot, and a dynamic four-cube door overlay.
+        array_texture('u_LtcShadowMap', 1, 72, [0]*24 + [1]*24 + [0]*24, True)
+        rect = [0, 0, 0, 100, 2, 1, .5, 0, 1, 0, 0, 2, 0, 1, 0, -2000, 1, 0, -1, 105]
+        assert sample(rect, 0, 10) == 0
+        rect[7] = 1
+        lit = sample(rect, 0, 10)
+        assert lit > 0
+        rect[18] = 8
+        assert sample(rect, 0, 10) == 0
+        rect[18] = -1
+        assert sample(rect, 0, 10) == lit
+        # Opposite sides of a real asymmetric cookie at equal cone angles.
+        array_texture('u_LightCookieMap', 2, 1, [0]*4 + [1]*4)
+        params = gl('glGetUniformLocation', I, U, C.c_char_p)(shader, b'u_LightCookieParams')
+        gl('glUniform4f', None, I, F, F, F, F)(params, 1, 0, 0, 0)
+        spot = [0, 0, 0, 100, 100, 100, 100, -1, 0, 0, 1, .7, .99, -3, 0, math.pi/2, 8, 0, 0, 0]
+        sides = sorted(sample(spot, x, 10) for x in (-5, 5))
+        assert sides[0] == 0 and sides[1] > 0, sides
+        assert sample(spot, 20, 10) == 0
+        tube = [0, 0, 0, 100, 1, 1, 1, -1, 1, 0, 0, 105, 3, -1, -1, -1000, 1, 1, 0, 0]
+        expected = (12 + math.pi) / (400 * math.pi) * (1 - .1**4)**2
+        assert abs(sample(tube, 0, 10) - expected) < 1e-5
+        assert sample(tube, 0, 101) == 0
+        print('PASS: wall, moving door overlay, asymmetric cookie, tube range, four local shader variants')
         assert gl('glGetError', U)() == 0
         gl('glDeleteBuffers', None, I, C.POINTER(U))(len(buffers), (U * len(buffers))(*[b.value for b in buffers]))
         gl('glDeleteTextures', None, I, C.POINTER(U))(len(textures), (U * len(textures))(*[t.value for t in textures]))
