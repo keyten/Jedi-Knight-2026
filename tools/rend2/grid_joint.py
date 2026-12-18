@@ -13,7 +13,7 @@ from grid_walk import BIN, GAME, ROOT
 OUT = ROOT/"joint"
 STOCK = ROOT.parent/"stage07/pass2/maps"
 MAPS = "t3_stamp t3_byss yavin1 t2_rogue t3_bounty hoth3 taspir1 vjun2 vjun3 kor1".split()
-FLAGS = "Local Cookies Reflections Fog Shadows Background Dome Directional Grid GridGuard BackgroundEV GridTrace Meter".split()
+FLAGS = "Local Cookies Reflections Fog Shadows Background Dome Directional Grid GridGuard BackgroundEV GridTrace Meter Isolate".split()
 
 
 def pairs():
@@ -84,7 +84,7 @@ def capture(case,renderer,game):
                r_shaderProgramCache=1,r_shaderCompileProcesses=0,con_notifytime=-1,cg_fov=80,r_lightScene=mode)
     for flag in FLAGS:
         cfg["r_lightScene"+flag] = int(case==flag or (case not in FLAGS+["reference","zero","legacy"] and
-                                      flag not in ("BackgroundEV","Meter","GridTrace")))
+                                      flag not in ("BackgroundEV","Meter","GridTrace","Isolate")))
     for key,value in {"nofog":"Fog","noshadow":"Shadows","nogrid":"Grid"}.items():
         if case==key:
             cfg["r_lightScene"+value] = 0
@@ -119,6 +119,10 @@ def capture(case,renderer,game):
              "r_lightSceneGridTrace "+str(int(case=="GridTrace")),"r_speeds 100","wait 36",
              "r_speeds 0","r_lightSceneInfo","screenshot_tga "+case+"-"+m,"wait 6",
              "r_lightSceneReload","wait 10","r_lightSceneInfo","fx_freeze 0","r_lightSceneMeter 0"]
+        if case=="Isolate":
+            # Exercise the actual hold and logging bits with the parent off.
+            c.insert(c.index("r_speeds 100"), "r_lightSceneIsolate 31")
+            c.insert(c.index("r_speeds 100"), "r_lightSceneMeter 35")
         if case=="direct":
             c.insert(c.index("wait 40"),"r_drawentities 0")
             c += ["echo SPOT_OFF","r_spotLights 0","r_lightSceneMeter 35","wait 24",
@@ -141,7 +145,7 @@ def capture(case,renderer,game):
     text = log.read_text(errors="replace")
     assert "JOINT_DONE" in text and all((home/"screenshots"/(case+"-"+m+".tga")).exists() for m in maps)
     if mode<2:
-        assert "SceneMeter " not in text and "GridLegacy " not in text
+        assert "SceneMeter " not in text and "GridLegacy " not in text and "Isolate view " not in text
     print(case,flush=True)
 
 

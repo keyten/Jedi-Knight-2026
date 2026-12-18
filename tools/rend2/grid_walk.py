@@ -22,7 +22,7 @@ def bake():
         bg.generate(m, files, True, pilot_points=points, output=ROOT/"maps")
 
 
-def run(renderer, label, mode, auto):
+def run(renderer, label, mode, auto, isolate=None, snapshots=False, matte=False):
     home = ROOT/"home/base"
     home.mkdir(parents=True, exist_ok=True)
     for f in ("openjk_sp.x86_64.exe","rend2_glslc.exe","jagamex86_64.dll","SDL2.dll","rdsp-rend2_x86_64.dll"):
@@ -41,6 +41,9 @@ def run(renderer, label, mode, auto):
                r_ltcAreaLights=0,r_characterLighting=0,r_emitterLightProbes=0,r_sunlightMode=0,
                r_forceSun=0,r_motionBlur=0,r_picmip=2,r_shaderProgramLazy=1,r_shaderProgramCache=1,
                r_shaderCompileProcesses=0,con_notifytime=-1,cg_fov=80)
+    if matte:
+        cfg.update(r_specularMapping=0, r_cubeMapping=0, r_dynamiclight=0,
+                   r_ssao=0, r_diffuseIBL=0, r_ssgi=0, cg_shadows=0)
     if label.startswith("shadowoff"):
         cfg["cg_shadows"] = 0
     (home/"openjk_sp.cfg").write_text("".join(f'set {k} "{v}"\n' for k,v in cfg.items()))
@@ -51,6 +54,11 @@ def run(renderer, label, mode, auto):
              "cg_draw2D 0","cg_thirdPerson 1","cg_thirdPersonRange 80","cg_thirdPersonVertOffset -12",
              "cg_thirdPersonCameraDamp 1","cg_thirdPersonTargetDamp 1","cg_thirdPersonHorzOffset 0","fx_freeze 2",
              "r_captureShaderTime 1000","wait 12"]
+        if isolate is not None and label.startswith("match"):
+            # Distance measured at the last clipped frame on the lower walk.
+            c.append("cg_thirdPersonRange 59.875")
+        if isolate is not None and label.startswith("near"):
+            c.append("cg_thirdPersonRange 40")
         for i,(x,y,z,yaw) in enumerate(poses):
             tag = f"{m}{i}"
             c += ["echo PROBE_"+tag, "r_lightSceneGridTrace 1", f"r_lightSceneInfo {x} {y} {z}",
@@ -62,6 +70,20 @@ def run(renderer, label, mode, auto):
                   "echo STOP_"+tag,"r_speeds 0",f"screenshot_tga {label}{tag}","wait 4",
                   "r_lightSceneInfo","r_lightSceneReload","wait 6","r_lightSceneInfo",
                   "r_lightSceneGridTrace 0","r_lightSceneMeter 0"]
+            if isolate is not None:
+                j = c.index("echo WALK_"+tag)
+                c.insert(j+1, f"r_lightSceneIsolate {isolate}")
+                c.append("r_lightSceneIsolate 0")
+            if snapshots:
+                # Keep exactly the original command durations. Two game ticks
+                # per rendered frame on the fixedtime test installation.
+                for offset,wait in enumerate((32,64)):
+                    j = c.index(f"wait {wait}",c.index("echo WALK_"+tag))
+                    shots = []
+                    for k in range(5):
+                        stem = f"{label}{tag}p{offset}{k}"
+                        shots.extend(["echo SNAP_"+stem,"screenshot_tga "+stem,"wait 2"])
+                    c[j:j+1] = (["wait 22"]+shots if offset==0 else shots+["wait 54"])
         if label.startswith("perf"):
             c = ["r_lightSceneGridTrace 0" if v.startswith("r_lightSceneGridTrace") else
                  "r_lightSceneMeter 0" if v.startswith("r_lightSceneMeter") else v for v in c]
@@ -89,10 +111,26 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--renderer",type=Path,default=BIN)
     p.add_argument("--bake",action="store_true")
+    p.add_argument("--controls",action="store_true",help="isolate motion in a separate test home")
     p.add_argument("cases",nargs="*")
     a = p.parse_args()
+    original = ROOT
     if a.bake:
         bake()
     for case in a.cases:
         assert case.isalnum() and case[-2] in "012" and case[-1] in "01"
-        run(a.renderer,case,int(case[-2]),int(case[-1]))
+        opts = {}
+        if a.controls:
+            prefix = case[:-2]
+            folder = ("matchedView" if prefix.startswith("match") else
+                      "viewtest" if prefix.startswith(("eye", "near")) else "isolate")
+            ROOT = original/folder
+            shutil.copytree(original/"maps", ROOT/"maps", dirs_exist_ok=True)
+            flags = dict(base=0, skin=1, axes=2, pose=3, field=4, both=7, flat=8,
+                         flatPose=11, cloth=8, clothPose=11, stills=0, eye=16, eyeBoth=23,
+                         near=16, nearBoth=23, eyeFlat=27, eyePose=19,
+                         match=16, matchPose=19, matchBoth=23, matchField=20)
+            opts.update(isolate=flags[prefix],
+                        snapshots=prefix in ("stills", "eye", "eyeBoth", "eyeFlat"),
+                        matte=prefix.startswith("cloth"))
+        run(a.renderer,case,int(case[-2]),int(case[-1]),**opts)
