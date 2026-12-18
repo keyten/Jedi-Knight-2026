@@ -976,6 +976,10 @@ uniform sampler2D u_EnvBrdfMap;
 #endif
 #if defined(USE_CUBEMAP)
 uniform samplerCube u_CubeMap;
+#if defined(USE_ROOM_CUBE)
+uniform samplerCube u_RoomCube;
+uniform vec4 u_RoomInfo; // probe - eye, horizontal half width (zero disables)
+#endif
 #endif
 #if defined(USE_DIFFUSE_IBL) && defined(USE_LIGHT_VECTOR)
 uniform samplerCube u_DiffuseIrradianceMap;
@@ -4399,6 +4403,22 @@ vec3 CalcIBLRadiance(
 	// Scale reflection based on current light luminance / max luminance of the cubemap 
 	g_iblLightingScale = clamp(luma(lighting) / cubeLightColor.a, 0.0, 1.0);
 	cubeLightColor.rgb *= g_iblLightingScale;
+#if defined(USE_ROOM_CUBE)
+	if (u_RoomInfo.w > 0.0)
+	{
+		vec3 offset = u_RoomInfo.xyz + viewDir;
+		vec3 edge = vec3(u_RoomInfo.ww, 57.0) - abs(offset);
+		float weight = smoothstep(0.0, 32.0, min(edge.x, edge.y)) * smoothstep(0.0, 1.0, edge.z);
+		if (weight > 0.0)
+		{
+			vec3 ray = reflect(-E, N) - offset / u_RoomInfo.w;
+			vec4 localLight = textureLod(u_RoomCube, ray, perceptualRoughness * ROUGHNESS_MIPS);
+			float scale = clamp(luma(lighting) / max(localLight.a, 1e-6), 0.0, 1.0);
+			cubeLightColor.rgb = mix(cubeLightColor.rgb, localLight.rgb * scale, weight);
+			g_iblLightingScale = mix(g_iblLightingScale, scale, weight);
+		}
+	}
+#endif
 	return cubeLightColor.rgb;
 #else
 	return vec3(0.0);

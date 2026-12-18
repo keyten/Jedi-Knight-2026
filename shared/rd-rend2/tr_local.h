@@ -775,6 +775,7 @@ extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
 extern cvar_t *r_lightSceneGrid;
+extern cvar_t *r_lightSceneReflections;
 extern cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
 inline bool R_SceneGridRequested()
 {
@@ -2119,7 +2120,8 @@ enum
 	TB_WATERREFLECTIONCAUSTIC = 34, // combined unit, lightmapped receivers only
 	TB_SSDM_MODEL_HIT     = 35, // entity light-grid textures use the world SSDM slots
 	TB_SSDM_MODEL_COORD   = 36,
-	MAX_TEXTURE_UNITS = 37	// glstate_t bookkeeping, GL_SelectTexture limit
+	TB_ROOM_CUBE = 37,
+	MAX_TEXTURE_UNITS = 38	// glstate_t bookkeeping, GL_SelectTexture limit
 };
 
 // linear depth mip levels of the GTAO depth chain (tr_ao.cpp)
@@ -3103,6 +3105,8 @@ typedef enum
 	UNIFORM_COMPARESPECULARSCALE, // r_autoPBR(Roughness)Compare: the material of the original side (lightall)
 
 	UNIFORM_CUBEMAPINFO,
+	UNIFORM_ROOMCUBE,
+	UNIFORM_ROOMINFO,
 	UNIFORM_GLASSPARAMS,
 	UNIFORM_GLASSVIEWPORT,
 	UNIFORM_GLASSLIGHTORIGINS,
@@ -5084,6 +5088,9 @@ typedef struct trGlobals_s {
 	vec2i_t					lightmapsPerAtlasSide;
 
 	int                     numCubemaps;
+	// Specular only. Never enters nearest-probe or diffuse assignment.
+	cubemap_t               roomProbe;
+	bool                    roomShader;
 	cubemap_t               *cubemaps;
 
 	trRefEntity_t			worldEntity;		// point currentEntity at this when rendering world
@@ -5622,7 +5629,7 @@ void R_RenderView( viewParms_t *parms );
 int R_SkyPortalTakeOccluders( const drawSurf_t **drawSurfs, const viewParms_t **viewParms );
 void R_RenderDlightCubemaps(const refdef_t *fd);
 void R_SetupPshadowMaps(const refdef_t *fd);
-void R_RenderCubemapSide( int cubemapIndex, int cubemapSide, bool bounce);
+void R_RenderCubemapSide( const cubemap_t &probe, int cubemapIndex, int cubemapSide, bool bounce);
 void R_PrewarmLevelDraws(void);
 void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags = 0);
 

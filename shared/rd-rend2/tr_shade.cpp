@@ -2779,6 +2779,17 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 					if (r_specularMapping->integer)
 						samplerBindingsWriter.AddStaticImage(tr.envBrdfImage, TB_ENVBRDFMAP);
 
+					if (tr.roomShader)
+					{
+						vec4_t room = {};
+						if (enableCubeMaps && tr.roomProbe.image)
+						{
+							VectorSubtract(tr.roomProbe.origin, backEnd.viewParms.ori.origin, room);
+							room[3] = tr.roomProbe.parallaxRadius;
+							samplerBindingsWriter.AddStaticImage(tr.roomProbe.image, TB_ROOM_CUBE);
+						}
+						uniformDataWriter.SetUniformVec4(UNIFORM_ROOMINFO, room);
+					}
 					if (enableCubeMaps)
 					{
 						vec4_t vec;

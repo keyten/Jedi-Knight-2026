@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_glsl.c
 #include "tr_local.h"
+#include "tr_lightscene.h"
 #include "tr_volparticle_storage.h"
 #include "tr_bevel.h"
 #include "tr_allocator.h"
@@ -314,6 +315,8 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_CompareSpecularScale", GLSL_VEC4, 1 },
 
 	{ "u_CubeMapInfo", GLSL_VEC4, 1 },
+	{ "u_RoomCube", GLSL_INT, 1 },
+	{ "u_RoomInfo", GLSL_VEC4, 1 },
 	{ "u_GlassParams", GLSL_VEC4, 1 },
 	{ "u_GlassViewport", GLSL_VEC4, 1 },
 	{ "u_GlassLightOrigins", GLSL_VEC4, 4 },
@@ -4527,6 +4530,7 @@ static int GLSL_LoadGPUProgramLightAll(
 		 !((r_ltcSaberRange->integer || r_ltcSaberGrid->value > 0.0f) && r_ltcAreaLights->integer));
 	GLint maxFragmentSamplers = 0;
 	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentSamplers);
+	tr.roomShader = R_RoomProbeSupported();
 	const bool useEntityGpuGrid =
 		(r_entityLightGrid->integer == 2 || r_entityLightGridDebug->integer != 0) &&
 		maxFragmentSamplers > TB_ENTITYGRID_DIRECTION;
@@ -4708,6 +4712,10 @@ static int GLSL_LoadGPUProgramLightAll(
 			if (r_cubeMapping->integer)
 			{
 				Q_strcat(name, sizeof(name), "_ENV");
+				if (tr.roomShader)
+				{
+					Q_strcat(extradefines, sizeof(extradefines), "#define USE_ROOM_CUBE\n");
+				}
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_CUBEMAP\n");
 			}
 			if (r_diffuseIBL->integer)
@@ -4879,6 +4887,8 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_SetUniformInt(program, UNIFORM_SPECULARMAP, TB_SPECULARMAP);
 			GLSL_SetUniformInt(program, UNIFORM_SHADOWMAP,   TB_SHADOWMAP);
 			GLSL_SetUniformInt(program, UNIFORM_CUBEMAP,     TB_CUBEMAP);
+			if (tr.roomShader)
+				GLSL_SetUniformInt(program, UNIFORM_ROOMCUBE, TB_ROOM_CUBE);
 			GLSL_SetUniformInt(program, UNIFORM_ENVBRDFMAP,  TB_ENVBRDFMAP);
 			GLSL_SetUniformInt(program, UNIFORM_DIFFUSEIRRADIANCEMAP, TB_DIFFUSEIRRADIANCEMAP);
 			GLSL_SetUniformInt(program, UNIFORM_PROBEAVERAGEMAP, TB_PROBEAVERAGEMAP);

@@ -3682,6 +3682,48 @@ static void R_CreateGlassReflectionProbes(world_t *world)
 	tr.numCubemaps += tr.glassProbeCount;
 }
 
+bool R_RoomProbeSupported()
+{
+	if (r_lightScene->integer != 2 || !r_lightSceneReflections->integer ||
+		!r_cubeMapping->integer || !r_hdr->integer || !r_linearLighting->integer)
+		return false;
+	GLint fragment = 0, combined = 0;
+	qglGetIntegerv(GL_MAX_TEXTURE_IMAGE_UNITS, &fragment);
+	qglGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &combined);
+	return fragment >= 32 && combined > TB_ROOM_CUBE;
+}
+
+// Pilot boxes measured against the solid world brushes of these exact BSPs.
+// The anchor sits 56 units above the receiver. Keep the room probe separate
+// from tr.cubemaps so it cannot affect merge keys, diffuse or special probes.
+static void R_PrepareRoomProbe(const LightScene::Attempt &scene)
+{
+	tr.roomProbe = {};
+	tr.roomShader = R_RoomProbeSupported();
+	if (r_lightScene->integer == 2 && r_lightSceneReflections->integer)
+		ri.Printf(PRINT_ALL, "LightScene room support=%d validated=%d linear=%d probes=%d\n",
+			tr.roomShader, bool(scene.view), tr.linearLight, tr.numCubemaps);
+	if (!tr.roomShader || !scene.view || !tr.linearLight || !tr.numCubemaps ||
+		tr.numCubemaps >= MAX_RUNTIME_CUBEMAPS)
+		return;
+
+	struct Room { const char *sha; vec3_t origin; float halfWidth; };
+	static const Room rooms[] = {
+		// hoth3, t2_rogue, vjun3, taspir1
+		{ "821e6413f10e1e4aca7b6a5fd1bc57a6731bce5d9075cb0175208915cee5cb32", {7752,-1076,308}, 144 },
+		{ "f99457555d9119591e006b775cf1af22d6fc53b2f1ac39f548eb15e050af201e", {-68,196,-520}, 192 },
+		{ "b64d53773082a5b4abe773b0857803accab9ec1b430996398692c9f0ef256181", {-9348,252,3776}, 136 },
+		{ "42e022cc643416a6687c7cf2596b7f0d4353f0a072b958c224281790e1cfe263", {-768,-704,696}, 152 }
+	};
+	for (const Room &room : rooms)
+		if (scene.world.bspSha256 == room.sha)
+		{
+			VectorCopy(room.origin, tr.roomProbe.origin);
+			tr.roomProbe.parallaxRadius = room.halfWidth;
+			return;
+		}
+}
+
 static void R_RenderAllCubemaps()
 {
 	const bool profile = R_LoadProfileEnabled();
@@ -3710,7 +3752,7 @@ static void R_RenderAllCubemaps()
 			for (int j = 0; j < 6; j++)
 			{
 				GLimp_PumpLoadingEvents();
-				R_RenderCubemapSide(i, j, bounce);
+				R_RenderCubemapSide(tr.cubemaps[i], i, j, bounce);
 			}
 			if (profile) facesUs += std::chrono::duration_cast<std::chrono::microseconds>(
 				std::chrono::steady_clock::now() - facesStart).count();
@@ -3726,6 +3768,19 @@ static void R_RenderAllCubemaps()
 				++renderedProbes;
 			}
 		}
+	}
+	if (tr.roomProbe.parallaxRadius > 0)
+	{
+		const int start = ri.Milliseconds();
+		for (int side = 0; side < 6; ++side)
+		{
+			GLimp_PumpLoadingEvents();
+			R_RenderCubemapSide(tr.roomProbe, tr.numCubemaps, side, false);
+		}
+		R_AddConvolveCubemapCmd(&tr.roomProbe, tr.numCubemaps, qtrue, qfalse);
+		R_IssuePendingRenderCommands();
+		ri.Printf(PRINT_ALL, "LightScene room probe ready=%d capture=%d ms\n",
+			tr.roomProbe.image != nullptr, ri.Milliseconds() - start);
 	}
 	if (profile)
 		ri.Printf(PRINT_ALL, "[map load] cubemap probes: %d renders over %d passes, faces %lld ms, convolve/flush %lld ms\n",
@@ -5448,7 +5503,12 @@ void RE_LoadWorldMap( const char *name ) {
 
 	// LTC area lights: maps/<map>.arealights.json, else r_ltcAutoAreaLights
 	// candidates from the emissive surfaces (used with r_ltcAreaLights)
-	if (!R_LocalSceneRequested()) R_LoadAreaLights(world->baseName);
+	if (R_LocalSceneRequested())
+		// Cubemap views run before Finish installs this map's lights and cvars.
+		// Drop any previous map's selection history and local snapshot now.
+		R_ClearAreaLights();
+	else
+		R_LoadAreaLights(world->baseName);
 	R_LoadProfilePrint("world area lights", postBspStart);
 	const int staticLightingStart = ri.Milliseconds();
 
@@ -5474,6 +5534,7 @@ void RE_LoadWorldMap( const char *name ) {
 	const int cubemapStart = ri.Milliseconds();
 	if ((r_cubeMapping->integer || r_diffuseIBL->integer || r_glassSurface->integer) && tr.numCubemaps)
 	{
+		R_PrepareRoomProbe(candidate);
 		R_RenderAllCubemaps();
 	}
 	R_LoadProfilePrint("world cubemap rendering", cubemapStart);
