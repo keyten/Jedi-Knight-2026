@@ -775,6 +775,7 @@ extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
 extern cvar_t *r_lightSceneGrid;
+extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneReflections;
 extern cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
 inline bool R_SceneGridRequested()
@@ -4252,6 +4253,7 @@ typedef struct {
 	image_t		*entityGridDirection;
 	color4ub_t	entityGridStyleColors[MAX_LIGHT_STYLES];
 	uint64_t	entityGridStylesUsed;
+	float *entityGridEnergy;
 	qboolean	entityGridL1;	// r_entityLightProbes: the three volumes hold L1 probes (R, G, B: C1.xyz, C0)
 	// r_entitySunLight: directed light of a fully sunlit grid cell (raw grid units, style 0),
 	// the median of the cells lit from the sun direction (R_CalibrateEntitySun)
@@ -6054,6 +6056,7 @@ LIGHTS
 void R_DlightBmodel( bmodel_t *bmodel, trRefEntity_t *ent );
 void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent );
 void R_UpdateEntityLightGridTextures(world_t *world);
+float R_StaticGridEnergy(const trRefEntity_t &ent);
 bool R_SceneGridSample(EntityBlock &, const trRefEntity_t &, const trRefdef_t &);
 void RB_EntityIrradianceInfo(void);
 void R_BuildLightGridColorTexture(world_t *world);

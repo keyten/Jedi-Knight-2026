@@ -4851,6 +4851,7 @@ static float R_EntityProbeSRGBToLinear(float c)
 qboolean R_BuildEntityLightProbes(world_t *world)
 {
 	world->entityGridL1 = qfalse;
+	world->entityGridEnergy = nullptr;
 	if (!world->lightGridData || !world->lightGridArray || world->numGridArrayElements <= 0)
 		return qfalse;
 	GLint maxUnits = 0, max3DSize = 0;
@@ -4865,6 +4866,9 @@ qboolean R_BuildEntityLightProbes(world_t *world)
 	const bool hdr = world->hdrLightGrid != NULL;
 	const int cells = world->numGridArrayElements;
 	const float ambientScale = r_ambientScale->value, directedScale = r_directedScale->value;
+	// Retain the calibrated DC used to build the GPU probe, before minimum light.
+	if (R_SceneGridRequested() && r_lightSceneGridGuard->integer)
+		world->entityGridEnergy = (float *)Hunk_Alloc(cells * sizeof(float), h_low);
 	std::vector<uint16_t> sh[3];
 	for (int c = 0; c < 3; c++)
 		sh[c].assign(cells * 4, 0);
@@ -4929,6 +4933,12 @@ qboolean R_BuildEntityLightProbes(world_t *world)
 			for (int k = 0; k < 3; k++)
 				sh[c][i * 4 + k] = FloatToHalf(c1[k]);
 			sh[c][i * 4 + 3] = FloatToHalf(c0);
+			if (world->entityGridEnergy)
+			{
+				const float y[] = { .2126f, .7152f, .0722f };
+				if (!c) world->entityGridEnergy[i] = 0;
+				world->entityGridEnergy[i] += y[c] * c0;
+			}
 		}
 	}
 	const int width = world->lightGridBounds[0], height = world->lightGridBounds[1], depth = world->lightGridBounds[2];

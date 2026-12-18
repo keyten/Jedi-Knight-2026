@@ -7,7 +7,26 @@ struct Node {
 };
 static_assert(sizeof(Node) == 112, "grid v1 stride");
 
+struct Placement {
+	vec3_t delta;
+	uint32_t reason;
+};
+static_assert(sizeof(Placement) == 16, "grid.pos stride");
+
+struct Decision {
+	int frame = -1;
+	int model = 0;
+	vec3_t origin{};
+	bool active = false;
+};
+
 struct Grid {
+	std::vector<Placement> positions;
+	std::unordered_map<uintptr_t, Decision> history;
+	unsigned rejected = 0, insufficient = 0;
+	float legacy = 0, reconstructed = 0, ratio = -1, confidence = 0, support = 0;
+	bool accepted = false;
+	vec3_t receiver{};
 	std::vector<Node> nodes;
 	std::vector<int> lookup;
 	std::string reason;
@@ -61,7 +80,9 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	for (const auto &pair : s.cookieHashes) cookies += pair.second;
 	// v1 is canonical compact ASCII. Comparing the entire envelope also
 	// rejects duplicate keys, path overrides, BOMs and trailing bytes.
-	const std::string expected = std::string(
+	const std::string header(json.begin(), json.end());
+	const bool relocated = header.find(R"({"version":2,)") == 0;
+	std::string expected = std::string(
 		R"({"version":1,"generator":"rbsp-fibonacci32-area4-disk4-dome32bounce16-lambert1",)"
 		R"("basis":"real-orthonormal:+1,x,y,z,xy,yz,3zz-1,xz,xx-yy","units":"linearRec709 E/pi nit","scale":1,"axes":"JA_world Z up","origin":)") +
 		triple(w.lightGridOrigin) + ",\"step\":" + triple(w.lightGridSize) +
@@ -70,10 +91,29 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 		s.world.bspSha256 + "\",\"sceneSha256\":\"" + s.sha256 +
 		"\",\"materialSha256\":\"" + digest(material) + "\",\"arraySha256\":\"" + digest(data) +
 		"\",\"cookiesSha256\":\"" + LightScene::Hash(cookies.data(), cookies.size()) + "\"}";
-	if (std::string(json.begin(), json.end()) != expected)
+	Grid result;
+	if (relocated)
+	{
+		const int size = int(data.size()/sizeof(Node)*sizeof(Placement));
+		auto bytes = readFile(root + "grid.pos", size, false, size);
+		expected.replace(11, 1, "2");
+		expected.pop_back();
+		expected += R"(,"placement":"grid.pos","policy":"connected-v1","placementSha256":")" + digest(bytes) + "\"}";
+		result.positions.resize(size/sizeof(Placement));
+		memcpy(result.positions.data(), bytes.data(), size);
+		for (auto &p : result.positions)
+		{
+			p.reason = LittleLong(p.reason);
+			for (auto &x : p.delta) x = LittleFloat(x);
+			float len = VectorLength(p.delta);
+			if (!std::isfinite(len) || p.reason > 2 ||
+				(!p.reason ? len != 0 : (fabs(len-1) > .0001f && fabs(len-.5f) > .0001f)))
+				throw std::runtime_error("invalid grid placement");
+		}
+	}
+	if (header != expected)
 		throw std::runtime_error("grid.json format, layout, generator or dependency hash mismatch");
 
-	Grid result;
 	result.lookup.assign(size_t(cells), -1);
 	result.nodes.resize(data.size()/sizeof(Node));
 	memcpy(result.nodes.data(), data.data(), data.size());
@@ -119,12 +159,45 @@ void report()
 		"queries=%u meanUs=%.2f DC=(%g %g %g) dir=(%g %g %g)\n",
 		g.nodes.empty() ? "legacy" : "L2-or-legacy",
 		r_lightSceneGrid->integer == 2 ? "reserved" : g.reason.empty() ? "experimental" : g.reason.c_str(),
-		unsigned(g.nodes.size()), unsigned(g.nodes.size()*sizeof(Node)+g.lookup.size()*sizeof(int)),
+		unsigned(g.nodes.size()), unsigned(g.positions.size()*sizeof(Placement)+g.nodes.size()*sizeof(Node)+g.lookup.size()*sizeof(int)),
 		g.characters, g.models, g.brushes, g.styles, g.blocked, g.queries, g.us / std::max(1u, g.queries),
 		g.dc[0], g.dc[1], g.dc[2], g.direction[0], g.direction[1], g.direction[2]);
+	if (r_lightSceneGridGuard->integer)
+		ri.Printf(PRINT_ALL, "Grid guard last evaluated=(%g %g %g) legacy=%g L2=%g ratio=%g support=%g minSupport=0.25 confidence=%g weight=%d rejected=%u insufficient=%u fallback=%u\n",
+			g.receiver[0], g.receiver[1], g.receiver[2], g.legacy, g.reconstructed, g.ratio, g.support,
+			g.confidence, int(g.accepted), g.rejected, g.insufficient, g.queries-g.characters-g.models);
 }
 
-bool sample(EntityBlock &block, const trRefEntity_t &ent)
+bool guard(Grid &g, const trRefEntity_t &ent, uintptr_t key, const float *origin,
+	float legacy, float energy, float support)
+{
+	VectorCopy(origin, g.receiver);
+	g.support = support;
+	g.legacy = legacy;
+	g.reconstructed = energy;
+	g.ratio = legacy >= .001f ? energy/legacy : -1.f;
+	g.confidence = 0;
+	if (g.ratio > 0 && std::isfinite(g.ratio))
+	{
+		float t = Com_Clamp(0.f, 1.f, 2.f - fabsf(log2f(g.ratio)));
+		g.confidence = t*t*(3-2*t);
+	}
+	// A partial replacement cannot reproduce multipoint lighting and diffuse IBL.
+	// Keep the previous whole-receiver choice in the transition band.
+	if (g.history.size() >= 2*MAX_REFENTITIES) g.history.clear();
+	auto &d = g.history[key];
+	bool retain = d.active && d.frame >= tr.frameCount-1 && d.model == ent.e.hModel &&
+		DistanceSquared(d.origin, origin) < 128*128;
+	d.frame = tr.frameCount;
+	d.model = ent.e.hModel;
+	VectorCopy(origin, d.origin);
+	d.active = g.confidence >= (retain ? .25f : .75f);
+	g.accepted = d.active;
+	if (!d.active) ++g.rejected;
+	return d.active;
+}
+
+bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 {
 	auto &g = current;
 	const world_t &w = *tr.world;
@@ -138,7 +211,9 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent)
 		cell[i] = std::min(int(x), w.lightGridBounds[i]-2);
 		fraction[i] = x-cell[i];
 	}
-	float sum[9][3]{}, total = 0;
+	const bool guarded = r_lightSceneGridGuard->integer != 0;
+	const bool probes = w.entityGridL1 && w.entityGridAmbient && R_EntityLightProbesWanted() && !R_CompareOff(RC_ENTITYLIGHTGRID);
+	float sum[9][3]{}, total = 0, legacy = 0, valid = 0;
 	for (int mask = 0; mask < 8; ++mask)
 	{
 		vec3_t end;
@@ -157,7 +232,14 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent)
 		if (style[0] == LS_LSNONE) continue;
 		if (style[0] || style[1] != LS_LSNONE || style[2] != LS_LSNONE || style[3] != LS_LSNONE)
 		{ ++g.styles; return false; }
+		if (guarded && probes && w.entityGridEnergy)
+		{
+			legacy += weight*w.entityGridEnergy[index];
+			valid += weight;
+		}
 		if (g.lookup[index] < 0) continue;
+		if (!g.positions.empty())
+			VectorAdd(end, g.positions[g.lookup[index]].delta, end);
 		trace_t trace{};
 #ifdef REND2_SP
 		ri.SV_Trace(&trace, origin, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
@@ -171,10 +253,18 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent)
 			for (int c = 0; c < 3; ++c) sum[k][c] += weight*node.sh[k][c];
 		total += weight;
 	}
-	if (total < .05f) return false;
+	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
+	{ ++g.insufficient; return false; }
 	// Convert the positive Cartesian basis into ReflectedEntityLight's
 	// signed m=-l..l order. E/pi is already convolved.
 	const float scale = (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)/total;
+	if (guarded)
+	{
+		if (probes) legacy = valid > 0 ? legacy/valid : 0;
+		else legacy = R_StaticGridEnergy(ent);
+		float energy = .282094792f * scale * (.2126f*sum[0][0]+.7152f*sum[0][1]+.0722f*sum[0][2]);
+		if (!guard(g, ent, key, origin, legacy, energy, total)) return false;
+	}
 	const int order[] = {0,-2,3,-1,4,-5,6,-7,8};
 	for (int k = 0; k < 9; ++k)
 	{
@@ -182,7 +272,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent)
 		VectorScale(sum[abs(order[k])], (order[k]<0 ? -scale : scale), dst);
 	}
 	// Leave the L1 direction available to the existing specular and IBL paths.
-	if (w.entityGridL1 && w.entityGridAmbient && R_EntityLightProbesWanted() && !R_CompareOff(RC_ENTITYLIGHTGRID))
+	if (probes)
 	{
 		block.gridParams[2] = 2.f;
 		block.gridParams[3] = tr.forcedLinearLight ? 1.f : 0.f;
@@ -211,7 +301,9 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	if (model->type != MOD_MESH && !ent.e.ghoul2) return false;
 	const auto start = std::chrono::steady_clock::now();
 	++g.queries;
-	bool ok = SceneGrid::sample(block, ent);
+	uintptr_t key = ent.e.ghoul2 ? reinterpret_cast<uintptr_t>(ent.e.ghoul2) : uintptr_t(&ent-scene.entities);
+	bool ok = SceneGrid::sample(block, ent, key);
+	if (!ok && r_lightSceneGridGuard->integer) g.history.erase(key);
 	g.us += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count();
 	return ok;
 }

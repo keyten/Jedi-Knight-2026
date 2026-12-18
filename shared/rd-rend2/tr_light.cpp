@@ -306,6 +306,27 @@ static void R_SetupEntityLightingGrid( trRefEntity_t *ent, world_t *world ) {
 	VectorNormalize2( direction, ent->lightDir );
 }
 
+float R_StaticGridEnergy(const trRefEntity_t &ent)
+{
+	trRefEntity_t sample{};
+	sample.e = ent.e;
+	R_SetupEntityLightingGrid(&sample, tr.world);
+	const float y[] = { .2126f, .7152f, .0722f };
+	float energy = 0;
+	for (int c = 0; c < 3; ++c)
+	{
+		float a = sample.ambientLight[c] / 255.f;
+		float d = sample.directedLight[c] / 255.f;
+		if (tr.forcedLinearLight)
+		{
+			a = (float)sRGBtoRGB(a);
+			d = (float)sRGBtoRGB(d);
+		}
+		energy += y[c] * (a + .25f*d);
+	}
+	return energy;
+}
+
 
 /*
 ===============

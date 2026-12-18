@@ -647,6 +647,7 @@ cvar_t  *r_forwardPlusMaxShadowLights;
 cvar_t  *r_forwardPlusCompute;
 cvar_t *r_lightSceneReflections;
 cvar_t *r_lightSceneGrid;
+cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneShadows, *r_lightSceneFog;
 cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
 cvar_t *r_lightSceneDome, *r_lightSceneDirectional;
@@ -3030,6 +3031,7 @@ void R_Register( void )
 	R_CvarRange( r_forwardPlusCompute, 0, 1, qtrue );
 
 	r_lightSceneReflections = R_CvarInt("r_lightSceneReflections", "0", CVAR_LATCH, 0, 1, "Pilot room reflections (LightScene 2, HDR, linear lighting and cube mapping)");
+	r_lightSceneGridGuard = R_CvarInt("r_lightSceneGridGuard", "0", CVAR_LATCH, 0, 1, "Protect object diffuse against grid DC mismatch (LightScene 2/grid 1)");
 	r_lightSceneGrid = R_CvarInt("r_lightSceneGrid", "0", CVAR_LATCH, 0, 2, "LightScene 2 object diffuse: 0 legacy, 1 experimental L2, 2 reserved (vid_restart)");
 	r_lightSceneShadows = R_CvarInt("r_lightSceneShadows", "0", CVAR_LATCH, 0, 1, "LightScene local rectangle visibility (vid_restart)");
 	r_lightSceneFog = R_CvarInt("r_lightSceneFog", "0", CVAR_LATCH, 0, 1, "LightScene local froxel lighting (vid_restart)");
