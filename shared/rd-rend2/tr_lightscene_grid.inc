@@ -208,6 +208,10 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 	auto &g = current;
 	const world_t &w = *tr.world;
 	const float *origin = ent.e.renderfx & RF_LIGHTING_ORIGIN ? ent.e.lightingOrigin : ent.e.origin;
+	const vec3_t y709 = {.2126f, .7152f, .0722f};
+	const bool log = r_lightSceneGridTrace->integer && (ent.e.ghoul2 || key == ~uintptr_t(0));
+	if (log) ri.Printf(PRINT_ALL, "GridStart %d %p %d %g %g %g\n", tr.frameCount, ent.e.ghoul2,
+		ent.e.hModel, origin[0], origin[1], origin[2]);
 	int cell[3];
 	vec3_t fraction;
 	for (int i = 0; i < 3; ++i)
@@ -252,6 +256,13 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 #else
 		ri.CM_BoxTrace(&trace, origin, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
 #endif
+		if (log)
+		{
+			const double dcScale = .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f);
+			ri.Printf(PRINT_ALL, "GridRay %d %g %g %g %.9g %.9g %d %d %d %.9g\n", mask,
+				end[0], end[1], end[2], weight, trace.fraction, trace.startsolid, trace.allsolid,
+				trace.entityNum, dcScale * DotProduct(g.nodes[g.lookup[index]].sh[0], y709));
+		}
 		if (trace.startsolid || trace.allsolid || trace.fraction < 1)
 		{ ++g.blocked; continue; }
 		const auto &node = g.nodes[g.lookup[index]];
@@ -259,6 +270,8 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 			for (int c = 0; c < 3; ++c) sum[k][c] += weight*node.sh[k][c];
 		total += weight;
 	}
+	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
+		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
 	{ ++g.insufficient; if (key == ~uintptr_t(0)) g.support = total; return false; }
 	// Convert the positive Cartesian basis into ReflectedEntityLight's
@@ -333,7 +346,16 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	const auto start = std::chrono::steady_clock::now();
 	++g.queries;
 	uintptr_t key = ent.e.ghoul2 ? reinterpret_cast<uintptr_t>(ent.e.ghoul2) : uintptr_t(&ent-scene.entities);
+	const bool log = r_lightSceneGridTrace->integer && ent.e.ghoul2;
+	const unsigned styles = g.styles, insufficient = g.insufficient, blocked = g.blocked, rejected = g.rejected;
 	bool ok = SceneGrid::sample(block, ent, key);
+	if (log)
+	{
+		bool evaluated = r_lightSceneGridGuard->integer && (ok || g.rejected != rejected);
+		ri.Printf(PRINT_ALL, "GridEnd %d %u %u %u %g %g %g %d\n", tr.frameCount, g.styles-styles,
+			g.insufficient-insufficient, g.blocked-blocked, evaluated ? g.legacy : -1.f,
+			evaluated ? g.reconstructed : -1.f, evaluated ? g.confidence : -1.f, int(ok));
+	}
 	if (!ok && r_lightSceneGridGuard->integer) g.history.erase(key);
 	g.us += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count();
 	return ok;

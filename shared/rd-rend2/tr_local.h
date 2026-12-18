@@ -776,6 +776,8 @@ extern cvar_t  *r_forwardPlusCompute;
 
 extern cvar_t *r_lightSceneGrid;
 extern cvar_t *r_lightSceneGridGuard;
+extern cvar_t *r_lightSceneGridTrace;
+extern cvar_t *r_lightSceneMeter;
 extern cvar_t *r_lightSceneReflections;
 extern cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
 inline bool R_SceneGridRequested()
