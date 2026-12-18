@@ -20,7 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "tr_local.h"
-#include "lightscene.h"
+#include "tr_lightscene_isolate.h"
 #include "fx/ParticleOrder.h"
 #include "tr_allocator.h"
 #include "tr_lightrecon.h"
@@ -4042,6 +4042,57 @@ static void RB_UpdateEntityLightConstants(
 	}
 }
 
+static void RB_IsolateReceiver(EntityBlock &block, const trRefEntity_t &ent, bool accepted, const vec3_t eye)
+{
+	auto view = SceneIsolationView(ent, 2 | 4 | 8 | 16);
+	if (!view) return;
+	const int flags = r_lightSceneIsolate->integer;
+	if (flags & 16)
+	{
+		const float *p = ent.e.origin;
+		ri.Printf(PRINT_ALL, "Isolate view %d %.6f %.6f %.6f %.6f %.6f %.6f\n",
+			tr.frameCount, eye[0], eye[1], eye[2], p[0], p[1], p[2]);
+	}
+	if (flags & 2)
+	{
+		static SceneIsolationKey key;
+		static float axes[12];
+		// Column four (the actual translation) must follow the walk.
+		if (key.reset(ent, view->generation))
+		{
+			memcpy(axes, block.modelMatrix, sizeof(axes));
+			ri.Printf(PRINT_ALL, "Isolate axes %d\n", tr.frameCount);
+		}
+		else memcpy(block.modelMatrix, axes, sizeof(axes));
+	}
+	// Never bypass a rejection or modify the guard's inputs/history.
+	if (!accepted) return;
+	if (flags & 8)
+	{
+		memset(block.gridAmbient, 0, sizeof(block.gridAmbient));
+		memset(block.gridDirected, 0, sizeof(block.gridDirected));
+		memset(block.gridDirection, 0, sizeof(block.gridDirection));
+		const float dc = .25f / .282094792f;
+		VectorSet(block.gridAmbient[0], dc, dc, dc);
+	}
+	else if (flags & 4)
+	{
+		static SceneIsolationKey key;
+		static EntityBlock saved;
+		if (key.reset(ent, view->generation))
+		{
+			saved = block;
+			ri.Printf(PRINT_ALL, "Isolate SH %d\n", tr.frameCount);
+		}
+		else
+		{
+			memcpy(block.gridAmbient, saved.gridAmbient, sizeof(block.gridAmbient));
+			memcpy(block.gridDirected, saved.gridDirected, sizeof(block.gridDirected));
+			memcpy(block.gridDirection, saved.gridDirection, sizeof(block.gridDirection));
+		}
+	}
+}
+
 static void RB_UpdateEntityMatrixConstants(
 	EntityBlock& entityBlock,
 	const trRefEntity_t *refEntity)
@@ -4382,6 +4433,8 @@ static void RB_UpdateEntityConstants(
 			entityBlock.emitterProbeParams[3] = 1.0f + r_characterPointLimit->value;
 		if (profileSH)
 			shUs += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - probeStart).count();
+		if (r_lightSceneIsolate->integer && !(refdef->rdflags & RDF_NOWORLDMODEL))
+			RB_IsolateReceiver(entityBlock, *ent, sceneGrid, refdef->vieworg);
 		RB_Md3InstanceCacheEntity(i, *ent, entityBlock);
 
 		if (entityBlock == worldEntityBlock)

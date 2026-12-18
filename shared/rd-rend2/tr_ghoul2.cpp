@@ -1,6 +1,7 @@
 #include "client/client.h"	//FIXME!! EVIL - just include the definitions needed
 #include "tr_local.h"
 #include "tr_character_cull.h"
+#include "tr_lightscene_isolate.h"
 #include "qcommon/matcomp.h"
 #include "qcommon/qcommon.h"
 #include "ghoul2/G2.h"
@@ -4731,6 +4732,29 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 				bonesBlock.matrices,
 				bc->boneMatrices,
 				sizeof(mat3x4_t) * bc->mBones.size());
+		}
+
+		// Hold only the uploaded pose. Leave bolt transforms, gameplay and
+		// the CPU bone cache live. A format or skeleton change ends the hold.
+		if (modelList[j] == 0 && (r_lightSceneIsolate->integer & 1) && !(refdef->rdflags & RDF_NOWORLDMODEL))
+		{
+			if (auto view = SceneIsolationView(*ent, 1))
+			{
+				static SceneIsolationKey key;
+				static SkeletonBoneMatricesBlock pose;
+				static const CBoneCache *cache;
+				static int format;
+				static size_t count;
+				if (key.reset(*ent, view->generation) || cache != bc || format != slotFormat || count != bc->mBones.size())
+				{
+					cache = bc;
+					format = slotFormat;
+					count = bc->mBones.size();
+					pose = bonesBlock;
+					ri.Printf(PRINT_ALL, "Isolate skin %d bones=%d\n", tr.frameCount, int(count));
+				}
+				else bonesBlock = pose;
+			}
 		}
 
 		int uboOffset = RB_AppendConstantsData(
