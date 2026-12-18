@@ -1,8 +1,10 @@
 """Hidden SP-only grid regression. Use a separate seeded test game DLL."""
 import argparse
+import json
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import zipfile
 
@@ -10,8 +12,10 @@ POSES = {"t3_bounty": ["-664 264 540 0 12", "-7328 -200 -224 225 -12", "-664 264
          "t3_stamp": ["-7628 -48 160 180 -12", "-4836 1088 584 315 -12"]}
 
 
-def capture(a, mode, grid, physical, missing=0):
+def capture(a, mode, grid, physical, missing=0, unguarded=False):
     run = a.out/f"scene{mode}-grid{grid}-pbr{physical}-missing{int(missing)}"
+    if unguarded:
+        run = run.with_name(run.name+"-unguarded")
     home = run/"home/base"
     home.mkdir(parents=True)
     for name, src in [("openjk_sp.x86_64.exe", a.engine), ("rdsp-rend2_x86_64.dll", a.bin),
@@ -19,17 +23,30 @@ def capture(a, mode, grid, physical, missing=0):
                       ("rend2_glslc.exe", a.bin)]:
         shutil.copy2(src/name, home if name.startswith("jagame") else run)
     cfg = ["wait 10"]
-    root = Path("build/relighting/lightscene")
+    root = a.grid_root
     with zipfile.ZipFile(home/"zz_grid_test.pk3", "x", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
         for name, poses in POSES.items():
             scene = root/f"maps/{name}.lightscene.json"
-            z.write(scene, scene.relative_to(root))
+            if missing == 3:
+                data = re.sub(rb'("specular"\s*:\s*)true', rb'\g<1>false', scene.read_bytes(), count=1)
+                assert data != scene.read_bytes()
+                z.writestr(scene.relative_to(root).as_posix(), data)
+            else:
+                z.write(scene, scene.relative_to(root))
             if missing != 1:
-                for leaf in ["grid.bin", "grid.rho", "grid.json"]:
+                leaves = ["grid.bin", "grid.rho", "grid.json"]
+                if json.loads((root/f"maps/{name}/lighting/grid.json").read_bytes())["version"] == 2:
+                    leaves.append("grid.pos")
+                for leaf in leaves:
                     p = root/f"maps/{name}/lighting"/leaf
-                    if missing == 2 and leaf == ("grid.rho" if name == "t3_bounty" else "grid.bin"):
+                    if (missing == 4 and leaf == "grid.pos") or (
+                            missing == 2 and leaf == ("grid.rho" if name == "t3_bounty" else "grid.bin")):
                         data = bytearray(p.read_bytes())
-                        data[-1] ^= 1
+                        if missing == 4:
+                            # A well-formed replacement must still fail the digest.
+                            data[:16] = bytes(16) if any(data[:16]) else struct.pack("<3fI", 1, 0, 0, 1)
+                        else:
+                            data[-1] ^= 1
                         z.writestr(p.relative_to(root).as_posix(), data)
                     else:
                         z.write(p, p.relative_to(root))
@@ -43,6 +60,13 @@ def capture(a, mode, grid, physical, missing=0):
                         "r_lightSceneInfo", f"screenshot_tga {name}-{j}", "wait 8"]
                 if j < 2:
                     cfg += ["r_lightSceneReload", "wait 8"]
+            if a.guard and name == "t3_stamp" and not missing:
+                cfg += ["r_speeds 100"]
+                for i in range(65):
+                    xyz = [-7628+2792*i/64, -48+1136*i/64, 136+424*i/64]
+                    cfg += [f"setviewpos {xyz[0]} {xyz[1]} {xyz[2]+24} 22 0",
+                            "r_lightSceneInfo "+" ".join(map(str, xyz)), "wait 1"]
+                cfg += ["r_speeds 0"]
     (home/"autoexec_sp.cfg").write_text("\n".join(cfg+["echo GRID_DONE", "quit"])+"\n")
     settings = dict(in_mouse=0, in_nograb=1, r_swapInterval=0, com_maxfps=90, com_maxfpsUnfocused=90,
                     com_maxfpsMinimized=90, r_mode=-1, r_customwidth=512, r_customheight=288,
@@ -53,6 +77,8 @@ def capture(a, mode, grid, physical, missing=0):
                     r_ltcAreaLights=0, r_lightScene=mode, r_lightSceneGrid=grid, r_shaderProgramLazy=1,
                     r_shaderProgramCache=1, r_motionBlur=0, r_picmip=2, r_entityLightGrid=2,
                     r_entityLightProbes=1, r_characterLighting=0, r_emitterLightProbes=0)
+    if a.guard:
+        settings["r_lightSceneGridGuard"] = int(not unguarded)
     (home/"openjk_sp.cfg").write_text("".join(f'set {k} "{v}"\n' for k, v in settings.items()))
     cmd = [str(run/"openjk_sp.x86_64.exe")]
     for k, v in dict(fs_basepath=a.base.parent, fs_homepath=home.parent, cl_renderer="rdsp-rend2",
@@ -69,9 +95,13 @@ def capture(a, mode, grid, physical, missing=0):
         if set(re.findall(r"generation=(\d+) bsp=", log)) != set("123456"):
             raise RuntimeError("two reloads required per map")
         if missing:
-            reason = "hash mismatch" if missing == 2 else "VFS open/length error"
+            reason = "hash mismatch" if missing >= 2 else "VFS open/length error"
             if reason not in log or "L2-or-legacy" in log:
                 raise RuntimeError(home)
+        elif a.guard and not unguarded:
+            probes = re.findall(r"Grid probe .*?weight=(\d)", log)
+            if len(probes) != 65 or probes[0] != "1" or probes[-1] != "0":
+                raise RuntimeError(("unexpected entrance/workshop decision", probes))
         elif not all(re.search(k+r"=[1-9]", log) for k in ("characters", "models", "brushFallback", "blocked", "styles")):
             raise RuntimeError(home)
     elif "LightScene grid world=" in log:
@@ -85,7 +115,18 @@ if __name__ == "__main__":
         parser.add_argument("--"+key, type=lambda p: Path(p).resolve(), required=True)
     parser.add_argument("--base", type=Path, default=Path(r"C:\Program Files (x86)\Steam\steamapps\common\Jedi Academy\GameData\base"))
     parser.add_argument("--rooms", action="store_true", help="alternate bounty interior views")
+    parser.add_argument("--guard", action="store_true", help="test calibrated receiver selection and SHA")
+    parser.add_argument("--grid-root", type=Path, default=Path("build/relighting/lightscene"))
     args = parser.parse_args()
+    if args.guard:
+        capture(args, 2, 1, 0)
+        if json.loads((args.grid_root/"maps/t3_stamp/lighting/grid.json").read_bytes())["version"] == 2:
+            capture(args, 2, 1, 0, 4)
+        else:
+            capture(args, 2, 0, 0)
+            capture(args, 2, 1, 0, unguarded=True)
+            capture(args, 2, 1, 0, 3)
+        raise SystemExit(0)
     if args.rooms:
         POSES["t3_bounty"][1:] = ["-6956 300 64 0 -12", "-8392 56 -296 135 -12"]
         capture(args, 2, 1, 0)

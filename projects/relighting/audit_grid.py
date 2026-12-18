@@ -22,6 +22,14 @@ def audit(name, survey, files):
     dims = doc["dimensions"]
     lookup = np.full(np.prod(dims), -1)
     lookup[nodes["id"]] = np.arange(len(nodes))
+    shifted = doc["version"] == 2
+    if shifted:
+        from .grid_positions import POSITION
+        from .bake_grid import sha
+        data = (out/"grid.pos").read_bytes()
+        if sha(data) != doc["placementSha256"] or len(data) != len(nodes)*POSITION.itemsize:
+            raise ValueError("invalid placement data")
+        offsets = np.frombuffer(data, POSITION)["delta"]
     world = bsp.Bsp(name, files)
     g = Geometry(world, np.zeros((32, 3)))
     lumps = bsp.bsp_lumps(bsp.read_member(files, "maps/"+name+".bsp"))
@@ -48,9 +56,11 @@ def audit(name, survey, files):
             if ((old[ids, 25:28] != 255).any(1) & (weights > 0)).any():
                 continue
             delta = cell*doc["step"]+doc["origin"]-p
+            if shifted:
+                delta += offsets[lookup[ids]]
             _, t = g.trace(np.tile(p, (8, 1)), unit(delta))
             weights[(t < np.linalg.norm(delta, axis=1)) | (lookup[ids] < 0)] = 0
-            if weights.sum() < .05:
+            if weights.sum() < (.25 if shifted else .05):
                 continue
             weights /= weights.sum()
             coeff = np.einsum("i,ijk->jk", weights, nodes["sh"][lookup[ids]])

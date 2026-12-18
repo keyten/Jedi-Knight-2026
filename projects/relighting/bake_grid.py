@@ -88,7 +88,7 @@ class Geometry:
         return hit, np.where(hit < 0, np.inf, t)
 
 
-def samples(e, p):
+def samples(e, p, rect_steps=2):
     """Projected-area quadrature. Return incident direction, distance and integrated radiance."""
     kind = e["kind"]
     if kind == "tube":
@@ -108,10 +108,11 @@ def samples(e, p):
         w, h = np.array(e["size"])/2
         v = p-e["center"]
         near = np.linalg.norm(v-np.clip(dot(v, r), -w, w)[:, None]*r-np.clip(dot(v, u), -h, h)[:, None]*u, axis=1)
-        for x, y in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-            delta = .5*(x*w*r+y*h*u)-v
+        offsets = 1-(2*np.arange(rect_steps)+1)/rect_steps
+        for x, y in ((x, y) for y in offsets for x in offsets):
+            delta = (x*w*r+y*h*u)-v
             dist = np.linalg.norm(delta, axis=1)
-            weight = w*h*np.maximum(dot(v, n), 0)/np.maximum(dist, .01)**3
+            weight = (4*w*h/rect_steps**2)*np.maximum(dot(v, n), 0)/np.maximum(dist, .01)**3
             yield unit(delta), dist, near, e["luminanceNits"]*np.minimum(weight, PI/2)
     else:
         delta = e["center"]-p
@@ -224,7 +225,7 @@ def stats(x):
     return np.round(np.percentile(x, [50, 95, 99]), 6).tolist()
 
 
-def generate(name, files):
+def generate(name, files, relocate=False, *, pilot_points=None, output=None):
     scene_bytes = (ROOT/(name+".lightscene.json")).read_bytes()
     scene = json.loads(scene_bytes)
     check(scene)
@@ -249,7 +250,15 @@ def generate(name, files):
     if len(old) != np.prod(dims):
         raise ValueError("unexpected BSP grid layout")
     # Some RBSPs use style 0 with all-black values for cells in solid.
-    ids = np.flatnonzero((old[:, 24:28] == [0, 255, 255, 255]).all(1) & old[:, :24].any(1))
+    styled = (old[:, 24:28] == [0, 255, 255, 255]).all(1)
+    ids = np.flatnonzero(styled if relocate else styled & old[:, :24].any(1))
+    if pilot_points is not None:
+        if output is None:
+            raise ValueError("pilot requires separate output")
+        cells = np.floor((np.asarray(pilot_points)-origin)/step).astype(int)
+        corners = cells[:, None]+np.indices((2, 2, 2)).reshape(3, -1).T
+        inside = corners[((corners >= 0) & (corners < dims)).all(2)]
+        ids = np.intersect1d(ids, np.ravel_multi_index(inside[:, ::-1].T, dims[::-1]))
     print(name, dims, len(ids), flush=True)
     if not len(ids):
         raise ValueError("no valid nodes")
@@ -262,6 +271,19 @@ def generate(name, files):
     rho[14] = .8
     material = rho.astype("<f4").tobytes()
     g = Geometry(w, rho)
+    if relocate:
+        from .grid_positions import POSITION, Space, place
+        space = Space(lumps, w.shader_cflags)
+        keep = np.empty(len(ids), bool)
+        placements = np.empty(len(ids), POSITION)
+        for i in range(0, len(ids), 8192):
+            block = slice(i, i+8192)
+            keep[block], placements[block] = place(space, g, xyz[block])
+        ids, placements = ids[keep], placements[keep]
+        if not len(ids):
+            raise ValueError("no reliable positions")
+        xyz = xyz[keep]+placements["delta"]
+        print(name, "excluded", (~keep).sum(), "moved", placements["reason"].astype(bool).sum())
     blocks = []
     for i in range(0, len(ids), 4096):
         blocks.append(bake(g, scene, cookies, xyz[i:i+4096]))
@@ -281,8 +303,14 @@ def generate(name, files):
                     cookiesSha256=sha("".join(hashes[k] for k in sorted(hashes)).encode()))
     if (origin != origin.astype(int)).any() or (step != step.astype(int)).any():
         raise ValueError("non-integral layout unsupported")
-    out = ROOT/name/"lighting"
+    out = (ROOT if output is None else output)/name/"lighting"
     out.mkdir(parents=True, exist_ok=True)
+    if output is not None:
+        (output/(name+".lightscene.json")).write_bytes(scene_bytes)
+    if relocate:
+        positions = placements.tobytes()
+        manifest.update(version=2, placement="grid.pos", policy="connected-v1", placementSha256=sha(positions))
+        (out/"grid.pos").write_bytes(positions)
     (out/"grid.rho").write_bytes(material)
     (out/"grid.bin").write_bytes(binary)
     (out/"grid.json").write_bytes(json.dumps(manifest, separators=(",", ":")).encode())
@@ -299,10 +327,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("maps", nargs="+")
     parser.add_argument("--base", type=Path, default=bsp.BASE)
+    parser.add_argument("--relocate", action="store_true", help="validate origins and emit grid v2")
     args = parser.parse_args()
     bsp.BASE = args.base
     assets = bsp.archive_view()
     for key in args.maps:
         if not key.isidentifier() or not key.isascii():
             parser.error("invalid map name")
-        generate(key, assets)
+        generate(key, assets, args.relocate)
