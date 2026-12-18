@@ -169,7 +169,8 @@ void tubeLength(Vector start, Vector end)
 }
 
 using Keys = std::set<string>;
-template<class F> Keys object(yyjson_val *value, std::initializer_list<const char *> required, F read)
+// Ignore extension fields at each level, but still reject duplicate keys.
+template<class F> void object(yyjson_val *value, std::initializer_list<const char *> required, F read)
 {
 	require(yyjson_is_obj(value), "expected object");
 	Keys keys;
@@ -182,7 +183,6 @@ template<class F> Keys object(yyjson_val *value, std::initializer_list<const cha
 		read(name, field);
 	}
 	for (auto k : required) require(keys.count(k) != 0, "missing field");
-	return keys;
 }
 
 template<class F> void array(yyjson_val *value, F read)
@@ -205,8 +205,6 @@ struct Validator {
 		return int(v);
 	}
 
-
-	void unknown() { throw std::runtime_error("unknown field"); }
 
 	void origin(yyjson_val *v, Origin &o)
 	{
@@ -231,14 +229,15 @@ struct Validator {
 				name = str(v);
 				path(name, false);
 			}
-			else unknown();
 		});
 	}
 
 	void emitter(yyjson_val *v, Source &s)
 	{
 		Vector start{}, end{}, direction{}, right{}, up{};
-		Keys keys = object(v, {"kind"}, [&](const string &k, yyjson_val *v) {
+		// Only recognized fields participate in the per-shape checks below.
+		Keys keys;
+		object(v, {"kind"}, [&](const string &k, yyjson_val *v) {
 			if (k == "kind") s.kind = choice(v, {"rect","tube","point","spot"});
 			else if (k == "center") s.center = vec(v);
 			else if (k == "start") s.start = start = vec(v);
@@ -268,10 +267,10 @@ struct Validator {
 					if (field == "up") s.cookieUp = up = unit(v);
 					else if (field == "path") { s.cookiePath = str(v); path(s.cookiePath, true); }
 					else if (field == "mode") s.cookieMode = choice(v, {"mask","rgb"});
-					else unknown();
 				});
 			}
-			else unknown();
+			else return;
+			keys.insert(k);
 		});
 		if (s.kind == "rect")
 		{
@@ -331,10 +330,8 @@ struct Validator {
 							s.channels[i] = yyjson_get_bool(v);
 							return;
 						}
-					unknown();
 				});
 			}
-			else unknown();
 		});
 	}
 
@@ -349,7 +346,6 @@ struct Validator {
 					if (field == "profile") scene.domeProfile = choice(v, {"sunny","overcast"});
 					else if (field == "diffuseHorizontalLux") scene.diffuseHorizontalLux = positive(v);
 					else if (field == "colorY1") scene.domeColorY1 = color(v);
-					else unknown();
 				});
 			}
 			else if (k == "directional")
@@ -361,11 +357,9 @@ struct Validator {
 					else if (field == "directNormalLux") scene.directNormalLux = positive(v);
 					else if (field == "diameterDegrees") scene.diameterDegrees = positive(v);
 					else if (field == "colorY1") scene.directionalColorY1 = color(v);
-					else unknown();
 				});
 				require(scene.toEmitter.z > 0 && scene.diameterDegrees < 180, "invalid disk");
 			}
-			else unknown();
 		});
 		require((scene.period == "interior") == (scene.domeProfile.empty() && scene.directionalKind.empty()), "interior/sky mismatch");
 	}
@@ -389,7 +383,6 @@ struct Validator {
 			else if (k == "worldUnitsPerMeter") scene.worldUnitsPerMeter = positive(v);
 			else if (k == "environment") environment(v);
 			else if (k == "sources") array(v, [&](yyjson_val *v) { source(v); });
-			else unknown();
 		});
 	}
 };

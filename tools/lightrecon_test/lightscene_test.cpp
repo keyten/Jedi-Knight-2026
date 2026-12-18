@@ -69,6 +69,21 @@ static void tests()
 		throw std::runtime_error("accepted invalid input");
 	};
 	const string good = head+a+"]}";
+	// Editor metadata must survive on disk without becoming a runtime field.
+	string extended = replace(good, "{", R"({"editor":{"layers":[null,42]},)");
+	extended = replace(extended, R"("period")", R"("skyNote":null,"period")");
+	extended = replace(extended, R"("profile")", R"("extra":true,"profile")");
+	extended = replace(extended, R"("id")", R"("bounceProxy":true,"id")");
+	extended = replace(extended, R"("surface")", R"("review":"ok","surface")");
+	extended = replace(extended, R"("fog")", R"("futureChannel":[1,2],"fog")");
+	extended = replace(extended, R"("radius")", R"("customShapeData":{"radius":-1},"radius")");
+	auto annotated = decode(extended);
+	check(annotated->sources.size()==1 && annotated->sources[0].radius==1);
+	check(annotated->sha256==Hash(extended.data(),extended.size()));
+	reject(replace(extended, "radius\":1", "radius\":-1"));
+	reject(replace(extended, R"("radius":1)", R"("right":[1,0,0],"radius":1)"));
+	reject(replace(extended, R"("editor")", R"("editor":1,"editor")"));
+	reject(replace(extended, R"("direct")", R"("typoDirect")"));
 	check(decode(head+"]}")->diffuseHorizontalLux == 10);
 	auto first = decode(head+a+","+b+"]}");
 	auto second = decode(head+b+","+a+"]}");

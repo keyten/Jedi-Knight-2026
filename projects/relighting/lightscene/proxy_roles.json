@@ -1,0 +1,740 @@
+{
+  "academy1": {
+    "return-cockpit": {
+      "bounceProxy": true
+    },
+    "return-dais": {
+      "bounceProxy": true
+    },
+    "return-high-north": {
+      "bounceProxy": true
+    },
+    "return-high-south": {
+      "bounceProxy": true
+    }
+  },
+  "academy2": {
+    "return-dais": {
+      "bounceProxy": true
+    },
+    "return-high-north": {
+      "bounceProxy": true
+    },
+    "return-high-south": {
+      "bounceProxy": true
+    }
+  },
+  "academy3": {
+    "return-dais": {
+      "bounceProxy": true
+    },
+    "return-high-north": {
+      "bounceProxy": true
+    },
+    "return-high-south": {
+      "bounceProxy": true
+    }
+  },
+  "academy4": {
+    "return-dais": {
+      "bounceProxy": true
+    },
+    "return-high-north": {
+      "bounceProxy": true
+    },
+    "return-high-south": {
+      "bounceProxy": true
+    }
+  },
+  "academy5": {
+    "return-dais": {
+      "bounceProxy": true
+    },
+    "return-high-north": {
+      "bounceProxy": true
+    },
+    "return-high-south": {
+      "bounceProxy": true
+    }
+  },
+  "academy6": {
+    "return-dais": {
+      "bounceProxy": true
+    },
+    "return-hangar-1056": {
+      "bounceProxy": true
+    },
+    "return-hangar-2672": {
+      "bounceProxy": true
+    },
+    "return-hangar-4080": {
+      "bounceProxy": true
+    },
+    "return-high-north": {
+      "bounceProxy": true
+    },
+    "return-high-south": {
+      "bounceProxy": true
+    },
+    "return-lift": {
+      "bounceProxy": true
+    }
+  },
+  "hoth2": {
+    "ice-013": {
+      "transmissionProxy": true
+    },
+    "ice-029": {
+      "transmissionProxy": true
+    },
+    "ice-049": {
+      "transmissionProxy": true
+    },
+    "ice-051": {
+      "transmissionProxy": true
+    },
+    "ice-053": {
+      "transmissionProxy": true
+    },
+    "ice-069": {
+      "transmissionProxy": true
+    },
+    "ice-071": {
+      "transmissionProxy": true
+    },
+    "ice-073": {
+      "transmissionProxy": true
+    },
+    "ice-081": {
+      "transmissionProxy": true
+    },
+    "ice-083": {
+      "transmissionProxy": true
+    },
+    "ice-095": {
+      "transmissionProxy": true
+    },
+    "ice-103": {
+      "transmissionProxy": true
+    },
+    "ice-105": {
+      "transmissionProxy": true
+    },
+    "ice-109": {
+      "transmissionProxy": true
+    },
+    "ice-123": {
+      "transmissionProxy": true
+    }
+  },
+  "hoth3": {
+    "deck-10147": {
+      "bounceProxy": true
+    },
+    "deck-10148": {
+      "bounceProxy": true
+    },
+    "deck-10337": {
+      "bounceProxy": true
+    },
+    "deck-11453": {
+      "bounceProxy": true
+    },
+    "deck-11459": {
+      "bounceProxy": true
+    },
+    "deck-11792": {
+      "bounceProxy": true
+    },
+    "frost-12068-10400": {
+      "transmissionProxy": true
+    },
+    "frost-12217-7020": {
+      "transmissionProxy": true
+    },
+    "frost-12217-7292": {
+      "transmissionProxy": true
+    },
+    "frost-12322-6652": {
+      "transmissionProxy": true
+    },
+    "frost-275-8400": {
+      "transmissionProxy": true
+    },
+    "frost-76-9200": {
+      "transmissionProxy": true
+    },
+    "frost-turn-12070": {
+      "transmissionProxy": true
+    },
+    "frost-turn-274": {
+      "transmissionProxy": true
+    },
+    "ice-1168": {
+      "transmissionProxy": true
+    },
+    "ice-1169": {
+      "transmissionProxy": true
+    },
+    "ice-1170": {
+      "transmissionProxy": true
+    },
+    "ice-1172": {
+      "transmissionProxy": true
+    },
+    "ice-1173": {
+      "transmissionProxy": true
+    },
+    "ice-1174": {
+      "transmissionProxy": true
+    },
+    "ice-1175": {
+      "transmissionProxy": true
+    },
+    "ice-1188": {
+      "transmissionProxy": true
+    },
+    "ice-1189": {
+      "transmissionProxy": true
+    },
+    "ice-1190": {
+      "transmissionProxy": true
+    },
+    "ice-1191": {
+      "transmissionProxy": true
+    },
+    "ice-1193": {
+      "transmissionProxy": true
+    },
+    "ice-1194": {
+      "transmissionProxy": true
+    },
+    "ice-1195": {
+      "transmissionProxy": true
+    },
+    "ice-1196": {
+      "transmissionProxy": true
+    },
+    "ice-1197": {
+      "transmissionProxy": true
+    },
+    "ice-1306": {
+      "transmissionProxy": true
+    },
+    "ice-1307": {
+      "transmissionProxy": true
+    },
+    "room-return-10147": {
+      "bounceProxy": true
+    },
+    "room-return-10148": {
+      "bounceProxy": true
+    },
+    "room-return-10332": {
+      "bounceProxy": true
+    },
+    "room-return-11453": {
+      "bounceProxy": true
+    }
+  },
+  "kor1": {
+    "aisle256-7142": {
+      "bounceProxy": true
+    },
+    "aisle480-7142": {
+      "bounceProxy": true
+    },
+    "aisle704-7142": {
+      "bounceProxy": true
+    },
+    "passage-0": {
+      "bounceProxy": true
+    },
+    "passage-1": {
+      "bounceProxy": true
+    },
+    "passage-10": {
+      "bounceProxy": true
+    },
+    "passage-2": {
+      "bounceProxy": true
+    },
+    "passage-3": {
+      "bounceProxy": true
+    },
+    "passage-4": {
+      "bounceProxy": true
+    },
+    "passage-5": {
+      "bounceProxy": true
+    },
+    "passage-6": {
+      "bounceProxy": true
+    },
+    "passage-7": {
+      "bounceProxy": true
+    },
+    "passage-8": {
+      "bounceProxy": true
+    },
+    "passage-9": {
+      "bounceProxy": true
+    },
+    "stone-return-6475": {
+      "bounceProxy": true
+    },
+    "stone-return-6763": {
+      "bounceProxy": true
+    },
+    "stone-return-6831": {
+      "bounceProxy": true
+    },
+    "stone-return-6852": {
+      "bounceProxy": true
+    },
+    "stone-return-883": {
+      "bounceProxy": true
+    },
+    "stone-return-884": {
+      "bounceProxy": true
+    }
+  },
+  "kor2": {
+    "bounce-arch": {
+      "bounceProxy": true
+    },
+    "bounce-broken-stair": {
+      "bounceProxy": true
+    },
+    "bounce-descent": {
+      "bounceProxy": true
+    },
+    "bounce-east": {
+      "bounceProxy": true
+    },
+    "bounce-east-slope": {
+      "bounceProxy": true
+    },
+    "bounce-landing": {
+      "bounceProxy": true
+    },
+    "bounce-threshold": {
+      "bounceProxy": true
+    },
+    "bounce-vault": {
+      "bounceProxy": true
+    },
+    "bounce-west": {
+      "bounceProxy": true
+    },
+    "bounce-west-slope": {
+      "bounceProxy": true
+    }
+  },
+  "t1_danger": {},
+  "t1_fatal": {
+    "deck-1152-8547": {
+      "bounceProxy": true
+    },
+    "deck-640-8547": {
+      "bounceProxy": true
+    },
+    "deck-896-8547": {
+      "bounceProxy": true
+    },
+    "return-hangar": {
+      "bounceProxy": true
+    },
+    "return-service": {
+      "bounceProxy": true
+    },
+    "room-return-8524": {
+      "bounceProxy": true
+    }
+  },
+  "t1_inter": {
+    "return-stone": {
+      "bounceProxy": true
+    },
+    "return-window": {
+      "bounceProxy": true
+    }
+  },
+  "t1_rail": {},
+  "t1_sour": {
+    "return-arrival": {
+      "bounceProxy": true
+    },
+    "return-landing": {
+      "bounceProxy": true
+    },
+    "return-turn": {
+      "bounceProxy": true
+    },
+    "return-upper": {
+      "bounceProxy": true
+    },
+    "return-west": {
+      "bounceProxy": true
+    }
+  },
+  "t1_surprise": {},
+  "t2_dpred": {
+    "lower-2528-4463": {
+      "bounceProxy": true
+    },
+    "lower-3624-4463": {
+      "bounceProxy": true
+    },
+    "return-bridge": {
+      "bounceProxy": true
+    },
+    "return-grating-2528": {
+      "bounceProxy": true
+    },
+    "return-grating-3624": {
+      "bounceProxy": true
+    },
+    "return-grid": {
+      "bounceProxy": true
+    },
+    "return-service": {
+      "bounceProxy": true
+    },
+    "return-upper": {
+      "bounceProxy": true
+    },
+    "return-walkway-2632": {
+      "bounceProxy": true
+    },
+    "return-walkway-3512": {
+      "bounceProxy": true
+    },
+    "through-grid-8995": {
+      "transmissionProxy": true
+    },
+    "through-grid-9006": {
+      "transmissionProxy": true
+    }
+  },
+  "t2_rancor": {
+    "east-9590": {
+      "bounceProxy": true
+    },
+    "return-bend": {
+      "bounceProxy": true
+    },
+    "return-east": {
+      "bounceProxy": true
+    },
+    "return-gate": {
+      "bounceProxy": true
+    },
+    "return-north": {
+      "bounceProxy": true
+    },
+    "return-turn": {
+      "bounceProxy": true
+    },
+    "return-west": {
+      "bounceProxy": true
+    },
+    "stone-return-11311": {
+      "bounceProxy": true
+    },
+    "stone-return-3151": {
+      "bounceProxy": true
+    },
+    "stone-return-9604": {
+      "bounceProxy": true
+    },
+    "west-9590": {
+      "bounceProxy": true
+    }
+  },
+  "t2_rogue": {},
+  "t2_trip": {
+    "return-mountain": {
+      "bounceProxy": true
+    },
+    "return-passage": {
+      "bounceProxy": true
+    },
+    "return-vault": {
+      "bounceProxy": true
+    }
+  },
+  "t2_wedge": {},
+  "t3_bounty": {
+    "return-arch": {
+      "bounceProxy": true
+    },
+    "return-bend": {
+      "bounceProxy": true
+    },
+    "return-west-grille": {
+      "bounceProxy": true
+    }
+  },
+  "t3_byss": {
+    "return-bay": {
+      "bounceProxy": true
+    }
+  },
+  "t3_hevil": {
+    "return-bridge": {
+      "bounceProxy": true
+    }
+  },
+  "t3_rift": {
+    "ledge--320": {
+      "bounceProxy": true
+    },
+    "ledge--48": {
+      "bounceProxy": true
+    },
+    "ledge-1260": {
+      "bounceProxy": true
+    },
+    "ledge-160": {
+      "bounceProxy": true
+    },
+    "ledge-200": {
+      "bounceProxy": true
+    },
+    "ledge-2080": {
+      "bounceProxy": true
+    },
+    "ledge-546": {
+      "bounceProxy": true
+    },
+    "ledge-663": {
+      "bounceProxy": true
+    },
+    "ledge-812": {
+      "bounceProxy": true
+    },
+    "ledge-948": {
+      "bounceProxy": true
+    },
+    "rift--1930": {
+      "environmentFill": true
+    },
+    "rift--550": {
+      "environmentFill": true
+    },
+    "rift--700": {
+      "environmentFill": true
+    },
+    "rift-3300": {
+      "environmentFill": true
+    },
+    "rift-6000": {
+      "environmentFill": true
+    },
+    "shaft-6864": {
+      "bounceProxy": true
+    },
+    "shaft-7136": {
+      "bounceProxy": true
+    },
+    "shaft-7232": {
+      "bounceProxy": true
+    },
+    "shaft-7384": {
+      "bounceProxy": true
+    },
+    "shaft-7464": {
+      "bounceProxy": true
+    },
+    "stone-return-147": {
+      "bounceProxy": true
+    },
+    "stone-return-2784": {
+      "bounceProxy": true
+    },
+    "stone-return-2785": {
+      "bounceProxy": true
+    },
+    "stone-return-4568": {
+      "bounceProxy": true
+    },
+    "stone-return-4581": {
+      "bounceProxy": true
+    },
+    "stone-return-4604": {
+      "bounceProxy": true
+    },
+    "stone-return-9269": {
+      "bounceProxy": true
+    }
+  },
+  "t3_stamp": {
+    "return-beam--3584--1430": {
+      "bounceProxy": true
+    },
+    "return-beam--3584--2630": {
+      "bounceProxy": true
+    },
+    "return-beam--3584-80": {
+      "bounceProxy": true
+    },
+    "return-beam--4608--1430": {
+      "bounceProxy": true
+    },
+    "return-beam--4608--2630": {
+      "bounceProxy": true
+    },
+    "return-beam--4608-80": {
+      "bounceProxy": true
+    },
+    "return-console": {
+      "bounceProxy": true
+    },
+    "return-corner": {
+      "bounceProxy": true
+    },
+    "return-crane--3584": {
+      "bounceProxy": true
+    },
+    "return-crane--4608": {
+      "bounceProxy": true
+    },
+    "return-desk": {
+      "bounceProxy": true
+    },
+    "return-entry": {
+      "bounceProxy": true
+    },
+    "return-lower": {
+      "bounceProxy": true
+    },
+    "return-rail": {
+      "bounceProxy": true
+    },
+    "return-steps": {
+      "bounceProxy": true
+    },
+    "return-transfer": {
+      "bounceProxy": true
+    },
+    "return-upper": {
+      "bounceProxy": true
+    }
+  },
+  "taspir1": {
+    "deck-2562": {
+      "bounceProxy": true
+    },
+    "deck-9059": {
+      "bounceProxy": true
+    },
+    "deck-9082": {
+      "bounceProxy": true
+    },
+    "deck-9092": {
+      "bounceProxy": true
+    },
+    "deck-9187": {
+      "bounceProxy": true
+    }
+  },
+  "taspir2": {
+    "deck-141": {
+      "bounceProxy": true
+    },
+    "deck-142": {
+      "bounceProxy": true
+    },
+    "deck-143": {
+      "bounceProxy": true
+    },
+    "deck-144": {
+      "bounceProxy": true
+    },
+    "deck-7584": {
+      "bounceProxy": true
+    }
+  },
+  "vjun1": {
+    "deck-12792": {
+      "bounceProxy": true
+    },
+    "deck-12808": {
+      "bounceProxy": true
+    },
+    "deck-4817": {
+      "bounceProxy": true
+    },
+    "deck-5888": {
+      "bounceProxy": true
+    },
+    "deck-6799": {
+      "bounceProxy": true
+    },
+    "deck-8704": {
+      "bounceProxy": true
+    },
+    "room-return-5885": {
+      "bounceProxy": true
+    }
+  },
+  "vjun2": {
+    "room-return-13563": {
+      "bounceProxy": true
+    },
+    "room-return-9175": {
+      "bounceProxy": true
+    },
+    "rotunda0-6657": {
+      "bounceProxy": true
+    },
+    "rotunda1-6657": {
+      "bounceProxy": true
+    },
+    "rotunda2-6657": {
+      "bounceProxy": true
+    },
+    "rotunda3-6657": {
+      "bounceProxy": true
+    },
+    "stone-return-13556": {
+      "bounceProxy": true
+    },
+    "stone-return-9243": {
+      "bounceProxy": true
+    }
+  },
+  "vjun3": {
+    "stone-return-5450": {
+      "bounceProxy": true
+    },
+    "stone-return-8023": {
+      "bounceProxy": true
+    }
+  },
+  "yavin1": {
+    "return-flight-deck": {
+      "bounceProxy": true
+    }
+  },
+  "yavin1b": {
+    "return-aisle": {
+      "bounceProxy": true
+    }
+  },
+  "yavin2": {
+    "return-entrance": {
+      "bounceProxy": true
+    },
+    "return-garden": {
+      "bounceProxy": true
+    },
+    "return-turn": {
+      "bounceProxy": true
+    },
+    "return-vault": {
+      "bounceProxy": true
+    }
+  }
+}

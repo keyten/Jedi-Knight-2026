@@ -58,7 +58,6 @@
           "maxLength": 255
         }
       },
-      "additionalProperties": false,
       "required": [
         "kind"
       ]
@@ -87,7 +86,6 @@
           ]
         }
       },
-      "additionalProperties": false,
       "required": [
         "path",
         "up",
@@ -138,9 +136,16 @@
         "luminanceNits": {
           "type": "number",
           "exclusiveMinimum": 0
-        }
+        },
+        "cookie": false,
+        "cosInner": false,
+        "cosOuter": false,
+        "end": false,
+        "falloff": false,
+        "peakCandela": false,
+        "radius": false,
+        "start": false
       },
-      "additionalProperties": false,
       "required": [
         "kind",
         "center",
@@ -181,9 +186,17 @@
         "luminanceNits": {
           "type": "number",
           "exclusiveMinimum": 0
-        }
+        },
+        "center": false,
+        "cookie": false,
+        "cosInner": false,
+        "cosOuter": false,
+        "direction": false,
+        "falloff": false,
+        "peakCandela": false,
+        "right": false,
+        "size": false
       },
-      "additionalProperties": false,
       "required": [
         "kind",
         "start",
@@ -215,9 +228,18 @@
         "peakCandela": {
           "type": "number",
           "exclusiveMinimum": 0
-        }
+        },
+        "cookie": false,
+        "cosInner": false,
+        "cosOuter": false,
+        "direction": false,
+        "end": false,
+        "falloff": false,
+        "luminanceNits": false,
+        "right": false,
+        "size": false,
+        "start": false
       },
-      "additionalProperties": false,
       "required": [
         "kind",
         "center",
@@ -275,9 +297,13 @@
         },
         "cookie": {
           "$ref": "#/$defs/cookie"
-        }
+        },
+        "end": false,
+        "luminanceNits": false,
+        "right": false,
+        "size": false,
+        "start": false
       },
-      "additionalProperties": false,
       "required": [
         "kind",
         "center",
@@ -345,7 +371,6 @@
               "type": "boolean"
             }
           },
-          "additionalProperties": false,
           "required": [
             "direct",
             "indirect",
@@ -354,9 +379,17 @@
             "fog",
             "shadows"
           ]
+        },
+        "bounceProxy": {
+          "type": "boolean"
+        },
+        "transmissionProxy": {
+          "type": "boolean"
+        },
+        "environmentFill": {
+          "type": "boolean"
         }
       },
-      "additionalProperties": false,
       "required": [
         "id",
         "origin",
@@ -383,7 +416,6 @@
           "$ref": "#/$defs/colorY1"
         }
       },
-      "additionalProperties": false,
       "required": [
         "profile",
         "diffuseHorizontalLux",
@@ -420,7 +452,6 @@
           "$ref": "#/$defs/colorY1"
         }
       },
-      "additionalProperties": false,
       "required": [
         "kind",
         "toEmitter",
@@ -502,7 +533,6 @@
           ]
         }
       },
-      "additionalProperties": false,
       "required": [
         "period",
         "dome",
@@ -517,7 +547,6 @@
       }
     }
   },
-  "additionalProperties": false,
   "required": [
     "format",
     "version",
