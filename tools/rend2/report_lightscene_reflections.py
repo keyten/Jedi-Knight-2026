@@ -62,7 +62,22 @@ def inspect_bsp(data, scene):
     return 'none', 0, '-', int(room)
 
 
-def coverage(root, name):
+def assignments(log, name):
+    # Each map load precedes its two shots. Do not borrow a counter from
+    # the previous map when the current map has no assignment pass.
+    prefix = log.split('TEST_'+name+'-cube', 1)[0].rsplit('TEST_', 1)[-1]
+    if 'LightScene room support=1 validated=1 linear=1 probes=1\n' not in prefix:
+        raise ValueError('Expected one stock runtime probe for '+name)
+    rows = re.findall(r'LightScene BSP probes surfaces=(\d+) unbounded=(\d+) unmatched=(\d+) assigned=(\d+)', prefix)
+    if len(rows) != 1:
+        raise ValueError('Expected one BSP assignment pass for '+name)
+    total, unbounded, unmatched, assigned = map(int, rows[0])
+    if total != unbounded + unmatched + assigned:
+        raise ValueError('Inconsistent BSP counts for '+name)
+    return total, unbounded, unmatched, assigned
+
+
+def coverage(root, name, digest, room):
     # SSR debug 11 is the emitter proxy term. With entities off it gives
     # the same background as 8, including non-receiver stages and post FX.
     matches = list(root.glob('tour*/home/OpenJK/screenshots/'+name+'-cube.tga'))
@@ -73,6 +88,11 @@ def coverage(root, name):
     if 'ROOM_DONE' not in log:
         raise ValueError('Incomplete capture '+str(path))
     block = log.split('TEST_'+name+'-cube', 1)[1].split('TEST_', 1)[0]
+    if 'bsp='+digest not in block:
+        raise ValueError('Capture BSP differs from export for '+name)
+    prefix = log.split('TEST_'+name+'-cube', 1)[0].rsplit('TEST_', 1)[-1]
+    if prefix.count('room probe ready=1') != room:
+        raise ValueError('Room capture mismatch for '+name)
     if 'Local owner=LightScene' not in block or 'localDirect=legacy' not in block:
         raise ValueError('Unexpected ownership '+name)
     def hdr(tag):
@@ -85,7 +105,7 @@ def coverage(root, name):
     channels = positive.split()
     peak = ImageChops.lighter(ImageChops.lighter(*channels[:2]), channels[2])
     histogram = peak.histogram()
-    return (sum(histogram[1:]), sum(histogram[3:]), peak.getextrema()[1],
+    return (*assignments(log, name), sum(histogram[1:]), sum(histogram[3:]), peak.getextrema()[1],
             format(hdr('cube') - hdr('emitters'), '.8g'))
 
 
@@ -95,7 +115,7 @@ def main():
     parser.add_argument('captures', type=Path)
     args = parser.parse_args()
     writer = csv.writer(sys.stdout, lineterminator='\n')
-    writer.writerow(('map', 'entity', 'count', 'origin', 'room', 'positive_pixels', 'above_2', 'peak_8bit', 'hdr_roi_delta'))
+    writer.writerow(('map', 'entity', 'count', 'origin', 'room', 'surfaces', 'unbounded', 'unmatched', 'assigned', 'positive_pixels', 'above_2', 'peak_8bit', 'hdr_roi_delta'))
     with ExitStack() as stack:
         files = {}
         for path in sorted(args.base.glob('assets?.pk3')):
@@ -108,9 +128,12 @@ def main():
         for path in exports:
             scene = json.loads(path.read_bytes())
             name = scene['map']
+            if 'cubemaps/'+name+'/env.json' in files:
+                raise ValueError('Environment override takes priority over BSP entities on '+name)
             archive, entry = files['maps/'+name+'.bsp']
-            writer.writerow((name, *inspect_bsp(archive.read(entry), scene),
-                             *coverage(args.captures, name)))
+            inventory = inspect_bsp(archive.read(entry), scene)
+            writer.writerow((name, *inventory,
+                             *coverage(args.captures, name, scene['bspSha256'], inventory[-1])))
 
 
 if __name__ == '__main__':

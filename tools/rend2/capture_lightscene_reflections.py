@@ -161,15 +161,30 @@ def run(args):
             shot('wetmask', 270, 22)
             commands.extend(['r_weatherSurfaceDebug 0'])
             shot('grazing', 270, 22)
-            shot('grazingraw', 270, 22, debug=7)
-            shot('grazingconfidence', 270, 22, debug=6)
-            shot('grazingcube', 270, 22, debug=8)
-            shot('grazinghybrid', 270, 22, debug=9)
-            shot('grazingrough', 270, 22, debug=2)
+            if args.ssr:
+                shot('grazingraw', 270, 22, debug=7)
+                shot('grazingconfidence', 270, 22, debug=6)
+                shot('grazingcube', 270, 22, debug=8)
+                shot('grazinghybrid', 270, 22, debug=9)
+                shot('grazingrough', 270, 22, debug=2)
+                if not args.cube:
+                    shot('grazingbackground', 270, 22, debug=11)
         if args.lamp:
             shot('lamp', 51, -77)
             shot('mirror', 51, 84)
-            shot('mirrorcube', 51, 84, debug=8)
+            if args.ssr:
+                shot('mirrorcube', 51, 84, debug=8)
+                shot('mirrorraw', 51, 84, debug=7)
+                shot('mirrorconfidence', 51, 84, debug=6)
+                shot('mirrorrough', 51, 84, debug=2)
+            shot('mirrorspec', 51, 84, energy=2)
+        if args.wall:
+            # +Y intersects textures/hoth/h_wall_01 at 180 units,
+            # outside the local influence but inside the room.
+            shot('wall', 90, 0)
+            shot('wallcube', 90, 0, debug=8)
+            shot('wallrough', 90, 0, debug=2)
+            shot('wallconfidence', 90, 0, debug=6)
         if args.motion:
             for i in range(6):
                 shot('move'+str(i), yaw=i*12, dx=i*16)
@@ -234,13 +249,13 @@ if __name__ == '__main__':
     for flag in ('room', 'cube', 'ssr', 'local'):
         p.add_argument('--'+flag, type=int, choices=[0,1], default=1)
     p.add_argument('--scene', type=int, choices=[0,1,2], default=2)
-    for flag in ('reload', 'actor', 'motion', 'missing', 'energy', 'wet', 'benchmark', 'survey', 'materials', 'lamp', 'empty'):
+    for flag in ('reload', 'actor', 'motion', 'missing', 'energy', 'wet', 'benchmark', 'survey', 'materials', 'lamp', 'wall', 'empty'):
         p.add_argument('--'+flag, action='store_true')
     args = p.parse_args()
+    if args.wall and (args.maps != ['hoth3'] or not args.ssr or args.actor or args.survey):
+        p.error('Wall route requires hoth3 with SSR and a fixed camera')
     if args.missing and args.empty:
         p.error('Choose either missing or empty')
-    if args.wet and not args.ssr:
-        p.error('Wet receiver diagnostics require SSR')
     if args.reload and (args.survey or args.missing or not args.scene):
         p.error('Reload check requires a published scene and a regular route')
     if args.survey:

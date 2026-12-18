@@ -4407,13 +4407,24 @@ vec3 CalcIBLRadiance(
 	if (u_RoomInfo.w > 0.0)
 	{
 		vec3 offset = u_RoomInfo.xyz + viewDir;
-		vec3 edge = vec3(u_RoomInfo.ww, 57.0) - abs(offset);
-		float weight = smoothstep(0.0, 32.0, min(edge.x, edge.y)) * smoothstep(0.0, 1.0, edge.z);
+		vec2 edge = u_RoomInfo.ww - abs(offset.xy);
+		// offset is probe minus receiver. Keep full weight at the floor
+		// (+56), but fade moving objects over 24 units at the open top.
+		float weight = smoothstep(0.0, 32.0, min(edge.x, edge.y))
+			* smoothstep(-56.0, -32.0, offset.z) * (1.0 - smoothstep(56.0, 57.0, offset.z));
 		if (weight > 0.0)
 		{
 			vec3 ray = reflect(-E, N) - offset / u_RoomInfo.w;
+			// Near a box corner the approximate parallax ray can collapse.
+			// A valid prefiltered mip has positive reference luminance.
+			float rayWeight = smoothstep(0.0, 0.0025, dot(ray, ray));
+			if (rayWeight <= 0.0)
+				return cubeLightColor.rgb;
 			vec4 localLight = textureLod(u_RoomCube, ray, perceptualRoughness * ROUGHNESS_MIPS);
-			float scale = clamp(luma(lighting) / max(localLight.a, 1e-6), 0.0, 1.0);
+			if (!(localLight.a > 0.0))
+				return cubeLightColor.rgb;
+			weight *= rayWeight;
+			float scale = clamp(luma(lighting) / localLight.a, 0.0, 1.0);
 			cubeLightColor.rgb = mix(cubeLightColor.rgb, localLight.rgb * scale, weight);
 			g_iblLightingScale = mix(g_iblLightingScale, scale, weight);
 		}
