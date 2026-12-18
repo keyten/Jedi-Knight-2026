@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "tr_local.h"
+#include "lightscene.h"
 #include "fx/ParticleOrder.h"
 #include "tr_allocator.h"
 #include "tr_lightrecon.h"
@@ -4332,6 +4333,13 @@ static void RB_UpdateEntityConstants(
 		EntityBlock entityBlock = {};
 		const bool character = R_CharacterReceiver(refdef, ent);
 		const bool environment = (r_characterLightSources->integer & CHAR_ENVIRONMENT) != 0;
+		if (r_lightScene->integer == 2 && r_lightSceneGridTrace->integer && !R_SceneGridRequested() &&
+			ent->e.ghoul2 && !(refdef->rdflags & RDF_NOWORLDMODEL) && R_LightSceneSnapshot())
+		{
+			const float *p = ent->e.renderfx & RF_LIGHTING_ORIGIN ? ent->e.lightingOrigin : ent->e.origin;
+			ri.Printf(PRINT_ALL, "GridLegacy %d %p %d %g %g %g\n", tr.frameCount, ent->e.ghoul2,
+				ent->e.hModel, p[0], p[1], p[2]);
+		}
 		const bool sceneGrid = R_SceneGridRequested() && !character && !useIrradiance &&
 			R_SceneGridSample(entityBlock, *ent, *refdef);
 		if (useIrradiance && (character ? environment : (!refdef->resolvedSun.canonical || refdef->resolvedSun.entityDiffuse)))
@@ -5076,6 +5084,25 @@ const void *RB_PostProcess(const void *data)
 	autoExposure = (qboolean)(R_CameraMode() == 2 ||
 		(R_CameraMode() == 0 && (r_autoExposure->integer || r_forceAutoExposure->integer)));
 	const bool toneMap = r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer);
+	if (r_lightScene->integer == 2 && r_lightSceneMeter->integer && tr.linearLight && r_hdr->integer &&
+		srcFbo && srcFbo->width >= 7 && srcFbo->height >= 7 && R_LightSceneSnapshot())
+	{
+		FBO_t *previous = glState.currentFBO;
+		FBO_Bind(srcFbo);
+		// An asynchronous screenshot can leave its pixel pack buffer bound.
+		// Read into client memory, then restore the pending readback state.
+		GLint packBuffer = 0;
+		qglGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer);
+		qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+		float pixels[49][4]{};
+		const int y = Com_Clamp(3, srcFbo->height-4, srcFbo->height*r_lightSceneMeter->integer/100);
+		qglReadPixels(srcFbo->width/2-3, y-3, 7, 7, GL_RGBA, GL_FLOAT, pixels);
+		qglBindBuffer(GL_PIXEL_PACK_BUFFER, packBuffer);
+		FBO_Bind(previous);
+		double sum = 0;
+		for (auto &p : pixels) sum += .2126*p[0]+.7152*p[1]+.0722*p[2];
+		ri.Printf(PRINT_ALL, "SceneMeter %d %d %.9g\n", tr.frameCount, y, sum/49);
+	}
 	RB_UpdateGameplayExposure(srcFbo, dstBox, toneMap && autoExposure && !RB_AODebugBypassesToneMap());
 
 #if 0
