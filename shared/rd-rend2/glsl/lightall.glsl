@@ -2874,6 +2874,29 @@ float SaberAnisotropicShadow(in sampler2DArrayShadow depthMap, in vec3 ray,
 	return shadow / 9.0;
 }
 
+#if defined(USE_SMOKE_SHADOWS)
+uniform sampler3D u_SmokeShadowMap;
+uniform vec2 u_SmokeShadowDepth;
+uniform int u_SmokeShadowSlot; // projected shadow slot + 1, zero disables the lookup
+
+float SmokeShadow(in vec3 position, in int slot)
+{
+	vec4 clip = u_SpotShadowVP[slot] * vec4(position, 1.0);
+	if (clip.w <= u_SmokeShadowDepth.x)
+		return 1.0;
+	vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))))
+		return 1.0;
+
+	// clip.w is linear axial distance, including the interval before the
+	// geometry shadow's near plane. The boundary samples sit at texel centers.
+	float depth = (clip.w - u_SmokeShadowDepth.x) / u_SmokeShadowDepth.y;
+	float layer = min(depth, 1.0) * float(SMOKE_SHADOW_LAYERS - 1);
+	float tau = textureLod(u_SmokeShadowMap, vec3(uv, (layer + 0.5) / float(SMOKE_SHADOW_LAYERS)), 0.0).r;
+	return exp(-tau);
+}
+#endif
+
 // spot light shadow (tr_spotlight.cpp): one perspective view in layer 6 * slot,
 // same near 1 / far radius depth as the cube faces; position already biased
 float SpotShadow(in sampler2DArrayShadow depthMap, in vec3 position, in int slot, in float fovScale)
@@ -3271,6 +3294,10 @@ vec3 EvaluateDynamicLight(
 
 	#if defined(USE_DSHADOWS)
 		float dlightShadow = 1.0;
+		#if defined(USE_SMOKE_SHADOWS)
+		if (shadowLayer >= 0 && spot2.y > 0.5 && shadowLayer + 1 == u_SmokeShadowSlot)
+			attenuation *= SmokeShadow(s.position, shadowLayer);
+		#endif
 		#if defined(USE_RT_DSHADOWS)
 		// r_dlightMode 3: a traced light of this view reads its channel instead of the cube
 		if (rtChannel >= 0 && float(rtChannel) < u_ViewInfo.z)
@@ -4107,6 +4134,7 @@ vec3 EvaluateDynamicLightSimple(
 	in vec3 lightColor,
 	in float lightRadius,
 	in float sourceRadius,
+	in int shadowLayer,
 	in vec4 spot,
 	in vec4 spot2,
 	in float liquidLocal,
@@ -4131,6 +4159,10 @@ vec3 EvaluateDynamicLightSimple(
 	if (spot2.y < -1.5)
 		attenuation = LocalPointAttenuation(L, spot, spot2, sqrLightDist, lightRadius, sourceRadius) / M_PI;
 #endif // USE_LIGHTSCENE_LOCAL
+	#if defined(USE_SMOKE_SHADOWS)
+	if (attenuation > 0.0 && shadowLayer >= 0 && spot2.y > 0.5 && shadowLayer + 1 == u_SmokeShadowSlot)
+		attenuation *= SmokeShadow(position, shadowLayer);
+	#endif
 	vec3 cookie = SpotCookie(-L, spot, spot2, length(position - u_ViewOrigin));
 	#if defined(USE_LIQUID_LOCAL)
 	if (liquidLocal > 0.5)
@@ -4182,6 +4214,7 @@ vec3 CalcDynamicLightContribution(
 		vec3 lightOrigin, lightColor;
 		float lightRadius;
 		float sourceRadius;
+		int shadowLayer;
 		vec4 spot;
 		vec4 spot2;
 		if (fplus)
@@ -4198,6 +4231,7 @@ vec3 CalcDynamicLightContribution(
 			lightColor = light.color;
 			lightRadius = light.radius;
 			sourceRadius = light.sourceRadius;
+			shadowLayer = light.shadowSlot;
 			spot = FPlusSpot(light, lightIndex, spot2);
 		}
 		else
@@ -4210,6 +4244,7 @@ vec3 CalcDynamicLightContribution(
 			sourceRadius = u_Lights[k].physical.x;
 			spot = u_Lights[k].spot;
 			spot2 = u_Lights[k].spot2;
+			shadowLayer = spot2.y < -0.5 ? -1 : k;
 		}
 		if (SpotDebugSkipLight(spot2.x))
 			continue;
@@ -4223,7 +4258,7 @@ vec3 CalcDynamicLightContribution(
 		}
 #endif
 		outLight += EvaluateDynamicLightSimple(position, N, lightOrigin, lightColor,
-			lightRadius, sourceRadius, spot, spot2, liquidLocal, liquidFootprint);
+			lightRadius, sourceRadius, shadowLayer, spot, spot2, liquidLocal, liquidFootprint);
 	}
 	return outLight;
 #endif

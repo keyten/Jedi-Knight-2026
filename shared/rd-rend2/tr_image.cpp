@@ -5643,6 +5643,9 @@ void R_InitImages( void ) {
 	// create default texture and white texture
 	R_CreateBuiltinImages();
 	R_InitDetailTextures();
+	if (R_SmokeShadowsEnabled())
+		tr.smokeShadowImage = R_CreateImage3D("*smokeShadow", nullptr, SMOKE_SHADOW_SIZE, SMOKE_SHADOW_SIZE,
+			SMOKE_SHADOW_LAYERS, GL_R16F);
 }
 
 /*

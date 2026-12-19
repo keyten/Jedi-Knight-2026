@@ -515,6 +515,13 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_CloudHistoryMap",		GLSL_INT, 1 },
 	{ "u_CloudHistoryDepthMap",	GLSL_INT, 1 },
 	{ "u_CloudShadow",			GLSL_VEC4, 2 },
+	{ "u_SmokeShadowMap",         GLSL_INT, 1 },
+	{ "u_SmokeShadowSlot",        GLSL_INT, 1 },
+	{ "u_SmokeShadowDepth",       GLSL_VEC2, 1 },
+	{ "u_SmokeShadowRay",         GLSL_VEC4, 3 },
+	{ "u_SmokeShadowCount",       GLSL_INT, 1 },
+	{ "u_SmokeShadowCenter",      GLSL_VEC4, MAX_SMOKE_SHADOW_CASTERS },
+	{ "u_SmokeShadowExtent",      GLSL_VEC4, MAX_SMOKE_SHADOW_CASTERS },
 	{ "u_CloudShadowMap",		GLSL_INT, 1 },
 
 	{ "u_Water",				GLSL_VEC4, WATER_UNIFORM_VEC4S },
@@ -4568,6 +4575,7 @@ static int GLSL_LoadGPUProgramLightAll(
 	const bool useBevelNormals = R_BevelEnabled();
 	const bool useSkyDiffuse = R_SkyDiffuseSupported();
 	const bool reflectedCaustics = liquidLibrary && R_WaterReflectionCausticsEnabled();
+	const bool smokeShadows = R_SmokeShadowsEnabled();
 	for ( int i = 0; i < LIGHTDEF_COUNT; i++ )
 	{
 		int lightType = i & LIGHTDEF_LIGHTTYPE_MASK;
@@ -4658,6 +4666,9 @@ static int GLSL_LoadGPUProgramLightAll(
 			}
 			if (r_dlightMode->integer >= 2)
 				Q_strcat(extradefines, sizeof(extradefines), "#define USE_DSHADOWS\n");
+			if (smokeShadows)
+				Q_strcat(extradefines, sizeof(extradefines), va(
+					"#define USE_SMOKE_SHADOWS\n#define SMOKE_SHADOW_LAYERS %d\n", SMOKE_SHADOW_LAYERS));
 
 			switch (lightType)
 			{
@@ -4946,6 +4957,7 @@ static int GLSL_LoadGPUProgramLightAll(
 			GLSL_SetUniformInt(program, UNIFORM_LIQUIDCAUSTICMAP, TB_LIQUIDCAUSTICS);
 			GLSL_SetUniformInt(program, UNIFORM_WATERREFLECTIONCAUSTICMAP, TB_WATERREFLECTIONCAUSTIC);
 			GLSL_SetUniformInt(program, UNIFORM_CLOUDSHADOWMAP, TB_CLOUDSHADOW);
+			GLSL_SetUniformInt(program, UNIFORM_SMOKESHADOWMAP, TB_SMOKE_SHADOW);
 			if ( variant == 1 )
 				GLSL_SetPomSilhouetteUnits(program);
 			qglUseProgram(0);
@@ -7870,6 +7882,15 @@ static void GLSL_RunStartupLoaders( ShaderProgramBuilder& builder, Allocator& al
 	numEtc += GLSL_LoadGPUProgramWaterFoamField(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramWaterInteractionField(builder, allocator);
 	numEtc += GLSL_LoadGPUProgramForwardPlusCluster(allocator);
+	if (R_SmokeShadowsEnabled())
+	{
+		char defines[128];
+		Com_sprintf(defines, sizeof(defines), "#define MAX_SMOKE_SHADOW_CASTERS %d\n#define SMOKE_SHADOW_LAYERS %d\n",
+			MAX_SMOKE_SHADOW_CASTERS, SMOKE_SHADOW_LAYERS);
+		if (GLSL_LoadComputeProgram(&tr.smokeShadowShader, "smoke_shadow",
+				fallback_smoke_shadowProgram, defines, allocator, MODERN_IMAGE_LOAD_STORE))
+			++numEtc;
+	}
 	if (r_cubeMapping->integer || r_glassSurface->integer)
 		numEtc += GLSL_LoadGPUProgramPrefilterEnvMap(builder, allocator);
 	if (r_diffuseIBL->integer)
@@ -8156,6 +8177,7 @@ void GLSL_ShutdownGPUShaders(void)
 
 	GLSL_DeleteGPUShader(&tr.volumetricInjectShader);
 	GLSL_DeleteGPUShader(&tr.volumetricIntegrateShader);
+	GLSL_DeleteGPUShader(&tr.smokeShadowShader);
 	GLSL_DeleteGPUShader(&tr.volumetricInjectComputeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricInjectSmallShader);
 	GLSL_DeleteGPUShader(&tr.volumetricInjectSmallComputeShader);
