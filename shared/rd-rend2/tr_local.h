@@ -103,6 +103,9 @@ enum { LIQUID_WATER, LIQUID_SLIME, LIQUID_LAVA, LIQUID_CLASSES };
 // the froxel frustum reach the VolumetricParticles block, listed per slice in
 // a pool of VOL_PARTICLE_POOL 16 bit indices.
 #define MAX_REF_VOL_PARTICLES 1024
+#define MAX_SMOKE_SHADOW_CASTERS 96
+#define SMOKE_SHADOW_SIZE 256
+#define SMOKE_SHADOW_LAYERS 16
 #define MAX_GPU_VOL_PARTICLES 128	// UBO budget (see VolumetricParticlesBlock)
 #define VOL_PARTICLE_POOL     2560
 #define MAX_GPU_EMISSIVE_PARTICLES 24	// emissive ones among them (UBO budget, own slots)
@@ -321,6 +324,7 @@ extern cvar_t	*r_volumetricAreaLights;
 extern cvar_t	*r_volumetricFogReset;
 extern cvar_t	*r_volumetricFogDebug;
 extern cvar_t	*r_volumetricParticles;
+extern cvar_t	*r_smokeShadows;
 extern cvar_t	*r_volumetricWater;
 extern cvar_t	*r_volumetricWaterActive;
 extern cvar_t	*r_volumetricWaterSurfaces;
@@ -2126,7 +2130,8 @@ enum
 	TB_SSDM_MODEL_HIT     = 35, // entity light-grid textures use the world SSDM slots
 	TB_SSDM_MODEL_COORD   = 36,
 	TB_ROOM_CUBE = 37,
-	MAX_TEXTURE_UNITS = 38	// glstate_t bookkeeping, GL_SelectTexture limit
+	TB_SMOKE_SHADOW = 38,
+	MAX_TEXTURE_UNITS = 39	// glstate_t bookkeeping, GL_SelectTexture limit
 };
 
 // linear depth mip levels of the GTAO depth chain (tr_ao.cpp)
@@ -3311,6 +3316,13 @@ typedef enum
 	UNIFORM_CLOUDHISTORYMAP,	// r_clouds resolve: previous frame (TB_SSAOMAP)
 	UNIFORM_CLOUDHISTORYDEPTHMAP,	// r_clouds resolve: previous cloud distance (TB_EMISSIVEMAP)
 	UNIFORM_CLOUDSHADOW,		// vec4[2] r_cloudShadows lookup: centre, 1 / extent, ground z; sun xy / z, strength, enabled
+	UNIFORM_SMOKESHADOWMAP,
+	UNIFORM_SMOKESHADOWSLOT,
+	UNIFORM_SMOKESHADOWDEPTH,
+	UNIFORM_SMOKESHADOWRAY,
+	UNIFORM_SMOKESHADOWCOUNT,
+	UNIFORM_SMOKESHADOWCENTER,
+	UNIFORM_SMOKESHADOWEXTENT,
 	UNIFORM_CLOUDSHADOWMAP,		// r_cloudShadows: sun transmittance of the clouds (TB_CLOUDSHADOW)
 
 	UNIFORM_WATER,				// vec4[WATER_UNIFORM_VEC4S] water surface parameters, see watersurface.glsl
@@ -4941,6 +4953,7 @@ typedef struct trGlobals_s {
 	image_t					*froxelExtinctionImage[2];	// froxel fog (r_volumetricFogRGBExtinction): injected sigma_t.rgb, history ping-pong with froxelInjectImage
 	image_t					*froxelTransmittanceImage;	// froxel fog (r_volumetricFogRGBExtinction): integrated T.rgb
 	image_t					*froxelCarryTImage[2];	// froxel fog (r_volumetricFogRGBExtinction): T.rgb between slices
+	image_t					*smokeShadowImage;
 	image_t					*froxelMediaImage;	// froxel fog: extinction of this frame, no history (r_volumetricSelfShadow light rays)	// froxel fog: tiling density noise, r = macro, g = detail (64^3, mips)
 	// shared screen-space infrastructure (tr_screenspace.cpp)
 	image_t					*screenNormalImage;	// rg = octahedral world normal, b = roughness, a = SSR receiver
@@ -5172,6 +5185,7 @@ typedef struct trGlobals_s {
 	shaderProgram_t volumetricInjectSmallShader;
 	shaderProgram_t volumetricIntegrateShader;
 	shaderProgram_t volumetricInjectComputeShader;
+	shaderProgram_t smokeShadowShader;
 	shaderProgram_t volumetricMediaComputeShader;	// r_volumetricSelfShadow media pass
 	shaderProgram_t volumetricInjectSmallComputeShader;
 	shaderProgram_t volumetricMediaSmallComputeShader;
@@ -7158,6 +7172,9 @@ qboolean RB_CloudsActive(void);
 void RB_CloudsDrawSunEarly(void);
 void RB_CloudsComposite(void);
 void RB_CloudsSunRaysMask(void);
+bool R_SmokeShadowsEnabled();
+void RB_SmokeShadowBuild();
+void RB_SmokeShadowBind(class UniformDataWriter &uniformDataWriter, class SamplerBindingsWriter &samplerBindingsWriter);
 void RB_CloudShadowBind(class UniformDataWriter &uniformDataWriter, class SamplerBindingsWriter &samplerBindingsWriter);
 qboolean RB_CloudShadowBindDirect(shaderProgram_t *sp);
 int R_CloudShadowKey(void);

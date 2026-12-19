@@ -159,6 +159,7 @@ file(GLOB SPRend2GLSLFiles "${SharedDir}/rd-rend2/glsl/*.glsl")
 # Keep newly added shader libraries visible to already-configured build trees;
 # the glob alone does not make CMake watch for new files.
 list(APPEND SPRend2GLSLFiles
+	"${SharedDir}/rd-rend2/glsl/smoke_shadow.glsl"
 	"${SharedDir}/rd-rend2/glsl/ssdm.glsl"
 	"${SharedDir}/rd-rend2/glsl/ssdm_geometry.glsl"
 	"${SharedDir}/rd-rend2/glsl/ssdm_capture.glsl"

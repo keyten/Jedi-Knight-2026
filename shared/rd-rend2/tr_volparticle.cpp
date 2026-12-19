@@ -49,6 +49,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include "fx/FxPhysicalizationAggregate.h"
 
 extern int r_volumetricParticlesRejected;	// tr_scene.cpp
@@ -363,6 +364,170 @@ or one of the previous frame that vanished (its history is dropped).
 qboolean R_VolParticlesEnabled( void )
 {
 	return (qboolean)(r_volumetricParticles->integer && !R_CompareOff(RC_VOLPARTICLES));
+}
+
+bool R_SmokeShadowsEnabled()
+{
+	if (!r_smokeShadows->integer || r_dlightMode->integer < 2 ||
+		!R_HasModernFeatures(MODERN_COMPUTE | MODERN_IMAGE_LOAD_STORE))
+		return false;
+
+	GLint combinedUnits = 0;
+	qglGetIntegerv(GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &combinedUnits);
+	return combinedUnits > TB_SMOKE_SHADOW;
+}
+
+static vec2_t s_smokeShadowDepth;
+static int s_smokeShadowSlot; // zero or the current view's projected shadow slot + 1
+
+void RB_SmokeShadowBuild()
+{
+	s_smokeShadowSlot = 0;
+	if (!tr.smokeShadowShader.program || !tr.smokeShadowImage || !R_VolParticlesEnabled() ||
+		backEnd.viewParms.viewParmType != VPT_MAIN || (backEnd.viewParms.flags & (VPF_DEPTHSHADOW | VPF_SHADER_WARMUP)) ||
+		(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) || !backEnd.refdef.num_volParticles)
+		return;
+
+	const trRefdef_t &refdef = backEnd.refdef;
+	bool hasSpot = false;
+	for (int i = 0; i < refdef.num_dlights; ++i)
+		hasSpot |= refdef.dlights[i].spotShadowSlot >= 0;
+	if (!hasSpot)
+		return;
+
+	// Start from the live scene submissions. The fog list has already been
+	// culled by the camera and includes retired particles for history.
+	volParticleEval_t media[MAX_REF_VOL_PARTICLES];
+	int numMedia = 0;
+	for (int i = 0; i < refdef.num_volParticles; ++i)
+	{
+		volParticleEval_t &medium = media[numMedia];
+		if (R_VolParticleEvaluate(&refdef.volParticles[i], &medium) &&
+			medium.extinction > 0.0f && std::isfinite(medium.extinction))
+			++numMedia;
+	}
+	if (fx_physicalizationAggregate->integer == 1)
+		numMedia = FxPhysical::CoalesceExact(media, numMedia);
+	if (!numMedia)
+		return;
+
+	struct caster_t
+	{
+		int index;
+		float importance;
+	};
+	caster_t casters[MAX_REF_VOL_PARTICLES];
+	int numCasters = 0;
+	const dlight_t *selected = nullptr;
+	for (int i = 0; i < refdef.num_dlights; ++i)
+	{
+		const dlight_t &light = refdef.dlights[i];
+		if (light.spotShadowSlot < 0 || light.spotShadowSlot >= MAX_DLIGHT_SHADOWS ||
+			(selected && light.spotShadowSlot >= selected->spotShadowSlot))
+			continue;
+
+		int count = 0;
+		for (int j = 0; j < numMedia; ++j)
+		{
+			const volParticleEval_t &medium = media[j];
+			vec3_t offset;
+			VectorSubtract(medium.center, light.origin, offset);
+			const float distanceSquared = DotProduct(offset, offset);
+			const float reach = light.radius + medium.radius;
+			if (distanceSquared > reach * reach || !R_SpotSphereInCone(&light, medium.center, medium.radius))
+				continue;
+
+			// Favor optically thick, large foreground casters if the upload fills.
+			const float size = medium.radius;
+			casters[count++] = { j, medium.extinction * size * size * size / MAX(size * size, distanceSquared) };
+		}
+		if (count)
+		{
+			selected = &light;
+			numCasters = count;
+			// Slot zero already has the highest shadow priority.
+			if (light.spotShadowSlot == 0)
+				break;
+		}
+	}
+	if (!selected)
+		return;
+
+	const int numUploaded = MIN(numCasters, MAX_SMOKE_SHADOW_CASTERS);
+	if (numUploaded < numCasters)
+		std::partial_sort(casters, casters + numUploaded, casters + numCasters,
+			[](const caster_t &a, const caster_t &b)
+			{
+				return a.importance != b.importance ? a.importance > b.importance : a.index < b.index;
+			});
+
+	float nearDepth = selected->radius;
+	float farDepth = 0.0f;
+	vec4_t centers[MAX_SMOKE_SHADOW_CASTERS];
+	vec4_t extents[MAX_SMOKE_SHADOW_CASTERS];
+	for (int i = 0; i < numUploaded; ++i)
+	{
+		const volParticleEval_t &medium = media[casters[i].index];
+		VectorSubtract(medium.center, selected->origin, centers[i]);
+		centers[i][3] = medium.extinction;
+		VectorCopy(medium.invExtent, extents[i]);
+		extents[i][3] = medium.inner;
+
+		// Fit the layers to the casters instead of wasting depth resolution
+		// on empty space up to the light's full radius.
+		const float axial = DotProduct(centers[i], selected->spotDir);
+		vec3_t projectedAxes;
+		for (int axis = 0; axis < 3; ++axis)
+			projectedAxes[axis] = selected->spotDir[axis] / medium.invExtent[axis];
+		const float extent = VectorLength(projectedAxes);
+		nearDepth = MIN(nearDepth, axial - extent);
+		farDepth = MAX(farDepth, axial + extent);
+	}
+	nearDepth = MAX(nearDepth, 0.0f);
+	farDepth = MIN(farDepth, selected->radius);
+	if (farDepth <= nearDepth)
+		return;
+	s_smokeShadowDepth[0] = nearDepth;
+	s_smokeShadowDepth[1] = farDepth - nearDepth;
+
+	// Reconstruct axial rays matching the exact projection used by lightall.
+	// Rows x and y are scaled right/up, and row w is the unit forward axis.
+	const float *vp = selected->spotShadowVP;
+	vec4_t ray[3] = {
+		{ vp[0], vp[4], vp[8], 0.0f },
+		{ vp[1], vp[5], vp[9], 0.0f },
+		{ vp[3], vp[7], vp[11], 0.0f }
+	};
+	const float rightScale = 1.0f / DotProduct(ray[0], ray[0]);
+	const float upScale = 1.0f / DotProduct(ray[1], ray[1]);
+	VectorScale(ray[0], rightScale, ray[0]);
+	VectorScale(ray[1], upScale, ray[1]);
+	const int timer = RB_ScreenBeginTimer("Smoke shadow map");
+	shaderProgram_t *program = &tr.smokeShadowShader;
+	GLSL_BindProgram(program);
+	GLSL_SetUniformVec2(program, UNIFORM_SMOKESHADOWDEPTH, s_smokeShadowDepth);
+	GLSL_SetUniformVec4N(program, UNIFORM_SMOKESHADOWRAY, ray[0], ARRAY_LEN(ray));
+	GLSL_SetUniformInt(program, UNIFORM_SMOKESHADOWCOUNT, numUploaded);
+	GLSL_SetUniformVec4N(program, UNIFORM_SMOKESHADOWCENTER, centers[0], numUploaded);
+	GLSL_SetUniformVec4N(program, UNIFORM_SMOKESHADOWEXTENT, extents[0], numUploaded);
+	// Earlier views may still be sampling the single shared map.
+	qglMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+	qglBindImageTexture(0, tr.smokeShadowImage->texnum, 0, GL_TRUE, 0, GL_WRITE_ONLY, GL_R16F);
+	qglDispatchCompute(SMOKE_SHADOW_SIZE / 8, SMOKE_SHADOW_SIZE / 8, 1);
+	qglMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
+	qglBindImageTexture(0, 0, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R16F);
+	RB_ScreenEndTimer(timer);
+	s_smokeShadowSlot = selected->spotShadowSlot + 1;
+}
+
+void RB_SmokeShadowBind(UniformDataWriter &uniformDataWriter, SamplerBindingsWriter &samplerBindingsWriter)
+{
+	uniformDataWriter.SetUniformInt(UNIFORM_SMOKESHADOWSLOT, s_smokeShadowSlot);
+	if (s_smokeShadowSlot)
+	{
+		uniformDataWriter.SetUniformVec2(UNIFORM_SMOKESHADOWDEPTH, s_smokeShadowDepth);
+		samplerBindingsWriter.AddStaticImage(tr.smokeShadowImage, TB_SMOKE_SHADOW);
+	}
 }
 
 qboolean R_VolParticlesInFrustum( const viewParms_t *view, const trRefdef_t *refdef, float farZ )

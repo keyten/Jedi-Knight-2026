@@ -2658,6 +2658,8 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 			if (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
 				r_dlightMode->integer > 1)
 				samplerBindingsWriter.AddStaticImage(tr.pointShadowArrayImage, TB_SHADOWMAPARRAY);
+			if (enableDLights && r_smokeShadows->integer)
+				RB_SmokeShadowBind(uniformDataWriter, samplerBindingsWriter);
 
 			// Forward+: the view's cluster lists pick the lights (u_LightMask
 			// only enables them); a view without a grid gets no dynamic light
