@@ -4,6 +4,7 @@ layout(r16f, binding = 0) writeonly uniform image3D u_SmokeShadowOutput;
 
 uniform vec2 u_SmokeShadowDepth; // near and span in axial world units
 uniform vec4 u_SmokeShadowRay[3]; // right, up, forward
+uniform int u_SmokeShadowParallel;
 uniform int u_SmokeShadowCount;
 uniform vec4 u_SmokeShadowCenter[MAX_SMOKE_SHADOW_CASTERS]; // xyz relative to the light, w: extinction
 uniform vec4 u_SmokeShadowExtent[MAX_SMOKE_SHADOW_CASTERS]; // xyz: inverse axes, w: inner shell
@@ -20,7 +21,10 @@ void main()
 {
 	ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
 	vec2 ndc = (vec2(pixel) + 0.5) * 2.0 / vec2(imageSize(u_SmokeShadowOutput).xy) - 1.0;
-	vec3 ray = u_SmokeShadowRay[2].xyz + ndc.x * u_SmokeShadowRay[0].xyz + ndc.y * u_SmokeShadowRay[1].xyz;
+	vec3 lateral = ndc.x * u_SmokeShadowRay[0].xyz + ndc.y * u_SmokeShadowRay[1].xyz;
+	bool parallel = u_SmokeShadowParallel != 0;
+	vec3 ray = u_SmokeShadowRay[2].xyz + (parallel ? vec3(0.0) : lateral);
+	vec3 rayOrigin = parallel ? lateral : vec3(0.0);
 	// ray is parameterized by axial world distance. Multiply by its length
 	// to convert an axial interval into the distance traveled by the light.
 	float rayLength = length(ray);
@@ -35,7 +39,7 @@ void main()
 	{
 		vec4 center = u_SmokeShadowCenter[i];
 		vec4 extent = u_SmokeShadowExtent[i];
-		vec3 origin = -center.xyz * extent.xyz;
+		vec3 origin = (rayOrigin - center.xyz) * extent.xyz;
 		vec3 dir = ray * extent.xyz;
 		float a = dot(dir, dir);
 		float closest = -dot(origin, dir) / a;

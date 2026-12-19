@@ -35,14 +35,17 @@ def check():
                            (src / 'tr_local.h').read_text(), re.M)
     defines = ''.join(f'#define {name} {value}\n' for name, value in constants)
     shadow = compute(defines + (src / 'glsl/smoke_shadow.glsl').read_text())
-    lightall = (src / 'glsl/lightall.glsl').read_text().split('uniform sampler3D u_SmokeShadowMap;', 1)[1]
-    lookup = lightall.split('#endif', 1)[0]
+    lightall = (src / 'glsl/lightall.glsl').read_text()
+    lookup = lightall[lightall.index('float SmokeShadowTransmittance'):].split('#endif', 1)[0]
+    sun = lightall[lightall.index('uniform sampler3D u_SmokeSunShadowMap'):].split('#endif', 1)[0]
+    spot = lightall[lightall.index('uniform sampler3D u_SmokeShadowMap;'):].split('#endif', 1)[0]
     probe = compute(defines + '''
 const mat4 u_SpotShadowVP[1] = mat4[](mat4(
     1, 0, 0, 0,  0, 1, 0, 0,  0, 0, 0, 1,  0, 0, 0, 0));
-uniform sampler3D u_SmokeShadowMap;''' + lookup + '''
+''' + lookup + sun + spot + '''
 layout(local_size_x = 6) in;
 layout(r16f, binding = 0) writeonly uniform image3D result;
+uniform int u_TestSun;
 
 void main()
 {
@@ -52,7 +55,9 @@ void main()
     vec3 p = vec3(z / 32.0, z / 32.0, z);
     if (x == 0)
         p = vec3(120, 0, 65); // outside the spotlight projection
-    imageStore(result, ivec3(x, 0, 0), vec4(SmokeShadow(p, 0)));
+    vec3 sunPos = vec3(x == 0 ? 120.0 : 0.125, 0.125, z - 72.0) + vec3(43, -27, 123);
+    float light = u_TestSun != 0 ? SmokeSunShadow(sunPos) : SmokeShadow(p, 0);
+    imageStore(result, ivec3(x, 0, 0), vec4(light));
 }
 ''')
     size = 32
@@ -67,34 +72,45 @@ void main()
     uniform1 = gl('glUniform1i', None, I, I)
     bind_texture = gl('glBindTexture', None, U, U)
 
-    def samples(casters):
+    def samples(casters, sun, active=True):
         use(shadow)
-        depth(location(shadow, b'u_SmokeShadowDepth'), 44, 60)
-        uniform4(shadow, 'u_SmokeShadowRay[0]', 1, 0, 0, 0)
-        uniform4(shadow, 'u_SmokeShadowRay[1]', 0, 1, 0, 0)
+        near = -28 if sun else 44
+        depth(location(shadow, b'u_SmokeShadowDepth'), near, 60)
+        scale = 4 if sun else 1
+        uniform4(shadow, 'u_SmokeShadowRay[0]', scale, 0, 0, 0)
+        uniform4(shadow, 'u_SmokeShadowRay[1]', 0, scale, 0, 0)
         uniform4(shadow, 'u_SmokeShadowRay[2]', 0, 0, 1, 0)
+        uniform1(location(shadow, b'u_SmokeShadowParallel'), sun)
         uniform1(location(shadow, b'u_SmokeShadowCount'), len(casters))
         for i, (z, extinction) in enumerate(casters):
-            uniform4(shadow, f'u_SmokeShadowCenter[{i}]', z / 32, z / 32, z, extinction)
+            center = (0.125, 0.125, z - 72) if sun else (z / 32, z / 32, z)
+            uniform4(shadow, f'u_SmokeShadowCenter[{i}]', *center, extinction)
             uniform4(shadow, f'u_SmokeShadowExtent[{i}]', 1/8, 1/8, 1/8, 0.6)
         dispatch(shadow, shadow_map, size // 8)
         use(probe)
+        uniform1(location(probe, b'u_TestSun'), sun)
         depth(location(probe, b'u_SmokeShadowDepth'), 44, 60)
+        depth(location(probe, b'u_SmokeSunShadowDepth'), -28, 60 if active else 0)
+        for i, row in enumerate(((0.25, 0, 0, 0), (0, 0.25, 0, 0), (0, 0, 1, 0), (43, -27, 123, 0))):
+            uniform4(probe, f'u_SmokeSunShadowProjection[{i}]', *row)
         bind_texture(0x806F, shadow_map)
         dispatch(probe, output, 1)
         return read(output, 24)[::4]
 
-    clear = samples([])
-    one = samples([(62, 0.15)])
-    two = samples([(62, 0.15), (86, 0.15)])
-    assert clear == [1.0] * 6, clear
-    assert one[:3] == two[:3] == [1.0] * 3, (one, two)
-    assert 1 > one[3] == two[3] > one[4] == one[5], (one, two)
-    expected = math.exp(-0.15 * 16 * 0.8)
-    assert abs(one[5] - expected) < 0.004, (one, expected)
-    assert two[4] == two[5] and abs(two[5] - expected ** 2) < 0.004, two
-    assert samples([]) == clear  # no smoke from the previous dispatch
-    print('PASS: clear, before/inside/behind smoke, overlapping optical depths and projection bounds')
+    for sun in (False, True):
+        clear = samples([], sun)
+        one = samples([(62, 0.15)], sun)
+        two = samples([(62, 0.15), (86, 0.15)], sun)
+        assert clear == [1.0] * 6, (sun, clear)
+        assert one[:3] == two[:3] == [1.0] * 3, (sun, one, two)
+        assert 1 > one[3] == two[3] > one[4] == one[5], (sun, one, two)
+        expected = math.exp(-0.15 * 16 * 0.8)
+        assert abs(one[5] - expected) < 0.004, (sun, one, expected)
+        assert two[4] == two[5] and abs(two[5] - expected ** 2) < 0.004, (sun, two)
+        assert samples([], sun) == clear  # no smoke from the previous dispatch
+        if sun:
+            assert samples([(62, 0.15)], sun, active=False) == clear
+    print('PASS: spot and sun maps, before/inside/behind smoke, accumulated depths and projection bounds')
 
 
 if __name__ == '__main__':

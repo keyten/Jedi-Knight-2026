@@ -5718,7 +5718,7 @@ static const void *RB_DrawSurfs(const void *data) {
 			SetViewportAndScissor();
 		}
 		phaseEnd(SHADOWPROF_CLOUDS);
-		if (r_smokeShadows->integer)
+		if (r_smokeShadows->integer || r_smokeSunShadows->integer)
 			RB_SmokeShadowBuild();
 
 		const double recordExecuteBefore = prof.us[SHADOWPROF_RECORD] + prof.us[SHADOWPROF_EXECUTE];

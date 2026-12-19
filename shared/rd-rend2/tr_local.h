@@ -325,6 +325,7 @@ extern cvar_t	*r_volumetricFogReset;
 extern cvar_t	*r_volumetricFogDebug;
 extern cvar_t	*r_volumetricParticles;
 extern cvar_t	*r_smokeShadows;
+extern cvar_t	*r_smokeSunShadows;
 extern cvar_t	*r_volumetricWater;
 extern cvar_t	*r_volumetricWaterActive;
 extern cvar_t	*r_volumetricWaterSurfaces;
@@ -2131,7 +2132,8 @@ enum
 	TB_SSDM_MODEL_COORD   = 36,
 	TB_ROOM_CUBE = 37,
 	TB_SMOKE_SHADOW = 38,
-	MAX_TEXTURE_UNITS = 39	// glstate_t bookkeeping, GL_SelectTexture limit
+	TB_SMOKE_SUN_SHADOW = 39,
+	MAX_TEXTURE_UNITS = 40	// glstate_t bookkeeping, GL_SelectTexture limit
 };
 
 // linear depth mip levels of the GTAO depth chain (tr_ao.cpp)
@@ -3320,6 +3322,10 @@ typedef enum
 	UNIFORM_SMOKESHADOWSLOT,
 	UNIFORM_SMOKESHADOWDEPTH,
 	UNIFORM_SMOKESHADOWRAY,
+	UNIFORM_SMOKESHADOWPARALLEL,
+	UNIFORM_SMOKESUNSHADOWMAP,
+	UNIFORM_SMOKESUNSHADOWPROJECTION,
+	UNIFORM_SMOKESUNSHADOWDEPTH,
 	UNIFORM_SMOKESHADOWCOUNT,
 	UNIFORM_SMOKESHADOWCENTER,
 	UNIFORM_SMOKESHADOWEXTENT,
@@ -4954,6 +4960,7 @@ typedef struct trGlobals_s {
 	image_t					*froxelTransmittanceImage;	// froxel fog (r_volumetricFogRGBExtinction): integrated T.rgb
 	image_t					*froxelCarryTImage[2];	// froxel fog (r_volumetricFogRGBExtinction): T.rgb between slices
 	image_t					*smokeShadowImage;
+	image_t					*smokeSunShadowImage;
 	image_t					*froxelMediaImage;	// froxel fog: extinction of this frame, no history (r_volumetricSelfShadow light rays)	// froxel fog: tiling density noise, r = macro, g = detail (64^3, mips)
 	// shared screen-space infrastructure (tr_screenspace.cpp)
 	image_t					*screenNormalImage;	// rg = octahedral world normal, b = roughness, a = SSR receiver
@@ -7173,7 +7180,9 @@ void RB_CloudsDrawSunEarly(void);
 void RB_CloudsComposite(void);
 void RB_CloudsSunRaysMask(void);
 bool R_SmokeShadowsEnabled();
+bool R_SmokeSunShadowsEnabled();
 void RB_SmokeShadowBuild();
+void RB_SmokeSunShadowBind(class UniformDataWriter &uniformDataWriter, class SamplerBindingsWriter &samplerBindingsWriter);
 void RB_SmokeShadowBind(class UniformDataWriter &uniformDataWriter, class SamplerBindingsWriter &samplerBindingsWriter);
 void RB_CloudShadowBind(class UniformDataWriter &uniformDataWriter, class SamplerBindingsWriter &samplerBindingsWriter);
 qboolean RB_CloudShadowBindDirect(shaderProgram_t *sp);

@@ -935,6 +935,38 @@ uniform sampler2DArray u_ShadowMap;
 uniform sampler2DArrayShadow u_ShadowMap;
 #endif
 
+#if defined(USE_SMOKE_SHADOWS) || defined(USE_SMOKE_SUN_SHADOWS)
+float SmokeShadowTransmittance(sampler3D shadowMap, vec2 ndc, vec2 depth, float axial)
+{
+	if (axial <= depth.x || any(greaterThan(abs(ndc), vec2(1.0))))
+		return 1.0;
+
+	float layer = min((axial - depth.x) / depth.y, 1.0) * float(SMOKE_SHADOW_LAYERS - 1);
+	vec3 coord = vec3(ndc * 0.5 + 0.5, (layer + 0.5) / float(SMOKE_SHADOW_LAYERS));
+	return exp(-textureLod(shadowMap, coord, 0.0).r);
+}
+#endif
+
+#if defined(USE_SMOKE_SUN_SHADOWS)
+uniform sampler3D u_SmokeSunShadowMap;
+uniform vec4 u_SmokeSunShadowProjection[4]; // scaled right/up, forward, origin
+uniform vec2 u_SmokeSunShadowDepth; // near, span; zero span when inactive
+
+float SmokeSunShadow(vec3 position)
+{
+	if (u_SmokeSunShadowDepth.y <= 0.0)
+		return 1.0;
+
+	vec3 offset = position - u_SmokeSunShadowProjection[3].xyz;
+	vec2 ndc = vec2(dot(offset, u_SmokeSunShadowProjection[0].xyz),
+		dot(offset, u_SmokeSunShadowProjection[1].xyz));
+	float axial = dot(offset, u_SmokeSunShadowProjection[2].xyz);
+	float transmittance = SmokeShadowTransmittance(u_SmokeSunShadowMap, ndc, u_SmokeSunShadowDepth, axial);
+	float edge = max(abs(ndc.x), abs(ndc.y));
+	return mix(transmittance, 1.0, smoothstep(0.9, 1.0, edge));
+}
+#endif
+
 #if defined(USE_CLOUD_SHADOWS)
 // cloud shadows (r_cloudShadows, tr_clouds.cpp): the clouds' sun transmittance on a ground plane around the
 // camera; a point below the clouds slides along the sun onto that plane. u_CloudShadow[0]: centre xy, 1 / extent
@@ -2882,18 +2914,11 @@ uniform int u_SmokeShadowSlot; // projected shadow slot + 1, zero disables the l
 float SmokeShadow(in vec3 position, in int slot)
 {
 	vec4 clip = u_SpotShadowVP[slot] * vec4(position, 1.0);
-	if (clip.w <= u_SmokeShadowDepth.x)
+	if (clip.w <= 0.0)
 		return 1.0;
-	vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
-	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))))
-		return 1.0;
-
 	// clip.w is linear axial distance, including the interval before the
-	// geometry shadow's near plane. The boundary samples sit at texel centers.
-	float depth = (clip.w - u_SmokeShadowDepth.x) / u_SmokeShadowDepth.y;
-	float layer = min(depth, 1.0) * float(SMOKE_SHADOW_LAYERS - 1);
-	float tau = textureLod(u_SmokeShadowMap, vec3(uv, (layer + 0.5) / float(SMOKE_SHADOW_LAYERS)), 0.0).r;
-	return exp(-tau);
+	// geometry shadow's near plane.
+	return SmokeShadowTransmittance(u_SmokeShadowMap, clip.xy / clip.w, u_SmokeShadowDepth, clip.w);
 }
 #endif
 
@@ -5831,6 +5856,10 @@ void main()
 	#if defined(USE_CLOUD_SHADOWS)
 	cascadeShadow *= CloudShadow(u_ViewOrigin - viewDir);
 	#endif
+	#if defined(USE_SMOKE_SUN_SHADOWS)
+	float sunSmoke = SmokeSunShadow(u_ViewOrigin - viewDir);
+	cascadeShadow *= sunSmoke;
+	#endif
 	// contact shadows only refine the near field of the cascaded shadow map
 	float shadowValue = cascadeShadow * contactShadow * NPL;
 	#if defined(USE_PARALLAXMAP)
@@ -6658,6 +6687,9 @@ void main()
                 u_ShadowMvp, u_ShadowMvp2, u_ShadowMvp3, u_ShadowSplits, u_ShadowBias.x);
           #if defined(USE_CLOUD_SHADOWS)
             solidVisibility *= CloudShadow(leafPosition);
+          #endif
+          #if defined(USE_SMOKE_SUN_SHADOWS)
+            solidVisibility *= sunSmoke;
           #endif
             leafSunVisibility = max(leafSunVisibility, solidVisibility * u_FoliageShadowTransmission);
         }

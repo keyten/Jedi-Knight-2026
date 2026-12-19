@@ -187,6 +187,7 @@ cvar_t	*r_volumetricFogReset;
 cvar_t	*r_volumetricFogDebug;
 cvar_t	*r_volumetricParticles;
 cvar_t	*r_smokeShadows;
+cvar_t	*r_smokeSunShadows;
 cvar_t	*r_volumetricWater;
 cvar_t	*r_volumetricWaterActive;
 cvar_t	*r_volumetricWaterSurfaces;
@@ -3573,6 +3574,8 @@ void R_Register( void )
 	R_CvarRange(r_volumetricFogDebug, 0, 74, qtrue);
 	// volumetric FX particles (tr_volparticle.cpp): media of the .efx particles with a volumetricMedia block.
 	// Mirrored by the SP cgame (only calls the engine with it set), so off by default.
+	r_smokeSunShadows = R_Cvar("r_smokeSunShadows", "0", CVAR_ARCHIVE | CVAR_LATCH,
+		"Render FX smoke shadows on surfaces lit by the realtime sun (GL 4.3, needs r_volumetricParticles 1; vid_restart)");
 	r_smokeShadows = R_Cvar("r_smokeShadows", "0", CVAR_ARCHIVE | CVAR_LATCH,
 		"Render FX smoke shadows on surfaces for one projected spot light (GL 4.3, needs r_volumetricParticles 1 and r_dlightMode 2; vid_restart)");
 	r_volumetricParticles = R_Cvar("r_volumetricParticles", "0", CVAR_ARCHIVE, "FX particles with a volumetricMedia block add participating media to the froxel fog (r_volumetricFog 2)");
