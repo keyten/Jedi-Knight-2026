@@ -2653,6 +2653,8 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 				}
 				// cloud shadows on the sun (r_cloudShadows, tr_clouds.cpp)
 				RB_CloudShadowBind(uniformDataWriter, samplerBindingsWriter);
+				if (r_smokeSunShadows->integer)
+					RB_SmokeSunShadowBind(uniformDataWriter, samplerBindingsWriter);
 			}
 
 			if (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
