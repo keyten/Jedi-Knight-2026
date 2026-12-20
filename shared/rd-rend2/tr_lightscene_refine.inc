@@ -30,7 +30,7 @@ struct Layer {
 	SunEdge sun;
 	std::vector<Extra> nodes;
 	std::vector<Cell> cells[4];
-	std::string status;
+	std::string status, payloadHash;
 	size_t bytes() const {
 		size_t n = sun.bytes()+nodes.capacity()*sizeof(Extra);
 		for (const auto &v : cells) n += v.capacity()*sizeof(Cell);
@@ -98,7 +98,8 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	const size_t at = raw.find(mark);
 	checkLayer(at != std::string::npos && raw.compare(at+mark.size()+64, 13, "\",\"version\":1") == 0);
 	raw.erase(at, mark.size()+65);
-	field(obj, "sha256", LightScene::Hash(raw.data(), raw.size()));
+	layer.payloadHash = LightScene::Hash(raw.data(), raw.size());
+	field(obj, "sha256", layer.payloadHash);
 	auto inputs = yyjson_obj_get(obj, "inputs");
 	checkLayer(yyjson_obj_size(inputs) == 3);
 	field(inputs, "base", base);

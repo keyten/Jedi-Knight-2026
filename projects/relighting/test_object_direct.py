@@ -7,6 +7,7 @@ import unittest
 import numpy as np
 
 from .object_direct import bg, encode, partition
+from .object_direct_adaptive import HEADER_BYTES, encode_adaptive
 
 
 def scene():
@@ -50,6 +51,18 @@ class Direct(unittest.TestCase):
             self.assertEqual(blob[68:132], bg.sha(blob[132:]).encode())
             self.assertEqual(struct.unpack_from("<i", blob, 132)[0], index)
             np.testing.assert_array_equal(np.frombuffer(blob[136:], "<f4"), pairs.astype("f").ravel())
+
+    def test_adaptive_order_and_source_binding(self):
+        pairs = np.arange(162, dtype=np.float32).reshape(3,2,9,3)
+        blob = encode_adaptive("a"*64, "b"*64, "gate-task-2943", 150, 1, pairs)
+        self.assertEqual(len(blob), HEADER_BYTES+216*3)
+        self.assertEqual(blob[:132], b"OD02"+b"a"*64+b"b"*64)
+        self.assertEqual(blob[132:196], bg.sha(blob[196:]).encode())
+        self.assertEqual(struct.unpack_from("<iII", blob, 196), (150,1,2))
+        self.assertEqual(blob[208:272], bg.sha(b"gate-task-2943").encode())
+        np.testing.assert_array_equal(np.frombuffer(blob[272:], "<f4"), pairs.ravel())
+        with self.assertRaises(ValueError):
+            encode_adaptive("a"*64, "b"*64, "sun", -1, 4, pairs)
 
     def test_cookie_and_cone(self):
         e = scene()["sources"][0]["emitter"]

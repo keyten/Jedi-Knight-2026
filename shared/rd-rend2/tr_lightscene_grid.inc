@@ -36,14 +36,11 @@ struct Stats {
 	double us = 0;
 	vec3_t dc{}, direction{};
 };
-struct Split {
-	float residual[9][3], direct[9][3];
-};
-static_assert(sizeof(Split) == 216, "object direct v1 stride");
+#include "tr_lightscene_object_split.inc"
 
 struct Grid : Stats {
 	Layer layer;
-	std::vector<Split> split;
+	std::vector<ObjectResidual> split;
 	int source = -1;
 	LightScene::View view;
 	std::vector<Node> nodes;
@@ -167,45 +164,37 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 }
 
 // Optional, independently validated sidecar. Never reject the base grid.
-void loadSplit(Grid &g, const LightScene::View &view)
+void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 {
 	const auto root = "maps/" + view->world.map + "/lighting/";
-	const size_t size = 136 + sizeof(Split)*g.nodes.size();
-	if (size > 128*1024*1024) return;
-	auto raw = readFile(root+"grid.od1", int(size), true);
-	if (raw.size() != size || memcmp(raw.data(), "OD01", 4) ||
-		std::string(raw.data()+4, 64) != digest(readFile(root+"grid.json", 4096)) ||
-		std::string(raw.data()+68, 64) != LightScene::Hash(raw.data()+132, size-132)) return;
-	int32_t index;
-	memcpy(&index, raw.data()+132, 4);
-	index = LittleLong(index);
-	if (index == -1)
-	{
-		if (view->directionalKind != "sun") return;
+	const size_t header = adaptive ? AdaptiveSplitHeader : 136;
+	const size_t size = header + sizeof(SplitRecord)*(g.nodes.size()+(adaptive ? g.layer.nodes.size() : 0));
+	checkLayer(size <= ObjectSplitBudget, "object split exceeds budget");
+	auto raw = readFile(root+(adaptive ? "grid.od2" : "grid.od1"), int(size), true);
+	if (raw.empty()) {
+		if (adaptive) ri.Printf(PRINT_ALL, "ObjectDirect fallback: missing OD02\n");
+		return;
 	}
-	else
-	{
-		if (unsigned(index) >= view->sources.size()) return;
-		const auto &s = view->sources[index];
-		if (s.kind != "spot" || !s.channels[LightScene::Objects] ||
-			!s.channels[LightScene::Direct] || !s.channels[LightScene::Shadows]) return;
+	const auto base = digest(readFile(root+"grid.json", 4096));
+	int index;
+	std::vector<ObjectResidual> residuals;
+	if (adaptive)
+		residuals = parseAdaptiveSplit(raw, base, g.layer, *view, g.nodes, index);
+	else {
+		if (raw.size() != size || memcmp(raw.data(), "OD01", 4) ||
+			std::string(raw.data()+4, 64) != base ||
+			std::string(raw.data()+68, 64) != LightScene::Hash(raw.data()+132, size-132)) return;
+		int32_t value;
+		memcpy(&value, raw.data()+132, sizeof(value));
+		index = LittleLong(value);
+		if (!splitSource(*view, index)) return;
+		residuals = splitRecords(raw, header, g.nodes, {});
 	}
-	std::vector<Split> split(g.nodes.size());
-	memcpy(split.data(), raw.data()+136, size-136);
-	for (size_t i = 0; i < split.size(); ++i)
-		for (int k = 0; k < 9; ++k)
-			for (int c = 0; c < 3; ++c)
-			{
-				auto &a = split[i].residual[k][c], &b = split[i].direct[k][c];
-				a = LittleFloat(a);
-				b = LittleFloat(b);
-				if (!std::isfinite(a) || !std::isfinite(b) || fabs(a)>1e10 || fabs(b)>1e10 ||
-					fabs(a+b-g.nodes[i].sh[k][c]) > 2e-5*(1+fabs(a)+fabs(b))) return;
-			}
-	g.split.swap(split);
+	g.split.swap(residuals);
 	g.source = index;
 	g.view = view;
-	ri.Printf(PRINT_ALL, "ObjectDirect split loaded: source %d, %d nodes\n", index, int(g.nodes.size()));
+	ri.Printf(PRINT_ALL, "ObjectDirect split loaded: source %d, %d nodes, %s, %u bytes\n",
+		index, int(g.split.size()), adaptive ? "OD02" : "OD01", unsigned(g.split.size()*sizeof(ObjectResidual)));
 }
 
 void publish(const LightScene::View &view)
@@ -223,14 +212,13 @@ void publish(const LightScene::View &view)
 	try { current = load(*view, *tr.world); }
 	catch (const std::exception &e) { current.reason = std::string("grid: ")+e.what(); return; }
 	if (!r_lightSceneObjectDirect->integer) return;
-	// OD01 has no residual coefficients for refined corners. Keep one
-	// diffuse owner across the map, including the transition ring.
-	if (!current.layer.nodes.empty())
+	const bool adaptive = !current.layer.nodes.empty();
+	if (adaptive && !r_lightSceneObjectDirectAdaptive->integer)
 	{
 		ri.Printf(PRINT_ALL, "ObjectDirect fallback: adaptive SH has no split residuals\n");
 		return;
 	}
-	try { loadSplit(current, view); }
+	try { loadSplit(current, view, adaptive); }
 	catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
 }
 
@@ -307,7 +295,7 @@ static trace_t visibility(const float *origin, const float *end)
 
 #include "tr_lightscene_refine_sample.inc"
 
-bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
+bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split)
 {
 	auto &g = current;
 	const world_t &w = *tr.world;
@@ -367,13 +355,13 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 		const auto &node = g.nodes[g.lookup[index]];
 		for (int k = 0; k < 9; ++k)
 			for (int c = 0; c < 3; ++c) sum[k][c] += weight*node.sh[k][c];
-		if (g.view)
+		if (split)
 			for (int k = 0; k < 9; ++k)
 				for (int c = 0; c < 3; ++c)
-					residual[k][c] += weight*g.split[g.lookup[index]].residual[k][c];
+					residual[k][c] += weight*g.split[g.lookup[index]].sh[k][c];
 		total += weight;
 	}
-	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log);
+	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0);
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
@@ -382,8 +370,14 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 	// signed m=-l..l order. E/pi is already convolved.
 	const float scale = (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)/total;
 	if (log && key == ~uintptr_t(0))
+	{
 		for (int j = 0; j < 9; ++j)
 			ri.Printf(PRINT_ALL, "GridSH %d %.9g %.9g %.9g\n", j, sum[j][0]/total, sum[j][1]/total, sum[j][2]/total);
+		if (split)
+			for (int j = 0; j < 9; ++j)
+				ri.Printf(PRINT_ALL, "GridResidualSH %d %.9g %.9g %.9g\n", j,
+					residual[j][0]/total, residual[j][1]/total, residual[j][2]/total);
+	}
 	if (!guarded && key == ~uintptr_t(0))
 	{
 		g.support = total;
@@ -402,7 +396,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 		float *dst = k < 3 ? block.gridAmbient[k] : k < 6 ? block.gridDirected[k-3] : block.gridDirection[k-6];
 		VectorScale(sum[abs(order[k])], (order[k]<0 ? -scale : scale), dst);
 		// Live emitter probes and LightScene grid are mutually exclusive.
-		if (g.view) VectorScale(residual[abs(order[k])], (order[k]<0 ? -scale : scale), block.emitterSH[k]);
+		if (split) VectorScale(residual[abs(order[k])], (order[k]<0 ? -scale : scale), block.emitterSH[k]);
 	}
 	// Leave the L1 direction available to the existing specular and IBL paths.
 	if (probes)
@@ -437,7 +431,7 @@ void probe()
 	const Stats saved = stats;
 	stats = {};
 	const uintptr_t key = ~uintptr_t(0);
-	const bool ok = sample(block, ent, key);
+	const bool ok = sample(block, ent, key, bool(current.view));
 	ri.Printf(PRINT_ALL, "Grid probe (%g %g %g) legacy=%g L2=%g ratio=%g support=%g minSupport=0.25 confidence=%g weight=%d status=%s\n",
 		ent.e.origin[0], ent.e.origin[1], ent.e.origin[2], stats.legacy, stats.reconstructed,
 		stats.ratio, stats.support, stats.confidence, int(ok),
@@ -477,16 +471,19 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	const bool log = r_lightSceneGridTrace->integer && ent.e.ghoul2;
 	const unsigned styles = g.styles, insufficient = g.insufficient, blocked = g.blocked, rejected = g.rejected;
 	const unsigned refined = g.refined;
-	bool ok = SceneGrid::sample(block, ent, key);
+	const bool sun = g.view && g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
+		r_sunlightMode->integer && r_depthPrepass->integer &&
+		(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical);
+	const bool spot = g.view && g.source >= 0 && scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
+		scene.objectSpotIndex < scene.num_dlights;
+	bool ok = SceneGrid::sample(block, ent, key, sun || spot);
 	if (ok && g.view)
 	{
 		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
 		const auto &v = *g.view;
 		if (log) ri.Printf(PRINT_ALL, "ObjectDirect receiver %d source %d slot %d sun %.6f %.6f %.6f\n",
 			tr.frameCount, g.source, scene.objectSpotSlot, scene.sunDir[0], scene.sunDir[1], scene.sunDir[2]);
-		if (g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
-			r_sunlightMode->integer && r_depthPrepass->integer &&
-			(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical))
+		if (sun)
 		{
 			const auto &d = v.toEmitter, &rgb = v.directionalColorY1;
 			VectorSet4(block.emitterProbeParams, d.x, d.y, d.z, -1.f);
@@ -496,8 +493,7 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			if (r_lightSceneObjectSunDisk->integer)
 				block.emitterSH[3][3] = tanf(v.diameterDegrees * (float)M_PI / 360.f);
 		}
-		else if (g.source >= 0 && scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
-			scene.objectSpotIndex < scene.num_dlights)
+		else if (spot)
 		{
 			const auto &s = v.sources[g.source];
 			const auto &l = scene.dlights[scene.objectSpotIndex];
