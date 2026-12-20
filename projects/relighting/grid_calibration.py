@@ -15,7 +15,7 @@ from tools.rend2.grid_peaks_fit import observations, weights
 
 
 def solve(rows, energy, extended=False):
-    # Bound each vertex's change in non-solar DC. Minimize the largest gain
+    # Bound each vertex's change in non-solar DC. Minimize total absolute gain
     # and penalize interval violations before energy changes.
     keys = sorted({k for w, e, lim in rows if abs(e) > lim for k in w})
     if not keys:
