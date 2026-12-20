@@ -38,9 +38,14 @@ static std::vector<char> readFile(std::string name, int limit, bool)
 	return bytes;
 }
 #include "tr_lightscene_refine.inc"
+// The fixture runs on the supported little-endian host.
+static int32_t LittleLong(int32_t v) { return v; }
+static float LittleFloat(float v) { return v; }
+#include "tr_lightscene_object_split.inc"
 
 struct Grid {
 	Layer layer;
+	std::vector<ObjectResidual> split;
 	struct Position { vec3_t delta; };
 	std::vector<Extra> nodes = std::vector<Extra>(8);
 	std::vector<Position> positions = std::vector<Position>(8);
@@ -59,15 +64,102 @@ static struct {
 } ri;
 static std::vector<std::array<float, 3>> blockedEnds;
 static bool wall;
+static int traceCount;
 struct Trace { bool startsolid, allsolid; float fraction; };
 static Trace visibility(const float *p, const float *q)
 {
+	++traceCount;
 	for (const auto &end : blockedEnds)
 		if (fabs(q[0]-end[0]) < .003 && fabs(q[1]-end[1]) < .003 && fabs(q[2]-end[2]) < .003)
 			return {false, false, .5f};
 	return {false, false, wall && (p[0]-96)*(q[0]-96) < 0 ? .5f : 1.f};
 }
 #include "tr_lightscene_refine_sample.inc"
+
+static void testSplit(Grid &g, LightScene::Snapshot &scene, const std::string &baseHash, const world_t &w)
+{
+	scene.directionalKind = "sun";
+	const size_t n = g.nodes.size()+g.layer.nodes.size();
+	std::vector<char> data(AdaptiveSplitHeader+sizeof(SplitRecord)*n);
+	memcpy(data.data(), "OD02", 4);
+	memcpy(data.data()+4, baseHash.data(), 64);
+	memcpy(data.data()+68, g.layer.payloadHash.data(), 64);
+	const int fields[] = {-1, int(g.nodes.size()), int(g.layer.nodes.size())};
+	memcpy(data.data()+196, fields, sizeof(fields));
+	const auto id = LightScene::Hash("sun", 3);
+	memcpy(data.data()+208, id.data(), 64);
+	for (size_t i = 0; i < n; ++i) {
+		const auto &sh = i < g.nodes.size() ? g.nodes[i].sh : g.layer.nodes[i-g.nodes.size()].sh;
+		SplitRecord pair{};
+		for (int j = 0; j < 9; ++j)
+			for (int c = 0; c < 3; ++c) {
+				pair.residual.sh[j][c] = .25f*sh[j][c];
+				pair.direct.sh[j][c] = .75f*sh[j][c];
+			}
+		memcpy(data.data()+AdaptiveSplitHeader+i*sizeof(pair), &pair, sizeof(pair));
+	}
+	auto hashPayload = [&] {
+		const auto hash = LightScene::Hash(data.data()+196, data.size()-196);
+		memcpy(data.data()+132, hash.data(), 64);
+	};
+	hashPayload();
+	int source = -10;
+	g.split = parseAdaptiveSplit(data, baseHash, g.layer, scene, g.nodes, source);
+	checkLayer(source == -1 && g.split.size() == n);
+	auto rejects = [&] {
+		try { parseAdaptiveSplit(data, baseHash, g.layer, scene, g.nodes, source); }
+		catch (const std::exception &) { return; }
+		checkLayer(false, "accepted mismatched object layer");
+	};
+	data[68] ^= 1;
+	rejects();
+	data[68] ^= 1;
+	data[208] ^= 1;
+	hashPayload();
+	rejects();
+	data[208] ^= 1;
+	const float invalid = 12;
+	memcpy(data.data()+AdaptiveSplitHeader, &invalid, sizeof(invalid));
+	hashPayload();
+	rejects();
+
+	// Zero base support, a support ramp and a fade into the halo use exactly
+	// the same traces and normalized mix for both coefficient sums.
+	for (float initial : {0.f, .30f, 1.f})
+		for (float x : {32.f, 64.f, 97.f, 159.f, 192.f}) {
+			vec3_t p{x,96,96};
+			float full[9][3]{{initial}}, control[9][3]{{initial}}, residual[9][3]{{initial*.25f}};
+			float total = initial, controlTotal = initial;
+			traceCount = 0;
+			refine(g,w,p,control,controlTotal,false);
+			const int rays = traceCount;
+			traceCount = 0;
+			refine(g,w,p,full,total,false,residual,true);
+			checkLayer(traceCount == rays && total == controlTotal);
+			for (int j = 0; j < 9; ++j)
+				for (int c = 0; c < 3; ++c)
+					checkLayer(fabs(control[j][c]-full[j][c]) < 1e-6f &&
+						fabs(.25f*full[j][c]-residual[j][c]) < 1e-6f);
+		}
+}
+
+static void testSolarCorrection(Grid &g, const world_t &w)
+{
+	vec3_t p{101,96,96};
+	float sum[9][3]{{1}}, residual[9][3]{{.25f}}, total = 1;
+	auto sun = std::move(g.layer.sun);
+	refine(g,w,p,sum,total,false,residual,true);
+	const float interpolated = sum[0][0]/total;
+	const float rest = residual[0][0]/total;
+	g.layer.sun = std::move(sun);
+	for (bool subtractSun : {false, true}) {
+		float full[9][3]{{1}}, split[9][3]{{.25f}}, support = 1;
+		refine(g,w,p,full,support,false,split,subtractSun);
+		const float delta = full[0][0]/support-interpolated;
+		checkLayer(fabs(delta) > .1f);
+		checkLayer(fabs(split[0][0]/support-rest-(subtractSun ? 0.f : delta)) < 1e-6f);
+	}
+}
 
 int main(int argc, char **argv)
 {
@@ -163,7 +255,9 @@ int main(int argc, char **argv)
 		}
 		return 0;
 	}
-	g.layer = loadLayer(root, LightScene::Hash(meta.data(), meta.size()), s, w, {0,1,2,3,4,5,6,7}, 8);
+	const auto baseHash = LightScene::Hash(meta.data(), meta.size());
+	g.layer = loadLayer(root, baseHash, s, w, {0,1,2,3,4,5,6,7}, 8);
+	testSplit(g, s, baseHash, w);
 	auto sample = [&](float x, float expected) {
 		vec3_t p{x,96,96};
 		float sum[9][3]{{1}}, support = 1;
@@ -179,6 +273,7 @@ int main(int argc, char **argv)
 		sample(92, 2);
 		sample(99, 3);
 		sample(101, 5);
+		testSolarCorrection(g, w);
 		sample(108, 3);
 		sample(112, 1);
 		// Analytic circular segment against x=100 at distance 29. Include

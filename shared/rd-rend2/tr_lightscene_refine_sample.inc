@@ -49,7 +49,8 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 
 #include "tr_lightscene_sun_area.inc"
 
-static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log)
+static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
+	float (*residual)[3] = nullptr, bool residualWithoutSun = false)
 {
 	int selected = total >= .25f ? 0 : -1;
 	for (int level = 0; level < 4; ++level)
@@ -82,7 +83,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			margin = std::max(margin, m);
 		}
 		if (margin <= 0) continue;
-		float fine[9][3]{}, support = 0, disk[4]{};
+		float fine[9][3]{}, fineResidual[9][3]{}, support = 0, disk[4]{};
 		const auto &sun = g.layer.sun;
 		const bool resolve = h == 8 && !sun.offsets.empty();
 		for (int k = 0; k < 8; ++k)
@@ -122,6 +123,11 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 					if (sun.masks[index] & (1u<<r)) disk[r] += weight;
 			}
 			for (int j = 0; j < 9; ++j) VectorMA(fine[j], weight, sh[j], fine[j]);
+			if (residual) {
+				const size_t index = ref < 0 ? size_t(-1-ref) : g.nodes.size()+ref-1;
+				for (int j = 0; j < 9; ++j)
+					VectorMA(fineResidual[j], weight, g.split[index].sh[j], fineResidual[j]);
+			}
 		}
 		const bool coarse = total >= .25f;
 		const float alpha = coarse ? ramp(margin)*ramp((support-.25f)*4) :
@@ -138,14 +144,22 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 				const float fraction = area >= 0 ? area :
 					(sunHitSky(sun, cell-cells.begin(), origin, ray) ? 1.f : 0.f);
 				const float delta = fraction*support-disk[r];
-				for (int j = 0; j < 9; ++j)
+				for (int j = 0; j < 9; ++j) {
 					VectorMA(fine[j], delta, (ray+3+j*3), fine[j]);
+					// The sun has already been removed from the solar residual.
+					if (residual && !residualWithoutSun)
+						VectorMA(fineResidual[j], delta, (ray+3+j*3), fineResidual[j]);
+				}
 			}
 		}
 		const float factor = coarse ? (1-alpha)*support/total : 0;
 		for (int j = 0; j < 9; ++j)
 			for (int c = 0; c < 3; ++c)
 				sum[j][c] = factor*sum[j][c]+alpha*fine[j][c];
+		if (residual)
+			for (int j = 0; j < 9; ++j)
+				for (int c = 0; c < 3; ++c)
+					residual[j][c] = factor*residual[j][c]+alpha*fineResidual[j][c];
 		total = support;
 		selected = h;
 	}
