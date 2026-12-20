@@ -103,14 +103,40 @@ static double diskArea(const Poly &poly)
 	return sum*.5;
 }
 
+// The cheap projection tests the bounding square. At capacity tighten its
+// edge bounds to the unit disk, keeping tangencies and near-tangencies.
+static bool outsideDisk(const Face &face)
+{
+	for (const auto &e : face.edge)
+		if (e.c < 0 && e.c*e.c > (e.a*e.a+e.b*e.b)*(1.+1e-12)) return true;
+	// Individual half-planes may overlap the disk while their intersection
+	// misses even the bounding square. At most seven vertices after clipping.
+	Poly square{{{-1,-1}, {1,-1}, {1,1}, {-1,1}}, 4};
+	for (const auto &e : face.edge)
+		if (!clip(square,e)) return false;
+	return square.count == 0;
+}
+
 // Bounded work and stack. On overflow keep the existing four-ray solution.
 static float coverage(const SunEdge &sun, size_t cell, const float *p)
 {
 	Face faces[64];
 	int count = 0;
+	bool tightened = false;
 	for (unsigned i = sun.offsets[cell]; i < sun.offsets[cell+1]; ++i) {
 		Face f;
 		if (!project(sun, sun.triangles[sun.refs[i]], p, f)) continue;
+		if (count == 64 && !tightened) {
+			tightened = true;
+			int kept = 0;
+			for (int j = 0; j < count; ++j) {
+				if (outsideDisk(faces[j])) continue;
+				if (kept != j) faces[kept] = faces[j];
+				++kept;
+			}
+			count = kept;
+		}
+		if (tightened && outsideDisk(f)) continue;
 		if (count == 64) return -1;
 		faces[count++] = f;
 	}
