@@ -121,6 +121,7 @@ SECTIONS = [
             ("Motion-blurred sparks", "Fast sparks and debris stretch along their path of motion.", "r_fxMotionBlur"),
         ]),
         ('Stock FX upgrade', "effects", [
+            ('Fire reacts to Force Push and Pull', 'The Force bends flames, scatters embers and can briefly snuff out a brazier.', 'fx_fireForce'),
             ('Stock fire, exhaust and explosions', 'Animated torch flames, exhaust puffs and layered explosions for the stock effects.', ''),
             ('Stock arcs, sparks, water and dust', 'Forked arcs, blue sparks, surface foam and animated dust.', ''),
             ('Material impacts and weapon effects', 'Material-specific impacts, cleaner saber trails and a Disruptor beam halo.', 'fx_stockMaterialImpacts'),
@@ -801,6 +802,12 @@ MEDIA.update({
             "src": "assets/media/gallery/effects/fx-public-steam-equal-budget-after.jpg",
             "caption": "After: Expanded storage with the same 96 volumes. The checked image region matched exactly."
         }
+    ],
+    "effects/fire-reacts-to-force-push-and-pull": [
+        {"type": "image", "src": "assets/media/gallery/effects/force-fire-push.jpg", "caption": "Force Push from an NPC bends the flame to the right."},
+        {"type": "image", "src": "assets/media/gallery/effects/force-fire-pull.jpg", "caption": "Force Pull from the same NPC bends the flame to the left."},
+        {"type": "image", "src": "assets/media/gallery/effects/force-fire-blowout.jpg", "caption": "A strong player Push snuffs out a brazier on kor1."},
+        {"type": "image", "src": "assets/media/gallery/effects/force-fire-relight.jpg", "caption": "The same brazier after the flame and its dynamic light recover."},
     ],
     "effects/stock-fire-exhaust-and-explosions": [
         {

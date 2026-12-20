@@ -1498,6 +1498,41 @@ window.FEATURES = {
    }
   ]
  },
+ "effects/fire-reacts-to-force-push-and-pull": {
+  "group": "Effects and destruction · Stock FX upgrade",
+  "title": "Fire reacts to Force Push and Pull",
+  "cvar": "fx_fireForce",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Fire reacts to Force Push and Pull",
+    "html": "<p>Force Push bends the flame away from the caster. Force Pull draws it toward the caster. The base stays close to the burner while loose smoke and sparks travel with the gust. A strong cast at close range can briefly put out the flame and its dynamic light. The flame relights on its own while the emitter is running.</p>\n<p><code>fx_fireForce 1</code> enables this by default with the updated <a href=\"#f/effects/stock-fire-exhaust-and-explosions\">stock FX pack</a>. Set it to <code>0</code> for a live comparison. In single player, both the player and NPCs can affect fire. Mod authors can enable the response per flame, smoke, spark or light primitive using <a href=\"https://github.com/keyten/Jedi-Knight-2026/blob/rend2-unified-wip/docs/rend2-stock-fx-upgrade.md#force-push-and-pull\" target=\"_blank\" rel=\"noopener\"><code>fireResponse</code></a>.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/force-fire-push.jpg",
+    "caption": "Force Push from an NPC bends the flame to the right."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/force-fire-pull.jpg",
+    "caption": "Force Pull from the same NPC bends the flame to the left."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/force-fire-blowout.jpg",
+    "caption": "A strong player Push snuffs out a brazier on kor1."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/force-fire-relight.jpg",
+    "caption": "The same brazier after the flame and its dynamic light recover."
+   }
+  ]
+ },
  "effects/stock-fire-exhaust-and-explosions": {
   "group": "Effects and destruction · Stock FX upgrade",
   "title": "Stock fire, exhaust and explosions",
