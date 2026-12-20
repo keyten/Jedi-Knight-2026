@@ -41,6 +41,7 @@ struct Stats {
 struct Grid : Stats {
 	Layer layer;
 	std::vector<ObjectResidual> split;
+	SparseObjectPair pair;
 	int source = -1;
 	LightScene::View view;
 	std::vector<Node> nodes;
@@ -219,6 +220,24 @@ void publish(const LightScene::View &view)
 		ri.Printf(PRINT_ALL, "ObjectDirect fallback: adaptive SH has no split residuals\n");
 		return;
 	}
+	if (adaptive && r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16) {
+		const auto root = "maps/" + view->world.map + "/lighting/";
+		try {
+			const auto raw = readFile(root+"grid.od3", int(SparseObjectBudget), true);
+			if (!raw.empty()) {
+				current.pair = parseSparseObjectPair(raw, digest(readFile(root+"grid.json", 4096)),
+					current.layer, *view, current.nodes.size());
+				current.view = view;
+				const auto &a = current.pair[0], &b = current.pair[1];
+				ri.Printf(PRINT_ALL, "ObjectSpotPair loaded: sources %d %d, nodes %u %u, %u resident bytes, %u file bytes\n",
+					a.source, b.source, unsigned(a.nodes.size()), unsigned(b.nodes.size()),
+					unsigned((a.nodes.capacity()+b.nodes.capacity())*sizeof(SparseObjectNode)), unsigned(raw.size()));
+				return;
+			}
+			ri.Printf(PRINT_ALL, "ObjectSpotPair fallback: missing OD03\n");
+		}
+		catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectSpotPair fallback: %s\n", e.what()); }
+	}
 	try { loadSplit(current, view, adaptive); }
 	catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
 }
@@ -296,7 +315,7 @@ static trace_t visibility(const float *origin, const float *end)
 
 #include "tr_lightscene_refine_sample.inc"
 
-bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split)
+bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split, SparseObjectSample *pair = nullptr)
 {
 	auto &g = current;
 	const world_t &w = *tr.world;
@@ -360,9 +379,10 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 			for (int k = 0; k < 9; ++k)
 				for (int c = 0; c < 3; ++c)
 					residual[k][c] += weight*g.split[g.lookup[index]].sh[k][c];
+		if (pair) pair->add(g.lookup[index], weight, pair->direct);
 		total += weight;
 	}
-	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0);
+	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0, pair);
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
@@ -391,13 +411,18 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		float energy = .282094792f * scale * (.2126f*sum[0][0]+.7152f*sum[0][1]+.0722f*sum[0][2]);
 		if (!guard(g, ent, key, origin, legacy, energy, total)) return false;
 	}
-	const int order[] = {0,-2,3,-1,4,-5,6,-7,8};
+	static constexpr int order[] = {0,-2,3,-1,4,-5,6,-7,8};
 	for (int k = 0; k < 9; ++k)
 	{
 		float *dst = k < 3 ? block.gridAmbient[k] : k < 6 ? block.gridDirected[k-3] : block.gridDirection[k-6];
 		VectorScale(sum[abs(order[k])], (order[k]<0 ? -scale : scale), dst);
 		// Live emitter probes and LightScene grid are mutually exclusive.
 		if (split) VectorScale(residual[abs(order[k])], (order[k]<0 ? -scale : scale), block.emitterSH[k]);
+	}
+	if (pair) {
+		for (int i = 0; i < 2; ++i)
+			if (pair->spots[i])
+				for (auto &rgb : pair->direct[i].sh) VectorScale(rgb, scale, rgb);
 	}
 	// Leave the L1 direction available to the existing specular and IBL paths.
 	if (probes)
@@ -432,7 +457,7 @@ void probe()
 	const Stats saved = stats;
 	stats = {};
 	const uintptr_t key = ~uintptr_t(0);
-	const bool ok = sample(block, ent, key, bool(current.view));
+	const bool ok = sample(block, ent, key, !current.split.empty());
 	ri.Printf(PRINT_ALL, "Grid probe (%g %g %g) legacy=%g L2=%g ratio=%g support=%g minSupport=0.25 confidence=%g weight=%d status=%s\n",
 		ent.e.origin[0], ent.e.origin[1], ent.e.origin[2], stats.legacy, stats.reconstructed,
 		stats.ratio, stats.support, stats.confidence, int(ok),
@@ -442,21 +467,45 @@ void probe()
 }
 } // namespace SceneGrid
 
-int R_ObjectSpotIndex(const trRefdef_t &scene)
+bool R_ObjectSpotPairActive()
+{
+	return SceneGrid::current.pair[0].source >= 0;
+}
+
+int R_ObjectSpotIndex(const trRefdef_t &scene, int which)
 {
 	const auto &g = SceneGrid::current;
-	if (!r_lightSceneObjectDirect->integer || !g.view || g.source < 0 ||
-		g.view->sources[g.source].kind != "spot" || !R_ForwardPlusActive() || !tr.pointShadowArrayImage || r_dlightMode->integer != 2) return -1;
+	const int source = R_ObjectSpotPairActive() ? g.pair[which].source : which == 0 ? g.source : -1;
+	if (!r_lightSceneObjectDirect->integer || !g.view || source < 0 || g.view->sources[source].kind != "spot" ||
+		!R_ForwardPlusActive() || !tr.pointShadowArrayImage || r_dlightMode->integer != 2) return -1;
 	for (int i = 0; i < scene.num_dlights; ++i)
 	{
 		const auto &l = scene.dlights[i];
-		if ((l.areaFlags & LS_LOCAL) && l.areaId == -2-g.source && R_SpotProjectedShadow(&l) &&
-			(g.view->sources[g.source].cookiePath.empty() || l.cookieLayer >= 0)) return i;
+		if ((l.areaFlags & LS_LOCAL) && l.areaId == -2-source && R_SpotProjectedShadow(&l) &&
+			(g.view->sources[source].cookiePath.empty() || l.cookieLayer >= 0)) return i;
 	}
 	return -1;
 }
 
-bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRefdef_t &scene)
+static void packObjectSpot(vec4_t params, vec4_t (&sh)[9], const LightScene::Snapshot &view,
+	int source, const dlight_t &light, int slot, float scale)
+{
+	const auto &s = view.sources[source];
+	const float power = s.peakCandela*view.worldUnitsPerMeter*view.worldUnitsPerMeter*scale;
+	VectorSet4(params, light.origin[0], light.origin[1], light.origin[2], -2.f-slot);
+	sh[0][3] = s.colorY1.x*power;
+	sh[1][3] = s.colorY1.y*power;
+	sh[2][3] = s.colorY1.z*power;
+	sh[3][3] = float(light.cookieLayer);
+	sh[4][3] = light.cookieRoll;
+	sh[5][3] = light.radius;
+	sh[6][3] = light.spotCosOuter;
+	sh[7][3] = s.falloff == LightScene::Falloff::Smoothstep ? light.spotCosInner : -light.spotCosInner;
+	sh[8][3] = (r_lightSceneObjectSpotPCSS->integer == 1 || tr.objectSpotDepth.texnum) ? s.radius : light.emitterRadius;
+}
+
+bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const trRefEntity_t &ent,
+	const trRefdef_t &scene)
 {
 	auto &g = SceneGrid::current;
 	if (g.nodes.empty() || !tr.world || scene.rdflags & RDF_NOWORLDMODEL || scene.doLAGoggles ||
@@ -472,19 +521,45 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	const bool log = r_lightSceneGridTrace->integer && ent.e.ghoul2;
 	const unsigned styles = g.styles, insufficient = g.insufficient, blocked = g.blocked, rejected = g.rejected;
 	const unsigned refined = g.refined;
-	const bool sun = g.view && g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
+	const bool sun = !g.split.empty() && g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
 		r_sunlightMode->integer && r_depthPrepass->integer &&
 		(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical);
-	const bool rect = g.view && g.source >= 0 && g.view->sources[g.source].kind == "rect";
-	const bool spot = g.view && !rect && g.source >= 0 && scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
-		scene.objectSpotIndex < scene.num_dlights;
-	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect);
-	if (ok && g.view)
+	const auto projected = [&](int i) {
+		return scene.objectSpotSlot[i] >= 0 && unsigned(scene.objectSpotIndex[i]) < unsigned(scene.num_dlights);
+	};
+	const bool rect = !g.split.empty() && g.source >= 0 && g.view->sources[g.source].kind == "rect";
+	const bool spot = !g.split.empty() && !rect && g.source >= 0 && projected(0);
+	SceneGrid::SparseObjectSample pair;
+	SceneGrid::SparseObjectSample *pairSample = nullptr;
+	if (pairBlock && ent.e.ghoul2 && R_ObjectSpotPairActive()) {
+		if (log) ri.Printf(PRINT_ALL, "ObjectSpotPair receiver %d slots %d %d\n",
+			tr.frameCount, scene.objectSpotSlot[0], scene.objectSpotSlot[1]);
+		for (int i = 0; i < 2; ++i)
+			if (projected(i)) {
+				pair.spots[i] = &g.pair[i];
+				pair.direct[i] = {};
+				pairSample = &pair;
+			}
+	}
+	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect, pairSample);
+	if (ok && pairSample) {
+		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
+		const int order[] = {0,-2,3,-1,4,-5,6,-7,8};
+		for (int i = 0; i < 2; ++i) {
+			if (!pair.spots[i]) continue;
+			auto &out = pairBlock->spot[i];
+			packObjectSpot(out.originSlot, out.direct, *g.view, g.pair[i].source,
+				scene.dlights[scene.objectSpotIndex[i]], scene.objectSpotSlot[i], scale);
+			for (int k = 0; k < 9; ++k)
+				VectorScale(pair.direct[i].sh[abs(order[k])], order[k]<0 ? -1.f : 1.f, out.direct[k]);
+		}
+	}
+	if (ok && !g.split.empty())
 	{
 		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
 		const auto &v = *g.view;
 		if (log) ri.Printf(PRINT_ALL, "ObjectDirect receiver %d source %d slot %d sun %.6f %.6f %.6f\n",
-			tr.frameCount, g.source, scene.objectSpotSlot, scene.sunDir[0], scene.sunDir[1], scene.sunDir[2]);
+			tr.frameCount, g.source, scene.objectSpotSlot[0], scene.sunDir[0], scene.sunDir[1], scene.sunDir[2]);
 		if (sun)
 		{
 			const auto &d = v.toEmitter, &rgb = v.directionalColorY1;
@@ -513,22 +588,8 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			}
 		}
 		else if (spot)
-		{
-			const auto &s = v.sources[g.source];
-			const auto &l = scene.dlights[scene.objectSpotIndex];
-			const float power = s.peakCandela*v.worldUnitsPerMeter*v.worldUnitsPerMeter*scale;
-			VectorSet4(block.emitterProbeParams, l.origin[0], l.origin[1], l.origin[2], -2.f-scene.objectSpotSlot);
-			block.emitterSH[0][3] = s.colorY1.x*power;
-			block.emitterSH[1][3] = s.colorY1.y*power;
-			block.emitterSH[2][3] = s.colorY1.z*power;
-			// Grid .w components belong to saber fill. Use only the idle emitter block.
-			block.emitterSH[3][3] = float(l.cookieLayer);
-			block.emitterSH[4][3] = l.cookieRoll;
-			block.emitterSH[5][3] = l.radius;
-			block.emitterSH[6][3] = l.spotCosOuter;
-			block.emitterSH[7][3] = s.falloff == LightScene::Falloff::Smoothstep ? l.spotCosInner : -l.spotCosInner;
-			block.emitterSH[8][3] = (r_lightSceneObjectSpotPCSS->integer == 1 || tr.objectSpotDepth.texnum) ? s.radius : l.emitterRadius;
-		}
+			packObjectSpot(block.emitterProbeParams, block.emitterSH, v, g.source,
+				scene.dlights[scene.objectSpotIndex[0]], scene.objectSpotSlot[0], scale);
 	}
 	if (log)
 	{

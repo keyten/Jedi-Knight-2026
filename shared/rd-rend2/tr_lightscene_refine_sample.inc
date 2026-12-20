@@ -50,7 +50,7 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 #include "tr_lightscene_sun_area.inc"
 
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
-	float (*residual)[3] = nullptr, bool residualWithoutSun = false)
+	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr)
 {
 	int selected = total >= .25f ? 0 : -1;
 	for (int level = 0; level < 4; ++level)
@@ -84,6 +84,8 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		}
 		if (margin <= 0) continue;
 		float fine[9][3]{}, fineResidual[9][3]{}, support = 0, disk[4]{};
+		ObjectResidual fineDirect[2];
+		if (pair) memset(fineDirect, 0, sizeof(fineDirect));
 		const auto &sun = g.layer.sun;
 		const bool resolve = h == 8 && !sun.offsets.empty();
 		for (int k = 0; k < 8; ++k)
@@ -123,11 +125,11 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 					if (sun.masks[index] & (1u<<r)) disk[r] += weight;
 			}
 			for (int j = 0; j < 9; ++j) VectorMA(fine[j], weight, sh[j], fine[j]);
-			if (residual) {
-				const size_t index = ref < 0 ? size_t(-1-ref) : g.nodes.size()+ref-1;
+			const size_t index = ref < 0 ? size_t(-1-ref) : g.nodes.size()+ref-1;
+			if (residual)
 				for (int j = 0; j < 9; ++j)
 					VectorMA(fineResidual[j], weight, g.split[index].sh[j], fineResidual[j]);
-			}
+			if (pair) pair->add(uint32_t(index), weight, fineDirect);
 		}
 		const bool coarse = total >= .25f;
 		const float alpha = coarse ? ramp(margin)*ramp((support-.25f)*4) :
@@ -160,6 +162,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			for (int j = 0; j < 9; ++j)
 				for (int c = 0; c < 3; ++c)
 					residual[j][c] = factor*residual[j][c]+alpha*fineResidual[j][c];
+		if (pair) pair->blend(factor, alpha, fineDirect);
 		total = support;
 		selected = h;
 	}

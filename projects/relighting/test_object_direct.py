@@ -86,7 +86,8 @@ class Direct(unittest.TestCase):
         ctx = moderngl.create_standalone_context()
         source = (Path(__file__).resolve().parents[2]/"shared/rd-rend2/glsl/lightall.glsl").read_text()
         start = source.index("// Full SH remains the fallback.")
-        end = source.index("\n#endif\n#ifdef USE_LIGHTSCENE_GRID", start)
+        project = source[source.index("// A failed slot"):source.index("#if defined(USE_OBJECT_SPOT_PAIR)")]
+        end = source.index("\n#endif\n#if defined(USE_OBJECT_SPOT_PAIR)", start)
         frag = """#version 330
 #define USE_SHADOWMAP
 #define USE_SHADOWS2
@@ -95,20 +96,21 @@ class Direct(unittest.TestCase):
 #define RC_SPOTCOOKIES 0
 uniform float mode, coverage, shadow, shift, tag;
 out vec3 color;
+int u_ShadowMap2=0;
+vec4 u_LightCookieParams=vec4(1);
 struct Sun { float visibility; float objectCoverage; };
 bool R_CompareOriginal(int id){return false;}
 vec3 SpotCookie(vec3 d,vec4 a,vec4 b,float dist){return vec3(.5);}
 float SpotShadow(int id,vec3 p,int slot,float f){return shadow;}
+""" + project + """
 void main(){
     vec4 u_EmitterSH[9], u_GridMinimum=vec4(0,0,0,tag), u_ShadowDebug=vec4(0);
     vec4 u_EmitterProbeParams=vec4(0,0,1,mode), var_Color=vec4(1);
-    vec4 u_LightCookieParams=vec4(1);
-    vec3 N=vec3(0,0,1), primaryLightDir=N, viewDir=N, u_ViewOrigin=N;
+    vec3 N=vec3(0,0,1), vertexNormal=N, primaryLightDir=N, viewDir=N, u_ViewOrigin=N;
     float AO=1;
     vec3 diffuseAmbientColor=vec3(7);
     Sun sunInfo=Sun(shadow,coverage);
     mat4 u_SpotShadowVP[1];
-    int u_ShadowMap2=0;
     u_SpotShadowVP[0]=mat4(1);
     u_SpotShadowVP[0][2].w=-1;
     u_SpotShadowVP[0][3].x=shift;
@@ -144,6 +146,65 @@ void main(){
         check(5, -1)
         check(2, -2, shadow=0)
         check(2.75, -2)                 # 2 + 3 * cookie(.5) / (1+1)
+
+    def test_sparse_pair_projection_ownership(self):
+        import moderngl
+        ctx = moderngl.create_standalone_context()
+        source = (Path(__file__).resolve().parents[2]/"shared/rd-rend2/glsl/lightall.glsl").read_text()
+        project = source[source.index("// A failed slot"):source.index("#if defined(USE_OBJECT_SPOT_PAIR)")]
+        start = source.index("struct ObjectSpot\n")
+        sparse = source[start:source.index("\n#endif", start)]
+        frag = """#version 330
+#define M_PI 3.14159265
+#define RC_SPOTCOOKIES 0
+uniform float shadow;
+uniform mat4 u_SpotShadowVP[2];
+int u_ShadowMap2=0;
+vec4 u_LightCookieParams=vec4(1);
+out vec3 color;
+bool R_CompareOriginal(int id){return false;}
+vec3 SpotCookie(vec3 d,vec4 a,vec4 b,float dist){return vec3(.5);}
+float SpotShadow(int id,vec3 p,int slot,float f){return shadow;}
+""" + project + sparse + """
+void main() {
+    vec3 n=vec3(0,0,1);
+    color=vec3(7);
+    for (int i=0;i<2;i++) color += ObjectSpotDelta(u_ObjectSpots[i],vec3(0),n,n,1.);
+    color=max(color,0.);
+}"""
+        prog = ctx.program(vertex_shader="""#version 330
+            void main(){gl_Position=vec4(gl_VertexID==1?3:-1,gl_VertexID==2?3:-1,0,1);}
+            """, fragment_shader=frag)
+        target=ctx.simple_framebuffer((1,1), components=3, dtype="f4")
+        target.use()
+        draw=ctx.vertex_array(prog,[])
+        ubo=ctx.buffer(reserve=320)
+        ubo.bind_to_uniform_block(0)
+        data=np.zeros((2,10,4), "f")
+        for i in range(2):
+            data[i,0,2]=1
+            data[i,1,:3]=(2.+i)/.282094792
+            data[i,1:4,3]=(4.+4.*i)*np.pi
+            data[i,6:10,3]=(3.,.7,.9,1.)
+
+        def check(expected, slots, shift=0, shadow=1.):
+            data[:,0,3]=slots
+            matrices=np.repeat(np.eye(4,dtype="f")[None],2,axis=0)
+            matrices[:,3,2]=-1
+            matrices[1,0,3]=shift
+            prog["u_SpotShadowVP"].write(matrices.transpose(0,2,1).copy().tobytes())
+            prog["shadow"].value=shadow
+            ubo.write(data.tobytes())
+            draw.render(vertices=3)
+            np.testing.assert_allclose(np.frombuffer(target.read(components=3,dtype="f4"),"f"),
+                                       expected,atol=2e-5)
+
+        check(7,(0,0),shadow=0.)
+        check(5,(-2,0),shadow=0.)
+        check(4,(0,-3),shadow=0.)
+        check(2,(-2,-3),shadow=0.)
+        check(5,(-2,-3),shift=2.,shadow=0.)
+        check(5,(-2,-3))
 
     def test_spot_contact_and_source_radius(self):
         # Compile the shipped GLSL. Replace the comparison texture only with

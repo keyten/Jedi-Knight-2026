@@ -170,6 +170,72 @@ static void testSplit(Grid &g, LightScene::Snapshot &scene, const std::string &b
 		}
 }
 
+static void testSparsePair(Grid &g, LightScene::Snapshot scene, const std::string &baseHash, const world_t &w)
+{
+	scene.sources.resize(2);
+	for (int i = 0; i < 2; ++i) {
+		auto &spot = scene.sources[i];
+		spot.kind = "spot";
+		spot.id = i ? "second" : "first";
+		spot.channels[LightScene::Objects] = spot.channels[LightScene::Direct] =
+			spot.channels[LightScene::Shadows] = true;
+	}
+	const auto &extra = g.layer.nodes;
+	const size_t count = g.nodes.size()+extra.size();
+	std::vector<char> data(SparseObjectHeader+2*sizeof(SparseObjectNode)*extra.size());
+	memcpy(data.data(), "OD03", 4);
+	memcpy(data.data()+4, baseHash.data(), 64);
+	memcpy(data.data()+68, g.layer.payloadHash.data(), 64);
+	const uint32_t sizes[] = {uint32_t(g.nodes.size()),uint32_t(extra.size())};
+	memcpy(data.data()+196,sizes,sizeof(sizes));
+	for (int i = 0; i < 2; ++i) {
+		const uint32_t header[] = {uint32_t(i),uint32_t(extra.size())};
+		memcpy(data.data()+204+i*72,header,sizeof(header));
+		const auto &id = scene.sources[i].id;
+		const auto hash = LightScene::Hash(id.data(), id.size());
+		memcpy(data.data()+212+i*72,hash.data(),64);
+		for (size_t j = 0; j < extra.size(); ++j) {
+			SparseObjectNode rec{};
+			rec.index = uint32_t(g.nodes.size()+j);
+			rec.direct.sh[0][0] = (i ? .5f : .25f)*extra[j].sh[0][0];
+			memcpy(data.data()+SparseObjectHeader+(i*extra.size()+j)*sizeof(rec), &rec, sizeof(rec));
+		}
+	}
+	auto seal = [&] {
+		const auto hash = LightScene::Hash(data.data()+196,data.size()-196);
+		memcpy(data.data()+132,hash.data(),64);
+	};
+	seal();
+	const auto pair = parseSparseObjectPair(data,baseHash,g.layer,scene,g.nodes.size());
+	for (float x : {32.f,64.f,97.f,159.f,192.f}) {
+		vec3_t p{x,96,96};
+		float full[9][3]{{1}}, reference[9][3]{{1}}, total=1, support=1;
+		SparseObjectSample sample{};
+		sample.spots[0] = &pair[0]; sample.spots[1] = &pair[1];
+		sample.direct[0].sh[0][0] = .25f;
+		sample.direct[1].sh[0][0] = .5f;
+		traceCount = 0;
+		refine(g,w,p,reference,support,false);
+		const int traces = traceCount;
+		traceCount = 0;
+		refine(g,w,p,full,total,false,nullptr,false,&sample);
+		checkLayer(total == support && traceCount == traces && full[0][0] == reference[0][0]);
+		checkLayer(fabs(sample.direct[0].sh[0][0]-.25f*full[0][0]) < 1e-6f &&
+			fabs(sample.direct[1].sh[0][0]-.5f*full[0][0]) < 1e-6f);
+	}
+	auto rejects = [&] {
+		try { parseSparseObjectPair(data,baseHash,g.layer,scene,g.nodes.size()); }
+		catch (const std::exception &) { return; }
+		checkLayer(false, "accepted malformed OD03");
+	};
+	data[132] ^= 1; rejects();
+	seal();
+	data[212] ^= 1; seal(); rejects(); data[212] ^= 1;
+	const uint32_t invalid = uint32_t(count);
+	memcpy(data.data()+SparseObjectHeader,&invalid,sizeof(invalid));
+	seal(); rejects();
+}
+
 static void testSolarCorrection(Grid &g, const world_t &w)
 {
 	vec3_t p{101,96,96};
@@ -301,6 +367,7 @@ int main(int argc, char **argv)
 	const auto baseHash = LightScene::Hash(meta.data(), meta.size());
 	g.layer = loadLayer(root, baseHash, s, w, {0,1,2,3,4,5,6,7}, 8);
 	testSplit(g, s, baseHash, w);
+	testSparsePair(g, s, baseHash, w);
 	auto sample = [&](float x, float expected) {
 		vec3_t p{x,96,96};
 		float sum[9][3]{{1}}, support = 1;
