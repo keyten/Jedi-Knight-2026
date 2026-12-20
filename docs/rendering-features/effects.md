@@ -63,9 +63,7 @@ Copy the PK3 into `base` or the active mod directory. Run `exec rend2_stock_smok
 
 With [media self-shadowing](fog.md#shadows-inside-thick-fog), that density can dim light traveling through it. `r_volumetricSelfShadow 1` handles sunlight, and mode `2` also handles a limited set of dynamic lights. Apply the mode with `vid_restart`. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass.
 
-**Smoke shadows on surfaces.** With `r_smokeShadows 1` and `vid_restart`, opaque world surfaces also receive smoke shadows from the highest-priority projected spotlight whose cone overlaps the smoke. Enable `r_spotLights 1`, `r_dlightMode 2` (or `3`), and `r_volumetricParticles 1` with particle media enabled in the effect. The feature defaults to off and requires GL 4.3. It samples a 256 × 256 map of optical depth at 16 distances from the spotlight, so only smoke between the light and the receiving surface attenuates direct light. Smoke submitted outside the camera frustum can still cast a shadow.
-
-**Smoke shadows from the sun.** Enable `r_smokeSunShadows 1` with `r_volumetricParticles 1` and restart the renderer. The map needs a realtime sun and OpenGL 4.3. The sun uses its own orthographic optical-depth map alongside the spotlight map. It covers a 2048-unit square around the camera in sunlight coordinates and fades at the edges. Solar smoke attenuates the same surface lighting as the regular sun shadows. On stock maps without a realtime sun, use `r_forceSun 1`.
+For shadows cast by these puffs onto walls and floors, see [spotlight smoke shadows](#smoke-shadows-from-spotlights) and [sun smoke shadows](#smoke-shadows-from-the-sun).
 
 **Measured cost.** Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.
 
@@ -159,6 +157,34 @@ Design notes: [legacy-fx-physicalization.md](../legacy-fx-physicalization.md).
 
 ![Authored smoke scatters light in the fog grid](../rendering-gallery/effects/volumetric-smoke-after.jpg)
 <!-- /gallery:effects/volumetric-smoke -->
+
+## Smoke shadows from spotlights
+
+A cloud of smoke in front of a spotlight dims the light that reaches the floor and walls behind it. A cloud outside the camera's view can still cast a shadow. Rend2 selects one projected spotlight whose cone overlaps the smoke.
+
+Set `r_smokeShadows 1`, `r_spotLights 1`, `r_spotLightShadows 1`, `r_dlightMode 2` (or `3`), and `r_volumetricParticles 1`, then run `vid_restart`. The effect defaults to off and requires OpenGL 4.3 and a particle effect with [volumetric media](#volumetric-smoke). The spotlight's 256 × 256 map records the accumulated optical depth at 16 distances so a surface in front of the smoke still receives the light.
+
+<!-- gallery:effects/smoke-shadows-from-spotlights -->
+The two frames come from the same SP test room at 800 × 450 with one fixed spotlight and a stationary smoke volume outside the view. Submitting the smoke volume darkens the wall and floor. The fog pass was disabled to isolate surface lighting.
+
+![Spotlight on the wall and floor with smoke volume submission disabled](../rendering-gallery/effects/smoke-shadows-from-spotlights-before.png)
+
+![The same spotlight with a soft shadow from smoke outside the frame](../rendering-gallery/effects/smoke-shadows-from-spotlights-after.png)
+<!-- /gallery:effects/smoke-shadows-from-spotlights -->
+
+## Smoke shadows from the sun
+
+Smoke casts a soft shadow onto surfaces lit by the realtime sun. The sun uses a separate orthographic optical-depth map, so it can cast smoke shadows in the same frame as a [spotlight](#smoke-shadows-from-spotlights). The map covers a 2,048-unit square around the camera in light space and fades out at the edges.
+
+Set `r_smokeSunShadows 1` and `r_volumetricParticles 1`, then run `vid_restart`. The effect defaults to off and requires OpenGL 4.3 and [realtime sunlight](shadows.md#sun-shadows). On a stock map without a realtime sun, enable `r_forceSun 1` to use the map's sun direction.
+
+<!-- gallery:effects/smoke-shadows-from-the-sun -->
+The two frames come from the same SP test room at 800 × 450. The camera and sun stay fixed while smoke volume submission changes. The cloud is outside the view and the lighting comes from the sun with dynamic lights and volumetric fog disabled.
+
+![Sunlight on the far wall and floor with smoke volume submission disabled](../rendering-gallery/effects/smoke-shadows-from-the-sun-before.png)
+
+![The same sunlight with an off-camera smoke shadow crossing the wall and floor](../rendering-gallery/effects/smoke-shadows-from-the-sun-after.png)
+<!-- /gallery:effects/smoke-shadows-from-the-sun -->
 
 ## Dense volumetric steam
 
