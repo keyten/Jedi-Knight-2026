@@ -7,6 +7,7 @@
 #include <cstring>
 #include <fstream>
 #include <cstdio>
+#include <cstdarg>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -40,16 +41,30 @@ static std::vector<char> readFile(std::string name, int limit, bool)
 
 struct Grid {
 	Layer layer;
-	Extra nodes[8]{};
-	struct { vec3_t delta; } positions[8]{};
+	struct Position { vec3_t delta; };
+	std::vector<Extra> nodes = std::vector<Extra>(8);
+	std::vector<Position> positions = std::vector<Position>(8);
 	unsigned blocked = 0, refined = 0;
 };
 enum { PRINT_ALL };
-static struct { void Printf(int, const char *, ...) {} } ri;
+static struct {
+	int selected = -2;
+	void Printf(int, const char *fmt, ...) {
+		if (std::strncmp(fmt, "RefineSelected ", 15)) return;
+		va_list args;
+		va_start(args, fmt);
+		selected = va_arg(args, int);
+		va_end(args);
+	}
+} ri;
+static std::vector<std::array<float, 3>> blockedEnds;
 static bool wall;
 struct Trace { bool startsolid, allsolid; float fraction; };
 static Trace visibility(const float *p, const float *q)
 {
+	for (const auto &end : blockedEnds)
+		if (fabs(q[0]-end[0]) < .003 && fabs(q[1]-end[1]) < .003 && fabs(q[2]-end[2]) < .003)
+			return {false, false, .5f};
 	return {false, false, wall && (p[0]-96)*(q[0]-96) < 0 ? .5f : 1.f};
 }
 #include "tr_lightscene_refine_sample.inc"
@@ -74,8 +89,55 @@ int main(int argc, char **argv)
 			checkLayer(bool(input >> w.lightGridOrigin[j] >> w.lightGridSize[j] >> w.lightGridBounds[j]));
 			extent *= w.lightGridBounds[j];
 		}
+		if (argc == 4 && std::string(argv[3]) == "full") {
+			// Use the real x-fast lookup, including missing and relocated corners.
+			std::vector<int> lookup(extent, -1);
+			std::ifstream nodes(root+"grid.bin", std::ios::binary);
+			std::ifstream pos(root+"grid.pos", std::ios::binary);
+			g.nodes.resize(count);
+			g.positions.resize(count);
+			for (size_t i = 0; i < count; ++i) {
+				unsigned id, reason;
+				nodes.read(reinterpret_cast<char *>(&id), 4);
+				nodes.read(reinterpret_cast<char *>(g.nodes[i].sh), 108);
+				pos.read(reinterpret_cast<char *>(g.positions[i].delta), 12);
+				pos.read(reinterpret_cast<char *>(&reason), 4);
+				checkLayer(nodes && pos && id < extent && lookup[id] == -1);
+				lookup[id] = int(i);
+			}
+			const auto base = LightScene::Hash(meta.data(), meta.size());
+			bool sparse = false;
+			for (float h : w.lightGridSize) sparse |= int(h)%64 != 0;
+			if (sparse) {
+				bool rejected = false;
+				try { loadLayer(root, base, s, w, lookup, count); }
+				catch (const std::exception &) { rejected = true; }
+				checkLayer(rejected);
+			}
+			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true);
+			for (size_t i = 0; i < queries; ++i) {
+				vec3_t p;
+				float sum[9][3]{}, total;
+				checkLayer(bool(input >> p[0] >> p[1] >> p[2] >> total));
+				for (auto &band : sum)
+					for (auto &v : band) checkLayer(bool(input >> v));
+				unsigned n;
+				checkLayer(bool(input >> n) && n <= 40);
+				blockedEnds.resize(n);
+				for (auto &end : blockedEnds)
+					checkLayer(bool(input >> end[0] >> end[1] >> end[2]));
+				ri.selected = -2;
+				refine(g, w, p, sum, total, true);
+				std::printf("%d %.9g", ri.selected, total);
+				for (auto &band : sum)
+					for (auto v : band) std::printf(" %.9g", total >= .25f ? v/total : 0.f);
+				std::printf("\n");
+			}
+			return 0;
+		}
 		g.layer = loadLayer(root, LightScene::Hash(meta.data(), meta.size()), s, w,
-							std::vector<int>(extent, -1), count, true, argc == 4);
+							std::vector<int>(extent, -1), count, true, argc == 4,
+							argc == 4 && std::string(argv[3]) == "sparse-area");
 		if (argc == 4) checkLayer(g.layer.sun.area);
 		checkLayer(queries > 0 && !g.layer.sun.offsets.empty());
 		for (size_t i = 0; i < queries; ++i) {

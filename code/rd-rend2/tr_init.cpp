@@ -657,6 +657,7 @@ cvar_t *r_lightSceneObjectShadowStabilize;
 cvar_t *r_lightSceneObjectDirect;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
+cvar_t *r_lightSceneGridSparseLevels;
 cvar_t *r_lightSceneGridSunEdge;
 cvar_t *r_lightSceneGridSunArea;
 cvar_t *r_lightSceneGridProfile;
@@ -3059,6 +3060,7 @@ void R_Register( void )
 	r_lightSceneMeter = R_CvarInt("r_lightSceneMeter", "0", CVAR_CHEAT, 0, 99, "Read linear 7x7 Y at center X and given percent Y from bottom");
 	r_lightSceneGridSunArea = R_CvarInt("r_lightSceneGridSunArea", "0", CVAR_LATCH, 0, 1, "Use continuous sun disk area in SunEdge cells with full cone geometry");
 	r_lightSceneGridSunEdge = R_CvarInt("r_lightSceneGridSunEdge", "0", CVAR_LATCH, 0, 1, "Resolve direct disk visibility in adaptive SH cells");
+	r_lightSceneGridSparseLevels = R_CvarInt("r_lightSceneGridSparseLevels", "0", CVAR_LATCH, 0, 1, "Allow SH1 to skip incompatible coarse levels");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");
 	r_lightSceneGridProfile = R_CvarInt("r_lightSceneGridProfile", "0", CVAR_CHEAT, 0, 1, "Buffer grid CPU times until r_lightSceneInfo");
 	r_lightSceneObjectSunDisk = R_CvarInt("r_lightSceneObjectSunDisk", "0", CVAR_LATCH, 0, 1, "Match object-only PCSS to the LightScene sun diameter");

@@ -106,7 +106,8 @@ def load(path, identity, layout, coarse, settings_hash):
                 <= cfg["memory"])
         stencil = set()
         for h, cells in data["levels"]:
-            require(type(h) is int and h == 64 >> len(levels) and not np.any(step % h))
+            require(type(h) is int and h == 64 >> len(levels) and isinstance(cells, list)
+                    and (not cells or not np.any(step % h)))
             weights = {}
             previous = None
             for cell in cells:

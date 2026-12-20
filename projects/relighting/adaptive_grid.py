@@ -206,10 +206,12 @@ def build(scene, path, cfg, *, allow_shadow_children=True):
     stats = []
     for depth in range(cfg["depth"]):
         h = 64 >> depth
-        if np.any(step % h):
+        # Preserve level indices for the native reader and SunArea.
+        compatible = not np.any(step % h)
+        if not compatible and not cfg.get("sparseLevels"):
             raise ValueError("pilot requires BSP axes divisible by 64")
         cells = set()
-        for target in cfg["targets"]:
+        for target in cfg["targets"] if compatible else ():
             radius = 12 if tuple(target) in neighborhoods else cfg["radius"]
             lo, hi = [(target-origin+s*radius)//h for s in (-1, 1)]
             for c in product(*(range(a, b+1) for a, b in zip(lo, hi))):
