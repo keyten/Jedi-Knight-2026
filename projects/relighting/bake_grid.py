@@ -203,8 +203,9 @@ def illuminate(g, scene, cookies, p, normals=None):
     return result
 
 
-def bake(g, scene, cookies, p):
-    result = illuminate(g, scene, cookies, p)
+def bake(g, scene, cookies, p, *, direct_scene=None):
+    # A split direct bake must still trace bounce from the entire original scene.
+    result = illuminate(g, scene if direct_scene is None else direct_scene, cookies, p)
     rays = sphere(RAYS)
     start = np.repeat(p, RAYS, axis=0)
     d = np.tile(rays, (len(p), 1))

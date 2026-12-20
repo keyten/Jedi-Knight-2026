@@ -643,6 +643,7 @@ cvar_t  *r_forwardPlusMaxShadowLights;
 cvar_t  *r_forwardPlusCompute;
 cvar_t *r_lightSceneReflections;
 cvar_t *r_lightSceneGrid;
+cvar_t *r_lightSceneObjectDirect;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
 cvar_t *r_lightSceneGridProfile;
@@ -2999,6 +3000,7 @@ void R_Register( void )
 	r_lightSceneMeter = R_CvarInt("r_lightSceneMeter", "0", CVAR_CHEAT, 0, 99, "Read linear 7x7 Y at center X and given percent Y from bottom");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");
 	r_lightSceneGridProfile = R_CvarInt("r_lightSceneGridProfile", "0", CVAR_CHEAT, 0, 1, "Buffer grid CPU times until r_lightSceneInfo");
+	r_lightSceneObjectDirect = R_CvarInt("r_lightSceneObjectDirect", "0", CVAR_LATCH, 0, 1, "Experiment: replace one split object diffuse source with projected visibility");
 	r_lightSceneGridGuard = R_CvarInt("r_lightSceneGridGuard", "0", CVAR_LATCH, 0, 1, "Protect object diffuse against grid DC mismatch (LightScene 2/grid 1)");
 	r_lightSceneGrid = R_CvarInt("r_lightSceneGrid", "0", CVAR_LATCH, 0, 2, "LightScene 2 object diffuse: 0 legacy, 1 experimental L2, 2 reserved (vid_restart)");
 	r_lightSceneShadows = R_CvarInt("r_lightSceneShadows", "0", CVAR_LATCH, 0, 1, "LightScene local rectangle visibility (vid_restart)");

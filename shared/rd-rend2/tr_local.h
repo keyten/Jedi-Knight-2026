@@ -780,6 +780,7 @@ extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
 extern cvar_t *r_lightSceneGrid;
+extern cvar_t *r_lightSceneObjectDirect;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
 extern cvar_t *r_lightSceneGridProfile;
@@ -1272,6 +1273,7 @@ enum
 #define LS_WORLD_ONLY 1024
 #define LS_DIRECT 4096
 #define LS_NO_SPEC 8192
+#define FX_SKIP_WORLD_DIFFUSE 16384
 
 // Unshadowed local points reuse the projected-shadow field in all three
 // transports. -1, 0 and 1 keep their legacy meanings.
@@ -3539,6 +3541,8 @@ typedef struct {
 	trRefEntity_t	*entities;
 
 	int			num_dlights;
+	int objectSpotSlot, objectSpotIndex;
+	matrix_t objectSpotVP;
 	struct dlight_s	*dlights;
 	struct emitterScene_s *emitterScene; // immutable per-scene sources; frame allocator lifetime
 	qboolean emitterBonesPrepared; // current posed emitters/casters before shadow view gather
@@ -6083,6 +6087,7 @@ void R_DlightBmodel( bmodel_t *bmodel, trRefEntity_t *ent );
 void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent );
 void R_UpdateEntityLightGridTextures(world_t *world);
 float R_StaticGridEnergy(const trRefEntity_t &ent);
+int R_ObjectSpotIndex(const trRefdef_t &scene);
 bool R_SceneGridSample(EntityBlock &, const trRefEntity_t &, const trRefdef_t &);
 void RB_EntityIrradianceInfo(void);
 void R_BuildLightGridColorTexture(world_t *world);

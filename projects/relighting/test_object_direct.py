@@ -1,0 +1,150 @@
+"""Regression tests for the opt-in split and projected visibility."""
+from pathlib import Path
+import copy
+import struct
+import unittest
+
+import numpy as np
+
+from .object_direct import bg, encode, partition
+
+
+def scene():
+    spot = dict(kind="spot", center=[0, 0, 10], direction=[0, 0, -1], cosOuter=.7,
+                cosInner=.9, falloff="smoothstep", peakCandela=10, radius=1)
+    lamp = dict(id="key", emitter=spot, rangeWorld=40, colorY1=[1, .8, .6],
+                channels=dict(direct=True, objects=True, indirect=True, shadows=True))
+    sun = dict(kind="sun", toEmitter=[0, 0, 1], diameterDegrees=.53,
+               directNormalLux=300, colorY1=[1, 1, 1])
+    return dict(environment=dict(directional=sun, dome=None), sources=[lamp, dict(lamp, id="other")],
+                worldUnitsPerMeter=33)
+
+
+class Floor:
+    sky = np.array([False, True])
+    normal = np.array([[0., 0., 1.]])
+    rho = np.array([[.3, .2, .1]])
+
+    def trace(self, p, d):
+        below = d[:, 2] < 0
+        return np.where(below, 0, -1), np.where(below, -p[:, 2]/np.minimum(-1e-9, d[:, 2]), np.inf)
+
+
+class Direct(unittest.TestCase):
+    def test_closure_and_bounce(self):
+        world = Floor()
+        p = np.array([[0., 0., 1.], [9., 0., 1.], [3., 5., 2.]])
+        original = scene()
+        s = copy.deepcopy(original)
+        for key in ("key", "sun"):
+            index, rest, source = partition(s, key)
+            a = bg.bake(world, s, {}, p, direct_scene=rest)
+            b = bg.illuminate(world, source, {}, p)
+            np.testing.assert_allclose(a+b, bg.bake(world, s, {}, p), atol=1e-11)
+            self.assertGreater(np.max(abs(a-bg.bake(world, rest, {}, p))), .01)
+            self.assertEqual(s, original)
+            pairs = np.stack([a[:, :9], b[:, :9]], axis=1)
+            blob = encode("a"*64, index, pairs)
+            self.assertEqual(len(blob), 136+216*len(p))
+            self.assertEqual(blob[:68], b"OD01"+b"a"*64)
+            self.assertEqual(blob[68:132], bg.sha(blob[132:]).encode())
+            self.assertEqual(struct.unpack_from("<i", blob, 132)[0], index)
+            np.testing.assert_array_equal(np.frombuffer(blob[136:], "<f4"), pairs.astype("f").ravel())
+
+    def test_cookie_and_cone(self):
+        e = scene()["sources"][0]["emitter"]
+        e["cookie"] = dict(up=[0, 1, 0], path="test", mode="mask")
+        d = bg.unit(np.array([[0., 0., -1.], [1., 0., 0.], [.75, 0., -1.]]))
+        cookies = {"test": np.array([[[.5, .25, .125]]])}
+        np.testing.assert_allclose(bg.cone(e, d, cookies).ravel(), [.5, 0, .25])
+        e["cookie"]["mode"] = "rgb"
+        np.testing.assert_allclose(bg.cone(e, d, cookies)[0], [.21404114, .05087609, .01434987], atol=1e-7)
+
+    def test_reject_ineligible(self):
+        for flag in ("objects", "direct", "shadows"):
+            s = scene()
+            s["sources"][0]["channels"][flag] = False
+            with self.assertRaises(ValueError):
+                partition(s, "key")
+
+    def test_shader_ownership(self):
+        # Compile the actual replacement block with deterministic visibility.
+        import moderngl
+        ctx = moderngl.create_standalone_context()
+        source = (Path(__file__).resolve().parents[2]/"shared/rd-rend2/glsl/lightall.glsl").read_text()
+        start = source.index("// Full SH remains the fallback.")
+        end = source.index("\n#endif\n#ifdef USE_LIGHTSCENE_GRID", start)
+        frag = """#version 330
+#define USE_SHADOWMAP
+#define USE_SHADOWS2
+#define USE_DSHADOWS
+#define M_PI 3.14159265
+#define RC_SPOTCOOKIES 0
+uniform float mode, coverage, shadow, shift, tag;
+out vec3 color;
+struct Sun { float visibility; float objectCoverage; };
+bool R_CompareOriginal(int id){return false;}
+vec3 SpotCookie(vec3 d,vec4 a,vec4 b,float dist){return vec3(.5);}
+float SpotShadow(int id,vec3 p,int slot,float f){return shadow;}
+void main(){
+    vec4 u_EmitterSH[9], u_GridMinimum=vec4(0,0,0,tag), u_ShadowDebug=vec4(0);
+    vec4 u_EmitterProbeParams=vec4(0,0,1,mode), var_Color=vec4(1);
+    vec4 u_LightCookieParams=vec4(1);
+    vec3 N=vec3(0,0,1), primaryLightDir=N, viewDir=N, u_ViewOrigin=N;
+    float AO=1;
+    vec3 diffuseAmbientColor=vec3(7);
+    Sun sunInfo=Sun(shadow,coverage);
+    mat4 u_SpotShadowVP[1];
+    int u_ShadowMap2=0;
+    u_SpotShadowVP[0]=mat4(1);
+    u_SpotShadowVP[0][2].w=-1;
+    u_SpotShadowVP[0][3].x=shift;
+    for(int i=0;i<9;i++) u_EmitterSH[i]=vec4(0);
+    u_EmitterSH[0].rgb=vec3(2.0/.282094792);
+    for(int j=0;j<3;j++) u_EmitterSH[j].w=3.0*M_PI;
+    u_EmitterSH[5].w=3;
+    u_EmitterSH[6].w=.7;
+    u_EmitterSH[7].w=.9;
+    u_EmitterSH[8].w=1;
+""" + source[start:end] + """
+    color=diffuseAmbientColor;
+}"""
+        prog = ctx.program(vertex_shader="""#version 330
+            void main(){gl_Position=vec4(gl_VertexID==1?3:-1,gl_VertexID==2?3:-1,0,1);}
+        """, fragment_shader=frag)
+        target = ctx.simple_framebuffer((1, 1), components=3, dtype="f4")
+        target.use()
+        vao = ctx.vertex_array(prog, [])
+
+        def check(expected, mode, coverage=1, shadow=1, shift=0, tag=-.5):
+            for k, v in dict(mode=mode, coverage=coverage, shadow=shadow, shift=shift, tag=tag).items():
+                prog[k] = float(v)
+            vao.render(vertices=3)
+            np.testing.assert_allclose(np.frombuffer(target.read(components=3, dtype="f4"), "f"),
+                                       expected, atol=1e-5)
+
+        check(7, 0)                     # absent / evicted
+        check(7, -1, coverage=0)        # outside cascade
+        check(7, -2, shift=2)           # outside spot projection
+        check(7, -2, tag=0)             # BSP / legacy
+        check(2, -1, shadow=0)
+        check(5, -1)
+        check(2, -2, shadow=0)
+        check(2.75, -2)                 # 2 + 3 * cookie(.5) / (1+1)
+
+    def test_projections(self):
+        from .object_direct_gpu import projection
+        eye, axis = np.zeros(3), np.array([0., 0., 1.])
+        points = np.array([[1, 1, 1, 1], [1, 1, 100, 1]])
+        for camera in (None, eye):
+            q = points @ projection(eye, axis, 2, 100, camera).T
+            uv = q[:, :3]/q[:, 3:]
+            if camera is None:
+                np.testing.assert_allclose(uv[0, :2], uv[1, :2])
+            else:
+                np.testing.assert_allclose(uv[0, :2], 100*uv[1, :2])
+                np.testing.assert_allclose(uv[:, 2], [-1, 1])
+
+
+if __name__ == "__main__":
+    unittest.main()

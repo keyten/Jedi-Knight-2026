@@ -20,6 +20,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 ===========================================================================
 */
 
+#include "FxLightFilter.h"
 #include "common_headers.h"
 
 
@@ -536,6 +537,15 @@ int CFxScheduler::RegisterEffect( const char *path, bool bHasCorrectPath /*= fal
 	}
 	// Lets convert the effect file into something that we can work with
 	const int handle = ParseEffect( filenameNoExt, parser.GetBaseParseGroup() );
+	if (handle && strlen(pfile) < MAX_QPATH)
+	{
+		// Store the declaring file, including directory for explicit paths.
+		// Delayed primitives and template copies outlive the registration call.
+		const auto key = FxLightFilter::Normalize(pfile);
+		SEffectTemplate &effect = mEffectTemplates[handle];
+		for (int i = 0; i < effect.mPrimitiveCount; ++i)
+			Q_strncpyz(effect.mPrimitives[i]->mLightOwner, key.c_str(), MAX_QPATH);
+	}
 	if (handle) FX_AnalyzePhysicalization(&mEffectTemplates[handle], pfile, FX_PhysicalFingerprint(pfile, 65536, true));
 	return handle;
 }
@@ -1203,6 +1213,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, int clientID, int delay
 				CLight *light = FX_AddLight( cent->gent->client->renderInfo.muzzlePoint, fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
 						sRGB, eRGB, fx->mRGBParm.GetVal(),
 						fx->mLife.GetVal(), fx->mFlags );
+				if (light) light->SetOwner(fx->mLightOwner);
 				if ( light && fx->mModern.fire == FxFire::Role::Light )
 					light->SetFireLight();
 				// spot group: the cone along the muzzle, followed every frame
@@ -2116,6 +2127,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ve
 			CLight *light = FX_AddLight( org, fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
 							sRGB, eRGB, fx->mRGBParm.GetVal(),
 							fx->mLife.GetVal(), fx->mFlags );
+			if (light) light->SetOwner(fx->mLightOwner);
 			if ( light && fx->mModern.fire == FxFire::Role::Light )
 				light->SetFireLight();
 			// spot group: the cone along the effect's direction; a relative

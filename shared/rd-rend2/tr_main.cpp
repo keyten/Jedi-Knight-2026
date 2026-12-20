@@ -4893,23 +4893,30 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 
 		// dlight shadowmaps. Legacy: cube i for light i. Forward+: cube s for
 		// the light owning shadow slot s (r_forwardPlusMaxShadowLights)
+		refdef->objectSpotSlot = -1;
+		refdef->objectSpotIndex = R_ObjectSpotIndex(*refdef);
 		const int numShadowCubes = R_ForwardPlusActive() ?
 			R_ForwardPlusNumShadowSlots() : refdef->num_dlights;
 		for (int i = 0; i < refdef->num_dlights; i++)
 			refdef->dlights[i].spotShadowSlot = -1;
-		if (numShadowCubes && r_dlightMode->integer >= 2)
+		// Borrow only the unused tail. Keep the normal light's noShadow and
+		// spotShadowSlot untouched for specular, smoke, fog and world surfaces.
+		const int extra = refdef->objectSpotIndex >= 0 && numShadowCubes < MAX_DLIGHT_SHADOWS &&
+			numShadowCubes < r_forwardPlusMaxShadowLights->integer ? 1 : 0;
+		if ((numShadowCubes || extra) && r_dlightMode->integer >= 2)
 		{
-			for (int i = 0; i < numShadowCubes; i++)
+			for (int i = 0; i < numShadowCubes + extra; i++)
 			{
 				viewParms_t		shadowParms;
 				int j;
-				const int lightNum = R_ForwardPlusActive() ?
+				const bool objectOnly = i == numShadowCubes;
+				const int lightNum = objectOnly ? refdef->objectSpotIndex : R_ForwardPlusActive() ?
 					R_ForwardPlusShadowSlotLight(i) : i;
 				if (lightNum < 0 || lightNum >= refdef->num_dlights)
 					continue;	// Forward+: unused slot below the last one
 				dlight_t *shadowLight = &refdef->dlights[lightNum];
 				// spot lights (tr_spotlight.cpp): SPOTLIGHT_NOSHADOW / r_spotLightShadows 0
-				if (!R_DlightCastsShadow(shadowLight))
+				if (objectOnly ? !tr.shadowCubeFbo[i * 6] : !R_DlightCastsShadow(shadowLight))
 					continue;
 
 				Com_Memset(&shadowParms, 0, sizeof(shadowParms));
@@ -4948,8 +4955,9 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 					R_SetupProjectionZ(&shadowParms);
 
 					Matrix16Multiply(shadowParms.projectionMatrix, shadowParms.world.modelViewMatrix,
-						shadowLight->spotShadowVP);
-					shadowLight->spotShadowSlot = i;
+						objectOnly ? refdef->objectSpotVP : shadowLight->spotShadowVP);
+					if (objectOnly) refdef->objectSpotSlot = i;
+					else shadowLight->spotShadowSlot = i;
 					const pointShadowPlan_t plan = R_PointShadowPlan(i, refdef, shadowLight);
 					if (plan != POINT_SHADOW_HIT || r_shadowCache->integer == 2)
 						R_AppendPointShadowViews(&shadowParms, 1, i, plan);

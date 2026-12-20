@@ -1,0 +1,58 @@
+{
+  "identity": {
+    "base": "545a5c2a9163f06ff5f52993891c790cb37968b0fc867b8321b380a27dc5a7bc",
+    "scene": "7f028e59c30322a68dca4b134fe21bf5c0467f3bd5a9717c888aad53120c31c8",
+    "bsp": "886680f55a494d9accd5fcd7de70b952962e8d8741169dedf15f3a5f91e62101"
+  },
+  "sidecar": "ee0d229bd10b14bcb8dad27810eef7fdea1fba1051b8e7f9880e9c9d5767ef0d",
+  "source": "gate-task-2943",
+  "index": 150,
+  "nodes": 618,
+  "coarse": 214,
+  "bytes": 46360,
+  "sha256": "ed9a7ac9e3749a59071fec4763c879b4f67e30c906b7d078ccc7ccfc35a4af16",
+  "maxError": 0.00390625,
+  "prepareSeconds": 3.1337746999925002,
+  "gpu": {
+    "minAxialGap": 0.2499999999999929,
+    "headFeet": 9,
+    "renderer": "Intel(R) UHD Graphics",
+    "pixels": 3201,
+    "frames": 17,
+    "edges": 405,
+    "valid": 54417,
+    "unsupportedActors": 0,
+    "metrics": {
+      "adaptive": {
+        "mae": 0.47396959264303923,
+        "leaks": 0.4592267713767825,
+        "temporal": 0.05269036632563639,
+        "edgeError": 0.6970237424090954
+      },
+      "visibility": {
+        "mae": 0.40547026116201523,
+        "leaks": 0.40547026116201523,
+        "temporal": 0.0525400118160755,
+        "edgeError": 0.69430654238238
+      },
+      "depth": {
+        "mae": 0.0041292954992513484,
+        "leaks": 0.0022114842713009107,
+        "temporal": 0.0038698301409194717,
+        "edgeError": 0.5050941314878938
+      }
+    },
+    "depthBytes": 4194304,
+    "cascadeDelta": null,
+    "medianMs": [
+      0.0291,
+      0.0112,
+      0.462891,
+      0.033034
+    ],
+    "readerMs": [
+      22.3261,
+      57.5867
+    ]
+  }
+}

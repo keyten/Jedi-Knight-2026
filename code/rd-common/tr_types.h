@@ -480,6 +480,9 @@ typedef struct {
 // scene like a dynamic light through the optional renderer extension
 // GetRefSpotLightAPI. The radial falloff is the one of AddLightToScene
 // (radius = range); the cone fades smoothly from innerAngle to outerAngle.
+#define SPOTLIGHT_SKIP_WORLD_DIFFUSE 4
+#define SPOTLIGHT_FX_POINT 8
+#define FX_FILL_SKIP_WORLD_DIFFUSE -1 // reserved count for FX_LAYER_FILL_LIGHT
 #define SPOTLIGHT_ADDITIVE	1	// as AddAdditiveLightToScene
 #define SPOTLIGHT_NOSHADOW	2	// never casts a shadow (r_dlightMode 2)
 
