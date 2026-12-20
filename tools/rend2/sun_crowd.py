@@ -1,5 +1,6 @@
 """Hidden SP penumbra load test on a separate t3_hevil fixture."""
 import argparse
+from inspect import signature
 from pathlib import Path
 import shutil
 from unittest.mock import patch
@@ -55,7 +56,13 @@ if __name__ == "__main__":
     for case in args.cases:
         if case not in ("fine","edge","area"):
             parser.error(case)
-        rt.run(args.maps,args.output.resolve(),case,scenario=commands)
+        if "make_commands" in signature(rt.run).parameters:
+            rt.run(args.maps, args.output.resolve(), case, make_commands=commands)
+        else:
+            # Older grid_runtime resolves the module function at call time.
+            script = commands(NAME, case, {})
+            with patch.object(rt, "commands", return_value=script):
+                rt.run(args.maps, args.output.resolve(), case)
         log = (args.output/case/"home/base/qconsole.log").read_text(errors="replace")
         if "GridRefine ready" not in log or "RefineSelected 8" not in log:
             raise ValueError("fixture unavailable")

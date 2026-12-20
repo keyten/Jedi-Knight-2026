@@ -122,7 +122,7 @@ def commands(name, case, records):
     return c+["echo END_"+name, "fx_freeze 0"]
 
 
-def run(pilots, out, case, *, scenario=commands):
+def run(pilots, out, case):
     folder = out/case
     home = folder/"home/base"
     home.mkdir(parents=True, exist_ok=False)
@@ -148,7 +148,7 @@ def run(pilots, out, case, *, scenario=commands):
     (home/"openjk_sp.cfg").write_text("".join(f'set {k} "{v}"\n' for k,v in cfg.items()))
     intro = ["wait 10"]
     for m in maps:
-        (home/(m+".cfg")).write_text("\n".join(scenario(m, case, records))+"\n")
+        (home/(m+".cfg")).write_text("\n".join(commands(m, case, records))+"\n")
         intro += ["exec "+m+".cfg", "wait 5"]
     (home/"autoexec_sp.cfg").write_text("\n".join(intro+["echo SH_DONE", "quit"])+"\n")
     cmd = [str(folder/"openjk_sp.x86_64.exe")]
