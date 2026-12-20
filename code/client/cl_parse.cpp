@@ -424,6 +424,8 @@ void CL_ParseGamestate( msg_t *msg ) {
 	}
 #endif
 
+	// Map-local FX ownership. The first snapshot executes mapcfg/<map>.cfg.
+	Cvar_Set("r_removeLightsFromFx", "0");
 	cl.mapConfigPending = qtrue;
 	// let the client game init and load data
 	cls.state = CA_LOADING;

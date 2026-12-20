@@ -3688,7 +3688,8 @@ static void RB_UpdateLightsConstants(gpuFrame_t *frame, const trRefdef_t *refdef
 			cookiesActive ? (float)dlight->cookieLayer : -1.0f, dlight->cookieRoll);
 		// y: 1 + channel of the traced visibility (r_dlightMode 3), 0 = shadow map
 		VectorSet4(lightData->physical, dlight->emitterRadius,
-			(float)(R_RtShadowsLightChannel(lightIndexes[i]) + 1), 0.0f, 0.0f);
+			(float)(R_RtShadowsLightChannel(lightIndexes[i]) + 1),
+			(dlight->areaFlags & FX_SKIP_WORLD_DIFFUSE) ? 1.0f : 0.0f, 0.0f);
 	}
 	// spot shadow views of this scene, by shadow slot (R_GatherFrameViews)
 	for (int i = 0; i < refdef->num_dlights; ++i)
@@ -4363,9 +4364,19 @@ static void RB_UpdateEntityConstants(
 	RB_UpdateEntityLightConstants(worldEntityBlock, ent);
 	RB_UpdateEntityMatrixConstants(worldEntityBlock, ent);
 	RB_UpdateEntityModelConstants(worldEntityBlock, ent);
-
-	tr.entityUboOffsets[REFENTITYNUM_WORLD] = RB_AppendConstantsData(
-		frame, &worldEntityBlock, sizeof(worldEntityBlock));
+	// Sprites and equivalent model blocks can share the unmarked constants.
+	const long commonOffset = RB_AppendConstantsData(frame, &worldEntityBlock, sizeof(worldEntityBlock));
+	tr.entityUboOffsets[REFENTITYNUM_WORLD] = commonOffset;
+	// Negative values disable volumetric modulation. Reserve -2 for the BSP
+	// receiver so inline brush models can keep the same lightmap shader.
+	for (int i = 0; i < refdef->num_dlights; ++i)
+		if (refdef->dlights[i].areaFlags & FX_SKIP_WORLD_DIFFUSE)
+		{
+			EntityBlock bspBlock = worldEntityBlock;
+			bspBlock.fxVolumetricBase = -2.0f;
+			tr.entityUboOffsets[REFENTITYNUM_WORLD] = RB_AppendConstantsData(frame, &bspBlock, sizeof(bspBlock));
+			break;
+		}
 
 	for (int i = 0; i < refdef->num_entities; i++)
 	{
@@ -4377,7 +4388,7 @@ static void RB_UpdateEntityConstants(
 			&& ent->e.shaderTime == -worldEntityBlock.entityTime
 			&& !(ent->e.renderfx & RF_VOLUMETRIC))
 		{
-			tr.entityUboOffsets[i] = tr.entityUboOffsets[REFENTITYNUM_WORLD];
+			tr.entityUboOffsets[i] = commonOffset;
 			tr.previousEntityUboOffsets[i] = -1;
 			continue;
 		}
@@ -4441,7 +4452,7 @@ static void RB_UpdateEntityConstants(
 		RB_Md3InstanceCacheEntity(i, *ent, entityBlock);
 
 		if (entityBlock == worldEntityBlock)
-			tr.entityUboOffsets[i] = tr.entityUboOffsets[REFENTITYNUM_WORLD];
+			tr.entityUboOffsets[i] = commonOffset;
 		else
 			tr.entityUboOffsets[i] = RB_AppendConstantsData(
 				frame, &entityBlock, sizeof(entityBlock));

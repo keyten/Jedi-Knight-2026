@@ -21,6 +21,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "common_headers.h"
+#include "FxLightFilter.h"
 
 #if !defined(FX_SCHEDULER_H_INC)
 	#include "FxScheduler.h"
@@ -32,6 +33,8 @@ extern vmCvar_t	fx_debug;
 extern vmCvar_t	fx_freeze;
 extern vmCvar_t fx_physicalization, fx_physicalizationDebug, fx_physicalizationStrength;
 extern vmCvar_t fx_physicalizationComposite, fx_physicalizationAdaptive, fx_physicalizationEmission, fx_physicalizationSources;
+static FxLightFilter::Filter fxLightFilter;
+static cvar_t *removeLightsFromFx;
 static cvar_t *physicalOptIn, *physicalOptOut;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
@@ -118,6 +121,8 @@ void SFxHelper::Init()
 	mPhysicalSources.Reset();
 	for (auto& scene : mPhysicalSourceScenes) scene.Begin(mPhysicalSources.Generation());
 	// Lists are not VM mirrors: Cvar_Update rejects strings over 255 bytes.
+	fxLightFilter = {};
+	removeLightsFromFx = gi.cvar("r_removeLightsFromFx", "0", CVAR_TEMP);
 	physicalOptIn = gi.cvar("fx_physicalizationOptIn", "", CVAR_ARCHIVE);
 	physicalOptOut = gi.cvar("fx_physicalizationOptOut", "", CVAR_ARCHIVE);
 	waterfallMist = gi.cvar("r_waterfallMist", "0", CVAR_ARCHIVE);
@@ -293,8 +298,22 @@ int SFxHelper::RegisterModel( const gsl::cstring_span& model )
 }
 
 //------------------------------------------------------
-void SFxHelper::AddLightToScene( vec3_t org, float radius, float red, float green, float blue )
+bool SFxHelper::SkipWorldDiffuse(const char *owner) const
 {
+	if (cl_rendererSpotLights.integer < 3 || !removeLightsFromFx) return false;
+	fxLightFilter.Update(removeLightsFromFx->string, removeLightsFromFx->modificationCount);
+	return fxLightFilter.Matches(owner);
+}
+
+void SFxHelper::AddLightToScene( vec3_t org, float radius, float red, float green, float blue, bool skipWorldDiffuse )
+{
+	if (skipWorldDiffuse)
+	{
+		vec3_t rgb = {red, green, blue};
+		AddSpotLightToScene(org, vec3_origin, radius, rgb, 0, 0,
+			SPOTLIGHT_FX_POINT | SPOTLIGHT_SKIP_WORLD_DIFFUSE);
+		return;
+	}
 	cgi_R_AddLightToScene( org, radius, red, green, blue );
 }
 
@@ -375,13 +394,14 @@ void SFxHelper::AddFxLayer( const refFxLayer_t &layer )
 		cgi_R_AddFxLayer( &layer );
 }
 
-void SFxHelper::AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows )
+void SFxHelper::AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows, bool skipWorldDiffuse )
 {
 	refFxLayer_t layer = {};
 	layer.type = FX_LAYER_FILL_LIGHT;
 	VectorCopy( origin, layer.origin );
 	VectorCopy( color, layer.color );
 	layer.radius = radius;
+	if (skipWorldDiffuse) layer.count = FX_FILL_SKIP_WORLD_DIFFUSE;
 	layer.shadows = shadows ? qtrue : qfalse;
 	AddFxLayer( layer );
 }

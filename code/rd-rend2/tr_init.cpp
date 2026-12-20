@@ -4834,6 +4834,11 @@ extern "C" Q_EXPORT const refSpotLightExport_t* QDECL GetRefSpotLightAPI ( void 
 	return &spotLights;
 }
 
+// Versioned capability, same wire layout as the cookie extension.
+extern "C" Q_EXPORT const refSpotLightExport_t* QDECL GetRefFxDiffuseAPI(void) {
+	return GetRefSpotLightAPI();
+}
+
 extern "C" Q_EXPORT const refPhysicalLightExport_t* QDECL GetRefPhysicalLightAPI ( void ) {
 	static const refPhysicalLightExport_t physicalLights = { RE_AddPhysicalLightToScene };
 	return &physicalLights;
