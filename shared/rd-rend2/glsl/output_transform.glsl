@@ -102,12 +102,26 @@ vec3 LegacyToneMap(vec3 color, float avgLum, vec3 toneMinAvgMaxLinear)
 // The legacy filmic curve without its historical average-luminance exposure.
 // Physical modes feed it already-exposed scene-linear light, so this variant
 // prevents a second, arbitrary camera gain from being stacked on top.
-vec3 LegacyToneMapExposed(vec3 exposed, vec3 toneMinAvgMaxLinear)
+vec3 LegacyToneMapExposed(vec3 exposed, vec3 toneMinAvgMaxLinear, bool highlightRolloff)
 {
 	vec3 color = max(vec3(0.0), exposed - vec3(toneMinAvgMaxLinear.x));
 	vec3 fWhite = 1.0 / FilmicTonemap(vec3(
 		max(toneMinAvgMaxLinear.z - toneMinAvgMaxLinear.x, 1e-6)));
-	return LinearTosRGB(FilmicTonemap(color) * fWhite);
+	vec3 mapped = FilmicTonemap(color) * fWhite;
+	if (highlightRolloff)
+	{
+		// Match the legacy filmic curve through the knee and approach white
+		// smoothly. Use one RGB gain so clipped channels keep their ratios.
+		const float knee = 0.75;
+		float peak = max(mapped.r, max(mapped.g, mapped.b));
+		if (peak > knee)
+		{
+			float excess = peak - knee;
+			float compressed = knee + (1.0 - knee) * excess / (1.0 - knee + excess);
+			mapped *= compressed / peak;
+		}
+	}
+	return LinearTosRGB(mapped);
 }
 
 //
@@ -401,7 +415,7 @@ vec3 OutputTransform(vec3 color, vec3 levels, vec2 autoExposureMinMax, vec3 tone
 		else if (toneMapMode == TONEMAP_AGX)
 			display = LinearTosRGB(AgXToneMap(exposed));
 		else
-			display = LegacyToneMapExposed(exposed, toneMinAvgMaxLinear);
+			display = LegacyToneMapExposed(exposed, toneMinAvgMaxLinear, compareParams.z > 0.5);
 
 		if (debugView == TONEMAP_DEBUG_FALSE_COLOR)
 		{

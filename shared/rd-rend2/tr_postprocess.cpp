@@ -23,7 +23,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_local.h"
 #include "tr_camera.h"
 
+#include <climits>
 #include <vector>
+
+cvar_t *r_cameraHighlightRolloff;
 
 /*
 =============
@@ -276,6 +279,59 @@ private:
 	GLint buffer, alignment;
 };
 
+// PFM stores rows bottom-up, matching the resolved OpenGL attachment.
+void RB_CaptureExposureInput(FBO_t *hdrFbo, const vec4i_t box)
+{
+	if (!hdrFbo || !r_hdr->integer || !tr.linearLight ||
+		backEnd.viewParms.viewParmType != VPT_MAIN || backEnd.viewParms.isPortal ||
+		(backEnd.refdef.rdflags & (RDF_NOWORLDMODEL | RDF_SKYBOXPORTAL | RDF_AUTOMAP | RDF_HYPERSPACE)) ||
+		box[0] < 0 || box[1] < 0 || box[2] <= 0 || box[3] <= 0 ||
+		box[2] > hdrFbo->width - box[0] || box[3] > hdrFbo->height - box[1])
+		return;
+
+	const int capture = r_cameraCaptureHDR->integer;
+	ri.Cvar_Set("r_cameraCaptureHDR", "0");
+	char name[MAX_QPATH];
+	Com_sprintf(name, sizeof(name), "screenshots/exposure-%06d.pfm", capture);
+	const size_t samples = size_t(box[2]) * box[3] * 3;
+	if (samples > INT_MAX / sizeof(float) || ri.FS_FileExists(name))
+	{
+		ri.Printf(PRINT_WARNING, "ExposureCapture: cannot write %s (size or existing file)\n", name);
+		return;
+	}
+
+	std::vector<float> pixels(samples);
+	{
+		ExposureReadbackPack pack;
+		FBO_t *previous = glState.currentFBO;
+		FBO_Bind(hdrFbo);
+		qglReadPixels(box[0], box[1], box[2], box[3], GL_RGB, GL_FLOAT, pixels.data());
+		FBO_Bind(previous);
+	}
+	// PFM uses the sign of its scale to identify the byte order.
+	const unsigned short endian = 1;
+	const bool littleEndian = *reinterpret_cast<const byte *>(&endian) == 1;
+	char header[64];
+	Com_sprintf(header, sizeof(header), "PF\n%d %d\n%s1.0\n", box[2], box[3], littleEndian ? "-" : "");
+	const fileHandle_t file = ri.FS_FOpenFileWrite(name, qfalse);
+	const int headerSize = static_cast<int>(strlen(header));
+	const int dataSize = static_cast<int>(pixels.size() * sizeof(float));
+	bool written = false;
+	if (file)
+	{
+		written = ri.FS_Write(header, headerSize, file) == headerSize &&
+			ri.FS_Write(pixels.data(), dataSize, file) == dataSize;
+		ri.FS_FCloseFile(file);
+	}
+	if (!written)
+	{
+		ri.Printf(PRINT_WARNING, "ExposureCapture: write failed for %s\n", name);
+		return;
+	}
+	ri.Printf(PRINT_ALL, "ExposureCapture id=%d frame=%d time=%d\n",
+		capture, tr.frameCount, backEnd.refdef.time);
+}
+
 static void RB_CameraDebug(bool automatic, bool hasLegacyTarget)
 {
 	static int lastPrintTime;
@@ -459,7 +515,7 @@ void RB_GetColorGrading(image_t **lut, vec4_t params)
 RB_GetOutputCompareParams
 
 u_CompareParams of the output transform (tonemap, refraction): x = split
-line, y = r_toneMapCompare (1 split, 2 strips, 0 none), z unused, w = split
+line, y = r_toneMapCompare (1 split, 2 strips, 0 none), z = highlight rolloff, w = split
 line of r_smaaCompare (-1 none)
 =============
 */
@@ -469,7 +525,7 @@ void RB_GetOutputCompareParams(vec4_t params)
 	// w: r_smaaCompare 1 (SMAA 1x programs), not T2x: its jitter moves the whole view
 	VectorSet4(params, backEnd.refdef.compareSplitX,
 		toneMap == COMPARE_SPLIT ? 1.0f : (toneMap == COMPARE_OFF + 1 ? 2.0f : 0.0f),
-		-1.0f,
+		(float)r_cameraHighlightRolloff->integer,
 		R_SMAAMode() == 1 ? R_CompareSplitX(RC_SMAA) : -1.0f);
 	if (toneMap == COMPARE_SPLIT && backEnd.refdef.compareSplitX < 0.0f)
 		params[1] = 0.0f;
