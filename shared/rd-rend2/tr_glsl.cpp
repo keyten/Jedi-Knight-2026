@@ -163,6 +163,7 @@ const uniformBlockInfo_t uniformBlocksInfo[UNIFORM_BLOCK_COUNT] = {
 	{ 13, "VolumetricParticles", sizeof(VolumetricParticlesBlock) },
 	{ 14, "Liquids", sizeof(LiquidsBlock) },
 	{ 15, "Md3Instances", sizeof(Md3InstancesBlock) },
+	{ 16, "ObjectSpotPair", sizeof(ObjectSpotPairBlock) },
 };
 
 typedef struct uniformInfo_s
@@ -4710,6 +4711,8 @@ static int GLSL_LoadGPUProgramLightAll(
 					if (R_SceneGridRequested() && r_lightSceneObjectDirect->integer && !r_emitterLightProbes->integer && !r_characterLighting->integer)
 					{
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_OBJECT_DIRECT\n");
+						if (r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16)
+							Q_strcat(extradefines, sizeof(extradefines), "#define USE_OBJECT_SPOT_PAIR\n");
 						if (r_lightSceneObjectSunDisk->integer)
 							Q_strcat(extradefines, sizeof(extradefines), "#define OBJECT_SUN_DISK\n");
 						if (r_lightSceneObjectShadowStabilize->integer)
