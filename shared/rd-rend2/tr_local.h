@@ -786,6 +786,7 @@ extern cvar_t *r_lightSceneObjectSpotPCSS;
 extern cvar_t *r_lightSceneObjectShadowStabilize;
 extern cvar_t *r_lightSceneObjectDirect;
 extern cvar_t *r_lightSceneObjectDirectAdaptive;
+extern cvar_t *r_lightSceneObjectDirectCampaign;
 extern cvar_t *r_lightSceneObjectSpotPair;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;

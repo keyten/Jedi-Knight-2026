@@ -6634,6 +6634,25 @@ void main()
 					vec2(u_EmitterSH[7].w,u_EmitterSH[8].w), rgb, dir);
 			}
 #endif
+			if (u_EmitterProbeParams.w == -1.5)
+			{
+				vec3 R = vec3(u_EmitterSH[3].w, u_EmitterSH[4].w, u_EmitterSH[5].w);
+				vec3 U = vec3(u_EmitterSH[6].w, u_EmitterSH[7].w, u_EmitterSH[8].w);
+				vec3 delta = dir-P;
+				float response = 0.0, total = 0.0;
+				for (int i=0; i<4; ++i)
+				{
+					vec3 ray = delta + (i<2 ? R : -R) + (i%2==0 ? U : -U);
+					float inv = inversesqrt(max(dot(ray,ray), 0.0001));
+					float weight = inv*inv*inv;
+					response += weight*max(dot(N,ray)*inv,0.0);
+					total += weight;
+				}
+				// Preserve the baked visibility and range attenuation.
+				rgb *= dot(delta,cross(R,U)) < 0.0 ? response/max(total,1e-30) : 0.0;
+				dir = N;
+				valid = true;
+			}
 			if (valid)
 			{
 				vec3 residual = u_EmitterSH[0].rgb*0.282094792 +
