@@ -1,6 +1,12 @@
 // Included by tr_lightscene.cpp. Publication and replacement are on the same
 // frame boundary as the scene. The draw consumes only a copy in EntityBlock.
+#include <array>
+#include <map>
+#include <memory>
+#include <yyjson.h>
+
 namespace SceneGrid {
+#include "tr_lightscene_refine.inc"
 struct Node {
 	uint32_t index;
 	float sh[9][3];
@@ -25,11 +31,13 @@ struct Stats {
 	float legacy = 0, reconstructed = 0, ratio = -1, confidence = 0, support = 0;
 	bool accepted = false;
 	vec3_t receiver{};
+	unsigned refined = 0;
 	unsigned queries = 0, models = 0, characters = 0, brushes = 0, styles = 0, blocked = 0;
 	double us = 0;
 	vec3_t dc{}, direction{};
 };
 struct Grid : Stats {
+	Layer layer;
 	std::vector<Node> nodes;
 	std::vector<int> lookup;
 	std::vector<Placement> positions;
@@ -37,6 +45,13 @@ struct Grid : Stats {
 	std::string reason;
 };
 Grid current;
+
+// Delayed CPU capture. Do not format strings or grow containers while sampling.
+struct Timing { int frame; float us; int refined; };
+static Timing timings[8192];
+static unsigned captured;
+static int profileChange;
+
 
 template<class T> std::string triple(const T *v)
 {
@@ -134,11 +149,17 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 				if (!std::isfinite(v) || fabs(v) > 1e10f) throw std::runtime_error("bad coefficient");
 			}
 	}
+	if (relocated && r_lightSceneGridRefine->integer)
+	{
+		try { result.layer = loadLayer(root, digest(json), s, w, result.lookup, result.nodes.size()); }
+		catch (const std::exception &e) { result.layer.status = e.what(); }
+	}
 	return result;
 }
 
 void publish(const LightScene::View &view)
 {
+	captured = 0;
 	current = {};
 	if (!view || !tr.world) { current.reason = "scene unavailable"; return; }
 	if (!tr.linearLight || !r_hdr->integer) { current.reason = "requires linear HDR"; return; }
@@ -154,7 +175,16 @@ void publish(const LightScene::View &view)
 
 void report()
 {
+	if (r_lightSceneGridProfile->integer) {
+		for (unsigned i = 0; i < captured; ++i)
+			ri.Printf(PRINT_ALL, "GridCpu %d %.3f %d\n", timings[i].frame, timings[i].us, timings[i].refined);
+		captured = 0;
+	}
 	const auto &g = current;
+	if (r_lightSceneGridRefine->integer)
+		ri.Printf(PRINT_ALL, "GridRefine %s nodes=%u bytes=%u\n",
+			g.layer.status.empty() ? "requires-v2" : g.layer.status.c_str(),
+			unsigned(g.layer.nodes.size()), unsigned(g.layer.bytes()));
 	ri.Printf(PRINT_ALL, "LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=%s "
 		"reason=%s valid=%u bytes=%u characters=%u models=%u brushFallback=%u styles=%u blocked=%u "
 		"queries=%u meanUs=%.2f DC=(%g %g %g) dir=(%g %g %g)\n",
@@ -203,6 +233,19 @@ bool guard(Grid &g, const trRefEntity_t &ent, uintptr_t key, const float *origin
 	return d.active;
 }
 
+static trace_t visibility(const float *origin, const float *end)
+{
+	trace_t trace{};
+#ifdef REND2_SP
+	ri.SV_Trace(&trace, origin, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+#else
+	ri.CM_BoxTrace(&trace, origin, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
+#endif
+	return trace;
+}
+
+#include "tr_lightscene_refine_sample.inc"
+
 bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 {
 	auto &g = current;
@@ -250,12 +293,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 		if (g.lookup[index] < 0) continue;
 		if (!g.positions.empty())
 			VectorAdd(end, g.positions[g.lookup[index]].delta, end);
-		trace_t trace{};
-#ifdef REND2_SP
-		ri.SV_Trace(&trace, origin, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
-#else
-		ri.CM_BoxTrace(&trace, origin, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
-#endif
+		const auto trace = visibility(origin, end);
 		if (log)
 		{
 			const double dcScale = .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f);
@@ -270,6 +308,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 			for (int c = 0; c < 3; ++c) sum[k][c] += weight*node.sh[k][c];
 		total += weight;
 	}
+	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log);
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
@@ -277,6 +316,14 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 	// Convert the positive Cartesian basis into ReflectedEntityLight's
 	// signed m=-l..l order. E/pi is already convolved.
 	const float scale = (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)/total;
+	if (log && key == ~uintptr_t(0))
+		for (int j = 0; j < 9; ++j)
+			ri.Printf(PRINT_ALL, "GridSH %d %.9g %.9g %.9g\n", j, sum[j][0]/total, sum[j][1]/total, sum[j][2]/total);
+	if (!guarded && key == ~uintptr_t(0))
+	{
+		g.support = total;
+		g.reconstructed = .282094792f * scale * DotProduct(sum[0], y709);
+	}
 	if (guarded)
 	{
 		if (probes) legacy = valid > 0 ? legacy/valid : 0;
@@ -310,7 +357,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 // receiver, without contributing to frame counters or inheriting model history.
 void probe()
 {
-	if (!R_SceneGridRequested() || !r_lightSceneGridGuard->integer ||
+	if (!R_SceneGridRequested() || (!r_lightSceneGridGuard->integer && !r_lightSceneGridTrace->integer) ||
 		!tr.world || current.nodes.empty() || ri.Cmd_Argc() != 4) return;
 	trRefEntity_t ent{};
 	for (int i = 0; i < 3; ++i)
@@ -348,6 +395,7 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	uintptr_t key = ent.e.ghoul2 ? reinterpret_cast<uintptr_t>(ent.e.ghoul2) : uintptr_t(&ent-scene.entities);
 	const bool log = r_lightSceneGridTrace->integer && ent.e.ghoul2;
 	const unsigned styles = g.styles, insufficient = g.insufficient, blocked = g.blocked, rejected = g.rejected;
+	const unsigned refined = g.refined;
 	bool ok = SceneGrid::sample(block, ent, key);
 	if (log)
 	{
@@ -357,6 +405,16 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			evaluated ? g.reconstructed : -1.f, evaluated ? g.confidence : -1.f, int(ok));
 	}
 	if (!ok && r_lightSceneGridGuard->integer) g.history.erase(key);
-	g.us += std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count();
+	const double elapsed = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count();
+	g.us += elapsed;
+	if (r_lightSceneGridProfile->integer) {
+		using namespace SceneGrid;
+		if (profileChange != r_lightSceneGridProfile->modificationCount) {
+			captured = 0;
+			profileChange = r_lightSceneGridProfile->modificationCount;
+		}
+		if (captured < ARRAY_LEN(timings))
+			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined)};
+	}
 	return ok;
 }

@@ -190,6 +190,7 @@ void RB_LightSceneBackgroundNote(bool skyPortal, const char *reason)
 void R_LightSceneClear()
 {
 	SceneGrid::current = {};
+	SceneGrid::captured = 0;
 	publication.clear();
 	for (auto &view : backgroundViews)
 		view = {};
