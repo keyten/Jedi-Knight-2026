@@ -200,6 +200,7 @@ def build(scene, path, cfg, *, allow_shadow_children=True):
     end = origin+step*(dims-1)
     data = dict(version=1, inputs=scene.identity, settings=cfg, levels=[], nodes=[], disk=scene.masks)
     settings_hash = bg.sha(cpu.encode(cfg))
+    neighborhoods = {tuple(target) for target in cfg.get("neighborhoods", [])}
     used = set()
     layer = None
     stats = []
@@ -209,7 +210,7 @@ def build(scene, path, cfg, *, allow_shadow_children=True):
             raise ValueError("pilot requires BSP axes divisible by 64")
         cells = set()
         for target in cfg["targets"]:
-            radius = 12 if target in cfg.get("neighborhoods", []) else cfg["radius"]
+            radius = 12 if tuple(target) in neighborhoods else cfg["radius"]
             lo, hi = [(target-origin+s*radius)//h for s in (-1, 1)]
             for c in product(*(range(a, b+1) for a, b in zip(lo, hi))):
                 q = origin+h*np.array(c)

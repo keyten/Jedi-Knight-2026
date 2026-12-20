@@ -166,6 +166,16 @@ class TestAdaptive(unittest.TestCase):
         self.assertEqual(selected, [])
         self.assertFalse(any(reasons.values()))
 
+    def test_neighborhood_anchor_identity(self):
+        scene = Scene.__new__(Scene)
+        scene.identity, scene.layout, scene.coarse = self.identity, self.layout, self.coarse
+        scene.masks, scene.styles = [0]*8, self.styles
+        scene.valid, scene.visible = self.reader.valid, self.reader.visible
+        scene.trace = lambda points: np.full((len(points), 31), 10000.)
+        cfg = dict(CFG, targets=[(64, 64, 64)], neighborhoods=[[64, 64, 64]], radius=0, nodes=0)
+        _, stats = build(scene, self.path, cfg)
+        self.assertEqual(stats[0]["candidates"], 8)
+
 
 if __name__ == "__main__":
     unittest.main()
