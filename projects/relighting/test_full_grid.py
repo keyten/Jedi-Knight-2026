@@ -72,3 +72,25 @@ class SparseLevels(unittest.TestCase):
             (dest/(name+".json")).write_text(json.dumps(dict(scope="pilot")))
         with self.assertRaises(ValueError):
             full_grid.verify(args,"academy1",{"academy1":{"sha256":"0"*64}})
+
+    def test_batch_receipts_distinguish_pilot_and_campaign(self):
+        root = self.path.parent/"scenes"
+        root.mkdir()
+        output = self.path.parent
+        manifest = {"academy1": {}, "academy2": {}}
+        (root/"manifest.json").write_bytes(cpu.encode(manifest))
+        for name in manifest:
+            folder = output/name
+            folder.mkdir()
+            (folder/"full.json").write_bytes(cpu.encode({"map":name}))
+        args = SimpleNamespace(root=root, output=output, maps=["academy1"])
+        with patch.object(full_grid,"verify") as verify:
+            pilot = full_grid.seal_collection(args, manifest)
+            verify.assert_called_once_with(args,"academy1",manifest)
+            args.maps = list(manifest)
+            campaign = full_grid.seal_collection(args, manifest)
+        pilot_receipt, campaign_receipt = [json.loads(p.read_bytes()) for p in (pilot,campaign)]
+        self.assertEqual(pilot_receipt["scope"],"pilot")
+        self.assertEqual(set(pilot_receipt["maps"]),{"academy1"})
+        self.assertEqual(campaign_receipt["scope"],"campaign")
+        self.assertEqual(set(campaign_receipt["maps"]),set(manifest))
