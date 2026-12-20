@@ -202,7 +202,7 @@ void publish(const LightScene::View &view)
 	catch (const std::exception &e) { current.reason = std::string("grid: ")+e.what(); return; }
 	if (!r_lightSceneObjectDirect->integer) return;
 	try { loadSplit(current, view); }
-	catch (const std::exception &e) { current.reason = "grid: "; current.reason += e.what(); }
+	catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
 }
 
 void report()
@@ -396,7 +396,7 @@ int R_ObjectSpotIndex(const trRefdef_t &scene)
 {
 	const auto &g = SceneGrid::current;
 	if (!r_lightSceneObjectDirect->integer || !g.view || g.source < 0 ||
-		!R_ForwardPlusActive() || r_dlightMode->integer != 2) return -1;
+		!R_ForwardPlusActive() || !tr.pointShadowArrayImage || r_dlightMode->integer != 2) return -1;
 	for (int i = 0; i < scene.num_dlights; ++i)
 	{
 		const auto &l = scene.dlights[i];
@@ -426,7 +426,11 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	{
 		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
 		const auto &v = *g.view;
-		if (g.source < 0)
+		if (log) ri.Printf(PRINT_ALL, "ObjectDirect receiver %d source %d slot %d sun %.6f %.6f %.6f\n",
+			tr.frameCount, g.source, scene.objectSpotSlot, scene.sunDir[0], scene.sunDir[1], scene.sunDir[2]);
+		if (g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
+			r_sunlightMode->integer && r_depthPrepass->integer &&
+			(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical))
 		{
 			const auto &d = v.toEmitter, &rgb = v.directionalColorY1;
 			VectorSet4(block.emitterProbeParams, d.x, d.y, d.z, -1.f);
@@ -434,7 +438,7 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			block.emitterSH[1][3] = rgb.y*v.directNormalLux*scale;
 			block.emitterSH[2][3] = rgb.z*v.directNormalLux*scale;
 		}
-		else if (scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
+		else if (g.source >= 0 && scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
 			scene.objectSpotIndex < scene.num_dlights)
 		{
 			const auto &s = v.sources[g.source];
@@ -444,13 +448,13 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			block.emitterSH[0][3] = s.colorY1.x*power;
 			block.emitterSH[1][3] = s.colorY1.y*power;
 			block.emitterSH[2][3] = s.colorY1.z*power;
-			for (int i = 0; i < 3; ++i) block.emitterSH[3+i][3] = l.spotDir[i];
+			// Grid .w components belong to saber fill. Use only the idle emitter block.
+			block.emitterSH[3][3] = float(l.cookieLayer);
+			block.emitterSH[4][3] = l.cookieRoll;
+			block.emitterSH[5][3] = l.radius;
 			block.emitterSH[6][3] = l.spotCosOuter;
 			block.emitterSH[7][3] = s.falloff == LightScene::Falloff::Smoothstep ? l.spotCosInner : -l.spotCosInner;
 			block.emitterSH[8][3] = l.emitterRadius;
-			block.gridAmbient[0][3] = float(l.cookieLayer);
-			block.gridAmbient[1][3] = l.cookieRoll;
-			block.gridAmbient[2][3] = l.radius;
 		}
 	}
 	if (log)

@@ -6374,7 +6374,7 @@ void main()
 			if (u_EmitterProbeParams.w == -1.0 && dot(dir, primaryLightDir) > 0.999999 &&
 				sunInfo.objectCoverage > 0.99 && u_ShadowDebug.x == 0.0)
 			{
-				rgb *= cascadeShadow;
+				rgb *= sunInfo.visibility;
 				valid = true;
 			}
 #endif
@@ -6385,14 +6385,16 @@ void main()
 				vec4 clip = u_SpotShadowVP[slot] * vec4(P, 1.0);
 				vec3 delta = dir-P;
 				float dist = length(delta);
-				vec4 cone = vec4(u_EmitterSH[3].w, u_EmitterSH[4].w, u_EmitterSH[5].w, u_EmitterSH[6].w);
+				// Perspective clip.w is axial distance. Its gradient is the spot axis.
+				mat4 vp = u_SpotShadowVP[slot];
+				vec4 cone = vec4(normalize(vec3(vp[0].w, vp[1].w, vp[2].w)), u_EmitterSH[6].w);
 				float inner = u_EmitterSH[7].w;
 				float radius = u_EmitterSH[8].w;
-				vec4 cookie = vec4(abs(inner), -2.0, u_GridAmbient[0].w, u_GridAmbient[1].w);
+				vec4 cookie = vec4(abs(inner), -2.0, u_EmitterSH[3].w, u_EmitterSH[4].w);
 				dir = delta/max(dist, 1e-5);
 				float t = clamp((dot(-dir, cone.xyz)-cone.w)/max(abs(inner)-cone.w, 1e-6), 0.0, 1.0);
 				if (inner > 0.0) t = t*t*(3.0-2.0*t);
-				if (dist >= u_GridAmbient[2].w || t == 0.0)
+				if (dist >= u_EmitterSH[5].w || t == 0.0)
 				{
 					valid = true;
 					rgb = vec3(0.0);

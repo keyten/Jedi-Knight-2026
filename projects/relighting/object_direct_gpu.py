@@ -32,11 +32,11 @@ def body():
     return np.column_stack([x[k], -7*np.sqrt(depth[k]), z[k]])
 
 
-def door(center, axis, offset):
+def door(center, axis, offset, distance=45):
     # A sliding rectangular blocker in front of the actors, separate from stock BSP.
     x = bg.unit(np.cross([0., 0., 1.], axis))
     y = np.cross(axis, x)
-    q = center-axis*45+offset*y
+    q = center-axis*distance+offset*y
     vertices = np.array([q+i*x+j*y for i, j in [(-80, -100), (80, -100), (80, 0), (-80, 0)]])
     return vertices[[0, 1, 2, 0, 2, 3]].reshape(2, 3, 3)
 
@@ -131,10 +131,15 @@ def measure(oracle, reader, direct, cookies, target):
     coords = {(x, z): i for i, (x, _, z) in enumerate(pixels)}
     lo, hi = np.array([(i, coords[x, z+1]) for (x, z), i in coords.items() if (x, z+1) in coords]).T
     rows, times, missing, splits = [], [], 0, []
+    contact, straddles = [], 0
+    # Last frame moves the door to within a quarter unit of the nearest sample.
+    nearest = np.min(pixels @ axis)-abs(axis[0])*24+8*axis[0]+6*axis[1]
     for frame in range(17):
         origins = center+np.array([[-24, 0, 0], [0, 0, 0], [24, 0, 0]])+[frame-8, 6, 0]
         p = np.vstack([o+pixels for o in origins])
-        blocker = door(center, axis, (frame-8)*6)
+        distance = 45 if frame < 16 else .25-nearest
+        blocker = door(center, axis, (frame-8)*6 if frame < 16 else 0, distance)
+        contact.append(float(np.min((p-center)@axis)+distance))
         # Trace the actual moving triangles together with the map.
         trace = bg.EmbreeScene()
         geometry = np.concatenate([oracle.g.tri, blocker]).astype("f")
@@ -159,6 +164,8 @@ def measure(oracle, reader, direct, cookies, target):
             ref = (t >= dist-.25).astype(float)
             gain = bg.cone(e, -rays, cookies)[:, 0]*(dist < far)/(dist**2+max(e["radius"], 8)**2)
             color = np.array(lamp["colorY1"])
+        for vis in ref.reshape(3, n):
+            straddles += int(abs(vis[pixels[:, 2]>23].mean()-vis[pixels[:, 2]<-23].mean()) > .5)
         m = projection(center, axis, width, far, eye)
         dynamic = gpu.run(m, p, axis, eye, blocker)
         if sun:
@@ -167,8 +174,9 @@ def measure(oracle, reader, direct, cookies, target):
             dynamic = dynamic+(outer-dynamic)*np.clip((frame-6)/4, 0, 1)
         start = time.perf_counter_ns()
         values = [reader.sample(o) for o in origins]
+        elapsed = time.perf_counter_ns()-start
         samples = [[reader.sample(o+[0, 0, dz]) for dz in (-25, 25)] for o in origins]
-        times.append((time.perf_counter_ns()-start)/1e6)
+        times.append([elapsed/1e6, (time.perf_counter_ns()-start)/1e6])
         sh = np.full(len(p), np.nan)
         separate = sh.copy()
         for j, value in enumerate(values):
@@ -200,8 +208,9 @@ def measure(oracle, reader, direct, cookies, target):
                               leaks=float(np.mean(np.maximum(error[mask], 0))),
                               temporal=float(np.mean(abs(np.diff(error, axis=0)[mask[1:] & mask[:-1]]))),
                               edgeError=float(np.nanmean(abs(edges-truth)[boundary])) if boundary.any() else None)
-    return dict(renderer=gpu.ctx.info["GL_RENDERER"], pixels=len(p), frames=len(data),
+    return dict(minAxialGap=min(contact), headFeet=straddles,
+                renderer=gpu.ctx.info["GL_RENDERER"], pixels=len(p), frames=len(data),
                 edges=int(boundary.sum()), valid=int(mask.sum()), unsupportedActors=missing, metrics=metrics,
                 depthBytes=1024**2*4, cascadeDelta=max(splits, default=None),
                 medianMs=(np.median(gpu.samples[2:], axis=0)/1e6).tolist(),
-                readerMs=float(np.median(times)))
+                readerMs=np.median(times, axis=0).tolist())

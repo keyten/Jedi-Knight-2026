@@ -4916,7 +4916,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 					continue;	// Forward+: unused slot below the last one
 				dlight_t *shadowLight = &refdef->dlights[lightNum];
 				// spot lights (tr_spotlight.cpp): SPOTLIGHT_NOSHADOW / r_spotLightShadows 0
-				if (!objectOnly && !R_DlightCastsShadow(shadowLight))
+				if (objectOnly ? !tr.shadowCubeFbo[i * 6] : !R_DlightCastsShadow(shadowLight))
 					continue;
 
 				Com_Memset(&shadowParms, 0, sizeof(shadowParms));

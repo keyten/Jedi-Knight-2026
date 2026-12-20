@@ -10,6 +10,7 @@ def main():
     for k in ("run", "inputs", "bin", "game", "sdl", "jagame"):
         p.add_argument("--"+k, type=Path, required=True)
     p.add_argument("--mode", type=int, default=1, choices=(0, 1))
+    p.add_argument("--stress", action="store_true")
     args = p.parse_args()
     run = args.run.resolve()
     run.mkdir(parents=True, exist_ok=False)
@@ -27,17 +28,28 @@ def main():
                r_entityLightGrid=2, r_lightSceneDirectional=1, r_ltcAreaLights=1,
                r_ltcAutoAreaLights=1, r_forwardPlus=1, r_forwardPlusMaxShadowLights=8,
                r_dynamiclight=1, r_dlightMode=2, r_depthPrepass=1, r_sunlightMode=2,
-               r_shadows=2, r_spotLights=1, r_spotLightShadows=1, r_spotLightCookies=2,
-               r_shaderProgramLazy=1, r_shaderProgramCache=1, r_shaderCompileProcesses=0,
+               r_sunShadowMode=1, r_forceSun=1, r_shadows=2, r_spotLights=1, r_spotLightShadows=1, r_spotLightCookies=2,
+               r_specularMapping=1, r_shaderProgramLazy=1, r_shaderProgramCache=1, r_shaderCompileProcesses=0,
                r_motionBlur=0, con_notifytime=-1)
     (home/"openjk_sp.cfg").write_text("".join(f'set {k} "{v}"\n' for k, v in cfg.items()))
     commands = ["wait 15"]
     for name, pos in [("t3_hevil", "512 448 1826 0 0"), ("t3_stamp", "-4836 1088 584 0 0")]:
         commands.extend(["set helpUsObi 1", "devmap "+name, "wait 100", "fixedtime 16", "cam_disable",
                          "lock_disable", "exitview", "god", "notarget", "noclip", "cg_draw2D 0",
-                         "cg_thirdPerson 1", "cg_thirdPersonRange 64", "setviewpos "+pos,
-                         "wait 24", "r_lightSceneGridGuard", "r_lightSceneObjectDirect",
+                         "cg_thirdPerson 1", "cg_thirdPersonRange 96", "setviewpos "+pos,
+                         "wait 60", "r_lightSceneGridGuard", "r_lightSceneObjectDirect",
                          "r_lightSceneInfo", "screenshot_tga "+name, "wait 6"])
+        if args.stress:
+            if name == "t3_stamp":
+                commands.extend(["r_forwardPlusMaxShadowLights 0", "wait 12",
+                                 "screenshot_tga evicted", "wait 4", "r_forwardPlusMaxShadowLights 8"])
+            # Aim at two nearby points from opposite sides of the same pilot.
+            x, y, z = map(int, pos.split()[:3])
+            for offset in (-22, 22):
+                commands.extend([f"setviewpos {x-64} {y+offset} {z} 0 0", "wait 6",
+                                 "npc spawn stormtrooper", "wait 14"])
+            commands.extend(["setviewpos "+pos, "wait 20", "r_lightSceneInfo",
+                             "screenshot_tga "+name+"-actors", "wait 8"])
     (home/"autoexec_sp.cfg").write_text("\n".join(commands+["echo OD_DONE", "quit", ""]))
     cmd = [str(run/"openjk_sp.x86_64.exe")]
     for k, v in dict(r_hiddenWindow=1, r_offscreenPresent=1, r_fullscreen=0,
@@ -50,6 +62,8 @@ def main():
         subprocess.run(cmd, cwd=run, startupinfo=si, stdout=log, stderr=subprocess.STDOUT,
                        timeout=420, check=True)
     text = (home/"qconsole.log").read_text(errors="replace")
+    if args.stress and args.mode and not all(t in text for t in ("source 150 slot -1", "source 150 slot 0")):
+        raise RuntimeError("missing spot budget transition")
     if "OD_DONE" not in text or (args.mode and text.count("ObjectDirect split loaded") < 2):
         raise RuntimeError("check qconsole.log")
 

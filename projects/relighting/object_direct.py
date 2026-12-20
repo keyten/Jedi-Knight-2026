@@ -1,7 +1,5 @@
 """Object-direct experiment 09. Read 08A without writing to its pilot."""
 import argparse
-from functools import lru_cache
-import io
 import json
 from pathlib import Path
 import shutil
@@ -9,10 +7,9 @@ import struct
 import time
 
 import numpy as np
-from PIL import Image
 
 from . import bake_grid as bg
-from .grid_positions import Space
+from . import adaptive_grid as ag
 
 
 def partition(scene, key):
@@ -38,42 +35,20 @@ def encode(base_hash, index, pairs):
     return b"OD01"+base_hash.encode()+bg.sha(data).encode()+data
 
 
-def prepare(args, name, key, files, ag):
+def prepare(args, name, key, files, manifest):
     start = time.perf_counter()
     src = args.pilot/name/"lighting"
     scene_path = args.root/"maps"/(name+".lightscene.json")
-    raw = scene_path.read_bytes()
-    scene = json.loads(raw)
-    bsp = bg.bsp.read_member(files, "maps/"+name+".bsp")
-    manifest = json.loads((args.root/"manifest.json").read_bytes())[name]
-    if (manifest["sha256"] != bg.sha(raw) or manifest["bytes"] != len(raw)
-            or manifest["sources"] != len(scene["sources"]) or scene["map"] != name
-            or scene["bspSha256"] != bg.sha(bsp)):
-        raise ValueError("rooms4 mismatch")
-    layout, coarse, identity = ag.cpu.base(src, bg.sha(bsp), bg.sha(raw))
+    oracle = ag.Scene(name, args.root, args.pilot, files, None, manifest)
+    scene, cookies = oracle.scene, oracle.cookies
+    if len(scene["sources"]) != manifest[name]["sources"]:
+        raise ValueError("source count mismatch")
+    layout, coarse, identity = oracle.layout, oracle.coarse, oracle.identity
     summary = json.loads((src/"build.json").read_bytes())
     layer = ag.cpu.load(src/"grid.sh1", identity, layout, coarse, summary["settings"])
     if layer is None or bg.sha((src/"grid.sh1").read_bytes()) != summary["sidecar"]:
         raise ValueError("08A mismatch")
-    w = bg.bsp.Bsp(name, files)
-    lumps = bg.bsp.bsp_lumps(bsp)
-    styles = np.frombuffer(lumps[15], "u1").reshape(-1, 30)[np.frombuffer(lumps[17], "<u2"), 24:28]
-    style = np.where(styles[:, 0] == 255, 0, np.where((styles == [0, 255, 255, 255]).all(1), 1, -1))
-    # Reuse the pilot's solid/visibility oracle, without regenerating the pilot.
-    oracle = ag.Scene.__new__(ag.Scene)
-    oracle.space = Space(lumps, w.shader_cflags)
-    oracle.g = bg.Geometry(w, np.fromfile(src/"grid.rho", "<f4").reshape(32, 3).astype(float))
-    oracle.clear = lru_cache(16384)(oracle._clear)
-    oracle.region = lru_cache(4096)(oracle._region)
-    oracle.line = lru_cache(65536)(oracle._line)
-    oracle.scene = scene
-    reader = ag.cpu.Reader(layout, coarse, style, oracle.valid, oracle.visible, layer)
-    cookies = {}
-    for s in scene["sources"]:
-        if "cookie" in s["emitter"]:
-            path = s["emitter"]["cookie"]["path"]
-            data = bg.bsp.read_member(files, path.lower())
-            cookies[path] = np.array(Image.open(io.BytesIO(data)).convert("RGB"))/255
+    reader = oracle.reader(layer)
     index, rest, direct = partition(scene, key)
     p = np.array([v[0] for v in reader.nodes.values()])
     full = np.array([v[1][:27] for v in reader.nodes.values()]).reshape(-1, 9, 3)
@@ -109,20 +84,16 @@ def main():
     parser = argparse.ArgumentParser()
     for opt in ("root", "pilot", "output"):
         parser.add_argument("--"+opt, type=Path, required=True)
-    parser.add_argument("--reader", type=Path, help="08A projects/relighting if not merged")
     parser.add_argument("--gpu", action="store_true")
     args = parser.parse_args()
-    if args.reader:
-        import projects.relighting
-        projects.relighting.__path__.append(str(args.reader))
-    from . import adaptive_grid as ag
     files = bg.bsp.archive_view()
-    ag.verify(args.root, files)
+    manifest = ag.verify(args.root, files)
     for name, key in (("t3_hevil", "sun"), ("t3_stamp", "gate-task-2943")):
-        oracle, reader, direct, cookies, stats = prepare(args, name, key, files, ag)
+        oracle, reader, direct, cookies, stats = prepare(args, name, key, files, manifest)
         if args.gpu:
             from .object_direct_gpu import measure
-            stats["gpu"] = measure(oracle, reader, direct, cookies, [512, 448, 1802] if key == 'sun' else [-4836, 1088, 560])
+            target = [512, 448, 1802] if key == "sun" else [-4836, 1088, 560]
+            stats["gpu"] = measure(oracle, reader, direct, cookies, target)
         (args.output/(name+".json")).write_text(json.dumps(stats, indent=2))
 
 
