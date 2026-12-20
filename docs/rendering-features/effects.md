@@ -178,7 +178,34 @@ Smoke casts a soft shadow onto surfaces lit by the realtime sun. The sun uses a 
 
 Set `r_smokeSunShadows 1` and `r_volumetricParticles 1`, then run `vid_restart`. The effect defaults to off and requires OpenGL 4.3 and [realtime sunlight](shadows.md#sun-shadows). On a stock map without a realtime sun, enable `r_forceSun 1` to use the map's sun direction.
 
+**Stock-map replay.** Load `devmap t3_hevil` in SP. The stock thermal detonator effect submits smoke with `fx_physicalization 1` and `fx_physicalizationComposite 1`. The comparison uses `r_sunlightMode 2` and `r_volumetricFog 0`, both set before `vid_restart`. Run the commands below after loading the map. The brighter sun and denser smoke make the shadow easy to see against the stone tiles.
+
+~~~text
+developer 1
+r_forceSun 1
+r_forceSunLightScale 4
+r_forceSunMapLightScale 0.55
+fx_physicalization 1
+fx_physicalizationComposite 1
+fx_physicalizationStrength 7
+fixedtime 16
+fxcam 650 -907 2468 0
+wait 16
+fxplay thermal/explosion 70 93
+fxcam 817 -734 2524 245 23
+wait 92
+fx_freeze 1
+~~~
+
+Toggle `r_volumetricParticles 0` and `1` to compare the shadow on the frozen frame. The smoke sprites stay visible. Set `fx_freeze 0` to resume the effect.
+
 <!-- gallery:effects/smoke-shadows-from-the-sun -->
+The first pair shows the same frozen thermal detonator blast on the stock `t3_hevil` tower terrace, captured from the same camera. The shadow falls across the stone tiles below and to the right of the smoke.
+
+![Stock thermal detonator smoke above the sunlit terrace with volume submission disabled](../rendering-gallery/effects/smoke-shadows-from-the-sun-thermal-before.jpg)
+
+![A soft smoke shadow crosses the terrace tiles in the same frame](../rendering-gallery/effects/smoke-shadows-from-the-sun-thermal-after.jpg)
+
 The two frames come from the same SP test room at 800 × 450. The camera and sun stay fixed while smoke volume submission changes. The cloud is outside the view and the lighting comes from the sun with dynamic lights and volumetric fog disabled.
 
 ![Sunlight on the far wall and floor with smoke volume submission disabled](../rendering-gallery/effects/smoke-shadows-from-the-sun-before.png)
