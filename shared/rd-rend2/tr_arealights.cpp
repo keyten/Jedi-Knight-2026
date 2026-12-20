@@ -47,7 +47,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 #include "json.h"
 #include "lightrecon/emission_geometry.h"
 #include "tr_ltc_data.h"
-#include "tr_ltc_culling.h"
+#include "tr_ltc_history.h"
 #include "tr_pbr_contract.h"
 
 #include <algorithm>
@@ -409,9 +409,11 @@ static void R_ClearAreaCandidates( void );
 static void R_ClearFogEmitterCache( void );
 
 #include "tr_lightscene_local.inc"
+#include "tr_lightscene_selection.inc"
 
 static void R_CacheMapAreaLightMetrics( void )
 {
+	for (auto &h : localHistory) h.count = 0;
 	s_mapInfluences.clear();
 	s_mapInfluences.reserve(s_al.lights.size());
 	for ( mapAreaLight_t& l : s_al.lights )
@@ -507,6 +509,7 @@ void R_LoadAreaLights( const char *mapName )
 
 void R_ClearAreaLights( void )
 {
+	for (auto &h : localHistory) h.count = 0;
 	ResetLocalLights();
 	R_EmitterProbeClear();
 	R_LtcShadowInvalidate();
@@ -668,10 +671,14 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	const auto start = std::chrono::steady_clock::now();
 	// Three colour views and, when enabled, the off-camera model-probe domain.
 	std::array<Rend2Ltc::View, 4> views;
+	int cameraSlot[4];
 	int numViews = 0;
 	for (int i = 0; i < numRenderViews; ++i)
 		if (renderViews[i])
+		{
+			cameraSlot[numViews] = i;
 			views[numViews++] = R_LtcSelectionView(*renderViews[i]);
+		}
 	if (!s_localScene && r_emitterLightProbes->integer && !R_CompareOff(RC_EMITTER_PROBES))
 	{
 		const float probeDistance = r_emitterProbeDistance->value + 128.0f;
@@ -761,7 +768,19 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	const bool localFog = s_localScene && !fogReason &&
 		r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS);
 	const size_t viewBytes = numViews * sizeof(views[0]);
-	const bool reuse = s_localScene && localRanking.valid && localRanking.budget == budget &&
+	extern cvar_t *r_lightSceneLocalSelection, *r_lightSceneLocalTrace;
+	const int mode = s_localScene && r_lightScene->integer == 2 ? r_lightSceneLocalSelection->integer : 0;
+	if (mode != localSelectionMode)
+	{
+		localSelectionMode = mode;
+		for (auto &h : localHistory) h.count = 0;
+		localRanking.valid = false;
+		R_ClearMapLightHistory();
+	}
+	const int profile = budget * 8 + 4 * int(localFog) + 2 * int(cull) + int(directActive);
+	LocalReceivers receivers[4];
+	std::vector<Rend2Ltc::Rank> unbiased[4];
+	const bool reuse = !mode && s_localScene && localRanking.valid && localRanking.budget == budget &&
 		localRanking.cull == cull && localRanking.fog == localFog && localRanking.count == numViews &&
 		!memcmp(localRanking.views.data(), views.data(), viewBytes);
 	if (reuse)
@@ -775,6 +794,14 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	{
 		const auto& view = views[v];
 		ranked.clear();
+		if (mode)
+		{
+			const auto &camera = *renderViews[cameraSlot[v]];
+			const auto &history = localHistory[cameraSlot[v]];
+			receivers[v].previous = mode == 2 && history.continuous(tr.frameCount, profile,
+				view.origin, R_LtcVector(camera.ori.axis[0]), camera.fovX, camera.fovY) ? &history : nullptr;
+			receivers[v].sample(camera, localFog);
+		}
 		auto admit = [&](int i) {
 			++s_selectionStats.tested;
 			if (s_localScene && localVisible[i] == 2) return;
@@ -784,7 +811,14 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 				return;
 			// Match Forward+'s area-light importance and retain some history
 			// to keep near-equal lights from trading the last slot each frame.
-			const float score = influence.Importance(distSq, s_previousMapSelection[i] != 0);
+			float score = influence.Importance(distSq, !mode && s_previousMapSelection[i] != 0);
+			if (mode)
+			{
+				score = receivers[v].score(i, score);
+				if (mode == 2 && budget && score > 0 && std::isfinite(score))
+					Rend2Ltc::KeepBest(unbiased[v], {-score, i}, budget);
+				score *= receivers[v].bonus(i);
+			}
 			if (!(score > 0.0f) || !std::isfinite(score))
 				return;
 			if (s_localScene && !localVisible[i])
@@ -848,6 +882,58 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		localRanking.fog = localFog;
 		memcpy(localRanking.views.data(), views.data(), viewBytes);
 		for (int i = 0; i < 2; ++i) localRanking.visible[i] = localCounts[i].visible;
+	}
+	// Replay each full list before clearing the history input. Never alter the
+	// cached heap, cluster ordering or history for the sake of diagnostics.
+	if (s_localScene && r_lightScene->integer == 2 && r_lightSceneLocalTrace->integer)
+	{
+		std::string report = va("%s budget=%d occupied=%d views=%d selected=%d limit=%d mode=%d\n",
+			s_localScene->sha256.c_str(), budget, r_numdlights, numViews, count, r_ltcMaxLights->integer, mode);
+		std::vector<int> slot(numLights);
+		for (int k = 0; k < count; ++k) slot[order[k].light] = k + 1;
+		std::vector<bool> present(s_localScene->sources.size());
+		for (const auto &l : s_al.lights) present[l.sceneSource] = true;
+		for (const auto &entry : s_localScene->byId)
+		{
+			const auto &s = s_localScene->sources[entry.second];
+			if (!present[entry.second] && (s.kind == "rect" || s.kind == "tube"))
+				report += "-1 0 0 0 channels " + s.id + "\n";
+		}
+		for (int v = 0; v < numViews; ++v)
+		{
+			const auto &view = views[v];
+			std::vector<Rend2Ltc::Rank> all;
+			auto row = [&](int i, int rank, float score, const char *reason) {
+				report += va("%d %d %d %.9g %s ", v, rank, slot[i], score, reason);
+				report += s_localScene->sources[s_al.lights[i].sceneSource].id + "\n";
+			};
+			for (int i = 0; i < numLights; ++i)
+			{
+				const auto &light = s_mapInfluences[i];
+				const float d = light.DistanceSqToEmitter(view.origin);
+				const float score = mode ? receivers[v].score(i, light.Importance(d, false)) * receivers[v].bonus(i) :
+					light.Importance(d, s_previousMapSelection[i] != 0);
+				if (localVisible[i] == 2) row(i, 0, 0, "fog");
+				else if (cull && !light.Touches(view, d)) row(i, 0, 0, "bounds");
+				else if (!(score > 0) || !std::isfinite(score)) row(i, 0, 0, "power");
+				else all.emplace_back(-score, i);
+			}
+			std::sort(all.begin(), all.end());
+			int rank = 0;
+			for (const auto &item : all)
+				row(item.second, ++rank, -item.first, slot[item.second] ? "selected" : "budget");
+		}
+		ri.FS_WriteFile(va("ltc/%d.txt", r_lightSceneLocalTrace->integer), &report[0], int(report.size()));
+	}
+	if (mode == 2)
+	{
+		for (int v = 0; v < numViews; ++v)
+		{
+			auto &history = localHistory[cameraSlot[v]];
+			const auto &camera = *renderViews[cameraSlot[v]];
+			history.save(tr.frameCount, profile, views[v].origin, R_LtcVector(camera.ori.axis[0]),
+				camera.fovX, camera.fovY, unbiased[v]);
+		}
 	}
 	R_ClearMapLightHistory();
 

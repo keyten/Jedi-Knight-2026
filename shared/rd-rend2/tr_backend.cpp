@@ -5150,7 +5150,27 @@ const void *RB_PostProcess(const void *data)
 
 	autoExposure = (qboolean)(R_CameraMode() == 2 ||
 		(R_CameraMode() == 0 && (r_autoExposure->integer || r_forceAutoExposure->integer)));
+	extern cvar_t *r_lightSceneLocalHDR;
 	const bool toneMap = r_hdr->integer && (r_toneMap->integer || r_forceToneMap->integer);
+	if (r_lightScene->integer == 2 && r_lightSceneLocalHDR->integer && tr.linearLight &&
+		r_hdr->integer && srcFbo && R_LightSceneSnapshot())
+	{
+		const size_t count = size_t(srcFbo->width) * srcFbo->height;
+		if (count && count <= 0x7fffffff / (4 * sizeof(float)))
+		{
+			std::vector<float> rgba(count * 4);
+			FBO_t *previous = glState.currentFBO;
+			FBO_Bind(srcFbo);
+			GLint packBuffer = 0;
+			qglGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer);
+			qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+			qglReadPixels(0, 0, srcFbo->width, srcFbo->height, GL_RGBA, GL_FLOAT, rgba.data());
+			qglBindBuffer(GL_PIXEL_PACK_BUFFER, packBuffer);
+			FBO_Bind(previous);
+			ri.FS_WriteFile(va("ltc/%d-%dx%d.rgba", r_lightSceneLocalHDR->integer,
+				srcFbo->width, srcFbo->height), rgba.data(), int(rgba.size() * sizeof(float)));
+		}
+	}
 	if (r_lightScene->integer == 2 && r_lightSceneMeter->integer && tr.linearLight && r_hdr->integer &&
 		srcFbo && srcFbo->width >= 7 && srcFbo->height >= 7 && R_LightSceneSnapshot())
 	{
