@@ -9,7 +9,7 @@ import zipfile
 
 import numpy as np
 
-from . import adaptive_sun, campaign_points as cp, full_base
+from . import adaptive_sun, campaign_points as cp, full_base, full_cones
 from .campaign_points import ag, bg, cpu, digest, write
 
 
@@ -163,7 +163,7 @@ def replay(scene, folder, reader, dest, fixture):
 
 def settings(args):
     return dict(depth=4, samples=args.samples, targets=args.targets, memory=args.memory, nodes=args.nodes,
-                code=[digest(Path(p)) for p in (__file__, ag.__file__, cpu.__file__, cp.__file__, adaptive_sun.__file__)])
+                code=[digest(Path(p)) for p in (__file__, ag.__file__, cpu.__file__, cp.__file__, adaptive_sun.__file__, full_cones.__file__)])
 
 
 def verify(args, name, manifest):
@@ -204,9 +204,12 @@ def build(payload):
     cfg = dict(targets=targets, radius=0, neighborhoods=ag.PILOTS.get(name, []),
                depth=4, sparseLevels=True, sunEdges=True, generator="rooms4-adaptive-1",
                error=.025, disk=.25, nodes=args.nodes, memory=args.memory)
+    if cfg["neighborhoods"]:
+        cfg["shadowChildren"] = True
     path = folder/"grid.sh1"
     temp = folder/"grid.sh1.tmp"
     reader, stats = ag.build(scene, temp, cfg)
+    reader, stats = full_cones.rebuild(scene, temp, cfg, reader, stats)
     temp.replace(path)
     results = evaluate(scene,reader,probes,targets)
     native = replay(scene,folder,reader,dest,args.fixture)
@@ -217,11 +220,24 @@ def build(payload):
     return name, "adaptive", native
 
 
+def seal_collection(args, manifest):
+    """Write a batch receipt after validating all requested per-map receipts."""
+    names = sorted(args.maps)
+    records = {}
+    for name in names:
+        verify(args, name, manifest)
+        records[name] = digest(args.output/name/"full.json")
+    scope = "campaign" if set(names) == set(manifest) else "pilot"
+    path = args.output/(scope+".json")
+    write(path, cpu.encode(dict(scope=scope, manifest=digest(args.root/"manifest.json"), maps=records)))
+    return path
+
+
 def package(args):
     manifest = ag.verify(args.root,bg.bsp.archive_view())
     if len(manifest)!=34 or set(args.maps)!=set(manifest):
         raise ValueError("publication requires the complete campaign")
-    receipts = [verify(args,n,manifest) for n in sorted(manifest)]
+    receipt = seal_collection(args, manifest)
     target = args.output/"rooms5-full.zip"
     if target.exists():
         raise FileExistsError(target)
@@ -234,11 +250,12 @@ def package(args):
             for file in ("full.json","full-base.json"):
                 archive.write(args.output/name/file,"receipts/"+name+"/"+file)
         archive.write(args.root/"manifest.json","manifest.json")
+        archive.write(receipt,"receipts/campaign.json")
     with zipfile.ZipFile(temp) as archive:
-        if len(archive.namelist())!=len(manifest)*8+1 or archive.testzip():
+        if len(archive.namelist()) != 8*len(manifest)+2 or archive.testzip():
             raise ValueError("archive verification failed")
     temp.replace(target)
-    print(target, target.stat().st_size, len(receipts))
+    print(target, target.stat().st_size, len(manifest))
 
 
 def main():
@@ -265,7 +282,11 @@ def main():
     if args.package:
         package(args)
     else:
+        if not args.fixture.is_file():
+            parser.error("build rend2_grid_fixture or pass its path with --fixture")
         cp.dispatch(build,args)
+        manifest = json.loads((args.root/"manifest.json").read_bytes())
+        seal_collection(args, manifest)
 
 
 if __name__ == "__main__":
