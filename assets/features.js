@@ -1207,10 +1207,20 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Smoke shadows from the sun",
-    "html": "<p>Smoke casts a soft shadow onto surfaces lit by the realtime sun. The sun uses a separate orthographic optical-depth map, so it can cast smoke shadows in the same frame as a <a href=\"#f/effects/smoke-shadows-from-spotlights\">spotlight</a>. The map covers a 2,048-unit square around the camera in light space and fades out at the edges.</p>\n<p>Set <code>r_smokeSunShadows 1</code> and <code>r_volumetricParticles 1</code>, then run <code>vid_restart</code>. The effect defaults to off and requires OpenGL 4.3 and <a href=\"#f/shadows/sun-shadows\">realtime sunlight</a>. On a stock map without a realtime sun, enable <code>r_forceSun 1</code> to use the map's sun direction.</p>"
+    "html": "<p>Smoke casts a soft shadow onto surfaces lit by the realtime sun. The sun uses a separate orthographic optical-depth map, so it can cast smoke shadows in the same frame as a <a href=\"#f/effects/smoke-shadows-from-spotlights\">spotlight</a>. The map covers a 2,048-unit square around the camera in light space and fades out at the edges.</p>\n<p>Set <code>r_smokeSunShadows 1</code> and <code>r_volumetricParticles 1</code>, then run <code>vid_restart</code>. The effect defaults to off and requires OpenGL 4.3 and <a href=\"#f/shadows/sun-shadows\">realtime sunlight</a>. On a stock map without a realtime sun, enable <code>r_forceSun 1</code> to use the map's sun direction.</p>\n<p><strong>Stock-map replay.</strong> Load <code>devmap t3_hevil</code> in SP. The stock thermal detonator effect submits smoke with <code>fx_physicalization 1</code> and <code>fx_physicalizationComposite 1</code>. The comparison uses <code>r_sunlightMode 2</code> and <code>r_volumetricFog 0</code>, both set before <code>vid_restart</code>. Run the commands below after loading the map. The brighter sun and denser smoke make the shadow easy to see against the stone tiles.</p>\n<pre><code>developer 1\nr_forceSun 1\nr_forceSunLightScale 4\nr_forceSunMapLightScale 0.55\nfx_physicalization 1\nfx_physicalizationComposite 1\nfx_physicalizationStrength 7\nfixedtime 16\nfxcam 650 -907 2468 0\nwait 16\nfxplay thermal/explosion 70 93\nfxcam 817 -734 2524 245 23\nwait 92\nfx_freeze 1</code></pre>\n<p>Toggle <code>r_volumetricParticles 0</code> and <code>1</code> to compare the shadow on the frozen frame. The smoke sprites stay visible. Set <code>fx_freeze 0</code> to resume the effect.</p>"
    }
   ],
   "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-thermal-before.jpg",
+    "caption": "Frozen thermal detonator smoke on the stock t3_hevil terrace, with smoke volume submission disabled."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-thermal-after.jpg",
+    "caption": "The same cloud casts a soft shadow on the stone tiles."
+   },
    {
     "type": "image",
     "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-before.png",

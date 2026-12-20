@@ -298,6 +298,8 @@ MEDIA = {
         {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-spotlights-after.png", "caption": "Smoke outside the frame casts a soft spotlight shadow on both surfaces."},
     ],
     "effects/smoke-shadows-from-the-sun": [
+        {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-thermal-before.jpg", "caption": "Frozen thermal detonator smoke on the stock t3_hevil terrace, with smoke volume submission disabled."},
+        {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-thermal-after.jpg", "caption": "The same cloud casts a soft shadow on the stone tiles."},
         {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-before.png", "caption": "The realtime sun lights the wall and floor."},
         {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-after.png", "caption": "The same sunlight is dimmed by smoke outside the frame."},
     ],
