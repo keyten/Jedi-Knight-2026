@@ -5170,6 +5170,8 @@ const void *RB_PostProcess(const void *data)
 		for (auto &p : pixels) sum += .2126*p[0]+.7152*p[1]+.0722*p[2];
 		ri.Printf(PRINT_ALL, "SceneMeter %d %d %.9g\n", tr.frameCount, y, sum/49);
 	}
+	if (r_cameraCaptureHDR->integer)
+		RB_CaptureExposureInput(srcFbo, dstBox);
 	RB_UpdateGameplayExposure(srcFbo, dstBox, toneMap && autoExposure && !RB_AODebugBypassesToneMap());
 
 #if 0

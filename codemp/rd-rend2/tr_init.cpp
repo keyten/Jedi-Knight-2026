@@ -339,6 +339,8 @@ cvar_t  *r_cameraAutoEVMax;
 cvar_t  *r_gameplayAutoExposure;
 cvar_t  *r_gameplayAutoExposureBoost;
 cvar_t  *r_gameplayAutoExposureHeadroom;
+cvar_t  *r_cameraCaptureHDR;
+extern cvar_t *r_cameraHighlightRolloff;
 cvar_t  *r_cameraDebug;
 cvar_t  *r_cameraDebugRegion;
 
@@ -2447,6 +2449,10 @@ void R_Register( void )
 	R_CvarRange( r_gameplayAutoExposureBoost, 0, 2, qfalse );
 	r_gameplayAutoExposureHeadroom = R_Cvar( "r_gameplayAutoExposureHeadroom", "3", CVAR_ARCHIVE, "Upper-percentile highlight budget above metered grey in linear stops" );
 	R_CvarRange( r_gameplayAutoExposureHeadroom, 1, 6, qfalse );
+	r_cameraHighlightRolloff = R_CvarInt("r_cameraHighlightRolloff", "0", CVAR_ARCHIVE, 0, 1,
+		"Compress near-white highlights for physical cameras using the legacy filmic curve");
+	r_cameraCaptureHDR = R_CvarInt("r_cameraCaptureHDR", "0", CVAR_CHEAT, 0, 999999,
+		"Write one pre-exposure linear HDR PFM, then clear the capture number");
 	r_cameraDebug = R_Cvar( "r_cameraDebug", "0", CVAR_CHEAT, "Exposure readback: 1 once per second, 2 every frame, 3 every frame plus HDR/LDR samples" );
 	R_CvarRange( r_cameraDebug, 0, 3, qtrue );
 	r_cameraDebugRegion = R_Cvar( "r_cameraDebugRegion", "0.4 0.4 0.6 0.6", CVAR_CHEAT, "Exposure HDR/LDR ROI: normalized x0 y0 x1 y1 from lower left" );

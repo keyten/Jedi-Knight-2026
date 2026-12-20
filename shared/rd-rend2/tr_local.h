@@ -476,6 +476,7 @@ extern cvar_t  *r_cameraAutoEVMax;
 extern cvar_t  *r_gameplayAutoExposure;
 extern cvar_t  *r_gameplayAutoExposureBoost;
 extern cvar_t  *r_gameplayAutoExposureHeadroom;
+extern cvar_t  *r_cameraCaptureHDR;
 extern cvar_t  *r_cameraDebug;
 extern cvar_t  *r_cameraDebugRegion;
 

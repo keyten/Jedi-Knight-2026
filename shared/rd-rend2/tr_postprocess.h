@@ -31,6 +31,7 @@ void RB_GetCameraParams(vec4_t params, vec4_t autoParams);
 float RB_GetCameraBufferGain(void);
 void RB_GetExposureLimits(vec2_t limits);
 image_t *RB_GetExposureLevels(bool automatic);
+void RB_CaptureExposureInput(FBO_t *hdrFbo, const vec4i_t box);
 void RB_UpdateGameplayExposure(FBO_t *hdrFbo, const vec4i_t box, bool enabled);
 void RB_ExposureDebugPixels(FBO_t *hdrFbo, const vec4i_t box);
 void RB_GetColorGrading(image_t **lut, vec4_t params);
