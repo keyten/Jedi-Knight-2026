@@ -42,6 +42,52 @@ def base(folder, bsp_hash, scene_hash):
     return (origin, step, dims), nodes, dict(base=sha(raw), scene=scene_hash, bsp=bsp_hash)
 
 
+MAX_TRIANGLES = 512
+
+
+class Sun:
+    def __init__(self, data, levels):
+        require(data["version"] == 1 and len(levels) == 4)
+        rays = np.asarray(data["rays"], float)
+        require(rays.shape == (4, 30) and np.isfinite(rays).all() and
+                (abs(rays) <= 1e10).all() and
+                (abs(np.linalg.norm(rays[:, :3], axis=1)-1) < 1e-5).all())
+        self.d, self.sh = rays[:, :3], rays[:, 3:]
+        rows = data["triangles"]
+        require(all(len(row) == 10 and row[-1] in (0, 1) for row in rows))
+        tri = np.array(rows, float).reshape(-1, 10)
+        require(np.isfinite(tri).all() and (abs(tri) <= 16777216).all())
+        self.sky = tri[:, 9]
+        self.a = tri[:, :3]
+        self.b = tri[:, 3:6]-self.a
+        self.c = tri[:, 6:9]-self.a
+        self.cells = {}
+        for row in data["cells"]:
+            key = tuple(row[:3])
+            refs = row[3:]
+            require(all(type(v) is int for v in row) and key in levels[3][1] and key not in self.cells
+                    and len(refs) <= MAX_TRIANGLES and all(0 <= i < len(rows) for i in refs))
+            self.cells[key] = np.array(refs, int)
+
+    def mask(self, key, point):
+        ids = self.cells[key]
+        if not len(ids):
+            return np.zeros(4)
+        # Two-sided Moller-Trumbore. Only the first forward hit can be sky.
+        s = point-self.a[ids]
+        cross = np.cross(self.d[:, None], self.c[ids])
+        dot = lambda a, b: np.sum(a*b, axis=-1)
+        det = dot(self.b[ids], cross)
+        q = np.cross(s, self.b[ids])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            u = dot(s, cross)/det
+            v = dot(self.d[:, None], q)/det
+            t = dot(self.c[ids], q)/det
+            hit = (abs(det) > 1e-12) & (u >= 0) & (v >= 0) & (u+v <= 1) & (t > 0)
+        closest = np.where(hit, t, np.inf).argmin(1)
+        return self.sky[ids[closest]]*hit.any(1)
+
+
 def load(path, identity, layout, coarse, settings_hash):
     """Return None on optional-layer failure. coarse is never modified."""
     try:
@@ -84,6 +130,11 @@ def load(path, identity, layout, coarse, settings_hash):
             nodes[tuple(q)] = q+a[:3], a[3:]
         masks = data["disk"]
         require(len(masks) == len(coarse) and all(type(m) is int and 0 <= m < 16 for m in masks))
+        if "edge" in data:
+            edge = Sun(data["edge"], levels)
+            expected = {q for q in levels[3][1] if np.all(q >= origin) and np.all(q <= end-8)}
+            require(edge.cells.keys() == expected)
+            return levels, nodes, masks, edge
         return levels, nodes, masks
     except (AttributeError, IndexError, OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
         return None
@@ -95,8 +146,11 @@ class Reader:
         self.styles, self.valid, self.visible = styles, valid, visible
         self.nodes = dict(coarse)
         self.levels = []
+        self.sun = None
         if layer:
-            self.levels, extra, masks = layer
+            self.levels, extra, masks = layer[:3]
+            if len(layer) == 4:
+                self.sun = layer[3]
             self.nodes.update(extra)
             for q, m in zip(coarse, masks):
                 p, a = coarse[q]
@@ -147,6 +201,10 @@ class Reader:
                 log.append((i, total, count, blocked, alpha))
             if total < .25:
                 continue
+            if i == 4 and self.sun is not None:
+                mask = self.sun.mask(tuple(lo), p)*total
+                acc[:27] += (mask-acc[27:]) @ self.sun.sh
+                acc[27:] = mask
             if value is None:
                 if alpha < 1:
                     continue

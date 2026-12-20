@@ -339,6 +339,8 @@ cvar_t  *r_cameraAutoEVMax;
 cvar_t  *r_gameplayAutoExposure;
 cvar_t  *r_gameplayAutoExposureBoost;
 cvar_t  *r_gameplayAutoExposureHeadroom;
+cvar_t  *r_cameraCaptureHDR;
+extern cvar_t *r_cameraHighlightRolloff;
 cvar_t  *r_cameraDebug;
 cvar_t  *r_cameraDebugRegion;
 
@@ -649,6 +651,7 @@ cvar_t *r_lightSceneObjectShadowStabilize;
 cvar_t *r_lightSceneObjectDirect;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
+cvar_t *r_lightSceneGridSunEdge;
 cvar_t *r_lightSceneGridProfile;
 cvar_t *r_lightSceneGridTrace;
 cvar_t *r_lightSceneLocalSelection, *r_lightSceneLocalTrace, *r_lightSceneLocalHDR;
@@ -2447,6 +2450,10 @@ void R_Register( void )
 	R_CvarRange( r_gameplayAutoExposureBoost, 0, 2, qfalse );
 	r_gameplayAutoExposureHeadroom = R_Cvar( "r_gameplayAutoExposureHeadroom", "3", CVAR_ARCHIVE, "Upper-percentile highlight budget above metered grey in linear stops" );
 	R_CvarRange( r_gameplayAutoExposureHeadroom, 1, 6, qfalse );
+	r_cameraHighlightRolloff = R_CvarInt("r_cameraHighlightRolloff", "0", CVAR_ARCHIVE, 0, 1,
+		"Compress near-white highlights for physical cameras using the legacy filmic curve");
+	r_cameraCaptureHDR = R_CvarInt("r_cameraCaptureHDR", "0", CVAR_CHEAT, 0, 999999,
+		"Write one pre-exposure linear HDR PFM, then clear the capture number");
 	r_cameraDebug = R_Cvar( "r_cameraDebug", "0", CVAR_CHEAT, "Exposure readback: 1 once per second, 2 every frame, 3 every frame plus HDR/LDR samples" );
 	R_CvarRange( r_cameraDebug, 0, 3, qtrue );
 	r_cameraDebugRegion = R_Cvar( "r_cameraDebugRegion", "0.4 0.4 0.6 0.6", CVAR_CHEAT, "Exposure HDR/LDR ROI: normalized x0 y0 x1 y1 from lower left" );
@@ -3005,6 +3012,7 @@ void R_Register( void )
 	r_lightSceneLocalTrace = R_CvarInt("r_lightSceneLocalTrace", "0", CVAR_CHEAT, 0, 999999, "LTC diagnostic file number (0 off, pulse for one frame)");
 	r_lightSceneLocalHDR = R_CvarInt("r_lightSceneLocalHDR", "0", CVAR_CHEAT, 0, 999999, "Linear RGBA32F diagnostic file number (0 off, pulse for one frame)");
 	r_lightSceneMeter = R_CvarInt("r_lightSceneMeter", "0", CVAR_CHEAT, 0, 99, "Read linear 7x7 Y at center X and given percent Y from bottom");
+	r_lightSceneGridSunEdge = R_CvarInt("r_lightSceneGridSunEdge", "0", CVAR_LATCH, 0, 1, "Resolve direct disk visibility in adaptive SH cells");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");
 	r_lightSceneGridProfile = R_CvarInt("r_lightSceneGridProfile", "0", CVAR_CHEAT, 0, 1, "Buffer grid CPU times until r_lightSceneInfo");
 	r_lightSceneObjectSunDisk = R_CvarInt("r_lightSceneObjectSunDisk", "0", CVAR_LATCH, 0, 1, "Match object-only PCSS to the LightScene sun diameter");

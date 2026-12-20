@@ -476,6 +476,7 @@ extern cvar_t  *r_cameraAutoEVMax;
 extern cvar_t  *r_gameplayAutoExposure;
 extern cvar_t  *r_gameplayAutoExposureBoost;
 extern cvar_t  *r_gameplayAutoExposureHeadroom;
+extern cvar_t  *r_cameraCaptureHDR;
 extern cvar_t  *r_cameraDebug;
 extern cvar_t  *r_cameraDebugRegion;
 
@@ -786,6 +787,7 @@ extern cvar_t *r_lightSceneObjectShadowStabilize;
 extern cvar_t *r_lightSceneObjectDirect;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
+extern cvar_t *r_lightSceneGridSunEdge;
 extern cvar_t *r_lightSceneGridProfile;
 extern cvar_t *r_lightSceneGridTrace;
 extern cvar_t *r_lightSceneMeter;

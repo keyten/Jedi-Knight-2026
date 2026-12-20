@@ -55,7 +55,7 @@ static Trace visibility(const float *p, const float *q)
 
 int main(int argc, char **argv)
 {
-	if (argc != 2) return 2;
+	if (argc != 2 && argc != 3) return 2;
 	const std::string root = std::string(argv[1])+"/";
 	const auto meta = readFile(root+"grid.json", 4096, false);
 	LightScene::Snapshot s{};
@@ -63,14 +63,56 @@ int main(int argc, char **argv)
 	s.sha256 = LightScene::Hash("scene", 5);
 	world_t w;
 	Grid g;
+	if (argc == 3 && std::string(argv[2]) != "edge") {
+		// Replay independently traced rays against the actual serialized map layer.
+		std::ifstream input(argv[2]);
+		size_t count, queries;
+		checkLayer(bool(input >> s.world.bspSha256 >> s.sha256 >> count >> queries));
+		size_t extent = 1;
+		for (int j = 0; j < 3; ++j) {
+			checkLayer(bool(input >> w.lightGridOrigin[j] >> w.lightGridSize[j] >> w.lightGridBounds[j]));
+			extent *= w.lightGridBounds[j];
+		}
+		g.layer = loadLayer(root, LightScene::Hash(meta.data(), meta.size()), s, w,
+							std::vector<int>(extent, -1), count, true);
+		checkLayer(queries > 0 && !g.layer.sun.offsets.empty());
+		for (size_t i = 0; i < queries; ++i) {
+			vec3_t p;
+			Point key;
+			int mask;
+			checkLayer(bool(input >> key[0] >> key[1] >> key[2] >> p[0] >> p[1] >> p[2] >> mask));
+			const auto &cells = g.layer.cells[3];
+			auto it = std::lower_bound(cells.begin(), cells.end(), key,
+				[](const Cell &c, const Point &q) { return c.lo < q; });
+			checkLayer(it != cells.end() && it->lo == key);
+			for (int j = 0; j < 4; ++j) {
+				const bool sky = sunHitSky(g.layer.sun, it-cells.begin(), p, g.layer.sun.rays[j]);
+				if (sky != bool(mask & (1<<j))) return 3;
+			}
+		}
+		return 0;
+	}
 	g.layer = loadLayer(root, LightScene::Hash(meta.data(), meta.size()), s, w, {0,1,2,3,4,5,6,7}, 8);
-	checkLayer(g.layer.nodes.size() == 63);
 	auto sample = [&](float x, float expected) {
 		vec3_t p{x,96,96};
 		float sum[9][3]{{1}}, support = 1;
 		refine(g,w,p,sum,support,false);
 		checkLayer(fabs(sum[0][0]/support-expected) < 1e-5f);
 	};
+	if (argc == 3) {
+		// Cvar off keeps ordinary interpolation for a file with edge data.
+		sample(99, 3.75f);
+		g.layer = loadLayer(root, LightScene::Hash(meta.data(), meta.size()), s, w,
+							{0,1,2,3,4,5,6,7}, 8, true);
+		sample(88, 1);
+		sample(92, 2);
+		sample(99, 3);
+		sample(101, 5);
+		sample(108, 3);
+		sample(112, 1);
+		return 0;
+	}
+	checkLayer(g.layer.nodes.size() == 63);
 	for (int i=0; i<=6; ++i) sample(float(i*32), 1.f+std::min(2,std::min(i,6-i)));
 	wall = true;
 	for (auto &node : g.layer.nodes) node.sh[0][0] = node.end[0] > 96 ? 20 : 2;
