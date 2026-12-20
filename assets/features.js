@@ -1173,6 +1173,56 @@ window.FEATURES = {
    }
   ]
  },
+ "effects/smoke-shadows-from-spotlights": {
+  "group": "Effects and destruction · Smoke",
+  "title": "Smoke shadows from spotlights",
+  "cvar": "r_smokeShadows",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Smoke shadows from spotlights",
+    "html": "<p>A cloud of smoke in front of a spotlight dims the light that reaches the floor and walls behind it. A cloud outside the camera's view can still cast a shadow. Rend2 selects one projected spotlight whose cone overlaps the smoke.</p>\n<p>Set <code>r_smokeShadows 1</code>, <code>r_spotLights 1</code>, <code>r_spotLightShadows 1</code>, <code>r_dlightMode 2</code> (or <code>3</code>), and <code>r_volumetricParticles 1</code>, then run <code>vid_restart</code>. The effect defaults to off and requires OpenGL 4.3 and a particle effect with <a href=\"#f/effects/volumetric-smoke\">volumetric media</a>. The spotlight's 256 × 256 map records the accumulated optical depth at 16 distances so a surface in front of the smoke still receives the light.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/smoke-shadows-from-spotlights-before.png",
+    "caption": "The fixed spotlight lights the wall and floor."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/smoke-shadows-from-spotlights-after.png",
+    "caption": "Smoke outside the frame casts a soft spotlight shadow on both surfaces."
+   }
+  ]
+ },
+ "effects/smoke-shadows-from-the-sun": {
+  "group": "Effects and destruction · Smoke",
+  "title": "Smoke shadows from the sun",
+  "cvar": "r_smokeSunShadows",
+  "rend2": "",
+  "mod": false,
+  "sections": [
+   {
+    "title": "Smoke shadows from the sun",
+    "html": "<p>Smoke casts a soft shadow onto surfaces lit by the realtime sun. The sun uses a separate orthographic optical-depth map, so it can cast smoke shadows in the same frame as a <a href=\"#f/effects/smoke-shadows-from-spotlights\">spotlight</a>. The map covers a 2,048-unit square around the camera in light space and fades out at the edges.</p>\n<p>Set <code>r_smokeSunShadows 1</code> and <code>r_volumetricParticles 1</code>, then run <code>vid_restart</code>. The effect defaults to off and requires OpenGL 4.3 and <a href=\"#f/shadows/sun-shadows\">realtime sunlight</a>. On a stock map without a realtime sun, enable <code>r_forceSun 1</code> to use the map's sun direction.</p>"
+   }
+  ],
+  "media": [
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-before.png",
+    "caption": "The realtime sun lights the wall and floor."
+   },
+   {
+    "type": "image",
+    "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-after.png",
+    "caption": "The same sunlight is dimmed by smoke outside the frame."
+   }
+  ]
+ },
  "effects/animated-explosion-smoke-and-steam": {
   "group": "Effects and destruction · Smoke",
   "title": "Animated explosion smoke and steam",
@@ -1182,7 +1232,7 @@ window.FEATURES = {
   "sections": [
    {
     "title": "Animated explosion smoke and steam",
-    "html": "<p>The optional <code>zzzzz_rend2_stock_smoke.pk3</code> updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.</p>\n<p>Copy the PK3 into <code>base</code> or the active mod directory. Run <code>exec rend2_stock_smoke.cfg</code>, then <code>vid_restart</code>. The preset enables motion, flipbooks, six-way sprite lighting, <code>r_volumetricFog 2</code>, <code>r_volumetricParticles 1</code> and <code>r_volumetricSelfShadow 2</code>. Set <code>r_volumetricParticles 0</code> for lit sprites alone, or <code>r_fxFlipbook 0</code> for a still image. To restore the original effect definitions, remove the PK3 and restart the game.</p>\n<p><strong>Lighting and light shafts.</strong> The animated layer uses camera-facing sprites that pick up the direction, color and shadows of scene lighting. The same puffs contribute density to the <a href=\"#f/effects/volumetric-smoke\">fog grid</a>. Each volume is a soft ellipsoid that follows its sprite's motion, size and alpha fade. The existing rocket volume is carried forward, thermal smoke has denser and darker media, and steam has lighter, cooler media with more forward scattering.</p>\n<p>With <a href=\"#f/fog/shadows-inside-thick-fog\">media self-shadowing</a>, that density can dim light traveling through it. <code>r_volumetricSelfShadow 1</code> handles sunlight, and mode <code>2</code> also handles a limited set of dynamic lights. Apply the mode with <code>vid_restart</code>. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass. Solid surfaces still use their geometry shadow maps.</p>\n<p><strong>Measured cost.</strong> Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.</p>\n<p>The newer <a href=\"#f/effects/stock-fire-exhaust-and-explosions\">stock FX pack</a> includes these assets. <a href=\"#f/effects/dense-volumetric-steam\">Dense volumetric steam</a> covers the expanded upload path.</p>"
+    "html": "<p>The optional <code>zzzzz_rend2_stock_smoke.pk3</code> updates the lingering smoke from rockets and thermal detonators, plus eight steam effects. The puffs curl, rise and disperse. Each material blends between the 16 frames of its smoke or vapor atlas and uses six baked light responses to shade the animated shape. Existing flashes, sparks, sounds and scorch marks are kept.</p>\n<p>Copy the PK3 into <code>base</code> or the active mod directory. Run <code>exec rend2_stock_smoke.cfg</code>, then <code>vid_restart</code>. The preset enables motion, flipbooks, six-way sprite lighting, <code>r_volumetricFog 2</code>, <code>r_volumetricParticles 1</code> and <code>r_volumetricSelfShadow 2</code>. Set <code>r_volumetricParticles 0</code> for lit sprites alone, or <code>r_fxFlipbook 0</code> for a still image. To restore the original effect definitions, remove the PK3 and restart the game.</p>\n<p><strong>Lighting and light shafts.</strong> The animated layer uses camera-facing sprites that pick up the direction, color and shadows of scene lighting. The same puffs contribute density to the <a href=\"#f/effects/volumetric-smoke\">fog grid</a>. Each volume is a soft ellipsoid that follows its sprite's motion, size and alpha fade. The existing rocket volume is carried forward, thermal smoke has denser and darker media, and steam has lighter, cooler media with more forward scattering.</p>\n<p>With <a href=\"#f/fog/shadows-inside-thick-fog\">media self-shadowing</a>, that density can dim light traveling through it. <code>r_volumetricSelfShadow 1</code> handles sunlight, and mode <code>2</code> also handles a limited set of dynamic lights. Apply the mode with <code>vid_restart</code>. A visible shaft needs a suitable light, scattering medium along the beam and contrast from a shadow or a narrow beam. Smoke density attenuates light within the fog pass.</p>\n<p>For shadows cast by these puffs onto walls and floors, see <a href=\"#f/effects/smoke-shadows-from-spotlights\">spotlight smoke shadows</a> and <a href=\"#f/effects/smoke-shadows-from-the-sun\">sun smoke shadows</a>.</p>\n<p><strong>Measured cost.</strong> Hidden SP on Hoth3 at 960×540 on an RTX 2060. Each load froze eight instances of one effect and collected 85 frames per run, with two runs per preset. The previous PK3 used lit sprites. The updated preset adds particle media and mode-2 self-shadowing. Combined fog GPU passes took 0.329–0.332 → 0.467–0.475 ms for rockets, 0.338–0.351 → 0.531–0.533 ms for thermal detonators, and 0.363–0.367 → 0.574–0.582 ms for steam. The eight steam emitters hit the 128-volume upload limit in both runs.</p>\n<p>The newer <a href=\"#f/effects/stock-fire-exhaust-and-explosions\">stock FX pack</a> includes these assets. <a href=\"#f/effects/dense-volumetric-steam\">Dense volumetric steam</a> covers the expanded upload path.</p>"
    }
   ],
   "media": [

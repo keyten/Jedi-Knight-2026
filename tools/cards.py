@@ -107,6 +107,8 @@ SECTIONS = [
             ("Soft smoke contact", "Smoke fades into walls, floors and the near camera, with rounded billboard thickness.", "r_softParticles"),
             ("Smoke and glass ordering", "Smoke and glass are drawn in the right depth order instead of popping in front of each other.", "r_transparencySort"),
             ("Volumetric smoke", "Smoke from effects becomes real volume in the fog, lit and shadowed by it.", "r_volumetricParticles"),
+            ("Smoke shadows from spotlights", "A smoke cloud softens the spotlight on the floor and walls behind it.", "r_smokeShadows"),
+            ("Smoke shadows from the sun", "Sunlight through smoke casts a soft shadow on the scene.", "r_smokeSunShadows"),
             ("Animated explosion smoke and steam", "Curling smoke and steam scatter and dim light through real volume.", "r_fxFlipbook"),
             ('Dense volumetric steam', 'Dense scenes can keep all of their steam volumes past the old upload cap.', 'r_volumetricParticlesStorage'),
             ("Lit smoke sprites", "Ordinary smoke sprites take the light of the place they are in.", "r_particleLighting"),
@@ -290,6 +292,14 @@ MEDIA = {
          'caption': 'Before: Original auto exposure on the rift stairs (t3_rift 149)'},
         {'type': 'image', 'src': 'assets/media/gallery/post-processing/gameplay-auto-exposure-rift-after.jpg',
          'caption': 'After: Gameplay auto exposure gives the stair edges more definition.'},
+    ],
+    "effects/smoke-shadows-from-spotlights": [
+        {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-spotlights-before.png", "caption": "The fixed spotlight lights the wall and floor."},
+        {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-spotlights-after.png", "caption": "Smoke outside the frame casts a soft spotlight shadow on both surfaces."},
+    ],
+    "effects/smoke-shadows-from-the-sun": [
+        {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-before.png", "caption": "The realtime sun lights the wall and floor."},
+        {"type": "image", "src": "assets/media/gallery/effects/smoke-shadows-from-the-sun-after.png", "caption": "The same sunlight is dimmed by smoke outside the frame."},
     ],
     "effects/animated-explosion-smoke-and-steam": [
         {"type": "image", "src": "assets/media/gallery/effects/stock-rocket-smoke-before.jpg", "caption": "Before: Rocket smoke after the blast (Hoth3). Original effects."},
