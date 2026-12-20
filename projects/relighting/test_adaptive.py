@@ -6,7 +6,9 @@ import unittest
 import numpy as np
 
 from . import adaptive_reader as cpu
-from .adaptive_grid import build, pack, select, Scene
+from .adaptive_grid import build, pack, select, shadow_children, Scene
+from .adaptive_validate import rejects
+from .campaign_measure import samples
 from .grid_positions import open_segment
 
 CFG = dict(depth=1, nodes=64, memory=65536, error=.025, disk=.25)
@@ -89,6 +91,50 @@ class TestAdaptive(unittest.TestCase):
         self.reader.visible = lambda p, q: q[0] == 64.5
         self.assertEqual(self.reader.sample([96]*3)[0], 3)
         self.assertIsNone(self.reader.sample([120, 96, 96]))
+
+    def test_geometric_alpha_effective_mix_and_refusal(self):
+        p = [108.8, 64, 64]
+        anchor = np.array([64.5, 64., 64.])
+        self.reader.visible = lambda p,q: q[0] in (0,256) or np.array_equal(q,anchor)
+        blends = np.zeros((1,5,3))
+        value, weights, active = samples(None,self.reader,[p],None,blends=blends)
+        np.testing.assert_allclose(weights[0,1], [.3,1,1,1])
+        np.testing.assert_allclose(blends[0,1], [.104,.104,.104])
+        self.assertAlmostEqual(blends[0,0,2], .896)
+        self.assertAlmostEqual(value[0,1,0], 1.208)
+        self.assertEqual(active[0],1)
+        self.reader.visible = lambda p,q: np.array_equal(q,anchor)
+        trace = {}
+        self.assertEqual(self.reader.sample(p,details=trace)[0],3)
+        self.assertEqual(trace["levels"][1]["mix"],1)
+        self.assertAlmostEqual(trace["levels"][1]["supportRamp"],.104)
+        self.assertEqual(trace["levels"][1]["corners"][0]["normalized"],1)
+        trace = {}
+        self.assertIsNone(self.reader.sample([44.8,64,64],details=trace))
+        self.assertGreater(trace["levels"][1]["support"],.25)
+        self.assertLess(trace["levels"][1]["geometryAlpha"],1)
+        self.assertEqual(trace["levels"][1]["mix"],0)
+        self.assertEqual(trace["result"],"support")
+
+    def test_screen_requires_reference_improvement_and_keeps_support(self):
+        reference = np.full((3,10),.1)
+        trial = reference.copy()
+        trial[1] += .1
+        edges = np.array([[0,1],[1,2]])
+        self.assertTrue(rejects(trial,reference,reference,edges))
+        self.assertFalse(rejects(reference,trial,reference,edges))
+        unusable = reference.copy()
+        unusable[0] = np.nan
+        self.assertFalse(rejects(trial,unusable,reference,edges))
+
+    def test_shadow_children_stay_in_parent_and_skip_existing(self):
+        scene = Scene.__new__(Scene)
+        scene.scene = {"environment":{"directional":{"directNormalLux":30000,"colorY1":[1,1,1]}}}
+        scene.disk = lambda points: np.repeat((points[:,0] > 12)[:,None],4,axis=1)
+        existing = [(8,0,0)]
+        chosen = shadow_children(scene,self.reader,[[0,0,0]],existing,.025)
+        self.assertEqual(chosen, [(8,0,8),(8,8,0),(8,8,8)])
+        self.assertIs(type(chosen[0][0]),int)
 
     def test_budget(self):
         scene = Scene.__new__(Scene)

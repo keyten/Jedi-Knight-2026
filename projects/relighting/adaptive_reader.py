@@ -156,11 +156,16 @@ class Reader:
                 p, a = coarse[q]
                 self.nodes[q] = p, np.r_[a[:27], [(m >> i) & 1 for i in range(4)]]
 
-    def sample(self, p, depth=4, log=None):
+    def sample(self, p, depth=4, log=None, *, mix_log=None, details=None):
         p = np.asarray(p, float)
         x = (p-self.origin)/self.step
-        if not np.all((x >= 0) & (x <= self.dims-1)) or not self.valid(p):
+        inside = np.all((x >= 0) & (x <= self.dims-1))
+        if details is not None:
+            details.update(levels=[], result="outside" if not inside else "solid")
+        if not inside or not self.valid(p):
             return None
+        if details is not None:
+            details["result"] = "support"
         value = None
         for i, (h, lookup) in enumerate([(self.step, None)]+self.levels[:depth]):
             size = (self.dims-1)*self.step//h
@@ -168,48 +173,93 @@ class Reader:
             cell = np.minimum(u.astype(int), size-1)
             lo = self.origin+cell*h
             alpha = 1.
+            margin = 1.
+            boxes = None
             if i:
                 boxes = lookup.get(tuple(lo))
                 if not boxes:
                     continue
-                t = np.clip(1.5-np.min(np.max(abs((p-boxes)/h-.5), axis=1)), 0., 1.)
-                alpha = t*t*(3-2*t)
+                margin = np.clip(1.5-np.min(np.max(abs((p-boxes)/h-.5), axis=1)), 0., 1.)
+                alpha = margin*margin*(3-2*margin)
                 if not alpha:
                     continue
             weights = np.prod(np.where(CORNERS, u-cell, 1-(u-cell)), axis=1)
             total, count, blocked = 0., 0, 0
             acc = np.zeros(31)
-            for q, weight in zip(lo+h*CORNERS, weights):
+            if details is not None:
+                step = dict(level=i, cell=lo.tolist(), step=np.broadcast_to(h,(3,)).tolist(),
+                            margin=float(margin), region="base" if not i else "core" if margin == 1 else "halo",
+                            cores=[] if boxes is None else [b.tolist() for b in boxes], corners=[])
+                details["levels"].append(step)
+            for k, (q, weight) in enumerate(zip(lo+h*CORNERS, weights)):
+                if details is not None:
+                    node = self.nodes.get(tuple(q))
+                    corner = dict(index=k, xyz=q.tolist(), weight=float(weight), normalized=0.,
+                                  end=None if node is None else node[0].tolist(), state="zero-weight")
+                    step["corners"].append(corner)
                 if weight <= 0:
                     continue
                 if not i:
                     idx = np.ravel_multi_index(((q-self.origin)//h)[::-1], self.dims[::-1])
                     if self.styles[idx] < 0:
+                        if details is not None:
+                            corner["state"] = details["result"] = "style"
                         return None
                     if not self.styles[idx]:
+                        if details is not None:
+                            corner["state"] = "unused-style"
                         continue
                 node = self.nodes.get(tuple(q))
                 if node is None:
+                    if details is not None:
+                        corner["state"] = "missing"
                     continue
                 if not self.visible(p, node[0]):
+                    if details is not None:
+                        corner["state"] = "blocked"
                     blocked += 1
                     continue
+                if details is not None:
+                    corner["state"] = "visible"
                 total += weight
                 count += 1
                 acc += weight*node[1]
             if log is not None:
                 log.append((i, total, count, blocked, alpha))
+            t = min(1., max(0., (total-.25)/.25))
+            support_ramp = t*t*(3-2*t)
+            mix = (alpha*t*t*(3-2*t) if value is not None else
+                   float(margin == 1 and total >= .25))
+            if mix_log is not None:
+                mix_log.append((i, support_ramp, mix))
+            if details is not None:
+                step.update(support=float(total), geometryAlpha=float(alpha), supportRamp=float(support_ramp),
+                            mix=float(mix), withBase=value is not None, interpolatedDisk=None,
+                            resolvedDisk=None, visibleMask=sum(1 << c["index"] for c in step["corners"]
+                                                              if c["state"] == "visible"))
+                for c in step["corners"]:
+                    if c["state"] == "visible":
+                        c["normalized"] = c["weight"]/float(total)
+                if total:
+                    step["interpolatedDisk"] = (acc[27:]/total).tolist()
             if total < .25:
                 continue
             if i == 4 and self.sun is not None:
                 mask = self.sun.mask(tuple(lo), p)*total
                 acc[:27] += (mask-acc[27:]) @ self.sun.sh
                 acc[27:] = mask
+                if details is not None:
+                    step["resolvedDisk"] = (mask/total).tolist()
             if value is None:
-                if alpha < 1:
+                if not mix:
                     continue
                 value = acc/total
             else:
-                t = min(1., (total-.25)/.25)
-                value += alpha*t*t*(3-2*t)*(acc/total-value)
+                value += mix*(acc/total-value)
+        if details is not None and value is not None:
+            details["result"] = "ok"
+            remaining = 1.
+            for step in reversed(details["levels"]):
+                step["finalWeight"] = float(remaining*step["mix"])
+                remaining *= 1-step["mix"]
         return value

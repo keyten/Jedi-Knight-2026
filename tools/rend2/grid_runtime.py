@@ -122,16 +122,17 @@ def commands(name, case, records):
     return c+["echo END_"+name, "fx_freeze 0"]
 
 
-def run(pilots, out, case):
+def run(pilots, out, case, *, map_names=None, executable_dir=Path("build/msvc/Release"),
+        make_commands=commands, install=package, overrides=None, basepath=None):
     folder = out/case
     home = folder/"home/base"
     home.mkdir(parents=True, exist_ok=False)
-    maps = list(ag.PILOTS) if case in ("routes", "bad") else ["t3_hevil"]
+    maps = map_names or (list(ag.PILOTS) if case in ("routes", "bad") else ["t3_hevil"])
     records = json.loads((out/"oracle.json").read_bytes()) if case == "routes" else {}
-    package(pilots, home, maps, case)
+    install(pilots, home, maps, case)
     for f in ("openjk_sp.x86_64.exe", "rend2_glslc.exe", "jagamex86_64.dll", "SDL2.dll",
               "rdsp-rend2_x86_64.dll"):
-        src = Path("lib/SDL2/bin/x64" if f == "SDL2.dll" else "build/msvc/Release")
+        src = Path("lib/SDL2/bin/x64") if f == "SDL2.dll" else executable_dir
         shutil.copy2(src/f, home if f.startswith("jagame") else folder)
     cfg = dict(r_mode=-1, r_customwidth=416, r_customheight=234, r_swapInterval=0,
                com_maxfps=90, com_maxfpsMinimized=90, com_maxfpsUnfocused=90, in_mouse=0, in_nograb=1,
@@ -145,15 +146,16 @@ def run(pilots, out, case):
                r_emitterLightProbes=0, r_sunlightMode=0, r_forceSun=0, r_motionBlur=0, r_picmip=2,
                r_shaderProgramLazy=1, r_shaderProgramCache=1, r_shaderCompileProcesses=0,
                con_notifytime=-1, cg_fov=80, developer=0)
+    cfg.update(overrides or {})
     (home/"openjk_sp.cfg").write_text("".join(f'set {k} "{v}"\n' for k,v in cfg.items()))
     intro = ["wait 10"]
     for m in maps:
-        (home/(m+".cfg")).write_text("\n".join(commands(m, case, records))+"\n")
+        (home/(m+".cfg")).write_text("\n".join(make_commands(m, case, records))+"\n")
         intro += ["exec "+m+".cfg", "wait 5"]
     (home/"autoexec_sp.cfg").write_text("\n".join(intro+["echo SH_DONE", "quit"])+"\n")
     cmd = [str(folder/"openjk_sp.x86_64.exe")]
     for k,v in dict(r_hiddenWindow=1, r_offscreenPresent=1, r_fullscreen=0, cl_renderer="rdsp-rend2",
-                    fs_basepath=ag.bg.bsp.BASE.parent, fs_homepath=home.parent, s_initsound=0,
+                    fs_basepath=basepath or ag.bg.bsp.BASE.parent, fs_homepath=home.parent, s_initsound=0,
                     com_bootlogo=0, logfile=2).items():
         cmd += ["+set", k, str(v)]
     si = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE)
