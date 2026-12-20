@@ -1,6 +1,7 @@
 """Compile immutable static lighting inputs. No game installation or bake."""
 from collections import Counter
 import json
+from decimal import Decimal
 import re
 import shutil
 import numpy as np
@@ -25,6 +26,32 @@ def reach(light):
     return min(8192,max(extent+16,np.sqrt(area(g)*max(.05,x["intensity"]*max(x["color"]))/.01)))
 
 
+def check_fog_scale(source):
+    value = source.get("fogScale", 1)
+    if type(value) not in (int, float, Decimal) or not 0 <= value <= 1:
+        raise ValueError("Invalid fogScale")
+    if value and not np.float32(float(value)):
+        raise ValueError("fogScale underflow")
+
+
+def load_scene(data):
+    """Keep exact decimal bounds until the renderer's float range is checked."""
+    def unique(pairs):
+        obj = dict(pairs)
+        if len(obj) != len(pairs):
+            raise ValueError("Duplicate JSON key")
+        return obj
+
+    def invalid(token):
+        raise ValueError("Invalid JSON number: " + token)
+
+    doc = json.loads(data, object_pairs_hook=unique, parse_float=Decimal, parse_constant=invalid)
+    for source in doc.get("sources", doc.get("lights", [])):
+        check_fog_scale(source)
+    # Preserve ordinary Python number types in the existing bake/export paths.
+    return json.loads(data)
+
+
 def source(light):
     if light["mode"]!="static" or light["channels"]["liveDiffuse"] or light["group"] is not None:
         raise ValueError("Not a constant static source: "+light["id"])
@@ -42,8 +69,12 @@ def source(light):
     owner=light["owner"]
     origin={k:owner[k] for k in FIELDS if k in owner}
     origin["kind"]=light["source"]
-    return dict(id=light["id"],emitter=g,colorY1=phot["colorY1"],rangeWorld=reach(light),
+    check_fog_scale(light)
+    result=dict(id=light["id"],emitter=g,colorY1=phot["colorY1"],rangeWorld=reach(light),
                 origin=origin,channels={k:v for k,v in light["channels"].items() if k!="liveDiffuse"})
+    if "fogScale" in light:
+        result["fogScale"]=light["fogScale"]
+    return result
 
 
 def compile_scene(doc,policy):
@@ -89,6 +120,10 @@ def check(scene):
         if l["id"] in ids:
             raise ValueError("Duplicate ID")
         ids.add(l["id"])
+        check_fog_scale(l)
+        for channel in ("direct","indirect","objects","specular","fog","shadows"):
+            if type(l["channels"].get(channel)) is not bool:
+                raise ValueError("Invalid channel: " + channel)
         chroma(l["colorY1"])
         g=l["emitter"]
         if g["kind"]=="tube" and np.linalg.norm(np.subtract(g["start"],g["end"]))<=.001:
@@ -112,7 +147,7 @@ def run():
         raise ValueError("Incomplete sky review")
     records={}
     for path in paths:
-        doc=load(path)
+        doc=load_scene(path.read_bytes())
         m=doc["map"]
         if path.name!=m+".lighting.json" or not re.fullmatch("[a-z0-9_]+",m):
             raise ValueError(path)

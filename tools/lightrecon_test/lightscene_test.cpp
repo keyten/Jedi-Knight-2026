@@ -69,6 +69,17 @@ static void tests()
 		throw std::runtime_error("accepted invalid input");
 	};
 	const string good = head+a+"]}";
+	auto scaled = [&](string value) {
+		return replace(good, R"("id")", R"("fogScale":)" + value + R"(,"id")");
+	};
+	check(decode(good)->sources[0].fogScale == 1.f);
+	check(decode(scaled("0"))->sources[0].fogScale == 0.f);
+	check(decode(scaled("0.99999999999999999"))->sources[0].fogScale == 1.f);
+	check(decode(scaled("10e-1"))->sources[0].fogScale == 1.f);
+	closeTo(decode(scaled("0.15"))->sources[0].fogScale, .15f);
+	for (auto value : {"-1e-8","1.0000000000000001","1.2","1e999","1e-90","Infinity",
+		"NaN","true","null","[]","{}","\"1\"",R"(1,"fog\u0053cale":0)"})
+		reject(scaled(value));
 	// Editor metadata must survive on disk without becoming a runtime field.
 	string extended = replace(good, "{", R"({"editor":{"layers":[null,42]},)");
 	extended = replace(extended, R"("period")", R"("skyNote":null,"period")");
