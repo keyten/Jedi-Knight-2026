@@ -122,7 +122,7 @@ def profile(root, case):
         cloth.append(dict(n=len(y), first=percentiles(y[:10]), last=percentiles(y[-10:]),
                           jumpEV=percentiles(abs(np.diff(np.log2(np.maximum(y, 1e-8)))))))
     check(len(cloth) == 2, "missing cloth zone")
-    check(("RefineSelected 8" in text) == (case in ("fine", "edge")), "unexpected mode "+case)
+    check(("RefineSelected 8" in text) == (case in ("fine", "edge", "area")), "unexpected mode "+case)
     return dict(meanUs=round(float(np.mean(us)), 4) if us else None, queries=len(times), frames=len(frames), active=len(refined), allUs=percentiles(us),
                 refinedUs=percentiles(refined), frameUs=percentiles(list(frames.values())),
                 gpuMs=percentiles(gpu), gpuFrames=len(gpu), cloth=cloth)

@@ -10,6 +10,8 @@ struct SunTriangle {
 	bool sky;
 };
 struct SunEdge {
+	bool area = false;
+	double basis[3][3]{}; // disk center and two tangent radius vectors
 	float rays[4][30]{}; // direction, 9 RGB coefficients for an unobstructed ray
 	std::vector<SunTriangle> triangles;
 	std::vector<unsigned> offsets, refs;
@@ -76,7 +78,7 @@ static void field(yyjson_val *obj, const char *name, const std::string &expected
 }
 
 static Layer loadLayer(const std::string &root, const std::string &base, const LightScene::Snapshot &s,
-	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false)
+	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false)
 {
 	auto bytes = readFile(root+"grid.sh1", 64*1024*1024, true);
 	Layer layer;
@@ -225,6 +227,26 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 			checkLayer(yyjson_arr_size(row) == 30);
 			for (int j = 0; j < 30; ++j) sun.rays[i][j] = scalar(yyjson_arr_get(row, j));
 			checkLayer(fabs(VectorLength(sun.rays[i])-1) < 1e-5f);
+		}
+		// Legacy lists bound only the original four rays. Require the full cone marker.
+		auto cone = yyjson_obj_get(edge, "cone");
+		if (sunArea && cone) {
+			checkLayer(yyjson_arr_size(cone) == 9);
+			for (int j = 0; j < 9; ++j) {
+				const double value = scalar(yyjson_arr_get(cone, j));
+				checkLayer(fabs(value) <= 1);
+				sun.basis[j/3][j%3] = value;
+			}
+			for (int r = 0; r < 4; ++r) {
+				vec3_t d;
+				for (int j = 0; j < 3; ++j)
+					d[j] = float(sun.basis[0][j]+(r%2 ? -1 : 1)*sun.basis[1+r/2][j]/sqrt(2.0));
+				float len = VectorLength(d);
+				checkLayer(len >= 0.999f);
+				for (int j = 0; j < 3; ++j)
+					checkLayer(fabs(d[j]/len-sun.rays[r][j]) < 1e-5);
+			}
+			sun.area = true;
 		}
 		sun.triangles.reserve(yyjson_arr_size(tris));
 		yyjson_arr_foreach(tris, i, n, row) {

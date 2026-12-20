@@ -47,6 +47,8 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 	return sky;
 }
 
+#include "tr_lightscene_sun_area.inc"
+
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log)
 {
 	int selected = total >= .25f ? 0 : -1;
@@ -129,9 +131,13 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		if (alpha <= 0) continue;
 		// Replace only the interpolated direct disk, before applying the ring fade.
 		if (resolve) {
+			const float area = sun.area ? SunArea::coverage(sun, cell-cells.begin(), origin) : -1.f;
+			if (log && sun.area) ri.Printf(PRINT_ALL, "SunArea %.9g\n", area);
 			for (int r = 0; r < 4; ++r) {
 				const auto &ray = sun.rays[r];
-				const float delta = (sunHitSky(sun, cell-cells.begin(), origin, ray) ? support : 0)-disk[r];
+				const float fraction = area >= 0 ? area :
+					(sunHitSky(sun, cell-cells.begin(), origin, ray) ? 1.f : 0.f);
+				const float delta = fraction*support-disk[r];
 				for (int j = 0; j < 9; ++j)
 					VectorMA(fine[j], delta, (ray+3+j*3), fine[j]);
 			}

@@ -652,6 +652,7 @@ cvar_t *r_lightSceneObjectDirect;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
 cvar_t *r_lightSceneGridSunEdge;
+cvar_t *r_lightSceneGridSunArea;
 cvar_t *r_lightSceneGridProfile;
 cvar_t *r_lightSceneGridTrace;
 cvar_t *r_lightSceneLocalSelection, *r_lightSceneLocalTrace, *r_lightSceneLocalHDR;
@@ -3012,6 +3013,7 @@ void R_Register( void )
 	r_lightSceneLocalTrace = R_CvarInt("r_lightSceneLocalTrace", "0", CVAR_CHEAT, 0, 999999, "LTC diagnostic file number (0 off, pulse for one frame)");
 	r_lightSceneLocalHDR = R_CvarInt("r_lightSceneLocalHDR", "0", CVAR_CHEAT, 0, 999999, "Linear RGBA32F diagnostic file number (0 off, pulse for one frame)");
 	r_lightSceneMeter = R_CvarInt("r_lightSceneMeter", "0", CVAR_CHEAT, 0, 99, "Read linear 7x7 Y at center X and given percent Y from bottom");
+	r_lightSceneGridSunArea = R_CvarInt("r_lightSceneGridSunArea", "0", CVAR_LATCH, 0, 1, "Use continuous sun disk area in SunEdge cells with full cone geometry");
 	r_lightSceneGridSunEdge = R_CvarInt("r_lightSceneGridSunEdge", "0", CVAR_LATCH, 0, 1, "Resolve direct disk visibility in adaptive SH cells");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");
 	r_lightSceneGridProfile = R_CvarInt("r_lightSceneGridProfile", "0", CVAR_CHEAT, 0, 1, "Buffer grid CPU times until r_lightSceneInfo");

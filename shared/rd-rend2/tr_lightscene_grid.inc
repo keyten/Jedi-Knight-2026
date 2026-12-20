@@ -159,7 +159,8 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	}
 	if (relocated && r_lightSceneGridRefine->integer)
 	{
-		try { result.layer = loadLayer(root, digest(json), s, w, result.lookup, result.nodes.size(), r_lightSceneGridSunEdge->integer != 0); }
+		try { result.layer = loadLayer(root, digest(json), s, w, result.lookup, result.nodes.size(), r_lightSceneGridSunEdge->integer != 0,
+			r_lightSceneGridSunArea->integer != 0); }
 		catch (const std::exception &e) { result.layer.status = e.what(); }
 	}
 	return result;
@@ -242,9 +243,9 @@ void report()
 	}
 	const auto &g = current;
 	if (r_lightSceneGridRefine->integer)
-		ri.Printf(PRINT_ALL, "GridRefine %s nodes=%u bytes=%u\n",
+		ri.Printf(PRINT_ALL, "GridRefine %s nodes=%u bytes=%u area=%d\n",
 			g.layer.status.empty() ? "requires-v2" : g.layer.status.c_str(),
-			unsigned(g.layer.nodes.size()), unsigned(g.layer.bytes()));
+			unsigned(g.layer.nodes.size()), unsigned(g.layer.bytes()), int(g.layer.sun.area));
 	ri.Printf(PRINT_ALL, "LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=%s "
 		"reason=%s valid=%u bytes=%u characters=%u models=%u brushFallback=%u styles=%u blocked=%u "
 		"queries=%u meanUs=%.2f DC=(%g %g %g) dir=(%g %g %g)\n",

@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstring>
 #include <fstream>
+#include <cstdio>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -55,7 +56,7 @@ static Trace visibility(const float *p, const float *q)
 
 int main(int argc, char **argv)
 {
-	if (argc != 2 && argc != 3) return 2;
+	if (argc < 2 || argc > 4) return 2;
 	const std::string root = std::string(argv[1])+"/";
 	const auto meta = readFile(root+"grid.json", 4096, false);
 	LightScene::Snapshot s{};
@@ -63,7 +64,7 @@ int main(int argc, char **argv)
 	s.sha256 = LightScene::Hash("scene", 5);
 	world_t w;
 	Grid g;
-	if (argc == 3 && std::string(argv[2]) != "edge") {
+	if (argc >= 3 && std::string(argv[2]) != "edge") {
 		// Replay independently traced rays against the actual serialized map layer.
 		std::ifstream input(argv[2]);
 		size_t count, queries;
@@ -74,7 +75,8 @@ int main(int argc, char **argv)
 			extent *= w.lightGridBounds[j];
 		}
 		g.layer = loadLayer(root, LightScene::Hash(meta.data(), meta.size()), s, w,
-							std::vector<int>(extent, -1), count, true);
+							std::vector<int>(extent, -1), count, true, argc == 4);
+		if (argc == 4) checkLayer(g.layer.sun.area);
 		checkLayer(queries > 0 && !g.layer.sun.offsets.empty());
 		for (size_t i = 0; i < queries; ++i) {
 			vec3_t p;
@@ -85,6 +87,13 @@ int main(int argc, char **argv)
 			auto it = std::lower_bound(cells.begin(), cells.end(), key,
 				[](const Cell &c, const Point &q) { return c.lo < q; });
 			checkLayer(it != cells.end() && it->lo == key);
+			if (argc == 4) {
+				double reference;
+				checkLayer(bool(input >> reference));
+				const float area = SunArea::coverage(g.layer.sun, it-cells.begin(), p);
+				std::printf("%zu %.9g %.9g\n", i, area, reference);
+				if (area < 0 || fabs(area-reference) > .01) return 4;
+			}
 			for (int j = 0; j < 4; ++j) {
 				const bool sky = sunHitSky(g.layer.sun, it-cells.begin(), p, g.layer.sun.rays[j]);
 				if (sky != bool(mask & (1<<j))) return 3;
@@ -110,6 +119,23 @@ int main(int argc, char **argv)
 		sample(101, 5);
 		sample(108, 3);
 		sample(112, 1);
+		// Analytic circular segment against x=100 at distance 29. Include
+		// a duplicate blocker and a duplicate sky face to catch double counts.
+		auto &sun = g.layer.sun;
+		sun.basis[0][2] = 1;
+		sun.basis[1][0] = sun.basis[2][1] = 1./29.;
+		sun.area = true;
+		sample(99, 3);
+		sample(100, 4);
+		sample(101, 5);
+		sun.offsets = {0,5};
+		sun.refs = {0,1,2,1,0};
+		for (int i = -100; i <= 100; ++i) {
+			vec3_t p{100.f+i*.01f,96,96};
+			const double x = p[0]-100.;
+			const double expected = (acos(-x)+x*sqrt(1-x*x))/3.141592653589793;
+			checkLayer(fabs(SunArea::coverage(sun,0,p)-expected) < 1e-6);
+		}
 		return 0;
 	}
 	checkLayer(g.layer.nodes.size() == 63);
