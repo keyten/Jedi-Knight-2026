@@ -4893,24 +4893,42 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 
 		// dlight shadowmaps. Legacy: cube i for light i. Forward+: cube s for
 		// the light owning shadow slot s (r_forwardPlusMaxShadowLights)
-		refdef->objectSpotSlot = -1;
-		refdef->objectSpotIndex = R_ObjectSpotIndex(*refdef);
+		const bool objectPair = R_ObjectSpotPairActive();
+		for (int i = 0; i < 2; ++i) {
+			refdef->objectSpotSlot[i] = -1;
+			refdef->objectSpotIndex[i] = R_ObjectSpotIndex(*refdef, i);
+		}
 		const int numShadowCubes = R_ForwardPlusActive() ?
 			R_ForwardPlusNumShadowSlots() : refdef->num_dlights;
 		for (int i = 0; i < refdef->num_dlights; i++)
 			refdef->dlights[i].spotShadowSlot = -1;
 		// Borrow only the unused tail. Keep the normal light's noShadow and
 		// spotShadowSlot untouched for specular, smoke, fog and world surfaces.
-		const int extra = refdef->objectSpotIndex >= 0 && numShadowCubes < MAX_DLIGHT_SHADOWS &&
-			numShadowCubes < r_forwardPlusMaxShadowLights->integer ? 1 : 0;
+		int extra = 0, borrowed[2];
+		const int budget = Q_min(MAX_DLIGHT_SHADOWS, r_forwardPlusMaxShadowLights->integer);
+		for (int j = 0; j < (objectPair ? 2 : 1); ++j) {
+			const int index = refdef->objectSpotIndex[j];
+			if (index < 0) continue;
+			bool scheduled = false;
+			if (objectPair && R_DlightCastsShadow(&refdef->dlights[index])) {
+				for (int i = 0; i < numShadowCubes; ++i)
+					if (R_ForwardPlusShadowSlotLight(i) == index) {
+						scheduled = true;
+						break;
+					}
+			}
+			if (!scheduled && numShadowCubes+extra < budget)
+				borrowed[extra++] = j;
+		}
 		if ((numShadowCubes || extra) && r_dlightMode->integer >= 2)
 		{
 			for (int i = 0; i < numShadowCubes + extra; i++)
 			{
 				viewParms_t		shadowParms;
 				int j;
-				const bool objectOnly = i == numShadowCubes;
-				const int lightNum = objectOnly ? refdef->objectSpotIndex : R_ForwardPlusActive() ?
+				const bool objectOnly = i >= numShadowCubes;
+				const int object = objectOnly ? borrowed[i-numShadowCubes] : -1;
+				const int lightNum = objectOnly ? refdef->objectSpotIndex[object] : R_ForwardPlusActive() ?
 					R_ForwardPlusShadowSlotLight(i) : i;
 				if (lightNum < 0 || lightNum >= refdef->num_dlights)
 					continue;	// Forward+: unused slot below the last one
@@ -4955,9 +4973,17 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 					R_SetupProjectionZ(&shadowParms);
 
 					Matrix16Multiply(shadowParms.projectionMatrix, shadowParms.world.modelViewMatrix,
-						objectOnly ? refdef->objectSpotVP : shadowLight->spotShadowVP);
-					if (objectOnly) refdef->objectSpotSlot = i;
-					else shadowLight->spotShadowSlot = i;
+						objectOnly ? refdef->objectSpotVP[object] : shadowLight->spotShadowVP);
+					if (objectOnly) refdef->objectSpotSlot[object] = i;
+					else {
+						shadowLight->spotShadowSlot = i;
+						if (objectPair)
+							for (int j = 0; j < 2; ++j)
+								if (refdef->objectSpotIndex[j] == lightNum) {
+									refdef->objectSpotSlot[j] = i;
+									memcpy(refdef->objectSpotVP[j], shadowLight->spotShadowVP, sizeof(matrix_t));
+								}
+					}
 					const pointShadowPlan_t plan = R_PointShadowPlan(i, refdef, shadowLight);
 					if (plan != POINT_SHADOW_HIT || r_shadowCache->integer == 2)
 						R_AppendPointShadowViews(&shadowParms, 1, i, plan);

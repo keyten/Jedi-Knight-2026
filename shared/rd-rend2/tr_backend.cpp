@@ -3698,9 +3698,10 @@ static void RB_UpdateLightsConstants(gpuFrame_t *frame, const trRefdef_t *refdef
 		if (dlight->spotShadowSlot >= 0 && dlight->spotShadowSlot < MAX_DLIGHT_SHADOWS)
 			memcpy(lightsBlock.spotShadowVP[dlight->spotShadowSlot], dlight->spotShadowVP, sizeof(matrix_t));
 	}
-	if (r_lightSceneObjectDirect->integer && !(refdef->rdflags & RDF_NOWORLDMODEL) &&
-		refdef->objectSpotSlot >= 0 && refdef->objectSpotSlot < MAX_DLIGHT_SHADOWS)
-		memcpy(lightsBlock.spotShadowVP[refdef->objectSpotSlot], refdef->objectSpotVP, sizeof(matrix_t));
+	if (r_lightSceneObjectDirect->integer && !(refdef->rdflags & RDF_NOWORLDMODEL))
+		for (int i = 0; i < (R_ObjectSpotPairActive() ? 2 : 1); ++i)
+			if (unsigned(refdef->objectSpotSlot[i]) < MAX_DLIGHT_SHADOWS)
+				memcpy(lightsBlock.spotShadowVP[refdef->objectSpotSlot[i]], refdef->objectSpotVP[i], sizeof(matrix_t));
 	// TODO: Add pshadow data
 
 	tr.lightsUboOffset = RB_AppendConstantsData(
@@ -4356,6 +4357,14 @@ static void RB_UpdateEntityConstants(
 		s_entityIrradianceStats.generation = irradiance.Generation();
 	memset(tr.entityUboOffsets, 0, sizeof(tr.entityUboOffsets));
 	memset(tr.previousEntityUboOffsets, 0, sizeof(tr.previousEntityUboOffsets));
+	const bool spotPairBlock = r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16 &&
+		r_lightSceneObjectDirect->integer && R_SceneGridRequested();
+	if (spotPairBlock) {
+		const ObjectSpotPairBlock empty{};
+		tr.defaultObjectSpotPairUboOffset = RB_AppendConstantsData(frame, &empty, sizeof(empty));
+		memset(tr.objectSpotPairUboOffsets, 0, sizeof(tr.objectSpotPairUboOffsets));
+	}
+	const bool useSpotPair = spotPairBlock && R_ObjectSpotPairActive();
 
 	trRefEntity_t *ent = &tr.worldEntity;
 	R_SetupEntityLighting(refdef, ent);
@@ -4405,8 +4414,13 @@ static void RB_UpdateEntityConstants(
 			ri.Printf(PRINT_ALL, "GridLegacy %d %p %d %g %g %g\n", tr.frameCount, ent->e.ghoul2,
 				ent->e.hModel, p[0], p[1], p[2]);
 		}
+		ObjectSpotPairBlock spotPair;
+		const bool pairReceiver = useSpotPair && ent->e.ghoul2;
+		if (pairReceiver) memset(&spotPair, 0, sizeof(spotPair));
 		const bool sceneGrid = R_SceneGridRequested() && !character && !useIrradiance &&
-			R_SceneGridSample(entityBlock, *ent, *refdef);
+			R_SceneGridSample(entityBlock, pairReceiver ? &spotPair : nullptr, *ent, *refdef);
+		if (sceneGrid && pairReceiver && spotPair.active())
+			tr.objectSpotPairUboOffsets[i] = RB_AppendConstantsData(frame, &spotPair, sizeof(spotPair));
 		if (useIrradiance && (character ? environment : (!refdef->resolvedSun.canonical || refdef->resolvedSun.entityDiffuse)))
 			RB_UpdateEntityIrradiance(entityBlock, *ent, irradiance, i);
 		if (character)

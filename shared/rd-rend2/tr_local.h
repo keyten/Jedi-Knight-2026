@@ -786,6 +786,7 @@ extern cvar_t *r_lightSceneObjectSpotPCSS;
 extern cvar_t *r_lightSceneObjectShadowStabilize;
 extern cvar_t *r_lightSceneObjectDirect;
 extern cvar_t *r_lightSceneObjectDirectAdaptive;
+extern cvar_t *r_lightSceneObjectSpotPair;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
 extern cvar_t *r_lightSceneGridSparseLevels;
@@ -1734,6 +1735,17 @@ struct FogsBlock
 	float pad0[3];
 	Fog fogs[MAX_GPU_FOGS];
 };
+
+struct ObjectSpotPairBlock
+{
+	struct Spot {
+		vec4_t originSlot; // w: zero for fallback, otherwise -2 minus the shadow slot
+		vec4_t direct[9];  // xyz: selected baked SH, w: projector parameters
+	} spot[2];
+
+	bool active() const { return spot[0].originSlot[3] || spot[1].originSlot[3]; }
+};
+static_assert(sizeof(ObjectSpotPairBlock) == 320, "ObjectSpotPair std140 layout");
 
 struct EntityBlock
 {
@@ -2938,6 +2950,7 @@ enum uniformBlock_t
 	UNIFORM_BLOCK_VOLUMETRIC_PARTICLES,
 	UNIFORM_BLOCK_LIQUIDS,
 	UNIFORM_BLOCK_MD3_INSTANCES,
+	UNIFORM_BLOCK_OBJECT_SPOT_PAIR,
 	UNIFORM_BLOCK_COUNT
 };
 
@@ -3549,8 +3562,8 @@ typedef struct {
 	trRefEntity_t	*entities;
 
 	int			num_dlights;
-	int objectSpotSlot, objectSpotIndex;
-	matrix_t objectSpotVP;
+	int objectSpotSlot[2], objectSpotIndex[2];
+	matrix_t objectSpotVP[2];
 	struct dlight_s	*dlights;
 	struct emitterScene_s *emitterScene; // immutable per-scene sources; frame allocator lifetime
 	qboolean emitterBonesPrepared; // current posed emitters/casters before shadow view gather
@@ -5280,6 +5293,8 @@ typedef struct trGlobals_s {
 	long skyEntityUboOffset;
 	long entityUboOffsets[REFENTITYNUM_WORLD + 1];
 	long previousEntityUboOffsets[REFENTITYNUM_WORLD + 1];
+	size_t defaultObjectSpotPairUboOffset;
+	size_t objectSpotPairUboOffsets[REFENTITYNUM_WORLD];
 	long animationBoneUboOffset;
 	long previousAnimationBoneUboOffset;
 
@@ -6096,8 +6111,9 @@ void R_DlightBmodel( bmodel_t *bmodel, trRefEntity_t *ent );
 void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent );
 void R_UpdateEntityLightGridTextures(world_t *world);
 float R_StaticGridEnergy(const trRefEntity_t &ent);
-int R_ObjectSpotIndex(const trRefdef_t &scene);
-bool R_SceneGridSample(EntityBlock &, const trRefEntity_t &, const trRefdef_t &);
+bool R_ObjectSpotPairActive();
+int R_ObjectSpotIndex(const trRefdef_t &scene, int which);
+bool R_SceneGridSample(EntityBlock &, ObjectSpotPairBlock *, const trRefEntity_t &, const trRefdef_t &);
 void RB_EntityIrradianceInfo(void);
 void R_BuildLightGridColorTexture(world_t *world);
 void R_TransformDlights( int count, dlight_t *dl, orientationr_t *ori );

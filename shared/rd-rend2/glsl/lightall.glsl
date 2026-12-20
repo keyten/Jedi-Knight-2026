@@ -663,7 +663,7 @@ vec3 MaterialEmitterLight(vec3 N, float worldZ)
 #endif
 
 #if defined(USE_RECON_ENTITY_IRRADIANCE)
-vec3 ReflectedEntityLight(vec3 N, float worldZ)
+vec3 ReflectedEntityLightRaw(vec3 N, float worldZ)
 {
 	// Orthonormal real SH in the CPU field's world basis, l*l+l+m.
 	vec4 sh1 = vec4(0.282094792, -0.488602512 * N.y, 0.488602512 * N.z, -0.488602512 * N.x);
@@ -686,8 +686,13 @@ vec3 ReflectedEntityLight(vec3 N, float worldZ)
 			u_GridDirection[1].rgb * (1.092548431 * N.x * N.z) +
 			u_GridDirection[2].rgb * (0.546274215 * (N.x * N.x - N.y * N.y));
 	}
+	return value;
+}
+
+vec3 ReflectedEntityLight(vec3 N, float worldZ)
+{
 	// The CPU already applied the Lambertian 1/pi and scene conversion.
-	return max(value, vec3(0.0));
+	return max(ReflectedEntityLightRaw(N, worldZ), vec3(0.0));
 }
 #endif
 
@@ -3104,6 +3109,79 @@ float SpotShadow(in sampler2DArrayShadow depthMap, in vec3 position, in int slot
 	}
 	return shadow / 9.0;
 }
+
+#if defined(USE_OBJECT_DIRECT) && !defined(USE_MD3_INSTANCING)
+// A failed slot or projection is handled by retaining its full baked share.
+bool ProjectObjectSpot(vec3 P, vec3 N, vec3 normal, float viewDistance, mat4 vp, int slot,
+	vec3 origin, vec4 cookieRangeOuter, vec2 innerRadius, inout vec3 rgb, out vec3 dir)
+{
+	vec4 clip = vp * vec4(P, 1.0);
+	vec3 delta = origin-P;
+	float dist = length(delta);
+	// Perspective clip.w is axial distance. Its gradient is the spot axis.
+	vec4 cone = vec4(normalize(vec3(vp[0].w, vp[1].w, vp[2].w)), cookieRangeOuter.w);
+	float inner = innerRadius.x;
+	float radius = innerRadius.y;
+#ifdef OBJECT_SPOT_PCSS
+	radius = max(8.0, radius);
+#endif
+	vec4 cookie = vec4(abs(inner), -2.0, cookieRangeOuter.xy);
+	dir = delta/max(dist, 1e-5);
+	float t = clamp((dot(-dir, cone.xyz)-cone.w)/max(abs(inner)-cone.w, 1e-6), 0.0, 1.0);
+	if (inner > 0.0) t = t*t*(3.0-2.0*t);
+	if (dist >= cookieRangeOuter.z || t == 0.0)
+	{
+		rgb = vec3(0.0);
+		return true;
+	}
+	if (!(clip.w > 0.0 && all(lessThan(abs(clip.xyz), vec3(clip.w))) &&
+		(cookie.z < 0.0 || (u_LightCookieParams.x > 0.5 && !R_CompareOriginal(RC_SPOTCOOKIES)))))
+		return false;
+	rgb *= t * SpotCookie(-dir, cone, cookie, viewDistance) / (dist*dist+radius*radius);
+#ifdef OBJECT_SPOT_PCSS
+	if (dot(N,dir) > 0.0)
+		rgb *= ObjectSpotVisibility(clip, vp, slot, innerRadius.y, cookieRangeOuter.z, delta, normal);
+#else
+	float f = cone.w / sqrt(max(1.0-cone.w*cone.w, 1e-6));
+	float bias = min(0.25, dist*0.002);
+#ifdef OBJECT_STABLE
+	float footprint = 2.0*clip.w/(f*float(DSHADOW_MAP_SIZE));
+	bias = min(0.45, footprint*(0.25+0.55*(1.0-abs(dot(normal,dir)))));
+#endif
+	rgb *= SpotShadow(u_ShadowMap2, P+dir*bias, slot, f);
+#endif
+	return true;
+}
+
+#if defined(USE_OBJECT_SPOT_PAIR)
+struct ObjectSpot
+{
+	vec4 originSlot;
+	vec4 direct[9];
+};
+layout(std140) uniform ObjectSpotPair
+{
+	ObjectSpot u_ObjectSpots[2];
+};
+
+vec3 ObjectSpotDelta(ObjectSpot spot, vec3 P, vec3 N, vec3 normal, float viewDistance)
+{
+	if (spot.originSlot.w > -2.0) return vec3(0.0);
+	int slot = int(-2.0-spot.originSlot.w);
+	vec3 rgb = vec3(spot.direct[0].w, spot.direct[1].w, spot.direct[2].w), dir;
+	if (!ProjectObjectSpot(P, N, normal, viewDistance, u_SpotShadowVP[slot], slot,
+		spot.originSlot.xyz, vec4(spot.direct[3].w,spot.direct[4].w,spot.direct[5].w,spot.direct[6].w),
+		vec2(spot.direct[7].w,spot.direct[8].w), rgb, dir))
+		return vec3(0.0);
+	vec3 baked = spot.direct[0].rgb*0.282094792 +
+		0.488602512*(-N.y*spot.direct[1].rgb+N.z*spot.direct[2].rgb-N.x*spot.direct[3].rgb) +
+		1.092548431*(N.x*N.y*spot.direct[4].rgb-N.y*N.z*spot.direct[5].rgb-N.x*N.z*spot.direct[7].rgb) +
+		0.315391565*(3.0*N.z*N.z-1.0)*spot.direct[6].rgb +
+		0.546274215*(N.x*N.x-N.y*N.y)*spot.direct[8].rgb;
+	return rgb*(max(dot(N,dir),0.0)/M_PI)-baked;
+}
+#endif
+#endif
 
 float getLightDepth(in vec3 Vec, in float f)
 {
@@ -6551,45 +6629,9 @@ void main()
 			if (u_EmitterProbeParams.w <= -2.0)
 			{
 				int slot = int(-2.0-u_EmitterProbeParams.w);
-				vec4 clip = u_SpotShadowVP[slot] * vec4(P, 1.0);
-				vec3 delta = dir-P;
-				float dist = length(delta);
-				// Perspective clip.w is axial distance. Its gradient is the spot axis.
-				mat4 vp = u_SpotShadowVP[slot];
-				vec4 cone = vec4(normalize(vec3(vp[0].w, vp[1].w, vp[2].w)), u_EmitterSH[6].w);
-				float inner = u_EmitterSH[7].w;
-				float radius = u_EmitterSH[8].w;
-#ifdef OBJECT_SPOT_PCSS
-				radius = max(8.0, radius); // bake attenuation floor, not the physical disc
-#endif
-				vec4 cookie = vec4(abs(inner), -2.0, u_EmitterSH[3].w, u_EmitterSH[4].w);
-				dir = delta/max(dist, 1e-5);
-				float t = clamp((dot(-dir, cone.xyz)-cone.w)/max(abs(inner)-cone.w, 1e-6), 0.0, 1.0);
-				if (inner > 0.0) t = t*t*(3.0-2.0*t);
-				if (dist >= u_EmitterSH[5].w || t == 0.0)
-				{
-					valid = true;
-					rgb = vec3(0.0);
-				}
-				else if (clip.w > 0.0 && all(lessThan(abs(clip.xyz), vec3(clip.w))) &&
-					(cookie.z < 0.0 || (u_LightCookieParams.x > 0.5 && !R_CompareOriginal(RC_SPOTCOOKIES))))
-				{
-					float f = cone.w / sqrt(max(1.0-cone.w*cone.w, 1e-6));
-					rgb *= t * SpotCookie(-dir, cone, cookie, length(viewDir)) / (dist*dist+radius*radius);
-					#ifdef OBJECT_SPOT_PCSS
-					if (dot(N,dir) > 0.0)
-						rgb *= ObjectSpotVisibility(clip, vp, slot, u_EmitterSH[8].w,
-							u_EmitterSH[5].w, delta, normalize(vertexNormal));
-#else
-					float bias = min(0.25, dist*0.002);
-#ifdef OBJECT_STABLE
-					float footprint = 2.0*clip.w/(f*float(DSHADOW_MAP_SIZE));
-					bias = min(0.45, footprint*(0.25+0.55*(1.0-abs(dot(normalize(vertexNormal),dir)))));
-#endif
-					rgb *= SpotShadow(u_ShadowMap2, P+dir*bias, slot, f);
-#endif
-					valid = true;
-				}
+				valid = ProjectObjectSpot(P, N, normalize(vertexNormal), length(viewDir), u_SpotShadowVP[slot], slot,
+					u_EmitterProbeParams.xyz, vec4(u_EmitterSH[3].w,u_EmitterSH[4].w,u_EmitterSH[5].w,u_EmitterSH[6].w),
+					vec2(u_EmitterSH[7].w,u_EmitterSH[8].w), rgb, dir);
 			}
 #endif
 			if (valid)
@@ -6606,6 +6648,18 @@ void main()
 				diffuseAmbientColor = replaced;
 #endif
 			}
+		}
+#endif
+#if defined(USE_OBJECT_SPOT_PAIR) && defined(USE_DSHADOWS) && !defined(USE_MD3_INSTANCING)
+		if (u_GridMinimum.w == -0.5 && (u_ObjectSpots[0].originSlot.w <= -2.0 || u_ObjectSpots[1].originSlot.w <= -2.0))
+		{
+			vec3 P = u_ViewOrigin-viewDir;
+			vec3 geometricNormal = normalize(vertexNormal);
+			float viewDistance = length(viewDir);
+			vec3 full = ReflectedEntityLightRaw(N, P.z);
+			for (int i = 0; i < 2; ++i)
+				full += ObjectSpotDelta(u_ObjectSpots[i], P, N, geometricNormal, viewDistance);
+			diffuseAmbientColor = max(full,vec3(0.0)) * var_Color.rgb * AO;
 		}
 #endif
 #ifdef USE_LIGHTSCENE_GRID

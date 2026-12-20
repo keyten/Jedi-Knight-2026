@@ -63,3 +63,101 @@ static std::vector<ObjectResidual> parseAdaptiveSplit(const std::vector<char> &r
 	source = index;
 	return result;
 }
+
+struct SparseObjectNode
+{
+	uint32_t index;
+	ObjectResidual direct;
+};
+static_assert(sizeof(SparseObjectNode) == 112, "sparse object spot stride");
+
+struct SparseObjectSpot
+{
+	int source = -1;
+	std::vector<SparseObjectNode> nodes;
+};
+using SparseObjectPair = std::array<SparseObjectSpot, 2>;
+
+static constexpr size_t SparseObjectBudget = 8*1024*1024;
+static constexpr size_t SparseObjectHeader = 348;
+
+static uint32_t splitWord(const char *data)
+{
+	int32_t word;
+	memcpy(&word, data, sizeof(word));
+	return LittleLong(word);
+}
+
+static SparseObjectPair parseSparseObjectPair(const std::vector<char> &raw, const std::string &baseHash,
+	const Layer &layer, const LightScene::Snapshot &scene, size_t baseCount)
+{
+	checkLayer(raw.size() >= SparseObjectHeader && raw.size() <= SparseObjectBudget, "OD03 file size");
+	checkLayer(!memcmp(raw.data(), "OD03", 4) &&
+		std::string(raw.data()+4, 64) == baseHash && std::string(raw.data()+68, 64) == layer.payloadHash &&
+		std::string(raw.data()+132, 64) == LightScene::Hash(raw.data()+196, raw.size()-196),
+		"OD03 dependency or checksum");
+	const size_t extraCount = layer.nodes.size();
+	checkLayer(splitWord(raw.data()+196) == baseCount && splitWord(raw.data()+200) == extraCount,
+		"OD03 node counts");
+	SparseObjectPair result;
+	size_t offset = SparseObjectHeader;
+	for (size_t i = 0; i < result.size(); ++i) {
+		const char *meta = raw.data()+204+i*72;
+		const uint32_t index = splitWord(meta);
+		const size_t count = splitWord(meta+4);
+		checkLayer(index < scene.sources.size(), "OD03 expected a spot source");
+		const auto *id = splitSource(scene, int(index));
+		checkLayer(id && std::string(meta+8, 64) == LightScene::Hash(id->data(), id->size()) &&
+			(!i || result[0].source != int(index)), "OD03 source identity");
+		checkLayer(count && count <= baseCount+extraCount && count <= (raw.size()-offset)/sizeof(SparseObjectNode),
+			"OD03 sparse count");
+		auto &spot = result[i];
+		spot.source = int(index);
+		spot.nodes.resize(count);
+		for (size_t j = 0; j < count; ++j, offset += sizeof(SparseObjectNode)) {
+			auto &node = spot.nodes[j];
+			memcpy(&node, raw.data()+offset, sizeof(node));
+			node.index = LittleLong(node.index);
+			checkLayer(node.index < baseCount+extraCount && (!j || node.index > spot.nodes[j-1].index),
+				"OD03 node order or bounds");
+			bool nonzero = false;
+			for (auto &rgb : node.direct.sh)
+				for (auto &value : rgb) {
+					value = LittleFloat(value);
+					checkLayer(std::isfinite(value) && fabs(value) <= 1e10f, "OD03 invalid coefficient");
+					nonzero |= value != 0;
+				}
+			checkLayer(nonzero, "OD03 zero node");
+		}
+	}
+	checkLayer(offset == raw.size(), "OD03 trailing data");
+	return result;
+}
+
+struct SparseObjectSample
+{
+	const SparseObjectSpot *spots[2]{};
+	ObjectResidual direct[2];
+
+	void add(uint32_t index, float weight, ObjectResidual *sums) const
+	{
+		for (int i = 0; i < 2; ++i) {
+			if (!spots[i]) continue;
+			const auto &nodes = spots[i]->nodes;
+			const auto found = std::lower_bound(nodes.begin(), nodes.end(), index,
+				[](const SparseObjectNode &node, uint32_t key) { return node.index < key; });
+			if (found != nodes.end() && found->index == index)
+				for (int k = 0; k < 9; ++k)
+					VectorMA(sums[i].sh[k], weight, found->direct.sh[k], sums[i].sh[k]);
+		}
+	}
+
+	void blend(float coarse, float fine, const ObjectResidual *sums)
+	{
+		for (int i = 0; i < 2; ++i)
+			if (spots[i])
+				for (int k = 0; k < 9; ++k)
+					for (int c = 0; c < 3; ++c)
+						direct[i].sh[k][c] = coarse*direct[i].sh[k][c]+fine*sums[i].sh[k][c];
+	}
+};

@@ -944,6 +944,18 @@ static UniformBlockBinding GetEntityBlockUniformBinding(
 	return binding;
 }
 
+static UniformBlockBinding GetObjectSpotPairUniformBinding(const trRefEntity_t *entity)
+{
+	const auto *frame = backEndData->currentFrame;
+	size_t offset = tr.defaultObjectSpotPairUboOffset;
+	if (entity && entity != &tr.worldEntity && entity != &backEnd.entity2D && entity != &backEnd.entityFlare) {
+		const int index = entity - backEnd.refdef.entities;
+		if (unsigned(index) < unsigned(backEnd.refdef.num_entities) && tr.objectSpotPairUboOffsets[index])
+			offset = tr.objectSpotPairUboOffsets[index];
+	}
+	return {frame->ubo[frame->currentScene], offset, UNIFORM_BLOCK_OBJECT_SPOT_PAIR};
+}
+
 static UniformBlockBinding GetPreviousEntityBlockUniformBinding(
 	const trRefEntity_t *refEntity)
 {
@@ -2865,6 +2877,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 
 		CaptureDrawData(input, pStage, index, stage);
 
+		const bool objectPair = sp->uniformBlocks & (1u << UNIFORM_BLOCK_OBJECT_SPOT_PAIR);
 		const UniformBlockBinding uniformBlockBindings[] = {
 			GetCameraBlockUniformBinding(backEnd.currentEntity),
 			GetLightsBlockUniformBinding(),
@@ -2879,7 +2892,8 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 			GetTemporalBlockUniformBinding(),
 			RB_GetVolumetricFogBlockUniformBinding(),
 			RB_GetFoliageInteractionBlockUniformBinding(),
-			RB_GetLiquidsBlockUniformBinding()
+			RB_GetLiquidsBlockUniformBinding(),
+			objectPair ? GetObjectSpotPairUniformBinding(backEnd.currentEntity) : UniformBlockBinding{}
 		};
 
 		DrawItem item = {};
@@ -2903,7 +2917,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 		DrawItemSetVertexAttributes(
 			item, attribs, vertexArrays->numVertexArrays, frameAllocator);
 		DrawItemSetUniformBlockBindings(
-			item, uniformBlockBindings, frameAllocator);
+			item, uniformBlockBindings, ARRAY_LEN(uniformBlockBindings) - int(!objectPair), frameAllocator);
 
 		RB_FillDrawCommand(item.draw, sp->usesPatches ? GL_PATCHES : GL_TRIANGLES, 1, input);
 
