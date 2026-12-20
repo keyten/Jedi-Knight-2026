@@ -1,4 +1,4 @@
-#include "tr_ltc_culling.h"
+#include "tr_ltc_history.h"
 
 #include <cstdio>
 #include <random>
@@ -43,6 +43,22 @@ static bool Visible(const Influence& light, const View& view)
 
 int main()
 {
+	SelectionHistory<2> history[3];
+	const Vec3 eye = {}, axis = {1,0,0};
+	history[0].save(10, 64, eye, axis, 80, 55, {{-2,8},{-1,3}});
+	Check(history[0].continuous(11,64,{32,0,0},axis,80,55), "Short motion keeps history");
+	Check(!history[0].continuous(11,64,{128,0,0},axis,80,55), "Teleport loses history");
+	Check(!history[0].continuous(11,64,eye,{0,1,0},80,55), "Cut loses history");
+	Check(!history[0].continuous(11,63,eye,axis,80,55), "Profile change loses history");
+	Check(!history[0].continuous(11,64,eye,axis,70,55), "Zoom loses history");
+	Check(!history[0].continuous(12,64,eye,axis,80,55), "Skipped view loses history");
+	Check(!history[1].continuous(11,64,eye,axis,80,55), "Sky cannot reuse main history");
+	Check(history[0].bonus(3) > 1 && history[2].bonus(3) == 1, "Portal history is independent");
+	Check(1.f * history[0].bonus(8) > 1.05f, "Bonus holds a near tie");
+	history[0].save(11, 64, eye, axis, 80, 55, {{-1.05f,4}});
+	Check(history[0].bonus(8) == 1.f, "Unbiased replacement ends the bonus");
+	history[0].count = 0;
+	Check(!history[0].continuous(12,64,eye,axis,80,55), "Publication reset invalidates slots");
 	const View main = Camera(0.0f, 0.0f, 0.0f);
 	const Vec3 left = {0.0f, 1.0f, 0.0f};
 	const Vec3 up = {0.0f, 0.0f, 1.0f};
