@@ -259,6 +259,7 @@ protected:
 	char		mBoltNum;
 
 	// spot cone (the efx "spot" group), a point light when mSpot is false
+	bool		mFireLight = false;
 	bool		mFill = false;
 	bool		mFillShadows = false;
 	bool		mSpot;
@@ -284,6 +285,7 @@ public:
 		mSpotCookie = 0; mSpotCookieRoll = 0.0f; VectorClear( mSpotUp );
 	}
 
+	void SetFireLight() { mFireLight = true; }
 	void SetFill( bool shadows ) { mFill = true; mFillShadows = shadows; }
 
 	// ax: the effect's axes when it was created (the bolt's for a relative
@@ -338,7 +340,10 @@ class CParticle : public CEffect
 {
 protected:
 
-	vec3_t		mOrgOffset;
+    union {
+        vec3_t mOrgOffset;  // bolt-local offset for FX_RELATIVE
+        vec3_t mFireOrigin; // world-space emitter for detached fire particles
+    };
 
 	vec3_t		mVel;
 	vec3_t		mAccel;
@@ -363,6 +368,7 @@ protected:
 	char		mModelNum;
 	char		mBoltNum;
 
+	FxFire::Role mFire = FxFire::Role::None;
 	// participating medium of the particle ("volumetricMedia" group), see DrawVolumetricMedia
 	bool		mVolMedia;
 	int			mVolId;
@@ -383,7 +389,7 @@ protected:
 	bool		UpdateOrigin();
 	void		UpdateSize();
 	void		UpdateRGB();
-	void		UpdateAlpha();
+	void		UpdateAlpha(float brightness = 1.0f);
 	void		UpdateRotation();
 	void		DrawVolumetricMedia();
 
@@ -432,11 +438,18 @@ public:
 	inline void SetAlphaParm( float parm )	{ mAlphaParm = parm;		}
 
 	inline void SetRotation( float rot )		{ mRefEnt.rotation = rot;	}
-	void SetModern(const FxModern::Settings& settings) { if (settings.Active()) {
+	void SetModern(const FxModern::Settings& settings, const vec3_t emitter = nullptr) {
+        mFire = settings.fire;
+        if (mFire != FxFire::Role::None && !(mFlags & FX_RELATIVE)) {
+            const float* source = emitter ? emitter : mOrigin1;
+            VectorCopy(source, mFireOrigin);
+            mFireOrigin[2] += 6.0f; // sample above the rim of a brazier
+        }
+        if (!settings.Active()) return;
         mModern.reset(new FxModern::Settings(settings));
         const float sample = sinf(mOrigin1[0] * 1.713f + mOrigin1[1] * 1.297f + mOrigin1[2] * 0.761f + mVel[0]);
         mAtlasVariation = sample * 0.5f + 0.5f;
-    } }
+    }
 	inline void SetRotationDelta( float rot )	{ mRotationDelta = rot;		}
 	inline void SetElasticity( float el )		{ mElasticity = el;			}
 };

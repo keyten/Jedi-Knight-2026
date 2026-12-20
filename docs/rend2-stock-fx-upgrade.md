@@ -19,6 +19,28 @@ The new controls default to off and apply live in SP and MP.
 | `fx_stockSaberCore` | Reduces glow and core width flicker and limits the width increase during ignition. |
 | `fx_stockDisruptor` | Adds a short warm halo along the primary and charged shot's existing start and end positions. |
 
+## Force Push and Pull
+
+Use the updated pack and client together. The archived switch `fx_fireForce` defaults to 1.
+Set it to 0 for a live comparison. Fire reacts independently of the foliage and modern world switches.
+In SP, player and NPC casts use the game cone, range and power level, with a minimum cone width for aimed casts.
+In MP, remote casts use the existing snapshot estimate of level 2.
+
+Set `fireResponse` inside each participating EFX primitive. Omitted or unknown roles are inert.
+
+| Primitive | Value | Response |
+| --- | --- | --- |
+| Particle | base | Holds the flame close to its source |
+| Particle | flame | Older tongues bend further and briefly shrink in a strong gust |
+| Particle | smoke | Carries the plume along the gust |
+| Particle | spark | Gives loose sparks a faster kick |
+| Light or FillLight | light | Shifts and dims the dynamic light through blowout and recovery |
+
+A sufficiently strong gust suppresses the hot sprites and dynamic light together. A continuously running
+emitter relights within 820 ms of the front passing. Baked lighting and the damage radius are independent.
+The client tracks up to eight waves and shares static world visibility checks within 16 units of an emitter.
+It issues at most eight new rays per FX update. Moving doors are outside that visibility test.
+
 ## Content and rendering
 
 - Torches and flame jets use separate flipbook and motion profiles for the hot sprite and the rising smoke. Colored flames keep their original hue cues. The compact jet uses fewer overlapping sprites.

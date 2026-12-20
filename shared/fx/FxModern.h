@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "FxTrailExport.h"
+#include "FxFire.h"
 
 // q_math.c has a separate RNG per executable / game module.
 extern "C" uint32_t Rand_ExchangeState(uint32_t seed);
@@ -82,6 +83,7 @@ struct Curve {
 };
 
 struct Settings {
+    FxFire::Role fire = FxFire::Role::None;
     Curve size, alpha, intensity;
     float trailWidth = 0, trailLife = 0, worldResponse = 0;
     float atlasRate = 0, atlasJitter = 0;
@@ -93,6 +95,10 @@ struct Settings {
 
 inline bool Parse(Settings& settings, const char* key, const char* value)
 {
+    if (!Q_stricmp(key, "fireResponse")) {
+        settings.fire = FxFire::Parse(value);
+        return true;
+    }
     if (!Q_stricmp(key, "trailHistory")) {
         float fields[2];
         if (ReadValues(value, fields, 2, 1.0f, 1000.0f)) {
