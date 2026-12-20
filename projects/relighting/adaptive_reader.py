@@ -1,0 +1,157 @@
+"""08A v1 CPU oracle. No baker, renderer or scene dependencies."""
+import hashlib
+import json
+from itertools import product
+
+import numpy as np
+
+CORNERS = np.array(list(product((0, 1), repeat=3)))
+RING = np.array(list(product((-1, 0, 1), repeat=3)))
+
+
+def encode(obj):
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def require(ok):
+    if not ok:
+        raise ValueError("invalid adaptive grid")
+
+
+def base(folder, bsp_hash, scene_hash):
+    raw = (folder/"grid.json").read_bytes()
+    meta = json.loads(raw)
+    require(meta["version"] == 2 and meta["bspSha256"] == bsp_hash
+            and meta["sceneSha256"] == scene_hash)
+    blobs = []
+    for suffix, key in (("bin", "array"), ("pos", "placement"), ("rho", "material")):
+        blob = (folder/("grid."+suffix)).read_bytes()
+        require(sha(blob) == meta[key+"Sha256"])
+        blobs.append(blob)
+    sh = np.frombuffer(blobs[0], [("id", "<u4"), ("value", "<f4", 27)])
+    pos = np.frombuffer(blobs[1], [("delta", "<f4", 3), ("reason", "<u4")])
+    require(len(pos) == len(sh) and len(blobs[2]) == 384)
+    origin, step, dims = [np.array(meta[k]) for k in ("origin", "step", "dimensions")]
+    coords = np.array(np.unravel_index(sh["id"], dims[::-1]))[::-1].T*step+origin
+    nodes = {tuple(q): (q+d, np.r_[v, np.zeros(4)])
+             for q, d, v in zip(coords, pos["delta"], sh["value"])}
+    return (origin, step, dims), nodes, dict(base=sha(raw), scene=scene_hash, bsp=bsp_hash)
+
+
+def load(path, identity, layout, coarse, settings_hash):
+    """Return None on optional-layer failure. coarse is never modified."""
+    try:
+        require(path.stat().st_size <= 64 << 20)
+        data = json.loads(path.read_bytes())
+        digest = data.pop("sha256")
+        require(sha(encode(data)) == digest and data["version"] == 1
+                and data["inputs"] == identity and sha(encode(data["settings"])) == settings_hash)
+        origin, step, dims = layout
+        end = origin+step*(dims-1)
+        levels, nodes = [], {}
+        cfg = data["settings"]
+        require(len(data["levels"]) <= cfg["depth"] <= 4 and len(data["nodes"]) <= cfg["nodes"]
+                and path.stat().st_size <= cfg["memory"] and
+                sum(len(cells) for _, cells in data["levels"])*2048+len(data["nodes"])*160
+                <= cfg["memory"])
+        stencil = set()
+        for h, cells in data["levels"]:
+            require(type(h) is int and h == 64 >> len(levels) and not np.any(step % h))
+            weights = {}
+            previous = None
+            for cell in cells:
+                q = np.asarray(cell)
+                require(q.shape == (3,) and q.dtype.kind == "i" and
+                        np.all((origin <= q) & (q <= end-h)) and not np.any((q-origin) % h))
+                require(previous is None or previous < tuple(q))
+                previous = tuple(q)
+                stencil.update(tuple(q+h*np.array(d)) for d in product(range(-1, 3), repeat=3))
+                for offset in RING:
+                    weights.setdefault(tuple(q+h*offset), []).append(q)
+            levels.append((h, weights))
+        for row in data["nodes"]:
+            require(isinstance(row, list) and len(row) == 37 and tuple(row[:3]) in stencil and all(type(x) is int for x in row[:3]))
+            q = np.array(row[:3])
+            a = np.array(row[3:], float)
+            require(a.shape == (34,) and np.isfinite(a).all() and np.linalg.norm(a[:3]) <= 1.001
+                    and np.max(abs(a[3:30])) <= np.finfo("f").max and np.isin(a[30:], [0, 1]).all()
+                    and np.all((origin <= q) & (q <= end)) and not np.any((q-origin) % 8)
+                    and tuple(q) not in nodes and np.any((q-origin) % step))
+            nodes[tuple(q)] = q+a[:3], a[3:]
+        masks = data["disk"]
+        require(len(masks) == len(coarse) and all(type(m) is int and 0 <= m < 16 for m in masks))
+        return levels, nodes, masks
+    except (AttributeError, IndexError, OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        return None
+
+
+class Reader:
+    def __init__(self, layout, coarse, styles, valid, visible, layer=None):
+        self.origin, self.step, self.dims = layout
+        self.styles, self.valid, self.visible = styles, valid, visible
+        self.nodes = dict(coarse)
+        self.levels = []
+        if layer:
+            self.levels, extra, masks = layer
+            self.nodes.update(extra)
+            for q, m in zip(coarse, masks):
+                p, a = coarse[q]
+                self.nodes[q] = p, np.r_[a[:27], [(m >> i) & 1 for i in range(4)]]
+
+    def sample(self, p, depth=4, log=None):
+        p = np.asarray(p, float)
+        x = (p-self.origin)/self.step
+        if not np.all((x >= 0) & (x <= self.dims-1)) or not self.valid(p):
+            return None
+        value = None
+        for i, (h, lookup) in enumerate([(self.step, None)]+self.levels[:depth]):
+            size = (self.dims-1)*self.step//h
+            u = (p-self.origin)/h
+            cell = np.minimum(u.astype(int), size-1)
+            lo = self.origin+cell*h
+            alpha = 1.
+            if i:
+                boxes = lookup.get(tuple(lo))
+                if not boxes:
+                    continue
+                t = np.clip(1.5-np.min(np.max(abs((p-boxes)/h-.5), axis=1)), 0., 1.)
+                alpha = t*t*(3-2*t)
+                if not alpha:
+                    continue
+            weights = np.prod(np.where(CORNERS, u-cell, 1-(u-cell)), axis=1)
+            total, count, blocked = 0., 0, 0
+            acc = np.zeros(31)
+            for q, weight in zip(lo+h*CORNERS, weights):
+                if weight <= 0:
+                    continue
+                if not i:
+                    idx = np.ravel_multi_index(((q-self.origin)//h)[::-1], self.dims[::-1])
+                    if self.styles[idx] < 0:
+                        return None
+                    if not self.styles[idx]:
+                        continue
+                node = self.nodes.get(tuple(q))
+                if node is None:
+                    continue
+                if not self.visible(p, node[0]):
+                    blocked += 1
+                    continue
+                total += weight
+                count += 1
+                acc += weight*node[1]
+            if log is not None:
+                log.append((i, total, count, blocked, alpha))
+            if total < .25:
+                continue
+            if value is None:
+                if alpha < 1:
+                    continue
+                value = acc/total
+            else:
+                t = min(1., (total-.25)/.25)
+                value += alpha*t*t*(3-2*t)*(acc/total-value)
+        return value

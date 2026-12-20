@@ -873,6 +873,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 		}
 		if (l->localFlags)
 		{
+			submitted->localFogScale = LocalFogScale(s_localScene->sources[l->sceneSource]);
 			R_LocalShadowNote(i, "no shadow resources");
 			const bool fogOnly = (flags & LS_FOG_ONLY) != 0;
 			const bool fogShadows = r_volumetricFogDlightShadows->integer && r_dlightMode->integer >= 2 &&
