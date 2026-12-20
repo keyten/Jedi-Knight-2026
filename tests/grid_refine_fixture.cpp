@@ -198,6 +198,20 @@ int main(int argc, char **argv)
 			const double expected = (acos(-x)+x*sqrt(1-x*x))/3.141592653589793;
 			checkLayer(fabs(SunArea::coverage(sun,0,p)-expected) < 1e-6);
 		}
+		// x+y >= 1.6 in disk space intersects the square, but misses the disk.
+		// More than 64 of these triangles must not hide a true half-disk.
+		vec3_t center{100,96,96};
+		SunTriangle corner{};
+		corner.v[0][0] = 100.6f; corner.v[0][1] = 97;
+		corner.v[1][0] = 101; corner.v[1][1] = 96.6f;
+		corner.v[2][0] = 101; corner.v[2][1] = 97;
+		for (auto &v : corner.v) v[2] = 125;
+		SunArea::Face face;
+		checkLayer(SunArea::project(sun,corner,center,face) && SunArea::outsideDisk(face));
+		sun.triangles.push_back(corner);
+		sun.refs.insert(sun.refs.begin(), 67, unsigned(sun.triangles.size()-1));
+		sun.offsets[1] = unsigned(sun.refs.size());
+		checkLayer(fabs(SunArea::coverage(sun,0,center)-.5) < 1e-6);
 		return 0;
 	}
 	checkLayer(g.layer.nodes.size() == 63);
