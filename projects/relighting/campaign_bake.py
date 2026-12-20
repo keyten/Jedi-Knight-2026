@@ -34,6 +34,12 @@ def bake(payload):
     dest = args.output/name
     params = dict(depth=args.depth, anchors=args.train, code=[digest(Path(p)) for p in
                   (__file__, bg.__file__, ag.__file__, cpu.__file__, Path(__file__).with_name("adaptive_sun.py"), Path(__file__).with_name("grid_positions.py"))])
+    historical = getattr(args, "control_08c", False)
+    if historical:
+        params["control08c"] = True
+    shadow_children = getattr(args, "shadow_children", False)
+    if shadow_children:
+        params["shadowChildren"] = True
     if (dest/"bake.json").exists():
         checked(dest, manifest, params)
         return name, "verified"
@@ -66,6 +72,10 @@ def bake(payload):
         cfg = dict(targets=targets.tolist(), radius=0, sunEdges=True,
                    neighborhoods=ag.PILOTS.get(name, []), error=.025, disk=.25, depth=args.depth,
                    nodes=8000, memory=12582912, generator="rooms4-adaptive-1")
+        if historical:
+            del cfg["neighborhoods"], cfg["sunEdges"]
+        if shadow_children:
+            cfg["shadowChildren"] = True
         settings = bg.sha(cpu.encode(cfg))
         _, stats = ag.build(scene, folder/"grid.sh1", cfg)
         outputs.append("grid.sh1")
@@ -80,4 +90,11 @@ if __name__ == "__main__":
     parser = cp.options()
     parser.add_argument("--depth", type=int, choices=[1,2,3,4], default=4)
     parser.add_argument("--train", type=int, default=20)
-    cp.dispatch(bake, parser.parse_args())
+    parser.add_argument("--control-08c", action="store_true",
+                        help="Rebuild the original radius-zero layer, without disk correction")
+    parser.add_argument("--shadow-children", action="store_true",
+                        help="Choose extra 8-unit disk cells inside selected 16-unit cores")
+    args = parser.parse_args()
+    if args.control_08c and args.shadow_children:
+        parser.error("historical control excludes shadow children")
+    cp.dispatch(bake, args)

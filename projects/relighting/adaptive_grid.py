@@ -173,11 +173,34 @@ def select(scene, reader, candidates, h, cfg):
     return [x[-1] for x in sorted(scores)], reasons
 
 
-def build(scene, path, cfg):
+def shadow_children(scene, reader, parents, existing, tolerance):
+    """Prioritize resolved disk inside existing 16-unit cores."""
+    sun = scene.scene["environment"]["directional"]
+    if not sun or not parents:
+        return []
+    cells = sorted({tuple(q.tolist()) for c in parents for q in np.array(c)+8*cpu.CORNERS}-set(existing))
+    if not cells:
+        return []
+    probes = np.vstack(([0,0,0],bg.AXES*.38))
+    points = (np.array(cells)[:,None,:]+4+8*probes).reshape(-1,3)
+    masks = scene.disk(points)
+    # One fully missed disk changes luminance by this much in the DC metric.
+    disk_dc = .2820947918**2*(sun["directNormalLux"]*1e-4)*np.dot(sun["colorY1"],Y)
+    scores = np.zeros(len(cells))
+    for i,p in enumerate(points):
+        got = reader.sample(p)
+        if got is not None:
+            scores[i//len(probes)] = max(scores[i//len(probes)],
+                                         abs(np.mean(got[27:]-masks[i]))*disk_dc)
+    return [cells[i] for i in np.argsort(-scores,kind="stable") if scores[i] > tolerance]
+
+
+def build(scene, path, cfg, *, allow_shadow_children=True):
     origin, step, dims = scene.layout
     end = origin+step*(dims-1)
     data = dict(version=1, inputs=scene.identity, settings=cfg, levels=[], nodes=[], disk=scene.masks)
     settings_hash = bg.sha(cpu.encode(cfg))
+    neighborhoods = {tuple(target) for target in cfg.get("neighborhoods", [])}
     used = set()
     layer = None
     stats = []
@@ -189,13 +212,19 @@ def build(scene, path, cfg):
             raise ValueError("pilot requires BSP axes divisible by 64")
         cells = set()
         for target in cfg["targets"] if compatible else ():
-            radius = 12 if target in cfg.get("neighborhoods", []) else cfg["radius"]
+            radius = 12 if tuple(target) in neighborhoods else cfg["radius"]
             lo, hi = [(target-origin+s*radius)//h for s in (-1, 1)]
             for c in product(*(range(a, b+1) for a, b in zip(lo, hi))):
                 q = origin+h*np.array(c)
                 if np.all((q >= origin) & (q+h <= end)):
                     cells.add(tuple(q.tolist()))
-        selected, reasons = select(scene, scene.reader(layer), cells, h, cfg)
+        reader = scene.reader(layer)
+        selected, reasons = select(scene, reader, cells, h, cfg)
+        children = []
+        if h == 8 and allow_shadow_children and cfg.get("sunEdges") and cfg.get("shadowChildren"):
+            children = shadow_children(scene,reader,data["levels"][-1][1],selected,cfg["error"])
+            reasons["shadowChildren"] = len(children)
+            selected.extend(children)
         core, new = [], set()
         # Charge the entire stencil before baking, including rejected positions.
         previous = sum(len(v) for _, v in data["levels"])
@@ -223,6 +252,10 @@ def build(scene, path, cfg):
             edge = edge_data(scene, core)
             if edge and len(pack(dict(data, edge=edge))) <= cfg["memory"]:
                 data["edge"] = edge
+            elif any(key in children for key in core):
+                # Extra children are selected for disk resolution. Keep the original
+                # selection if its expanded triangle lists cannot be published.
+                return build(scene, path, cfg, allow_shadow_children=False)
         blob = pack(data)
         if len(blob) > cfg["memory"]:
             raise ValueError("serialized budget exceeded")

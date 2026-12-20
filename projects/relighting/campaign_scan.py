@@ -19,7 +19,8 @@ def stratified(labels, truth, seed):
 
 def measure(s, reader, accel, lm, raw, p, labels, seed):
     start = time.perf_counter()
-    v, weights, level = cm.samples(s, reader, p, accel)
+    blends = np.zeros((len(p), 5, 3))
+    v, weights, level = cm.samples(s, reader, p, accel, blends=blends)
     ref, parts = cm.irradiance(s, p)
     old = cm.legacy(raw, s.layout, p)
     context = lm.context(p)
@@ -36,10 +37,12 @@ def measure(s, reader, accel, lm, raw, p, labels, seed):
     np.testing.assert_allclose(repeat, ref[verify], atol=1e-7, rtol=1e-9)
     # The native accelerator only supplies candidate visibility to the same reader.
     # Confirm the scalar 08B path including all fallback decisions.
-    scalar, log, _ = cm.samples(s, reader, p[check], None)
+    scalar_blends = np.zeros_like(blends[check])
+    scalar, log, _ = cm.samples(s, reader, p[check], None, blends=scalar_blends)
     np.testing.assert_allclose(scalar, v[check], rtol=1e-10, atol=1e-8, equal_nan=True)
     np.testing.assert_allclose(log, weights[check], atol=1e-9)
-    return dict(points=p, labels=labels, grid=v, weights=weights, level=level,
+    np.testing.assert_allclose(scalar_blends, blends[check], atol=1e-9)
+    return dict(points=p, labels=labels, grid=v, weights=weights, blends=blends, level=level,
                 ref=ref, parts=parts, legacy=old, lm=context, outlier=outliers,
                 independent=check, maxRepeat=residual.max(), seconds=time.perf_counter()-start)
 

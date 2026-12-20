@@ -54,14 +54,16 @@ class Packet:
             yield point
 
 
-def samples(scene, reader, points, accelerator):
+def samples(scene, reader, points, accelerator, *, blends=None):
+    """Keep historical weights; optionally record ramp, applied mix and final level weight."""
     a = np.full((len(points), 2, 31), np.nan)
     logs = np.zeros((len(points), 5, 4))
     active = np.full(len(points), -1)
     stream = points if accelerator is None else accelerator.bind(reader, points)
     for i,p in enumerate(stream):
         log = []
-        base = reader.sample(p, 0, log)
+        mix_log = []
+        base = reader.sample(p, 0, log, mix_log=mix_log if blends is not None else None)
         if base is not None:
             a[i, 0] = base
         if log:
@@ -69,7 +71,8 @@ def samples(scene, reader, points, accelerator):
             logs[i, 0] = logs0
         if reader.levels:
             log = []
-            fine = reader.sample(p, log=log)
+            mix_log.clear()
+            fine = reader.sample(p, log=log, mix_log=mix_log if blends is not None else None)
         else:
             fine = base
         if fine is not None:
@@ -79,6 +82,11 @@ def samples(scene, reader, points, accelerator):
             if (support >= .25 if active[i] < 0 and alpha == 1 else
                     active[i] >= 0 and support > .25 and alpha > 0):
                 active[i] = level
+        if blends is not None:
+            remaining = float(fine is not None)
+            for level, ramp, mix in reversed(mix_log):
+                blends[i, level] = ramp, mix, remaining*mix
+                remaining *= 1-mix
     if accelerator is not None:
         reader.visible, reader.valid = scene.visible, scene.valid
     return a, logs, active
