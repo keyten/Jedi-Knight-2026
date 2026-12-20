@@ -37,11 +37,11 @@ def main():
         commands.extend(["set helpUsObi 1", "devmap "+name, "wait 100", "fixedtime 16", "cam_disable",
                          "lock_disable", "exitview", "god", "notarget", "noclip", "cg_draw2D 0",
                          "cg_thirdPerson 1", "cg_thirdPersonRange 96", "setviewpos "+pos,
-                         "wait 60", "r_lightSceneGridGuard", "r_lightSceneObjectDirect",
+                         "wait 110", "setviewpos "+pos, "wait 35", "r_lightSceneGridGuard", "r_lightSceneObjectDirect",
                          "r_lightSceneInfo", "screenshot_tga "+name, "wait 6"])
         if args.stress:
             if name == "t3_stamp":
-                commands.extend(["r_forwardPlusMaxShadowLights 0", "wait 12",
+                commands.extend(["r_forwardPlusMaxShadowLights 0", "wait 30",
                                  "screenshot_tga evicted", "wait 4", "r_forwardPlusMaxShadowLights 8"])
             # Aim at two nearby points from opposite sides of the same pilot.
             x, y, z = map(int, pos.split()[:3])
@@ -64,6 +64,8 @@ def main():
     text = (home/"qconsole.log").read_text(errors="replace")
     if args.stress and args.mode and not all(t in text for t in ("source 150 slot -1", "source 150 slot 0")):
         raise RuntimeError("missing spot budget transition")
+    if not args.mode and "ObjectDirect split loaded" in text:
+        raise RuntimeError("unexpected direct layer in control")
     if "OD_DONE" not in text or (args.mode and text.count("ObjectDirect split loaded") < 2):
         raise RuntimeError("check qconsole.log")
 
