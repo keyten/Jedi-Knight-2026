@@ -356,6 +356,25 @@ Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#5-particle-motion-b
 ![Animated before / after](../rendering-gallery/effects/motion-blurred-sparks-comparison.gif)
 <!-- /gallery:effects/motion-blurred-sparks -->
 
+## Fire reacts to Force Push and Pull
+
+Force Push bends the flame away from the caster. Force Pull draws it toward the caster. The base stays close to the burner while loose smoke and sparks travel with the gust. A strong cast at close range can briefly put out the flame and its dynamic light. The flame relights on its own while the emitter is running.
+
+`fx_fireForce 1` enables this by default with the updated [stock FX pack](#stock-fire-exhaust-and-explosions). Set it to `0` for a live comparison. In single player, both the player and NPCs can affect fire. Mod authors can enable the response per flame, smoke, spark or light primitive using [`fireResponse`](../rend2-stock-fx-upgrade.md#force-push-and-pull).
+
+<!-- gallery:effects/fire-reacts-to-force-push-and-pull -->
+The first two screenshots show level 2 Push and Pull from the same NPC in a controlled SP scene on `hoth3`. The NPC casts from the left of the frame. The last two show blowout and relight after a level 3 player Push on a stock `kor1` brazier.
+
+![Force Push from an NPC bends the flame to the right.](../rendering-gallery/effects/force-fire-push.jpg)
+
+![Force Pull from the same NPC bends the flame to the left.](../rendering-gallery/effects/force-fire-pull.jpg)
+
+![A strong player Push snuffs out a brazier on kor1.](../rendering-gallery/effects/force-fire-blowout.jpg)
+
+![The same brazier after the flame and its dynamic light recover.](../rendering-gallery/effects/force-fire-relight.jpg)
+
+<!-- /gallery:effects/fire-reacts-to-force-push-and-pull -->
+
 ## Stock fire, exhaust and explosions
 
 The optional `~rend2_stock_fx.pk3` updates 66 stock effect definitions and includes the earlier [smoke and steam pack](#animated-explosion-smoke-and-steam). Warm and cool torches have distinct flame shapes and rising smoke. The early fireball uses its own atlas. Mines, detpacks and large scripted blasts have separately tuned lingering smoke. An additive hot trail and detached smoke puffs give rocket and jetpack exhaust different lifetimes. Ship exhaust and swoop boost use tuned age curves.

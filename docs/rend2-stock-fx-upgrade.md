@@ -41,6 +41,8 @@ emitter relights within 820 ms of the front passing. Baked lighting and the dama
 The client tracks up to eight waves and shares static world visibility checks within 16 units of an emitter.
 It issues at most eight new rays per FX update. Moving doors are outside that visibility test.
 
+See the [in-game Push, Pull and relight screenshots](rendering-features/effects.md#fire-reacts-to-force-push-and-pull).
+
 ## Content and rendering
 
 - Torches and flame jets use separate flipbook and motion profiles for the hot sprite and the rising smoke. Colored flames keep their original hue cues. The compact jet uses fewer overlapping sprites.
