@@ -94,3 +94,16 @@ class SparseLevels(unittest.TestCase):
         self.assertEqual(set(pilot_receipt["maps"]),{"academy1"})
         self.assertEqual(campaign_receipt["scope"],"campaign")
         self.assertEqual(set(campaign_receipt["maps"]),set(manifest))
+
+    def test_full_grid_preserves_existing_campaign_pilot(self):
+        output = self.path.parent
+        dest = output/"academy1"
+        dest.mkdir()
+        marker = dest/"points.json"
+        marker.write_bytes(b"pilot receipt")
+        args = SimpleNamespace(output=output)
+        with patch.object(full_grid.full_base,"bake") as bake:
+            with self.assertRaisesRegex(ValueError,"overwrit.*campaign pilot"):
+                full_grid.build(("academy1",args,{}))
+            bake.assert_not_called()
+        self.assertEqual(marker.read_bytes(),b"pilot receipt")

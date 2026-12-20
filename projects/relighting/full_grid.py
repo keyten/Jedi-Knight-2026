@@ -190,6 +190,8 @@ def build(payload):
     if receipt.exists():
         verify(args, name, manifest)
         return name, "verified"
+    if (dest/"bake.json").exists() or (dest/"points.json").exists():
+        raise ValueError("refusing to overwrite a campaign pilot")
     full_base.bake(payload)
     start = time.perf_counter()
     files = bg.bsp.archive_view()
