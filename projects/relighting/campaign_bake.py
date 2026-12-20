@@ -33,7 +33,7 @@ def bake(payload):
     start = time.perf_counter()
     dest = args.output/name
     params = dict(depth=args.depth, anchors=args.train, code=[digest(Path(p)) for p in
-                  (__file__, bg.__file__, ag.__file__, cpu.__file__, Path(__file__).with_name("grid_positions.py"))])
+                  (__file__, bg.__file__, ag.__file__, cpu.__file__, Path(__file__).with_name("adaptive_sun.py"), Path(__file__).with_name("grid_positions.py"))])
     if (dest/"bake.json").exists():
         checked(dest, manifest, params)
         return name, "verified"
@@ -63,7 +63,8 @@ def bake(payload):
     stats, settings = [], None
     if compatible:
         scene = ag.Scene(name, args.root, maps, files, None, manifest)
-        cfg = dict(targets=targets.tolist(), radius=0, error=.025, disk=.25, depth=args.depth,
+        cfg = dict(targets=targets.tolist(), radius=0, sunEdges=True,
+                   neighborhoods=ag.PILOTS.get(name, []), error=.025, disk=.25, depth=args.depth,
                    nodes=8000, memory=12582912, generator="rooms4-adaptive-1")
         settings = bg.sha(cpu.encode(cfg))
         _, stats = ag.build(scene, folder/"grid.sh1", cfg)

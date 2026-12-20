@@ -6,6 +6,47 @@ static float ramp(float x)
 	return x*x*(3-2*x);
 }
 
+// Two-sided ray tests in double precision to preserve shared edges at large world coordinates.
+using SunVec = std::array<double, 3>;
+static SunVec sunSub(const float *a, const float *b)
+{
+	return {double(a[0])-b[0], double(a[1])-b[1], double(a[2])-b[2]};
+}
+static SunVec sunCross(const SunVec &a, const SunVec &b)
+{
+	return {a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]};
+}
+static double sunDot(const SunVec &a, const SunVec &b)
+{
+	return a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+}
+
+static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const float *ray)
+{
+	const SunVec d{ray[0], ray[1], ray[2]};
+	bool sky = false;
+	double nearest = 1e30;
+	for (unsigned i = sun.offsets[index]; i < sun.offsets[index+1]; ++i) {
+		const auto &t = sun.triangles[sun.refs[i]];
+		const auto b = sunSub(t.v[1], t.v[0]), c = sunSub(t.v[2], t.v[0]);
+		const auto h = sunCross(d, c);
+		const double det = sunDot(b, h);
+		if (fabs(det) <= 1e-12) continue;
+		const auto s = sunSub(p, t.v[0]);
+		const double u = sunDot(s, h)/det;
+		if (u < 0 || u > 1) continue;
+		const auto q = sunCross(s, b);
+		const double v = sunDot(d, q)/det;
+		if (v < 0 || u+v > 1) continue;
+		const double distance = sunDot(c, q)/det;
+		if (distance > 0 && distance < nearest) {
+			sky = t.sky;
+			nearest = distance;
+		}
+	}
+	return sky;
+}
+
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log)
 {
 	int selected = total >= .25f ? 0 : -1;
@@ -39,7 +80,9 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			margin = std::max(margin, m);
 		}
 		if (margin <= 0) continue;
-		float fine[9][3]{}, support = 0;
+		float fine[9][3]{}, support = 0, disk[4]{};
+		const auto &sun = g.layer.sun;
+		const bool resolve = h == 8 && !sun.offsets.empty();
 		for (int k = 0; k < 8; ++k)
 		{
 			int ref = cell->corner[k];
@@ -71,6 +114,11 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 				h, ref, end[0], end[1], end[2], weight, int(blocked));
 			if (blocked) { ++g.blocked; continue; }
 			support += weight;
+			if (resolve) {
+				const size_t index = ref < 0 ? size_t(-1-ref) : sun.masks.size()-g.layer.nodes.size()+ref-1;
+				for (int r = 0; r < 4; ++r)
+					if (sun.masks[index] & (1u<<r)) disk[r] += weight;
+			}
 			for (int j = 0; j < 9; ++j) VectorMA(fine[j], weight, sh[j], fine[j]);
 		}
 		const bool coarse = total >= .25f;
@@ -79,6 +127,15 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		if (log) ri.Printf(PRINT_ALL, "RefineStep %d support=%.9g mix=%.9g %s\n", h, support, alpha,
 			alpha > 0 ? "used" : support <= .25f ? "support" : "ring-without-base");
 		if (alpha <= 0) continue;
+		// Replace only the interpolated direct disk, before applying the ring fade.
+		if (resolve) {
+			for (int r = 0; r < 4; ++r) {
+				const auto &ray = sun.rays[r];
+				const float delta = (sunHitSky(sun, cell-cells.begin(), origin, ray) ? support : 0)-disk[r];
+				for (int j = 0; j < 9; ++j)
+					VectorMA(fine[j], delta, (ray+3+j*3), fine[j]);
+			}
+		}
 		const float factor = coarse ? (1-alpha)*support/total : 0;
 		for (int j = 0; j < 9; ++j)
 			for (int c = 0; c < 3; ++c)

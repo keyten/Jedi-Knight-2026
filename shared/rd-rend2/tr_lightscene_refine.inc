@@ -5,17 +5,32 @@ struct Extra {
 	vec3_t end;
 	float sh[9][3];
 };
+struct SunTriangle {
+	float v[3][3];
+	bool sky;
+};
+struct SunEdge {
+	float rays[4][30]{}; // direction, 9 RGB coefficients for an unobstructed ray
+	std::vector<SunTriangle> triangles;
+	std::vector<unsigned> offsets, refs;
+	std::vector<unsigned char> masks; // base followed by sorted extra nodes
+	size_t bytes() const {
+		return triangles.capacity()*sizeof(SunTriangle)+masks.capacity()+
+			(offsets.capacity()+refs.capacity())*sizeof(unsigned);
+	}
+};
 struct Cell {
 	Point lo;
 	unsigned cores = 0; // 3x3x3 core offsets, x fastest
 	int corner[8]{};    // 0 absent, positive extra+1, negative base-1
 };
 struct Layer {
+	SunEdge sun;
 	std::vector<Extra> nodes;
 	std::vector<Cell> cells[4];
 	std::string status;
 	size_t bytes() const {
-		size_t n = nodes.capacity()*sizeof(Extra);
+		size_t n = sun.bytes()+nodes.capacity()*sizeof(Extra);
 		for (const auto &v : cells) n += v.capacity()*sizeof(Cell);
 		return n;
 	}
@@ -61,7 +76,7 @@ static void field(yyjson_val *obj, const char *name, const std::string &expected
 }
 
 static Layer loadLayer(const std::string &root, const std::string &base, const LightScene::Snapshot &s,
-	const world_t &w, const std::vector<int> &lookup, size_t baseCount)
+	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false)
 {
 	auto bytes = readFile(root+"grid.sh1", 64*1024*1024, true);
 	Layer layer;
@@ -71,7 +86,9 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		yyjson_read(bytes.data(), bytes.size(), 0), yyjson_doc_free);
 	checkLayer(bool(doc));
 	auto obj = yyjson_doc_get_root(doc.get());
-	checkLayer(yyjson_obj_size(obj) == 7);
+	auto edge = yyjson_obj_get(obj, "edge");
+	checkLayer(yyjson_obj_size(obj) == (edge ? 8 : 7));
+	if (!sunEdge) edge = nullptr;
 	whole(yyjson_obj_get(obj, "version"), 1, 1);
 	// 08A emits sorted compact JSON. Remove the checksum member without
 	// formatting any floating-point token a second time.
@@ -99,7 +116,10 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		yyjson_arr_size(nodes) <= size_t(budget)/sizeof(Extra) && yyjson_arr_size(disk) == baseCount);
 	size_t i, n;
 	yyjson_val *row;
-	yyjson_arr_foreach(disk, i, n, row) { whole(row, 0, 15); }
+	yyjson_arr_foreach(disk, i, n, row) {
+		int mask = whole(row, 0, 15);
+		if (edge) layer.sun.masks.push_back(static_cast<unsigned char>(mask));
+	}
 	layer.nodes.reserve(yyjson_arr_size(nodes));
 	yyjson_arr_foreach(nodes, i, n, row) {
 		checkLayer(yyjson_arr_size(row) == 37);
@@ -121,6 +141,18 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	}
 	auto &extra = layer.nodes;
 	std::sort(extra.begin(), extra.end(), [](const Extra &a, const Extra &b) { return a.q < b.q; });
+	if (edge) {
+		// Recover masks after sorting nodes. The file can use any node order.
+		layer.sun.masks.resize(baseCount+extra.size());
+		yyjson_arr_foreach(nodes, i, n, row) {
+			Point q = location(row, w, 8, false);
+			auto it = std::lower_bound(extra.begin(), extra.end(), q,
+				[](const Extra &a, const Point &b) { return a.q < b; });
+			for (int j = 0; j < 4; ++j)
+				if (yyjson_get_num(yyjson_arr_get(row, 33+j)) == 1)
+					layer.sun.masks[baseCount+(it-extra.begin())] |= 1u<<j;
+		}
+	}
 	std::vector<bool> used(extra.size());
 	size_t charged = extra.size()*160;
 	for (int level = 0; level < depth; ++level) {
@@ -180,6 +212,43 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	}
 	checkLayer(std::find(used.begin(), used.end(), false) == used.end() && layer.bytes() <= size_t(budget),
 		"duplicate, orphan or oversized grid.sh1");
+	if (edge) {
+		auto &sun = layer.sun;
+		whole(yyjson_obj_get(edge, "version"), 1, 1);
+		auto rays = yyjson_obj_get(edge, "rays");
+		auto tris = yyjson_obj_get(edge, "triangles");
+		auto cells = yyjson_obj_get(edge, "cells");
+		checkLayer(depth == 4 && yyjson_arr_size(rays) == 4 && yyjson_is_arr(tris) &&
+			yyjson_arr_size(tris) <= size_t(budget)/sizeof(SunTriangle) &&
+			yyjson_is_arr(cells) && yyjson_arr_size(cells) == layer.cells[3].size());
+		yyjson_arr_foreach(rays, i, n, row) {
+			checkLayer(yyjson_arr_size(row) == 30);
+			for (int j = 0; j < 30; ++j) sun.rays[i][j] = scalar(yyjson_arr_get(row, j));
+			checkLayer(fabs(VectorLength(sun.rays[i])-1) < 1e-5f);
+		}
+		sun.triangles.reserve(yyjson_arr_size(tris));
+		yyjson_arr_foreach(tris, i, n, row) {
+			checkLayer(yyjson_arr_size(row) == 10);
+			SunTriangle t{};
+			for (int j = 0; j < 9; ++j) {
+				float v = scalar(yyjson_arr_get(row, j));
+				checkLayer(fabs(v) <= 16777216);
+				t.v[j/3][j%3] = v;
+			}
+			t.sky = whole(yyjson_arr_get(row, 9), 0, 1) != 0;
+			sun.triangles.push_back(t);
+		}
+		sun.offsets.push_back(0);
+		yyjson_arr_foreach(cells, i, n, row) {
+			const size_t count = yyjson_arr_size(row);
+			checkLayer(count >= 3 && count <= 515 && location(row,w,8,true) == layer.cells[3][i].lo);
+			for (size_t j = 3; j < count; ++j)
+				sun.refs.push_back(whole(yyjson_arr_get(row, j), 0, int(sun.triangles.size())-1));
+			sun.offsets.push_back(unsigned(sun.refs.size()));
+			checkLayer(layer.bytes() <= size_t(budget));
+		}
+		checkLayer(layer.bytes() <= size_t(budget));
+	}
 	layer.status = "ready";
 	return layer;
 }

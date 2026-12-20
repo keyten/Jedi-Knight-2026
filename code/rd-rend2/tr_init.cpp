@@ -655,6 +655,7 @@ cvar_t *r_lightSceneObjectShadowStabilize;
 cvar_t *r_lightSceneObjectDirect;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
+cvar_t *r_lightSceneGridSunEdge;
 cvar_t *r_lightSceneGridProfile;
 cvar_t *r_lightSceneGridTrace;
 cvar_t *r_lightSceneMeter;
@@ -3045,6 +3046,7 @@ void R_Register( void )
 	r_lightSceneGridTrace = R_CvarInt("r_lightSceneGridTrace", "0", CVAR_CHEAT, 0, 1, "Log Ghoul2 and probe grid weights");
 	r_lightSceneIsolate = R_CvarInt("r_lightSceneIsolate", "0", CVAR_CHEAT, 0, 31, "Ghoul2 meter: 1 hold skin, 2 hold axes, 4 hold accepted SH, 8 constant diffuse SH, 16 log camera");
 	r_lightSceneMeter = R_CvarInt("r_lightSceneMeter", "0", CVAR_CHEAT, 0, 99, "Read linear 7x7 Y at center X and given percent Y from bottom");
+	r_lightSceneGridSunEdge = R_CvarInt("r_lightSceneGridSunEdge", "0", CVAR_LATCH, 0, 1, "Resolve direct disk visibility in adaptive SH cells");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");
 	r_lightSceneGridProfile = R_CvarInt("r_lightSceneGridProfile", "0", CVAR_CHEAT, 0, 1, "Buffer grid CPU times until r_lightSceneInfo");
 	r_lightSceneObjectSunDisk = R_CvarInt("r_lightSceneObjectSunDisk", "0", CVAR_LATCH, 0, 1, "Match object-only PCSS to the LightScene sun diameter");

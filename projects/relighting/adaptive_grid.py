@@ -116,11 +116,8 @@ class Scene:
         sun = self.scene["environment"]["directional"]
         if not sun:
             return np.zeros((len(p), 4), int)
-        axis = bg.unit(np.array(sun["toEmitter"]))
-        u = bg.unit(np.cross(axis, [1, 0, 0] if abs(axis[0]) < .9 else [0, 1, 0]))
-        v = np.cross(axis, u)
-        radius = np.tan(np.radians(sun["diameterDegrees"]*.5))/np.sqrt(2)
-        rays = bg.unit(axis+radius*np.array([u, -u, v, -v]))
+        from .adaptive_sun import rays as disk_rays
+        rays = disk_rays(sun)
         return np.column_stack([self.g.sky[self.g.trace(p, np.broadcast_to(d, p.shape))[0]]
                                 for d in rays]).astype(int)
 
@@ -190,7 +187,8 @@ def build(scene, path, cfg):
             raise ValueError("pilot requires BSP axes divisible by 64")
         cells = set()
         for target in cfg["targets"]:
-            lo, hi = [(target-origin+s*cfg["radius"])//h for s in (-1, 1)]
+            radius = 12 if target in cfg.get("neighborhoods", []) else cfg["radius"]
+            lo, hi = [(target-origin+s*radius)//h for s in (-1, 1)]
             for c in product(*(range(a, b+1) for a, b in zip(lo, hi))):
                 q = origin+h*np.array(c)
                 if np.all((q >= origin) & (q+h <= end)):
@@ -218,6 +216,11 @@ def build(scene, path, cfg):
                 values = scene.trace(xyz+delta).astype("f")
                 for q, d, v in zip(xyz, delta, values):
                     data["nodes"].append(q.tolist()+d.tolist()+v.tolist())
+        if h == 8 and cfg.get("sunEdges"):
+            from .adaptive_sun import edge_data
+            edge = edge_data(scene, core)
+            if edge and len(pack(dict(data, edge=edge))) <= cfg["memory"]:
+                data["edge"] = edge
         blob = pack(data)
         if len(blob) > cfg["memory"]:
             raise ValueError("serialized budget exceeded")
@@ -226,7 +229,7 @@ def build(scene, path, cfg):
         if layer is None:
             raise ValueError("sidecar failed readback")
         stats.append(dict(step=h, candidates=len(cells), selected=len(selected), accepted=len(core),
-                          reasons=reasons, nodes=len(data["nodes"]), bytes=len(blob)))
+                          reasons=reasons, sunCells=len(data.get("edge", {}).get("cells", [])), nodes=len(data["nodes"]), bytes=len(blob)))
         print(stats[-1], flush=True)
     return scene.reader(layer), stats
 
@@ -256,7 +259,7 @@ def main():
                 or positions.dtype.kind != "i" or np.any(abs(positions) > 1000000)):
             parser.error("invalid map or targets")
         start = time.perf_counter()
-        cfg = dict(targets=targets[name], radius=12, error=.025, disk=.25, depth=args.depth,
+        cfg = dict(targets=targets[name], sunEdges=True, radius=12, error=.025, disk=.25, depth=args.depth,
                    nodes=args.nodes, memory=args.memory, generator="rooms4-adaptive-1")
         scene = Scene(name, args.root, args.output, files, cfg["targets"], manifest)
         path = args.output/name/"lighting/grid.sh1"
