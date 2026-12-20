@@ -727,9 +727,7 @@ typedef struct cgameImport_s {
 		void			(*R_AddLensWaterEvent)					( const refLensWaterEvent_t *event );
 		void			(*R_AddWaterImpulse)					( const refWaterImpulse_t *impulse );
 		void			(*R_SetWaterSources)					( const refWaterSource_t *sources, int count );
-		// Force push / pull wave through the foliage (rend2 foliage wave
-		// extension), once per cast. NULL in the legacy VM; only called with
-		// r_foliageInteraction set
+		// One push / pull per cast for foliage and fire. NULL in the legacy VM.
 		void			(*R_AddFoliageForceWave)				( const foliageForceWave_t *wave );
 		// one step of an attacking saber blade, cuts the foliage (rend2 foliage
 		// cut extension). NULL in the legacy VM

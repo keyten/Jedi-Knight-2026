@@ -2505,12 +2505,9 @@ static void CG_AddFoliageInteractors( void )
 =====================
 CG_AddFoliageForceWaves
 
-r_foliageInteraction (rend2): a Force push or pull leaving a player or an NPC
-sends one shock wave through the vegetation; the renderer throws the plants,
-grass and leaves in its cone away from (push) or towards (pull) the caster as
-the front passes them. ForceThrow (and a counter push) turns PW_DISINT_4 on
-for the hand effect, with PW_PULL for a pull; grip uses PW_DISINT_4 too and
-is told apart by its active power.
+Fire and foliage share one wave per cast from a player or NPC.
+ForceThrow and counter pushes set PW_DISINT_4 for the hand effect.
+PW_PULL distinguishes a pull. Filter grip by its active power.
 =====================
 */
 static const float foliageForceWaveRadius[NUM_FORCE_POWER_LEVELS] = { 448.0f, 384.0f, 448.0f, 512.0f };	// w_force.c
@@ -2546,7 +2543,9 @@ static void CG_AddFoliageForceWaves( void )
 	const playerState_t *ps = &cg.predictedPlayerState;
 	int num;
 
-	if ( !r_foliageInteraction.integer || !trap->ext.R_AddFoliageForceWave || !cg.snap || cg.hyperspace )
+	if ( !r_foliageInteraction.integer && !(cl_fireForceWaves.integer && fx_fireForce.integer) )
+		return;
+	if ( !trap->ext.R_AddFoliageForceWave || !cg.snap || cg.hyperspace )
 		return;
 
 	// the player: its own power levels

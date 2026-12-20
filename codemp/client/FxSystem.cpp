@@ -23,6 +23,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "client.h"
 #include "cl_cgameapi.h"
 #include "FxScheduler.h"
+#include "qcommon/cm_public.h"
 #include "ghoul2/G2.h"
 
 void SFxHelper::AddVolumetricParticle( const refVolParticle_t *particle )
@@ -75,6 +76,7 @@ static cvar_t *fx_physicalizationStrength;
 static cvar_t *fx_physicalizationComposite, *fx_physicalizationAdaptive, *fx_physicalizationEmission, *fx_physicalizationSources;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
+static cvar_t *fxFireForce;
 static cvar_t *fxModernMotion, *fxModernWind, *fxModernWorld, *fxModernTrails;
 static cvar_t *fxTrailBatching;
 
@@ -136,8 +138,20 @@ void SFxHelper::PhysicalizationPrint(const char* message, ...) {
 
 #define DEFAULT_EXPLOSION_RADIUS	512
 
-// Stuff for the FxHelper
-//------------------------------------------------------
+// Trace the static world only. Actors should not shield nearby flames.
+bool FxFire::Visible(const vec3_t from, const vec3_t to)
+{
+    trace_t trace;
+    CM_BoxTrace(&trace, from, to, vec3_origin, vec3_origin, 0, MASK_SOLID, qfalse);
+    return trace.fraction == 1.0f && !trace.startsolid;
+}
+
+void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float cone, float power, bool pull)
+{
+    if (fxFireForce && fxFireForce->integer)
+        theFxHelper.fire.Cast(theFxHelper.mTime, origin, axis, radius, cone, power, pull);
+}
+
 SFxHelper::SFxHelper() :
 	mTime(0),
 	mOldTime(0),
@@ -164,9 +178,11 @@ void SFxHelper::ReInit(refdef_t* pRefdef)
 	waterfallMistBalance = Cvar_Get("r_waterfallMistBalance", "0.65", CVAR_ARCHIVE);
 	fxMotionBlur = Cvar_Get("r_fxMotionBlur", "0", CVAR_ARCHIVE);
 	fxModernMotion = Cvar_Get("fx_modernMotion", "0", CVAR_ARCHIVE);
+    fxFireForce = Cvar_Get("fx_fireForce", "1", CVAR_ARCHIVE);
     fxModernWorld = Cvar_Get("fx_modernWorld", "0", CVAR_ARCHIVE);
     fxModernTrails = Cvar_Get("fx_modernTrails", "0", CVAR_ARCHIVE);
     fxTrailBatching = Cvar_Get("r_fxTrailBatching", "0", CVAR_ARCHIVE);
+    fire.count = 0;
     mModernPulses = {};
     mModernNextWake = 0;
     mModernPushEnd = 0;
@@ -262,6 +278,10 @@ void SFxHelper::AdjustTime( int frametime )
 
 //		mHalfRealTimeSq = mRealTime * mRealTime * 0.5f;
 	}
+    if (fire.count) {
+        if (fxFireForce && fxFireForce->integer) fire.Advance(mTime);
+        else fire.count = 0;
+    }
 }
 
 //------------------------------------------------------

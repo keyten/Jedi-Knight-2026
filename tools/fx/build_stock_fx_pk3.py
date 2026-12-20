@@ -195,7 +195,22 @@ def arc_sparks():
 """
 
 
+def fire_response(name, p):
+    if p.kind in ("light", "filllight"):
+        p.setting("fireResponse", "light")
+    elif p.kind == "particle":
+        shaders = p.shaders()
+        if shaders & FIRE_SPRITES:
+            p.setting("fireResponse", "base" if name in TORCHES and p.name in ("", "baseflame") else "flame")
+        elif shaders & SMOKE_SPRITES:
+            p.setting("fireResponse", "smoke")
+        elif "gfx/effects/whiteflare" in shaders:
+            p.setting("fireResponse", "spark")
+
+
 def modify(name, p):
+    if name in FIRE and name not in EXHAUST:
+        fire_response(name, p)
     kind, shaders = p.kind, p.shaders()
     if name in FIRE and kind == "particle":
         if shaders & FIRE_SPRITES:

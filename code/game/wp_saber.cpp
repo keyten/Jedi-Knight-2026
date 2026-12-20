@@ -8974,6 +8974,7 @@ static qboolean ShouldPlayerResistForceThrow( gentity_t *player, gentity_t *atta
 	return qfalse;
 }
 
+extern void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float cone, float power, bool pull);
 extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
 
 void ForceThrow( gentity_t *self, qboolean pull, qboolean fake )
@@ -9128,6 +9129,11 @@ void ForceThrow( gentity_t *self, qboolean pull, qboolean fake )
 	{
 		cone = forcePushCone[self->client->ps.forcePowerLevel[FP_PUSH]];
 	}
+
+    if (!fake) {
+        const int rank = self->client->ps.forcePowerLevel[pull ? FP_PULL : FP_PUSH];
+        FX_FireForce(self->client->renderInfo.eyePoint, forward, radius, cone, 0.5f + 0.25f * rank, pull != 0);
+    }
 
 	//	if ( cone >= 1.0f )
 	{//must be pointing right at them

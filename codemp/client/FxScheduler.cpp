@@ -1756,6 +1756,8 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 							sRGB, eRGB, fx->mRGBParm.GetVal(),
 							fx->mLife.GetVal(), flags, fx->mMatImpactFX, fxParm,
 							ghoul2, entNum, modelNum, boltNum);
+			if ( light && fx->mModern.fire == FxFire::Role::Light )
+				light->SetFireLight();
 			// spot group: the cone along the effect's direction (the bolt's,
 			// updated every frame, when relative)
 			if ( light && fx->mType == FillLight )
@@ -1812,7 +1814,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ma
 		break;
 	}
 
-	if (particle) particle->SetModern(fx->mModern);
+	if (particle) particle->SetModern(fx->mModern, origin);
 
 	// participating medium (rend2 volumetric FX particles, "volumetricMedia")
 	if ( particle && fx->mVolMedia )

@@ -371,23 +371,34 @@ bool CParticle::Update(void)
 	}
 
 
-	if ( !Cull() )
-	{
-		// Only update these if the thing is visible.
-		UpdateSize();
-		UpdateRGB();
-		UpdateAlpha();
-		UpdateRotation();
+    const bool visible = !Cull();
+    if (visible || mVolMedia) {
+        UpdateSize();
+        UpdateRGB();
+        if (visible) UpdateRotation();
 
-		Draw();
-	}
-	else if ( mVolMedia )
-	{
-		// the medium may still surround the camera
-		UpdateSize();
-		UpdateAlpha();
-		DrawVolumetricMedia();
-	}
+        if (theFxHelper.fire.count && (mFire == FxFire::Role::Base || mFire == FxFire::Role::Flame)) {
+            const float* emitter = (mFlags & FX_RELATIVE) ? mOrigin1 : mFireOrigin;
+            const auto response = theFxHelper.fire.Sample(mOrigin1, emitter, theFxHelper.mTime);
+            if (response.brightness <= 0.0f) return true;
+            vec3_t origin;
+            VectorCopy(mOrigin1, origin);
+            const float rotation = mRefEnt.rotation;
+            const float radius = mRefEnt.radius;
+            response.Deform(mFire, ModernAge(), theFxHelper.refdef->viewaxis[1], mOrigin1,
+                mRefEnt.radius, mRefEnt.rotation);
+            UpdateAlpha(response.brightness);
+            if (visible) Draw();
+            else DrawVolumetricMedia();
+            VectorCopy(origin, mOrigin1);
+            mRefEnt.rotation = rotation;
+            mRefEnt.radius = radius;
+        } else {
+            UpdateAlpha();
+            if (visible) Draw();
+            else DrawVolumetricMedia();
+        }
+    }
 
 	return true;
 }
@@ -407,6 +418,12 @@ bool CParticle::UpdateOrigin(void)
 
     if (mModern && mModern->worldResponse > 0.0f && theFxHelper.mModernWorld)
         theFxHelper.mModernPulses.Apply(mOrigin1, theFxHelper.mTime, theFxHelper.mRealTime, mModern->worldResponse, mVel);
+
+    if (theFxHelper.fire.count && !(mFlags & FX_RELATIVE) && (mFire == FxFire::Role::Smoke || mFire == FxFire::Role::Spark)) {
+        const int step = std::min(theFxHelper.mFrameTime, theFxHelper.mTime - mTimeStart);
+        theFxHelper.fire.Sample(mOrigin1, mFireOrigin, theFxHelper.mTime, step, mVel,
+            mFire == FxFire::Role::Smoke ? 88.0f : 165.0f);
+    }
 
 	// Predict the new position
 	new_origin[0] = mOrigin1[0] + (theFxHelper.mRealTime * mVel[0]);// + (theFxHelper.mHalfRealTimeSq * mVel[0]);
@@ -694,7 +711,7 @@ void CParticle::UpdateRGB(void)
 //----------------------------
 // Update Alpha
 //----------------------------
-void CParticle::UpdateAlpha(void)
+void CParticle::UpdateAlpha(float brightness)
 {
 	int		alpha;
 
@@ -770,6 +787,7 @@ void CParticle::UpdateAlpha(void)
 
     if (mModern && theFxHelper.mModernMotion)
         perc1 = Q_min(1.0f, perc1 * mModern->alpha.Sample(ModernAge()));
+	perc1 *= brightness;
 	mAlphaFade = perc1;
 
 	alpha = Com_Clamp(0, 255, perc1 * 255.0f);
@@ -1774,12 +1792,21 @@ bool CLight::Update(void)
 			SetSpot( mSpotLocalDir, ax, mSpotInner, mSpotOuter, mSpotFlags );
 	}
 
-	UpdateSize();
-	UpdateRGB();
-
-	Draw();
-
-	return true;
+    UpdateSize();
+    UpdateRGB();
+    if (mFireLight && theFxHelper.fire.count) {
+        const auto response = theFxHelper.fire.Sample(mOrigin1, mOrigin1, theFxHelper.mTime);
+        if (response.brightness <= 0.0f) return true;
+        VectorScale(mRefEnt.origin, response.brightness, mRefEnt.origin);
+        vec3_t origin;
+        VectorCopy(mOrigin1, origin);
+        VectorMA(origin, std::min(8.0f, 0.06f * mRefEnt.radius), response.bend, mOrigin1);
+        Draw();
+        VectorCopy(origin, mOrigin1);
+    } else {
+        Draw();
+    }
+    return true;
 }
 
 //----------------------------

@@ -382,8 +382,11 @@ static void CL_R_SetFoliageInteractors( const foliageInteractor_t *interactors, 
 		reFoliage->SetFoliageInteractors( interactors, count );
 }
 
-// optional renderer extension (tr_public.h): nothing without it
+extern void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float cone, float power, bool pull);
 static void CL_R_AddFoliageForceWave( const foliageForceWave_t *wave ) {
+    if (!wave) return;
+    FX_FireForce(wave->origin, wave->direction, wave->radius, wave->cone, wave->strength,
+        (wave->flags & FOLIAGE_FORCEWAVE_PULL) != 0);
 	if ( reFoliageWaves && reFoliageWaves->AddFoliageForceWave )
 		reFoliageWaves->AddFoliageForceWave( wave );
 }
@@ -1970,6 +1973,7 @@ void CL_BindCGame( void ) {
 		cgi.ext.R_AddLensWaterEvent				= CL_R_AddLensWaterEvent;
 		cgi.ext.R_AddWaterImpulse				= CL_R_AddWaterImpulse;
 		cgi.ext.R_SetWaterSources				= CL_R_SetWaterSources;
+		Cvar_Get("cl_fireForceWaves", "1", CVAR_ROM);
 		cgi.ext.R_AddFoliageForceWave			= CL_R_AddFoliageForceWave;
 		cgi.ext.R_AddFoliageSaberCut			= CL_R_AddFoliageSaberCut;
 		cgi.ext.R_AddFractureEvent				= CL_R_AddFractureEvent;

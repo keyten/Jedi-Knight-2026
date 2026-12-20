@@ -46,6 +46,7 @@ struct SFxHelper
 	int		mTime;
 	int		mFrameTime;
 	float	mFloatFrameTime;
+    FxFire::Field fire;
     FxModern::PulseField mModernPulses;
     uint32_t mPreviewSeed = 0;
     int mPreviewStep = 0;

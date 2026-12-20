@@ -1203,6 +1203,8 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, int clientID, int delay
 				CLight *light = FX_AddLight( cent->gent->client->renderInfo.muzzlePoint, fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
 						sRGB, eRGB, fx->mRGBParm.GetVal(),
 						fx->mLife.GetVal(), fx->mFlags );
+				if ( light && fx->mModern.fire == FxFire::Role::Light )
+					light->SetFireLight();
 				// spot group: the cone along the muzzle, followed every frame
 				if ( light && fx->mType == FillLight )
 				{
@@ -2114,6 +2116,8 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ve
 			CLight *light = FX_AddLight( org, fx->mSizeStart.GetVal(), fx->mSizeEnd.GetVal(), fx->mSizeParm.GetVal(),
 							sRGB, eRGB, fx->mRGBParm.GetVal(),
 							fx->mLife.GetVal(), fx->mFlags );
+			if ( light && fx->mModern.fire == FxFire::Role::Light )
+				light->SetFireLight();
 			// spot group: the cone along the effect's direction; a relative
 			// (bolted) spot follows its bolt every frame, org being then the
 			// offset from it
@@ -2179,7 +2183,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ve
 		break;
 	}
 
-	if (particle) particle->SetModern(fx->mModern);
+	if (particle) particle->SetModern(fx->mModern, origin);
 	FX_SetVolumetricMedia( particle, fx, sRGB );
 
 	// Track when we need to clean ourselves up if we are a copy
