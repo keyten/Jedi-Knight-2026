@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Атлас освещения · LightScene 08C</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#142c40;background:#eef2f2;font:15px/1.45 "Segoe UI",sans-serif}
+main{max-width:1560px;margin:auto;padding:24px 4vw}header,.controls,.legend,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:22px}h1,h2,p{margin:0}h1{font:600 clamp(25px,3vw,40px)/1.2 "Segoe UI";letter-spacing:-1px}
+small,.soft{color:#4b6574}small{font-size:13px}select,input,button{font:inherit;color:inherit;border:1px solid #9bb0ba;background:white;padding:8px 12px;border-radius:5px;min-width:0}
+button,select{cursor:pointer}button:hover{border-color:#14767d}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #168b96}
+#map{font-weight:650;font-size:17px}section{display:grid;grid-template-columns:1.95fr minmax(315px,1fr);background:white}
+#plan{background:#142c40;position:relative;min-height:480px;overflow:hidden;color:#d4e4eb}
+#chart{width:100%;height:100%;position:absolute;cursor:crosshair}.legend{position:absolute;bottom:0;padding:13px 16px;background:#142c40ed;font-size:12px;width:100%;gap:10px}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
+#survey{position:absolute;left:20px;top:16px;color:#c0d7de;pointer-events:none;font-size:14px}
+aside{padding:22px 24px;min-height:485px}#scene{display:flex;align-items:center;gap:16px;margin:18px 0}
+#preview{width:144px;max-width:47%;border-radius:3px;background:#142c40}
+#title{font-size:21px;line-height:1.25;margin:5px 0}#coords{font-variant-numeric:tabular-nums;color:#315267}
+.bar{display:grid;grid-template-columns:86px 1fr 76px;align-items:center;gap:9px;padding:4px 0;font-size:14px}
+.bar i{height:8px;background:#dfe8eb}.bar b{height:100%;background:#267982;display:block}
+.bar output,.num{text-align:right;font-variant-numeric:tabular-nums}#source{margin-top:14px;overflow-wrap:anywhere}
+#list{background:#fff;max-height:340px;overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;white-space:nowrap}
+th,td{padding:9px 15px;border-bottom:1px solid #e7eded}th{position:sticky;top:0;background:#dce6e8;font-weight:600;font-size:13px}
+tr[data-i]{cursor:pointer}tr[data-i]:hover{background:#edf7f8}tr.sel{background:#d1f2ec;color:#103c40}.controls{margin:20px 0 10px}#q{flex:1;min-width:170px}
+footer{padding:16px 0;max-width:90ch;color:#425c69;font-size:14px}#status{font-size:14px;color:#486575}
+@media(max-width:820px){section{grid-template-columns:1fr}#plan{min-height:390px}aside{min-height:0}main{padding:18px}#list{max-height:270px}th,td{padding:8px}}
+</style>
+<main>
+<header><div><h1>Атлас освещения</h1><p class="soft">LightScene 08C · rooms4 · 34 карты</p></div>
+<div class="row"><select id="map" aria-label="Карта"></select><select id="mode" aria-label="Слой">
+<option value="all">Все наблюдения</option><option value="tech">Поддержка и интерполяция</option>
+<option value="art">Сравнение с BSP</option><option value="source">Проверка источников</option><option value="fx">Исключённые FX</option>
+</select></div></header>
+<section><div id="plan"><canvas id="chart"></canvas><div id="survey"></div><div class="legend" id="legend"></div></div>
+<aside id="card"><small id="id"></small><h2 id="title"></h2><div id="coords"></div>
+<div id="scene"><canvas width="144" height="90" id="preview"></canvas><div id="context"></div></div>
+<small>Линейная яркость · контрольная точка</small><div id="bars"></div><div id="source"></div>
+<small id="note"></small></aside></section>
+<div class="controls"><b id="count"></b><input id="q" placeholder="Поиск по ID источника или номеру зоны" aria-label="Поиск">
+<button id="prev" aria-label="Предыдущая зона">Назад</button><button id="next" aria-label="Следующая зона">Далее</button></div>
+<div id="list"><table><thead><tr><th>Зона</th><th>Повод</th><th>XYZ</th><th>Точек</th><th>Расчёт</th><th>SH</th><th>ID источника</th></tr></thead><tbody id="rows"></tbody></table></div>
+<footer>План совмещает этажи. Фон показывает основные замеры на высоте 24, кольца отмечают до 180 первых зон списка. Щёлкните по кольцу или строке. Для части зон дана схема видимой геометрии, для остальных — фрагмент плана. Различие с BSP само по себе не означает ошибку. Ближайший источник может быть за стеной.</footer>
+</main>
+<script type="application/json" id="data">__CAMPAIGN__</script>
+<script>
+const $=id=>document.getElementById(id),db=JSON.parse($('data').textContent),names=Object.keys(db);
+const labels=['Проба','Нет поддержки','Интерполяция','Дизайн и BSP','Проверить источник','Исключённый FX'];
+const colors=['#7494a8','#f69698','#ffc171','#87bff8','#7be1cd','#cbb3f8'];
+let current,items=[],selected=0,markers=[],generation=0;
+const fmt=x=>x==null?'—':x.toFixed(4), xyz=z=>z.slice(4,7).join('   ');
+for(const n of names)$('map').add(new Option(n,n));
+$('map').value='t3_hevil';
+$('legend').innerHTML=labels.slice(1).map((v,i)=>'<span style="--c:'+colors[i+1]+'">'+v+'</span>').join('');
+function plot(){
+ const canvas=$('chart'),w=canvas.clientWidth,h=canvas.clientHeight,r=window.devicePixelRatio||1;
+ canvas.width=w*r;canvas.height=h*r;const c=canvas.getContext('2d');c.scale(r,r);
+ let [x0,y0,x1,y1]=current.box,scale=Math.min((w-60)/(x1-x0||1),(h-126)/(y1-y0||1));
+ const x=t=>w/2+(t-(x1+x0)/2)*scale,y=t=>h/2-4-(t-(y1+y0)/2)*scale;
+ c.lineWidth=1;c.strokeStyle='#24475d';c.beginPath();
+ for(let i=Math.floor(x0/1024)*1024;i<=x1;i+=1024){c.moveTo(x(i),0);c.lineTo(x(i),h)}
+ for(let i=Math.floor(y0/1024)*1024;i<=y1;i+=1024){c.moveTo(0,y(i));c.lineTo(w,y(i))}c.stroke();
+ const art=['art','source','fx'].includes($('mode').value),s=Math.max(1.5,Math.min(12,current.step*scale*.8));
+ c.globalAlpha=.73;
+ for(const [a,b,z,k,d] of current.plan){
+  c.fillStyle=colors[art?(d?3:0):k];c.fillRect(x(a)-s/2,y(b)-s/2,s,s)
+ }
+ c.globalAlpha=1;markers=[];
+ function mark(z,i,active){
+  let a=x(z[4]),b=y(z[5]),rad=active?12:Math.min(8,2+Math.sqrt(z[3])/3);
+  c.lineWidth=active?2:1.4;c.strokeStyle=active?'white':colors[z[1]];c.fillStyle=colors[z[1]];
+  c.beginPath();c.arc(a,b,rad,0,Math.PI*2);c.stroke();
+  if(active){c.fillRect(a-3,b-3,6,6);c.beginPath();c.moveTo(a-23,b);c.lineTo(a-8,b);c.moveTo(a+8,b);c.lineTo(a+23,b);c.stroke()}
+  markers.push([a,b,i])
+ }
+ items.slice(0,180).forEach((z,i)=>mark(z,i,false));if(items.length)mark(items[selected],selected,true);
+}
+function show(i,scroll=true){
+ selected=items.length?(i+items.length)%items.length:0;generation++;const v=generation;
+ const z=items[selected];$('card').style.visibility=z?'visible':'hidden';plot();if(!z)return;
+ document.querySelectorAll('tr.sel').forEach(t=>t.classList.remove('sel'));
+ const row=$('rows').children[selected];row.classList.add('sel');if(scroll)$('list').scrollTop=Math.max(0,row.offsetTop-$('rows').offsetTop-55);
+ $('id').textContent='P'+z[2]+'   /   № '+z[0]+'   ·   '+z[3]+' точек';
+ $('title').textContent=labels[z[1]];$('coords').textContent=xyz(z);
+ const img=current.cover[z[0]],c=$('preview').getContext('2d');c.clearRect(0,0,144,90);
+ if(img){const a=new Image();a.onload=()=>{if(v===generation)c.drawImage(a,0,0)};a.src='data:image/png;base64,'+img[1]}
+ else{for(const [x,y,h,k] of current.plan){if(Math.abs(h-z[6])>180)continue;c.fillStyle=colors[k];c.fillRect(70+(x-z[4])*5/current.step,43-(y-z[5])*5/current.step,4,4)}
+ c.strokeStyle='white';c.strokeRect(66,39,12,12)}
+ $('context').textContent=(img?'Геометрия · '+img[0]+'°':'План ±180 по Z')+' · '+(z[12]>0?'шаг '+z[12]:z[12]===0?'база v2':'резерв');
+ const values=z.slice(7,12),max=Math.max(.001,...values);
+ $('bars').innerHTML=['v2','Адаптация','Расчёт','BSP grid','Lightmaps'].map((label,j)=>'<div class="bar"><span>'+label+'</span><i><b style="width:'+100*values[j]/max+'%;background:'+(j===2?'#bd6b26':'#267982')+'"></b></i><output>'+fmt(values[j])+'</output></div>').join('');
+ $('source').textContent=z[13]?'Ведущий локальный источник · '+z[13]+' ('+fmt(z[15])+')':'Ближайший источник · '+(z[14]||'—');
+ $('note').textContent=z[16]>=0?'Исключённый FX · entity '+z[16]:['','Проверить доступность соседей.','Сравнить с трассировкой этой же сцены.','Проверить художественный замысел.','Гипотеза по освещённости окружения.','Проверить передачу в EFX.'][z[1]]
+}
+function update(){
+ current=db[$('map').value];let mode=$('mode').value,q=$('q').value.toLowerCase().trim();
+ const allow={all:[1,2,3,4,5],tech:[1,2],art:[3,4,5],source:[4],fx:[5]}[mode];
+ items=current.zones.filter(z=>allow.includes(z[1])&&(!q||String(z[0])===q||(z[13]+' '+z[14]).toLowerCase().includes(q)));
+ $('survey').textContent=current.n.toLocaleString('ru')+' позиций · '+(current.ready?'SH1 + v2':'резерв v2')+' · север ↑';
+ $('count').textContent=items.length?'Зон · '+items.length:'Зон не найдено';
+ const body=$('rows');body.replaceChildren();
+ items.forEach((z,i)=>{let row=body.insertRow();row.dataset.i=i;
+ for(let value of ['P'+z[2]+' / '+z[0],labels[z[1]],xyz(z),z[3],fmt(z[9]),fmt(z[8]),z[13]||z[14]||'—'])row.insertCell().textContent=value;
+ row.onclick=()=>show(i,false)});
+ $('list').scrollTop=0;show(0,false)
+}
+$('chart').onclick=e=>{let best=18;let id=-1;for(const [x,y,i] of markers){let d=Math.hypot(e.offsetX-x,e.offsetY-y);if(d<best){best=d;id=i}}if(id>=0)show(id)};
+$('prev').onclick=()=>show(selected-1);$('next').onclick=()=>show(selected+1);
+$('map').onchange=()=>{$('q').value='';update()};$('mode').onchange=update;$('q').oninput=update;
+window.onresize=plot;update();
+</script></html>
