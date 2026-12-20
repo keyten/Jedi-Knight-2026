@@ -2730,7 +2730,10 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 				if (pStage->bundle[TB_DIFFUSEMAP].image[0])
 					samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[TB_DIFFUSEMAP], TB_DIFFUSEMAP);
 
-				if (pStage->bundle[TB_LIGHTMAP].image[0])
+				if (tr.objectSpotDepth.texnum &&
+					(pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) == LIGHTDEF_USE_LIGHT_VECTOR)
+					samplerBindingsWriter.AddStaticImage(&tr.objectSpotDepth, TB_LIGHTMAP);
+				else if (pStage->bundle[TB_LIGHTMAP].image[0])
 					samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[TB_LIGHTMAP], TB_LIGHTMAP);
 
 				// bind textures that are sampled and used in the glsl shader, and

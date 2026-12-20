@@ -1589,6 +1589,9 @@ struct SunCascadeResult
 {
 #ifdef USE_OBJECT_DIRECT
 	float objectCoverage;
+#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+	float objectVisibility;
+#endif
 #endif
 	float visibility;
 	float rawDepth;
@@ -1836,7 +1839,7 @@ float ShadowLayerPcf(in int cascade, in vec3 shadowPos,
 
 SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 	in vec3 worldPosition, in vec3 geometricNormal, in float normalLight,
-	in vec2 receiverGradient)
+	in vec2 receiverGradient, in float sunTangent)
 {
 	SunCascadeResult result;
 	float worldTexel = ShadowCascadeValue(u_ShadowTexelSize, cascade);
@@ -1876,6 +1879,10 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 
 	#ifdef USE_OBJECT_DIRECT
 	result.objectCoverage = 1.0;
+#ifdef OBJECT_STABLE
+	vec2 border = min(shadowPos.xy, 1.0-shadowPos.xy);
+	result.objectCoverage = smoothstep(0.0, 3.0*u_ShadowTexelSize.w, min(border.x,border.y));
+#endif
 #endif
 	float angle = ShadowStableAngle(worldPosition);
 	int blockerSamples, filterSamples;
@@ -1883,7 +1890,7 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 	float uvPerWorld = u_ShadowTexelSize.w / max(worldTexel, 1e-5);
 	float fixedRadiusUv = 1.5 * u_ShadowTexelSize.w;
 	// r_shadowPCSSCompare 1: uniformly soft edges left of the split line
-	bool pcssEnabled = u_ShadowPcss.z >= 0.5 && u_ShadowPcss.x > 0.0 && u_ShadowPcss.y > 0.0 &&
+	bool pcssEnabled = u_ShadowPcss.z >= 0.5 && sunTangent > 0.0 && u_ShadowPcss.y > 0.0 &&
 		!R_CompareOriginal(RC_PCSS);
 
 	if (debugMode == 3 || !pcssEnabled)
@@ -1921,7 +1928,7 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 	// unrelated blockers into the estimate and thins the samples out.
 	float maxSeparationWorld = max(shadowPos.z - u_ShadowDepthSpan.w, 0.0) * depthSpan;
 	float searchWorld = max(2.0 * worldTexel,
-		min(u_ShadowPcss.y, maxSeparationWorld * u_ShadowPcss.x));
+		min(u_ShadowPcss.y, maxSeparationWorld * sunTangent));
 	float searchRadiusUv = ShadowKernelRadius(shadowPos.xy, searchWorld * uvPerWorld);
 	float blockerSum = 0.0;
 	float blockerCount = 0.0;
@@ -1981,9 +1988,9 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 		float characterBlocker = characterSum / characterCount;
 		float otherBlocker = (blockerSum - characterSum) / otherCount;
 		float characterPenumbra = min(max((shadowPos.z - characterBlocker) * depthSpan, 0.0) *
-			u_ShadowPcss.x, u_ShadowPcss.y);
+			sunTangent, u_ShadowPcss.y);
 		float otherPenumbra = min(max((shadowPos.z - otherBlocker) * depthSpan, 0.0) *
-			u_ShadowPcss.x, u_ShadowPcss.y);
+			sunTangent, u_ShadowPcss.y);
 		result.layers = 1.0;
 		result.blockerDepth = characterBlocker;
 		result.penumbraWorld = characterPenumbra;
@@ -2002,7 +2009,7 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 
 	result.blockerDepth = blockerSum / blockerCount;
 	float separationWorld = max((shadowPos.z - result.blockerDepth) * depthSpan, 0.0);
-	result.penumbraWorld = min(separationWorld * u_ShadowPcss.x, u_ShadowPcss.y);
+	result.penumbraWorld = min(separationWorld * sunTangent, u_ShadowPcss.y);
 	if (debugMode == 4 || debugMode == 5)
 		return result;
 	float filterRadiusUv = max(0.5 * u_ShadowTexelSize.w,
@@ -2029,7 +2036,14 @@ SunCascadeResult MixSunCascadeResults(in SunCascadeResult a,
 	r.biasWorld = mix(a.biasWorld, b.biasWorld, t);
 	r.cascade = mix(a.cascade, b.cascade, t);
 #ifdef USE_OBJECT_DIRECT
+	#ifdef OBJECT_STABLE
+	r.objectCoverage = mix(a.objectCoverage, b.objectCoverage, t);
+#else
 	r.objectCoverage = min(a.objectCoverage, b.objectCoverage);
+#endif
+#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+	r.objectVisibility = mix(a.objectVisibility, b.objectVisibility, t);
+#endif
 #endif
 #if defined(USE_PCSS_CHARACTER_LAYERS) || defined(USE_SUN_SHADOW_SPLIT)
 	r.layers = max(a.layers, b.layers);
@@ -2040,7 +2054,7 @@ SunCascadeResult MixSunCascadeResults(in SunCascadeResult a,
 // viewDir: the view origin minus the receiver position. Its derivatives are
 // more precise than those of the absolute world position.
 SunCascadeResult sunShadowModern(in vec3 viewDir,
-	in vec3 geometricNormal, in float normalLight)
+	in vec3 geometricNormal, in float normalLight, in float sunTangent)
 {
 	vec3 worldPosition = u_ViewOrigin - viewDir;
 	vec3 positionDx = -dFdx(viewDir);
@@ -2088,22 +2102,55 @@ SunCascadeResult sunShadowModern(in vec3 viewDir,
 
 	SunCascadeResult result;
 	int count = second >= 0 ? 2 : 1;
-	for (int i = 0; i < count; ++i)
+	// One inlined PCSS call site. A second traversal is necessary only
+	// when the selected scene disk differs from the world/specular disk.
+	int iterations = count;
+#if defined(OBJECT_SUN_DISK) && !defined(USE_MD3_INSTANCING) && !defined(USE_RT_SHADOWS)
+	float disk = u_EmitterSH[3].w;
+	if (u_GridMinimum.w == -0.5 && u_EmitterProbeParams.w == -1.0 &&
+		abs(disk-sunTangent) > 1e-6 && u_ShadowPcss.z > 0.5)
+		iterations += count;
+#endif
+	for (int pass = 0; pass < iterations; ++pass)
 	{
+		int i = pass;
+		float tangent = sunTangent;
+#if defined(OBJECT_SUN_DISK) && !defined(USE_MD3_INSTANCING) && !defined(USE_RT_SHADOWS)
+		if (pass >= count)
+		{
+			i -= count;
+			tangent = disk;
+		}
+#endif
 		int cascade = i == 0 ? first : second;
 		SunCascadeResult r = EvaluateSunCascade(
 			cascade == 0 ? u_ShadowMvp : (cascade == 1 ? u_ShadowMvp2 : u_ShadowMvp3),
 			cascade, worldPosition, geometricNormal, normalLight,
-			i == 0 ? gradientFirst : gradientSecond);
+			i == 0 ? gradientFirst : gradientSecond, tangent);
 #if defined(USE_SUN_SHADOW_SPLIT)
 		r.visibility *= 1.0 - r.layers;
+#endif
+#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+		r.objectVisibility = r.objectCoverage * r.visibility;
+#ifdef OBJECT_SUN_DISK
+		if (pass >= count)
+		{
+			result.objectVisibility = i == 0 ? r.objectVisibility : mix(result.objectVisibility, r.objectVisibility, t);
+			continue;
+		}
+#endif
 #endif
 		result = i == 0 ? r : MixSunCascadeResults(result, r, t);
 	}
 
 	float farFade = smoothstep(u_ShadowSplits.w, u_ShadowSplits.z, viewDepth);
 	#ifdef USE_OBJECT_DIRECT
+	#ifdef OBJECT_STABLE
+	result.objectVisibility /= max(result.objectCoverage, 1e-6);
+	result.objectCoverage *= 1.0 - farFade;
+#else
 	if (farFade > 0.0) result.objectCoverage = 0.0;
+#endif
 #endif
 	result.visibility = mix(result.visibility, 1.0, farFade);
 	return result;
@@ -2939,6 +2986,106 @@ float SmokeShadow(in vec3 position, in int slot)
 
 // spot light shadow (tr_spotlight.cpp): one perspective view in layer 6 * slot,
 // same near 1 / far radius depth as the cube faces; position already biased
+#if defined(OBJECT_SPOT_PCSS) && defined(USE_DSHADOWS)
+#if OBJECT_SPOT_PCSS == 2
+// The lightmap unit is free on LIGHT_VECTOR. Read the same D16 layer as
+// u_ShadowMap2 without changing its hardware comparison state.
+uniform sampler2DArray u_LightMap;
+#endif
+
+float ObjectSpotVisibility(vec4 clip, mat4 vp, int slot, float sourceRadius,
+	float farPlane, vec3 toLight, vec3 normal)
+{
+	vec3 coord = clip.xyz / clip.w * 0.5 + 0.5;
+	float size = float(DSHADOW_MAP_SIZE);
+	float texel = 1.0 / size;
+	float layer = float(slot * 6);
+	vec3 rowX = vec3(vp[0].x, vp[1].x, vp[2].x);
+	vec3 rowY = vec3(vp[0].y, vp[1].y, vp[2].y);
+	float f = length(rowX);
+	float A = farPlane / (farPlane - 1.0); // near = 1
+	float z = clip.w;
+	float uvPerWorld = 0.5 * f / z;
+	vec2 gradient = vec2(0.0);
+	float bias = min(0.25, length(toLight)*0.002);
+#ifdef OBJECT_STABLE
+	// Perspective depth A*(1-1/z) is affine in uv on the local tangent
+	// plane. Limit the correction at silhouettes and on discontinuities.
+	float denom = dot(normal, toLight);
+	if (abs(denom) > 0.01)
+		gradient = (2.0*A/(f*f*denom))*vec2(dot(normal,rowX), dot(normal,rowY));
+	float slope = min(length(gradient)*z*z/A*texel, 1.0);
+	bias = min(0.45, 0.25*texel/uvPerWorld + 0.55*slope);
+#endif
+	float receiver = coord.z - max(A*bias/(z*z), 1.0/65535.0);
+	float limit = A*min(1.0, texel/uvPerWorld)/(z*z);
+	vec2 edge = min(coord.xy, 1.0-coord.xy);
+	float room = max(0.0, min(edge.x,edge.y)-texel*0.5);
+#if OBJECT_SPOT_PCSS == 2
+	const int probes = 9;
+	const int taps = 12;
+	const float cap = 14.0;
+#else
+	const int taps = 6;
+	const float cap = 7.0;
+#endif
+	float search = min(room, min(cap*texel, max(texel, sourceRadius*uvPerWorld)));
+#if OBJECT_SPOT_PCSS == 1
+	// D16 depth = A*(1-1/z), so one texel of penumbra corresponds
+	// to a constant depth difference. Probe two separations using the
+	// already bound comparison sampler. No texture view or second binding.
+	float dz = (2.0*A*texel)/max(f*sourceRadius, 1e-6);
+	vec2 stepUV = vec2(min(room,1.25*texel),0.0);
+	float nearRef = receiver-dz;
+	float a = texture(u_ShadowMap2,vec4(coord.xy-stepUV,layer,nearRef));
+	float b = texture(u_ShadowMap2,vec4(coord.xy+stepUV,layer,nearRef));
+	float c = texture(u_ShadowMap2,vec4(coord.xy-stepUV.yx,layer,nearRef));
+	float d = texture(u_ShadowMap2,vec4(coord.xy+stepUV.yx,layer,nearRef));
+	float blocked = 1.0-min(min(a,b),min(c,d));
+	if (blocked <= 0.0)
+		return texture(u_ShadowMap2, vec4(coord.xy,layer,receiver));
+	vec2 probe = a <= b ? -stepUV : stepUV;
+	if (min(c,d) < min(a,b)) probe = c <= d ? -stepUV.yx : stepUV.yx;
+	float wide = 1.0-texture(u_ShadowMap2,vec4(coord.xy+probe,layer,receiver-3.0*dz));
+	float radius = min(search,texel*(2.0*blocked+3.0*wide));
+#else
+	float sum = 0.0;
+	float count = 0.0;
+	for (int i=0; i<probes; ++i)
+	{
+		// Center, then a tight cross and (on high) a wider diagonal ring.
+		vec2 axis = (i==1 || i==5) ? vec2(1,0) : (i==2 || i==6) ? vec2(-1,0) :
+			(i==3 || i==7) ? vec2(0,1) : vec2(0,-1);
+		vec2 off = i==0 ? vec2(0) : i<5 ? axis*min(1.5*texel,search) :
+			vec2(axis.x-axis.y,axis.x+axis.y)*0.707107*search;
+		ivec2 pixel = clamp(ivec2((coord.xy+off)*size), ivec2(0), ivec2(size)-1);
+		float d = texelFetch(u_LightMap, ivec3(pixel,slot*6),0).r;
+		vec2 delta = (vec2(pixel)+0.5)*texel-coord.xy;
+		if (d < receiver+clamp(dot(gradient,delta),-limit,limit))
+		{
+			sum += d;
+			count += 1.0;
+		}
+	}
+	// For a perspective light the projected radius is f/2 * R * (1/b - 1/z).
+	// Use the D16 difference directly. A single bilinear comparison handles
+	// contact and the common unoccluded case.
+	float radius = min(search, 0.5*f*sourceRadius*(coord.z-sum/max(count,1.0))/A);
+	if (count == 0.0 || radius <= texel)
+		return texture(u_ShadowMap2, vec4(coord.xy,layer,receiver));
+#endif
+	float result = 0.0;
+	for (int i=0; i<taps; ++i)
+	{
+		float a = float(i)*2.39996323;
+		vec2 off = radius*sqrt((float(i)+0.5)/float(taps))*vec2(cos(a),sin(a));
+		float ref = receiver + clamp(dot(gradient,off),-limit,limit);
+		result += texture(u_ShadowMap2,vec4(coord.xy+off,layer,ref));
+	}
+	return result / float(taps);
+}
+#endif
+
 float SpotShadow(in sampler2DArrayShadow depthMap, in vec3 position, in int slot, in float fovScale)
 {
 	vec4 clip = u_SpotShadowVP[slot] * vec4(position, 1.0);
@@ -5862,9 +6009,9 @@ void main()
 	g_RtSunOnly = u_ViewInfo.w > 1.5;
 	#endif
 	#if defined(USE_SILHOUETTE_POM)
-	sunInfo = sunShadowModern(shadowViewDir, geometricNormal, geometricNPL);
+	sunInfo = sunShadowModern(shadowViewDir, geometricNormal, geometricNPL, u_ShadowPcss.x);
 	#else
-	sunInfo = sunShadowModern(viewDir, geometricNormal, geometricNPL);
+	sunInfo = sunShadowModern(viewDir, geometricNormal, geometricNPL, u_ShadowPcss.x);
 	#endif
 	cascadeShadow = sunInfo.visibility;
 	#else
@@ -6382,11 +6529,21 @@ void main()
 			vec3 rgb = vec3(u_EmitterSH[0].w, u_EmitterSH[1].w, u_EmitterSH[2].w);
 			vec3 dir = u_EmitterProbeParams.xyz;
 			bool valid = false;
+#ifdef OBJECT_STABLE
+			float directWeight = 1.0;
+#endif
 #if defined(USE_SHADOWMAP) && defined(USE_SHADOWS2) && !defined(USE_RT_SHADOWS)
 			if (u_EmitterProbeParams.w == -1.0 && dot(dir, primaryLightDir) > 0.999999 &&
-				sunInfo.objectCoverage > 0.99 && u_ShadowDebug.x == 0.0)
+				sunInfo.objectCoverage > 0.0 && u_ShadowDebug.x == 0.0)
 			{
+#ifdef OBJECT_STABLE
+				directWeight = sunInfo.objectCoverage;
+#endif
+#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+				rgb *= sunInfo.objectVisibility;
+#else
 				rgb *= sunInfo.visibility;
+#endif
 				valid = true;
 			}
 #endif
@@ -6402,6 +6559,9 @@ void main()
 				vec4 cone = vec4(normalize(vec3(vp[0].w, vp[1].w, vp[2].w)), u_EmitterSH[6].w);
 				float inner = u_EmitterSH[7].w;
 				float radius = u_EmitterSH[8].w;
+#ifdef OBJECT_SPOT_PCSS
+				radius = max(8.0, radius); // bake attenuation floor, not the physical disc
+#endif
 				vec4 cookie = vec4(abs(inner), -2.0, u_EmitterSH[3].w, u_EmitterSH[4].w);
 				dir = delta/max(dist, 1e-5);
 				float t = clamp((dot(-dir, cone.xyz)-cone.w)/max(abs(inner)-cone.w, 1e-6), 0.0, 1.0);
@@ -6416,7 +6576,18 @@ void main()
 				{
 					float f = cone.w / sqrt(max(1.0-cone.w*cone.w, 1e-6));
 					rgb *= t * SpotCookie(-dir, cone, cookie, length(viewDir)) / (dist*dist+radius*radius);
-					rgb *= SpotShadow(u_ShadowMap2, P+dir*min(0.25, dist*0.002), slot, f);
+					#ifdef OBJECT_SPOT_PCSS
+					if (dot(N,dir) > 0.0)
+						rgb *= ObjectSpotVisibility(clip, vp, slot, u_EmitterSH[8].w,
+							u_EmitterSH[5].w, delta, normalize(vertexNormal));
+#else
+					float bias = min(0.25, dist*0.002);
+#ifdef OBJECT_STABLE
+					float footprint = 2.0*clip.w/(f*float(DSHADOW_MAP_SIZE));
+					bias = min(0.45, footprint*(0.25+0.55*(1.0-abs(dot(normalize(vertexNormal),dir)))));
+#endif
+					rgb *= SpotShadow(u_ShadowMap2, P+dir*bias, slot, f);
+#endif
 					valid = true;
 				}
 			}
@@ -6428,7 +6599,12 @@ void main()
 					1.092548431*(N.x*N.y*u_EmitterSH[4].rgb-N.y*N.z*u_EmitterSH[5].rgb-N.x*N.z*u_EmitterSH[7].rgb) +
 					0.315391565*(3.0*N.z*N.z-1.0)*u_EmitterSH[6].rgb +
 					0.546274215*(N.x*N.x-N.y*N.y)*u_EmitterSH[8].rgb;
-				diffuseAmbientColor = max(vec3(0.0), residual+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
+				vec3 replaced = max(vec3(0.0), residual+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
+#ifdef OBJECT_STABLE
+				diffuseAmbientColor = mix(diffuseAmbientColor, replaced, directWeight);
+#else
+				diffuseAmbientColor = replaced;
+#endif
 			}
 		}
 #endif

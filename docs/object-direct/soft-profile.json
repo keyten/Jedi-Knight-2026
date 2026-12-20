@@ -1,0 +1,1188 @@
+{
+  "base960": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        1.645,
+        1.6936
+      ],
+      "gridUs": [
+        143,
+        20.5,
+        26.59
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        7,
+        0.053,
+        0.053
+      ],
+      "Main View": [
+        144,
+        1.8825,
+        1.937
+      ],
+      "gridUs": [
+        143,
+        92.3,
+        141.83
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        2.168,
+        2.2297
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.051,
+        0.051
+      ],
+      "gridUs": [
+        143,
+        94.1,
+        136.16
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.022,
+        0.023
+      ],
+      "Main View": [
+        144,
+        3.4025,
+        3.5342
+      ],
+      "gridUs": [
+        82,
+        40.35,
+        63.795
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.024,
+        0.026
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.034,
+        0.045
+      ],
+      "Main View": [
+        144,
+        3.812,
+        4.1546
+      ],
+      "gridUs": [
+        79,
+        129.6,
+        144.73
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.023,
+        0.024
+      ],
+      "Main View": [
+        144,
+        3.848,
+        4.0159
+      ],
+      "Sunshadow Cascade": [
+        6,
+        0.0415,
+        0.052
+      ],
+      "gridUs": [
+        79,
+        78.3,
+        100.67
+      ]
+    }
+  },
+  "before960": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        1.9855,
+        2.0348
+      ],
+      "gridUs": [
+        143,
+        15.0,
+        16.38
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        6,
+        0.055,
+        0.0568
+      ],
+      "Main View": [
+        144,
+        2.5045,
+        2.724
+      ],
+      "gridUs": [
+        143,
+        72.3,
+        85.03
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        2.683,
+        2.8355
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.052,
+        0.0529
+      ],
+      "gridUs": [
+        143,
+        74.2,
+        78.77
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.022,
+        0.023
+      ],
+      "Main View": [
+        144,
+        4.069,
+        4.2247
+      ],
+      "gridUs": [
+        82,
+        26.25,
+        33.58
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.023,
+        0.025
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.041,
+        0.0467
+      ],
+      "Main View": [
+        144,
+        4.6095,
+        4.7821
+      ],
+      "gridUs": [
+        79,
+        55.8,
+        69.45
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.023,
+        0.025
+      ],
+      "Main View": [
+        144,
+        4.858,
+        5.433
+      ],
+      "Sunshadow Cascade": [
+        6,
+        0.0445,
+        0.057
+      ],
+      "gridUs": [
+        79,
+        56.1,
+        59.81
+      ]
+    }
+  },
+  "cheap960": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        1.646,
+        1.6897
+      ],
+      "gridUs": [
+        143,
+        16.0,
+        17.88
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        6,
+        0.0535,
+        0.0548
+      ],
+      "Main View": [
+        144,
+        1.9,
+        1.9903
+      ],
+      "gridUs": [
+        143,
+        71.9,
+        77.27
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        2.1965,
+        2.2647
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.051,
+        0.051
+      ],
+      "gridUs": [
+        143,
+        68.5,
+        74.28
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.022,
+        0.023
+      ],
+      "Main View": [
+        144,
+        3.441,
+        3.6105
+      ],
+      "gridUs": [
+        82,
+        25.7,
+        37.28
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.023,
+        0.025
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.039,
+        0.047
+      ],
+      "Main View": [
+        144,
+        3.588,
+        3.7564
+      ],
+      "gridUs": [
+        79,
+        52.3,
+        61.45
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.023,
+        0.024
+      ],
+      "Main View": [
+        144,
+        3.891,
+        4.0352
+      ],
+      "Sunshadow Cascade": [
+        6,
+        0.043,
+        0.0548
+      ],
+      "gridUs": [
+        79,
+        63.6,
+        79.58
+      ]
+    }
+  },
+  "high960": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        1.978,
+        2.0178
+      ],
+      "gridUs": [
+        143,
+        15.4,
+        17.25
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        7,
+        0.055,
+        0.055
+      ],
+      "Main View": [
+        144,
+        2.317,
+        2.6047
+      ],
+      "gridUs": [
+        143,
+        72.9,
+        79.3
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        2.5875,
+        2.7453
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.051,
+        0.0528
+      ],
+      "gridUs": [
+        143,
+        73.5,
+        89.11
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.022,
+        0.024
+      ],
+      "Main View": [
+        144,
+        4.1015,
+        4.6184
+      ],
+      "gridUs": [
+        82,
+        30.7,
+        38.195
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.023,
+        0.026
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.035,
+        0.0467
+      ],
+      "Main View": [
+        144,
+        4.755,
+        4.9231
+      ],
+      "gridUs": [
+        79,
+        63.9,
+        74.45
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.024,
+        0.026
+      ],
+      "Main View": [
+        144,
+        5.159,
+        5.3851
+      ],
+      "Sunshadow Cascade": [
+        6,
+        0.048,
+        0.061
+      ],
+      "gridUs": [
+        79,
+        70.7,
+        81.85
+      ]
+    }
+  },
+  "baseHD": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        4.332,
+        4.444
+      ],
+      "gridUs": [
+        143,
+        15.6,
+        18.67
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        9,
+        0.057,
+        0.0648
+      ],
+      "Main View": [
+        144,
+        5.027,
+        5.1638
+      ],
+      "gridUs": [
+        143,
+        73.3,
+        89.4
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        5.813,
+        5.9366
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.053,
+        0.0539
+      ],
+      "gridUs": [
+        143,
+        73.1,
+        86.29
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.036,
+        0.037
+      ],
+      "Main View": [
+        144,
+        10.58,
+        10.7904
+      ],
+      "gridUs": [
+        82,
+        28.1,
+        40.495
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.037,
+        0.0398
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.037,
+        0.049
+      ],
+      "Main View": [
+        144,
+        11.009,
+        11.5938
+      ],
+      "gridUs": [
+        79,
+        59.1,
+        65.34
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.038,
+        0.04
+      ],
+      "Main View": [
+        144,
+        11.8685,
+        12.984
+      ],
+      "Sunshadow Cascade": [
+        9,
+        0.05,
+        0.0576
+      ],
+      "gridUs": [
+        79,
+        59.8,
+        79.08
+      ]
+    }
+  },
+  "fastHD": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        4.402,
+        4.512
+      ],
+      "gridUs": [
+        143,
+        17.0,
+        20.69
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        10,
+        0.057,
+        0.0626
+      ],
+      "Main View": [
+        144,
+        5.479,
+        5.8931
+      ],
+      "gridUs": [
+        143,
+        83.1,
+        95.9
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        6.7715,
+        7.0775
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.054,
+        0.0549
+      ],
+      "gridUs": [
+        143,
+        80.0,
+        91.96
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.038,
+        0.04
+      ],
+      "Main View": [
+        144,
+        11.437,
+        11.6558
+      ],
+      "gridUs": [
+        82,
+        29.3,
+        40.955
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.041,
+        0.045
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.049,
+        0.0577
+      ],
+      "Main View": [
+        144,
+        12.7305,
+        13.588
+      ],
+      "gridUs": [
+        79,
+        62.3,
+        73.8
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.044,
+        0.051
+      ],
+      "Main View": [
+        144,
+        14.899,
+        17.3157
+      ],
+      "Sunshadow Cascade": [
+        9,
+        0.057,
+        0.066
+      ],
+      "gridUs": [
+        79,
+        72.4,
+        92.13
+      ]
+    }
+  },
+  "capFast": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        5.1975,
+        5.3534
+      ],
+      "gridUs": [
+        143,
+        13.8,
+        20.1
+      ],
+      "gpuMHz": [
+        11,
+        1425.0,
+        1492.5
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        9,
+        0.052,
+        0.062
+      ],
+      "Main View": [
+        144,
+        5.1155,
+        5.442
+      ],
+      "gridUs": [
+        143,
+        58.3,
+        80.45
+      ],
+      "gpuMHz": [
+        12,
+        1807.5,
+        1845.0
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        6.101,
+        6.338
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.051,
+        0.0528
+      ],
+      "gridUs": [
+        143,
+        63.9,
+        78.71
+      ],
+      "gpuMHz": [
+        11,
+        1740.0,
+        1815.0
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.039,
+        0.041
+      ],
+      "Main View": [
+        144,
+        12.148,
+        12.494
+      ],
+      "gridUs": [
+        82,
+        29.8,
+        34.165
+      ],
+      "gpuMHz": null
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.041,
+        0.043
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.042,
+        0.057
+      ],
+      "Main View": [
+        144,
+        12.477,
+        13.1641
+      ],
+      "gridUs": [
+        79,
+        76.5,
+        88.17
+      ],
+      "gpuMHz": null
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.044,
+        0.05
+      ],
+      "Main View": [
+        144,
+        14.722,
+        17.472
+      ],
+      "Sunshadow Cascade": [
+        9,
+        0.057,
+        0.0666
+      ],
+      "gridUs": [
+        79,
+        66.9,
+        81.72
+      ],
+      "gpuMHz": null
+    }
+  },
+  "capBase": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        5.179,
+        5.347
+      ],
+      "gridUs": [
+        143,
+        18.5,
+        24.57
+      ],
+      "gpuMHz": [
+        11,
+        1440.0,
+        1620.0
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        9,
+        0.061,
+        0.0722
+      ],
+      "Main View": [
+        144,
+        5.828,
+        6.1049
+      ],
+      "gridUs": [
+        143,
+        68.5,
+        84.28
+      ],
+      "gpuMHz": [
+        15,
+        1560.0,
+        1740.0
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        7.03,
+        7.2546
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.06,
+        0.0609
+      ],
+      "gridUs": [
+        143,
+        66.6,
+        79.74
+      ],
+      "gpuMHz": [
+        15,
+        1530.0,
+        1716.0
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.042,
+        0.043
+      ],
+      "Main View": [
+        144,
+        12.6335,
+        12.8788
+      ],
+      "gridUs": [
+        82,
+        30.3,
+        37.4
+      ],
+      "gpuMHz": null
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.046,
+        0.053
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.045,
+        0.0577
+      ],
+      "Main View": [
+        144,
+        14.7685,
+        17.4471
+      ],
+      "gridUs": [
+        79,
+        65.9,
+        81.84
+      ],
+      "gpuMHz": null
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.047,
+        0.049
+      ],
+      "Main View": [
+        144,
+        15.6855,
+        16.5706
+      ],
+      "Sunshadow Cascade": [
+        9,
+        0.065,
+        0.078
+      ],
+      "gridUs": [
+        79,
+        64.9,
+        78.82
+      ],
+      "gpuMHz": null
+    }
+  },
+  "repeatBase": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        5.234,
+        5.3569
+      ],
+      "gridUs": [
+        143,
+        15.5,
+        22.95
+      ],
+      "gpuMHz": [
+        10,
+        1432.5,
+        1635.0
+      ]
+    },
+    "t3_hevil_actors": {
+      "Main View": [
+        144,
+        4.7345,
+        5.366
+      ],
+      "Sunshadow Cascade": [
+        8,
+        0.051,
+        0.063
+      ],
+      "gridUs": [
+        143,
+        63.4,
+        96.53
+      ],
+      "gpuMHz": [
+        10,
+        1845.0,
+        1845.0
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        5.471,
+        5.6197
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.049,
+        0.0499
+      ],
+      "gridUs": [
+        143,
+        63.4,
+        85.78
+      ],
+      "gpuMHz": [
+        10,
+        1845.0,
+        1845.0
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.035,
+        0.037
+      ],
+      "Main View": [
+        144,
+        10.011,
+        10.26
+      ],
+      "gridUs": [
+        82,
+        33.05,
+        49.655
+      ],
+      "gpuMHz": [
+        13,
+        1755.0,
+        1776.0
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.036,
+        0.039
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.039,
+        0.0487
+      ],
+      "Main View": [
+        144,
+        10.544,
+        11.0746
+      ],
+      "gridUs": [
+        79,
+        52.6,
+        64.83
+      ],
+      "gpuMHz": [
+        13,
+        1740.0,
+        1785.0
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.037,
+        0.038
+      ],
+      "Main View": [
+        144,
+        11.3125,
+        11.5674
+      ],
+      "Sunshadow Cascade": [
+        9,
+        0.047,
+        0.057
+      ],
+      "gridUs": [
+        79,
+        64.4,
+        86.03
+      ],
+      "gpuMHz": [
+        12,
+        1687.5,
+        1836.75
+      ]
+    }
+  },
+  "repeatFast": {
+    "t3_hevil_solo": {
+      "Main View": [
+        144,
+        5.1535,
+        5.3757
+      ],
+      "gridUs": [
+        143,
+        17.8,
+        21.3
+      ],
+      "gpuMHz": [
+        10,
+        1462.5,
+        1740.0
+      ]
+    },
+    "t3_hevil_actors": {
+      "Sunshadow Cascade": [
+        9,
+        0.054,
+        0.0666
+      ],
+      "Main View": [
+        144,
+        4.993,
+        5.4416
+      ],
+      "gridUs": [
+        143,
+        60.6,
+        78.12
+      ],
+      "gpuMHz": [
+        14,
+        1770.0,
+        1815.75
+      ]
+    },
+    "t3_hevil_near": {
+      "Main View": [
+        144,
+        5.584,
+        5.7109
+      ],
+      "Sunshadow Cascade": [
+        3,
+        0.051,
+        0.051
+      ],
+      "gridUs": [
+        143,
+        63.9,
+        90.04
+      ],
+      "gpuMHz": [
+        10,
+        1830.0,
+        1838.25
+      ]
+    },
+    "t3_stamp_solo": {
+      "Pointlight Shadow": [
+        144,
+        0.036,
+        0.037
+      ],
+      "Main View": [
+        144,
+        10.43,
+        10.6941
+      ],
+      "gridUs": [
+        82,
+        27.55,
+        35.18
+      ],
+      "gpuMHz": [
+        10,
+        1702.5,
+        1718.25
+      ]
+    },
+    "t3_stamp_actors": {
+      "Pointlight Shadow": [
+        144,
+        0.039,
+        0.0418
+      ],
+      "Sunshadow Cascade": [
+        7,
+        0.038,
+        0.0527
+      ],
+      "Main View": [
+        144,
+        11.6135,
+        12.3115
+      ],
+      "gridUs": [
+        79,
+        60.7,
+        70.36
+      ],
+      "gpuMHz": [
+        9,
+        1575.0,
+        1707.0
+      ]
+    },
+    "t3_stamp_near": {
+      "Pointlight Shadow": [
+        144,
+        0.039,
+        0.041
+      ],
+      "Main View": [
+        144,
+        12.6555,
+        13.2052
+      ],
+      "Sunshadow Cascade": [
+        9,
+        0.053,
+        0.0666
+      ],
+      "gridUs": [
+        79,
+        64.3,
+        78.55
+      ],
+      "gpuMHz": [
+        10,
+        1515.0,
+        1576.5
+      ]
+    }
+  }
+}

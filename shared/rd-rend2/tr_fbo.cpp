@@ -732,6 +732,30 @@ void FBO_Init(void)
 			GL_Bind(tr.pointShadowArrayImage);
 			qglGetTexParameteriv(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_IMMUTABLE_FORMAT, &immutable);
 		}
+		// Only LIGHT_VECTOR shaders use the raw view. The normal comparison
+		// sampler remains intact for all other receivers.
+		if (immutable && R_SceneGridRequested() && r_lightSceneObjectDirect->integer &&
+			r_lightSceneObjectSpotPCSS->integer == 2 && r_dlightMode->integer == 2)
+		{
+			auto &raw = tr.objectSpotDepth;
+			raw.flags = IMGFLAG_2D_ARRAY;
+			qglGenTextures(1, &raw.texnum);
+			qglTextureView(raw.texnum, GL_TEXTURE_2D_ARRAY, tr.pointShadowArrayImage->texnum,
+				tr.pointShadowArrayImage->internalFormat, 0, 1, 0, MAX_DLIGHTS*6);
+			if (qglIsTexture(raw.texnum))
+			{
+				GL_BindToTMU(&raw, 0);
+				qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+				qglTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+				ri.Printf(PRINT_ALL, "Object spot PCSS: shared depth view, quality %d\n",
+					r_lightSceneObjectSpotPCSS->integer);
+			}
+			else
+			{
+				qglDeleteTextures(1, &raw.texnum);
+				raw.texnum = 0;
+			}
+		}
 		if (immutable && tr.numFBOs + MAX_DLIGHTS <= MAX_FBOS)
 		{
 			for (i = 0; i < MAX_DLIGHTS; i++)
@@ -1083,6 +1107,11 @@ void FBO_Shutdown(void)
 			qglDeleteFramebuffers(1, &fbo->frameBuffer);
 	}
 
+	if (tr.objectSpotDepth.texnum)
+	{
+		qglDeleteTextures(1, &tr.objectSpotDepth.texnum);
+		tr.objectSpotDepth.texnum = 0;
+	}
 	for (i = 0; i < MAX_DLIGHTS; i++)
 	{
 		if (tr.shadowCubeViewTex[i])

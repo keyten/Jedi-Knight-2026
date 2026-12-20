@@ -492,6 +492,8 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			block.emitterSH[0][3] = rgb.x*v.directNormalLux*scale;
 			block.emitterSH[1][3] = rgb.y*v.directNormalLux*scale;
 			block.emitterSH[2][3] = rgb.z*v.directNormalLux*scale;
+			if (r_lightSceneObjectSunDisk->integer)
+				block.emitterSH[3][3] = tanf(v.diameterDegrees * (float)M_PI / 360.f);
 		}
 		else if (g.source >= 0 && scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
 			scene.objectSpotIndex < scene.num_dlights)
@@ -509,7 +511,7 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			block.emitterSH[5][3] = l.radius;
 			block.emitterSH[6][3] = l.spotCosOuter;
 			block.emitterSH[7][3] = s.falloff == LightScene::Falloff::Smoothstep ? l.spotCosInner : -l.spotCosInner;
-			block.emitterSH[8][3] = l.emitterRadius;
+			block.emitterSH[8][3] = (r_lightSceneObjectSpotPCSS->integer == 1 || tr.objectSpotDepth.texnum) ? s.radius : l.emitterRadius;
 		}
 	}
 	if (log)
