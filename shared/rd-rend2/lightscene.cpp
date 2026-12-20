@@ -319,6 +319,19 @@ struct Validator {
 				require(r >= 16 && r <= 8192, "invalid range");
 				s.rangeWorld = float(r);
 			}
+			else if (k == "fogScale")
+			{
+				double scale = number(v);
+				require(scale >= 0 && scale <= 1, "invalid fogScale");
+				// Decimals on either side of one can round to it. Values
+				// rounded up start with a significant 9, even with exponents.
+				if (scale == 1)
+				{
+					const char *token = yyjson_get_raw(v);
+					if (token[strspn(token, "0.")] != '9') integer(v);
+				}
+				s.fogScale = float(scale);
+			}
 			else if (k == "channels")
 			{
 				object(v, {"direct","indirect","objects","specular","fog","shadows"}, [&](const string &field, yyjson_val *v) {

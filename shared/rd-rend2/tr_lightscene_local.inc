@@ -99,6 +99,11 @@ void ResetLocalLights()
 	localRanking.valid = reusedLocalRanking = false;
 }
 
+static float LocalFogScale(const LightScene::Source &s)
+{
+	return r_lightSceneFogScaleEnable->integer ? s.fogScale : 1.f;
+}
+
 void BuildLocalLights()
 {
 	ResetLocalLights();
@@ -114,7 +119,7 @@ void BuildLocalLights()
 		auto &stats = localCounts[type];
 		++stats.total;
 		int flags = LS_LOCAL | AREALIGHT_SPECULAR_ONLY;
-		if (r_lightSceneFog->integer && s.channels[LightScene::Fog]) flags |= LS_FOG;
+		if (r_lightSceneFog->integer && s.channels[LightScene::Fog] && LocalFogScale(s) > 0) flags |= LS_FOG;
 		if (!s.channels[LightScene::Specular] || !r_specularMapping->integer) flags |= LS_FOG_ONLY | LS_NO_SPEC;
 		if (R_LocalSceneUnbaked() && s.channels[LightScene::Direct])
 		{
@@ -175,6 +180,7 @@ void BuildLocalLights()
 		// identity of even coincident spots for the temporal history.
 		dl.areaId = -2 - int(entry.second);
 		dl.cookieLayer = dl.spotShadowSlot = -1;
+		dl.localFogScale = LocalFogScale(s);
 		dl.areaFlags = flags;
 		dl.noShadow = qtrue; // independent highlights never displace gameplay shadow slots
 		dl.radius = s.rangeWorld;
@@ -291,7 +297,9 @@ unsigned R_LocalFogHistory(unsigned key, const trRefdef_t *scene)
 {
 	if (!s_localScene || !r_lightSceneFog->integer) return key;
 	auto mix = [&](unsigned value) { key = (key ^ value) * 16777619u; };
+	// Reload replaces the immutable source table, including its scales.
 	mix(unsigned(s_localScene->generation));
+	if (r_lightSceneFogScaleEnable->integer) mix(1);
 	mix(fogReason == nullptr);
 	mix(r_volumetricAreaLights->integer);
 	mix(R_CompareOff(RC_VOLUMETRICAREALIGHTS));
@@ -339,7 +347,7 @@ void R_LocalSceneReport()
 				!s.channels[LightScene::Shadows] ? "channel" : s.kind != "rect" ? "unsupported shape" :
 				!s_al.active || !r_ltcStaticShadows->integer || !tr.ltcShadowArrayImage ? "LTC unavailable" :
 				r_emitterShadows->integer && !R_CompareOff(RC_EMITTER_SHADOWS) ? "emitter policy" : localVisibility[&s - s_localScene->sources.data()];
-			const char *fog = !s.channels[LightScene::Fog] ? "channel" : fogReason ? fogReason :
+			const char *fog = !s.channels[LightScene::Fog] ? "channel" : !LocalFogScale(s) ? "zero scale" : fogReason ? fogReason :
 				(s.kind == "rect" || s.kind == "tube") && (!s_al.active || !r_volumetricAreaLights->integer ||
 				R_CompareOff(RC_VOLUMETRICAREALIGHTS)) ? "area disabled" :
 				s.kind == "spot" && !r_spotLights->integer ? "spot disabled" : "subject to view budget";

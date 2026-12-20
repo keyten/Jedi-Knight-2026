@@ -1618,7 +1618,10 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	R_VolumetricEnsureLightListCapacity(numClusters);
 
 	// lights touching the volume, in importance order
+	static_assert(FROXEL_LIGHT_TEXELS == 5 && sizeof(vec4_t) == 16, "froxel RGBA32F layout");
 	static vec4_t lightData[MAX_RENDER_DLIGHTS * FROXEL_LIGHT_TEXELS];
+	static float fogScale[MAX_RENDER_DLIGHTS];
+	const bool scaleFog = r_lightSceneFogScaleEnable->integer && R_LocalSceneRequested() && r_lightSceneFog->integer;
 	static froxelLightRange_t ranges[MAX_RENDER_DLIGHTS];
 	const qboolean cookiesActive = R_LightCookiesActive();
 	int numLights = 0;
@@ -1634,6 +1637,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		if ( !R_VolumetricLightRange(view, froxelProjection, dl, lineFog, tileSize, tilesX, tilesY, range) )
 			continue;
 		range->light = numLights;
+		if (scaleFog) fogScale[numLights] = (dl->areaFlags & LS_LOCAL) ? dl->localFogScale : 1.f;
 		// spot lights without shadow (SPOTLIGHT_NOSHADOW, r_spotLightShadows 0) and
 		// the legacy cube index of a light that has none
 		const int shadowLayer = R_DlightCastsShadow(dl) ? candidates[i].shadowLayer : -1;
@@ -1736,6 +1740,18 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 					break;
 				}
 			}
+		}
+	}
+
+	// After compaction and self-shadow selection, scale only the private
+	// froxel colorLayer.rgb. Its alpha is the shadow layer for every shape.
+	if (scaleFog)
+	{
+		for (int n = 0; n < numLights; ++n)
+		{
+			if (fogScale[n] == 1.f) continue;
+			vec4_t &color = lightData[n * FROXEL_LIGHT_TEXELS + 1];
+			VectorScale(color, fogScale[n], color);
 		}
 	}
 

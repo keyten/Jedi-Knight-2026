@@ -35,6 +35,7 @@ struct Source {
 	std::string id, kind;
 	Origin origin;
 	bool channels[ChannelCount]{};
+	float fogScale = 1.f;
 	Vec3 colorY1, center, direction, right, start, end, cookieUp;
 	float rangeWorld = 0, radius = 0, size[2]{}, luminanceNits = 0, peakCandela = 0;
 	float cosInner = 0, cosOuter = 0;

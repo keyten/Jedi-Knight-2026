@@ -793,7 +793,7 @@ inline bool R_LocalSceneRequested()
 {
 	return r_lightScene && r_lightScene->integer == 2 && r_lightSceneLocal && r_lightSceneLocal->integer == 1;
 }
-extern cvar_t *r_lightSceneShadows, *r_lightSceneFog;
+extern cvar_t *r_lightSceneShadows, *r_lightSceneFog, *r_lightSceneFogScaleEnable;
 uint64_t R_LocalShadowIdentity(int areaId);
 void R_LocalSceneReport();
 bool R_LocalSceneUnbaked();
@@ -1217,6 +1217,7 @@ typedef struct dlight_s {
 	// influence / cull radius (not an attenuation radius), color = emitted
 	// radiance (not normalised), emitting side = cross(right, up)
 	int		areaType;			// DLIGHT_POINT, DLIGHT_RECT, DLIGHT_LINE
+	float	localFogScale;		// LS_LOCAL only, never part of the surface light buffer
 	int		areaFlags;			// AREALIGHT_*
 	int		areaId;				// map light index, -1 = scene (dynamic) light
 	int		areaShadowSlot;		// cached rectangle shadow slot, -1 = unavailable
