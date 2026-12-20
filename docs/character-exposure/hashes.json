@@ -1,0 +1,201 @@
+{
+  "baseRevision": "4286f29177521ea9dcf40019bf16b20823a86615",
+  "engine": {
+    "original": {
+      "rd-rend2_x86_64.dll": "9ffcd5c9473527c8e1219eb338b85117ade4690171e87a28cb6cd9159cadf5be",
+      "rdsp-rend2_x86_64.dll": "a5df85096bf44d512e1da5b9ad37bec19c6d825febb13ecd33b36476c7f7edfd"
+    },
+    "capture": {
+      "rd-rend2_x86_64.dll": "84264a653e4f60d48aaca7d9aedc21afcfe49d0c59a9a09fa02b62e59dffc474",
+      "rdsp-rend2_x86_64.dll": "e7b4939c3a4342cfbc7c5ef229e724f12085633df4a0af7c2735259dca61b55e"
+    },
+    "merged": {
+      "rd-rend2_x86_64.dll": "d2650a8dc8685c36693003a96029471ec039980dcfd76ec828286180886700f4",
+      "rdsp-rend2_x86_64.dll": "9b4b6cd395674155ca436be758f4578b9f5dd55fd215153ea9e0e98383e1f4a6"
+    }
+  },
+  "scenes": {
+    "t3_bounty": {
+      "bspSha256": "41d07425d8560c5e6dd8086021485646df3d9d04f45546a51b5d0ec8b606c5fa",
+      "sceneSha256": "b8ede871cf141707c86ed26bd21a9c744a2aaee9ffe597aa54409d439045b41b",
+      "materialSha256": "9a507d25c76c977906e746c8e6ec40c5366e718c9e5d4507d96fb9878d325097",
+      "arraySha256": "3e9d6f2f8d28eb08d6ada3718f14cdc4f84ddb0c3735d49c48528fb816758f0a",
+      "placementSha256": "1a0295f4bf5986c5f74eca9153a6a4cb10b073a01a76ba4a457fd862c78966a4",
+      "manifestSha256": "6d932b9e5bfc42cae2244804c58ce43eb75d7c298eb8ac7a4e04105994e0f158"
+    },
+    "t3_hevil": {
+      "bspSha256": "fc8c69596123f0919684ead355e5b91088330beda7b5cfe30824f67f612c9bf7",
+      "sceneSha256": "caa7cb7c8a4e18d59934aafc662b3790c60bfb658422822ac3f11a44c21b37bd",
+      "materialSha256": "9a507d25c76c977906e746c8e6ec40c5366e718c9e5d4507d96fb9878d325097",
+      "arraySha256": "a5edaff2c5852aa0524bed4c672ef29edc5b3733cab6629230c2eb9618a143ab",
+      "placementSha256": "397acfa6bc97133b367197e6d5cd45fc312a3fc5bc1bfd2cb69056d48745c03d",
+      "manifestSha256": "05c3d963b52af46517e36740b38de3a1e81b553dbd61fe28b7bd2e0c7d9cea32"
+    },
+    "t3_rift": {
+      "bspSha256": "4fa3f617d901bca18fb3c016da52de1e335a2e0614fd91907e1ef2a9520eab09",
+      "sceneSha256": "a7968332844fd1a1e8d517fe2d9a2157fbe24e3486b16256eec5ab4776b062bb",
+      "materialSha256": "9a507d25c76c977906e746c8e6ec40c5366e718c9e5d4507d96fb9878d325097",
+      "arraySha256": "fd5affc440038c8d3d4b859d2ea859d299ec13f5e63d8c4a6b4a2e944c5a65e9",
+      "placementSha256": "1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd",
+      "manifestSha256": "476b8772e70320fb28c43175d53d237ee9e87ce4d7ef9a0e6bfc5a462c77874f"
+    },
+    "t3_stamp": {
+      "bspSha256": "886680f55a494d9accd5fcd7de70b952962e8d8741169dedf15f3a5f91e62101",
+      "sceneSha256": "7f028e59c30322a68dca4b134fe21bf5c0467f3bd5a9717c888aad53120c31c8",
+      "materialSha256": "9a507d25c76c977906e746c8e6ec40c5366e718c9e5d4507d96fb9878d325097",
+      "arraySha256": "be982c4339d45c70e43b1ba40fd8899c95c64ae7aa8e5334380902e1e4f94b6c",
+      "placementSha256": "e077a7ae05413e5edbfa677d358fd44fe544f73fae668f7ba327607b941d94e2",
+      "manifestSha256": "df9565891a7197e46a98dcddfb3884e102e6b024e9fb775f9728f2205b73e17c"
+    },
+    "yavin1": {
+      "bspSha256": "d953735df25f95a63f602b0afc2bee456ebd199a47bb1696a7b04e803d163aa3",
+      "sceneSha256": "9772eae967c520e722f7c1ab2aaf85d51c181d8ade18a4143cde42b82f6378bb",
+      "materialSha256": "9a507d25c76c977906e746c8e6ec40c5366e718c9e5d4507d96fb9878d325097",
+      "arraySha256": "3f5d4c8af5ec4884fd0d9b1f83cffab5b131796ac4511f0386d85edcaa6983c2",
+      "placementSha256": "a38924d8ece0de327de58a71d75aebcc88e7482abf2037207ec25fed57c6ce96",
+      "manifestSha256": "3888e29aa04a9da409fdb1d229130dc0b461036993f630163baec20439e7e5af"
+    }
+  },
+  "pairs": {
+    "hevil-early": {
+      "hdrOld": "e813b1e4d91fefed8223b879d5c361c018af9b337994b50ee7c63138a3a968f3",
+      "hdrNew": "e813b1e4d91fefed8223b879d5c361c018af9b337994b50ee7c63138a3a968f3",
+      "ldrOld": "682fab286f5702ea23d360098c4ee8b92045d9cb9d633b7e4492c0eb809dc992",
+      "ldrNew": "682fab286f5702ea23d360098c4ee8b92045d9cb9d633b7e4492c0eb809dc992"
+    },
+    "hevil-settled": {
+      "hdrOld": "7bf23382d718499184c65bd99e9d7a13a9312159f35a54d1c037fb2d527d2f8a",
+      "hdrNew": "7bf23382d718499184c65bd99e9d7a13a9312159f35a54d1c037fb2d527d2f8a",
+      "ldrOld": "f47cb5822c453c51052398c40ef57e8b55392ec79043b0c6fc0ed5706cfa7793",
+      "ldrNew": "44b6a3722def95b9a4660d20ab55b512962fa77ff0481a2b6143a23c91043821"
+    },
+    "hevil-reload": {
+      "hdrOld": "f70aebd9f842dda2f906e1cc91e23f5d0c7bf8d32c62a4e2a8b7765f0b13a380",
+      "hdrNew": "f70aebd9f842dda2f906e1cc91e23f5d0c7bf8d32c62a4e2a8b7765f0b13a380",
+      "ldrOld": "6f0ad452a9966389f77d08c7c3784aabb397b8a4bfb3966e4ba076fb2d6d6764",
+      "ldrNew": "691682af0ea52953cfe2e0859c004744dea409ce3d44d24dbeb49c6bede5de79"
+    },
+    "entry-early": {
+      "hdrOld": "821211270a413e19f2e4a97b0e358c3349b5210f1f905b99324a0f8e81b20a0e",
+      "hdrNew": "821211270a413e19f2e4a97b0e358c3349b5210f1f905b99324a0f8e81b20a0e",
+      "ldrOld": "aa5d96253f467890c5d26f36678fcdc2f4e003fd5d3f83fe3c36317cb003fbee",
+      "ldrNew": "8b55d87f02ca3351a12aea9683f2724e3fbb5a120bfe5f011085a15754b8437f"
+    },
+    "entry-settled": {
+      "hdrOld": "97f1c1ae2b0054ef4843d992e21986c62c1ba369d3d448232250bdd9db7552a6",
+      "hdrNew": "97f1c1ae2b0054ef4843d992e21986c62c1ba369d3d448232250bdd9db7552a6",
+      "ldrOld": "a4d178d1afafe75e029ab22a936dcfad8409172d0bedcf0b324c6f0fe836321c",
+      "ldrNew": "a83225ced55945fc082db999fc5d99e3871a19d9c1832d3992c324bc28d5bfb5"
+    },
+    "entry-reload": {
+      "hdrOld": "ddd9900a33cbb70ca2585b84d908522aaab0b655949224fea5454623957e2b41",
+      "hdrNew": "ddd9900a33cbb70ca2585b84d908522aaab0b655949224fea5454623957e2b41",
+      "ldrOld": "8790721d28044fea8c3d156c3435b8ee5169f70a7678248b59bb2219533ce452",
+      "ldrNew": "11b022f1087dec98b9e8071a02584a5784070f0dd3c4a74da429a9ff9efcfb27"
+    },
+    "shop-early": {
+      "hdrOld": "cfd5a32a742f6d0809e57dbbb9b2eddda0b307e0ce495c053571c7cc4b1c1704",
+      "hdrNew": "cfd5a32a742f6d0809e57dbbb9b2eddda0b307e0ce495c053571c7cc4b1c1704",
+      "ldrOld": "59812e7c81b8c06ae4e68f3da151cef38ca3d7dffa09ed9ff165ba9e3e3a052a",
+      "ldrNew": "42d7b94eb9e8ddb46a098b99866407568f9585365ec5360bbdb8d010529bec8b"
+    },
+    "shop-settled": {
+      "hdrOld": "e614b0431dd069591d384227f6107b8673c4c68d757628029baae17cf67d2fe9",
+      "hdrNew": "e614b0431dd069591d384227f6107b8673c4c68d757628029baae17cf67d2fe9",
+      "ldrOld": "e66d2eca01f9c4dc04da2a1692c162a14314af552ae52c8bf6f33513eb7fa3a6",
+      "ldrNew": "56a77dfa7cc38b16d2808d3a78e6b8fbf028ad6706a889ee037df493889f3cd5"
+    },
+    "shop-reload": {
+      "hdrOld": "bd051ce6e3f3dc22d77d96b9bce0c2cffe49ba29a578fb866f40105f2ee09021",
+      "hdrNew": "bd051ce6e3f3dc22d77d96b9bce0c2cffe49ba29a578fb866f40105f2ee09021",
+      "ldrOld": "74e4088f42db7c72abdf85c3f428d84906c26a7aa5e7417912b6dcecd67add41",
+      "ldrNew": "c1ca57a7b8d67cfef5146425b91e4055b20ee558ac36dbf501abab00b33ec373"
+    },
+    "bounty-early": {
+      "hdrOld": "9b20379d833a777ae2353ba4af24a1415dd1eb1572ec06c796580bed31ade60c",
+      "hdrNew": "9b20379d833a777ae2353ba4af24a1415dd1eb1572ec06c796580bed31ade60c",
+      "ldrOld": "60e50a4d16c23b4f1a9890230c61c44c9e576c0f2e7ead23e485b692bbb0c734",
+      "ldrNew": "e28f2a487b4a51e6472b98cd7c0550cc1269032c8120ad8dcca79b3a913dfea7"
+    },
+    "bounty-settled": {
+      "hdrOld": "40a7c8880640dcbb2cd6d8d5c50831a65778318c8c550ede6acaefd715b22cf6",
+      "hdrNew": "40a7c8880640dcbb2cd6d8d5c50831a65778318c8c550ede6acaefd715b22cf6",
+      "ldrOld": "8e3f37f1d6c80c24ccf762f7446b5b98dfe918988cefc5d72cfeb16b2b116190",
+      "ldrNew": "c7d658c77d56362ce38417e818236b88bd09666caeaf99905d38090fb1bb90a7"
+    },
+    "bounty-reload": {
+      "hdrOld": "22645b99e30ee930331bf1ccd8f442eec6692c5cd462c280548a1a20847af67e",
+      "hdrNew": "22645b99e30ee930331bf1ccd8f442eec6692c5cd462c280548a1a20847af67e",
+      "ldrOld": "27b95cad4d800069ee36c7adbb03565070d90c5a71f0164329d33edd772694ce",
+      "ldrNew": "bea60645bc6f41c1d41b2ae00533ca5c77e7f0e3d956a23c9459be45f1ff4348"
+    },
+    "yavin-early": {
+      "hdrOld": "eb245567374d414125dff6572bc286e9b666fe2dec7016f6a76a3235f33e51b7",
+      "hdrNew": "eb245567374d414125dff6572bc286e9b666fe2dec7016f6a76a3235f33e51b7",
+      "ldrOld": "5fe744ee468a4b74cfe72107a59b9be13173cad263b85807b4050d878dbeb490",
+      "ldrNew": "0c582d9ff751e1155cd55603fb763585883d4b861d231db312c4109a3a5a5459"
+    },
+    "yavin-settled": {
+      "hdrOld": "50bbb917b9fe8a51b4c746cdf9f5c0c8bd56b8967bff91502f2bb31d1b4e5c14",
+      "hdrNew": "50bbb917b9fe8a51b4c746cdf9f5c0c8bd56b8967bff91502f2bb31d1b4e5c14",
+      "ldrOld": "1702028239631df31daefbd37afd1ca8d3a86ab9c7d0a22f045a1686ba0e9fe1",
+      "ldrNew": "3cec533d7b3205c1172785734664ccc6778b0c311fed3da548f6ff3d11ca8587"
+    },
+    "yavin-reload": {
+      "hdrOld": "5adedd42cda0046b36c87d29bef23c3ee60cb54337580722f73a9f88b4f94c7b",
+      "hdrNew": "5adedd42cda0046b36c87d29bef23c3ee60cb54337580722f73a9f88b4f94c7b",
+      "ldrOld": "c58e0d570ffb232b0172376353dd194603b0c93ef890e17ef0a8a1bed31878a5",
+      "ldrNew": "20979bc13e966b219ea47018a981dabde54f4814d9714a35b1129a62728ece4f"
+    },
+    "rift-early": {
+      "hdrOld": "fd41940eb72efa048696fb2e1e50c9b422b2fa8c7d0c9a5c6935ee1c289cc555",
+      "hdrNew": "fd41940eb72efa048696fb2e1e50c9b422b2fa8c7d0c9a5c6935ee1c289cc555",
+      "ldrOld": "cf952d999f86dd30b0459002ef479d8991425532d1822fc1bbe326ee1c2f51d5",
+      "ldrNew": "7f86563b434f177f2f78ebb5122225dcafd6cfd2b736f60e26ec4715fbe61901"
+    },
+    "rift-settled": {
+      "hdrOld": "d35a313ba6b194a79c90844133aa2d6e7ee4f4689ca7c3481142d703e1a8eef8",
+      "hdrNew": "d35a313ba6b194a79c90844133aa2d6e7ee4f4689ca7c3481142d703e1a8eef8",
+      "ldrOld": "37dd4ad658cd82d7735d641b21242ba532be9d0bbf25725bd2c2b8c027460be6",
+      "ldrNew": "0e602505caad64df38debbbfe8a35379c181f29a050799b2a3efd9aaf35fc396"
+    },
+    "rift-reload": {
+      "hdrOld": "9cfa992f0421a524ef3667859f5c0c5d40db85c783aee070cac085b9f5652fda",
+      "hdrNew": "9cfa992f0421a524ef3667859f5c0c5d40db85c783aee070cac085b9f5652fda",
+      "ldrOld": "3ead16354884d263b4f968b2d21d1541f31c7d0a9ca2366af7adb87df76416bb",
+      "ldrNew": "519e2788640663125d0abe8ce54019540c0bbc60363f7e0c02aa2d925077dffb"
+    }
+  },
+  "rendererMerge": "bd0fc7baeef58d24c3c9009b84dbf7f8e0e0aed8",
+  "historical": {
+    "legacy": {
+      "fileSha256": "675952f75c13fc81813cbde4118f610c1498f212eea8c398eb3302e309c026ee",
+      "wholeFrameNearWhite": 0.1430802103879027,
+      "maskClip": [
+        0.009345794392523364,
+        0.004672897196261682,
+        0.009345794392523364
+      ]
+    },
+    "pilotReplay": {
+      "fileSha256": "2a1eee6f54e3a4219ef6d399606be2ca36f49ac9da7c49377d88813b43a738a6",
+      "wholeFrameNearWhite": 0.1484837278106509,
+      "maskClip": [
+        0.616822429906542,
+        0.5841121495327103,
+        0.5373831775700935
+      ]
+    }
+  },
+  "testRuntime": {
+    "jagamex86_64.dll": "bdfd4497ec0d2b0a40e51833c8b7362c711e61b5162ec146b4d88fe8b675d0e5",
+    "openjk_sp.x86_64.exe": "e1589536caea33aa1d3f2de708dfd295706517f815b8fceb425ef4d99ff3ba89",
+    "rdsp-rend2_x86_64.dll": "e7b4939c3a4342cfbc7c5ef229e724f12085633df4a0af7c2735259dca61b55e",
+    "rend2_glslc.exe": "38e668a626ff5afef5e027cf83d648c5d6d6f327a6dc14a0c2d6b473d2cf5f84",
+    "SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b"
+  },
+  "clientsMerged": {
+    "openjk_sp.x86_64.exe": "75815315f5c64def41cc56b57f92aea7177baef7efaa00e8c17c376ed8c2c6e2",
+    "openjk.x86_64.exe": "84a2d46f19e9b2c2b5f61a332684da751ae5e691251b078b5ec99b5f05b772b2"
+  }
+}

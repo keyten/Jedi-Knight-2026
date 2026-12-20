@@ -1,0 +1,29 @@
+{
+  "renderer": "merged",
+  "map": "t3_hevil",
+  "gpu": "NVIDIA GeForce RTX 2060 (616.92)",
+  "resolution": [
+    416,
+    234
+  ],
+  "waitsPerWindow": 720,
+  "renderedFramesPerWindow": 360,
+  "wallMillisecondsPerFrame": {
+    "perfOff": [
+      1.9300602779064018,
+      2.1616505554346883,
+      1.9912055556132044
+    ],
+    "perfOn": [
+      1.9279405555506754,
+      1.8750477776241798,
+      1.993060833451131
+    ],
+    "perfOffAgain": [
+      1.8750147221402989,
+      1.8144308333931904,
+      1.9367624999075714
+    ]
+  },
+  "pollIntervalMs": 20
+}
