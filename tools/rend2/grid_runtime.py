@@ -86,7 +86,15 @@ def commands(name, case, records):
          "cg_draw2D 0", "cg_thirdPerson 1", "cg_thirdPersonRange 40", "cg_thirdPersonVertOffset -12",
          "cg_thirdPersonCameraDamp 1", "cg_thirdPersonTargetDamp 1", "cg_thirdPersonHorzOffset 0",
          "fx_freeze 2", "r_captureShaderTime 1000", "wait 12", "echo BEGIN_"+name, "r_lightSceneInfo"]
-    if case in ("bad", "routes", "smoke"):
+    if case in ("cross", "cross-edge"):
+        # The original strafe follows the shadow. Cross it along Y instead.
+        c += ["noclip", "setviewpos 512 439 1860 90 0", "wait 4", "noclip", "wait 90",
+              "g_speed 50", "r_lightSceneIsolate 3", "r_lightSceneMeter 35", "wait 12",
+              "screenshot_tga before", "wait 4", "echo CROSS_BEGIN", "r_lightSceneGridTrace 1",
+              "wait 16", "+forward", "wait 180", "-forward", "wait 24", "screenshot_tga after",
+              "+back", "wait 240", "-back", "wait 24", "r_lightSceneGridTrace 0",
+              "echo CROSS_END", "r_lightSceneMeter 0", "r_lightSceneIsolate 0"]
+    elif case in ("bad", "routes", "smoke"):
         c += ["r_lightSceneGridTrace 1"]
         if case == "routes":
             points = [p for _, p, _ in records[name]]
@@ -130,7 +138,7 @@ def run(pilots, out, case):
                r_hdr=1, r_toneMap=1, r_linearLighting=1, r_overBrightBits=0, r_pbrPhysical=1,
                r_cameraMode=1, r_cameraAperture=8, r_cameraISO=100, r_cameraShutterSeconds=.016,
                r_autoExposure=0, r_gameplayAutoExposure=0, r_lightScene=2, r_lightSceneGrid=int(case!="off"),
-               r_lightSceneGridGuard=0, r_lightSceneGridSunEdge=int(case == "routes"),
+               r_lightSceneGridGuard=0, r_lightSceneGridSunEdge=int(case in ("routes", "edge", "cross-edge")),
                r_lightSceneGridRefine=int(case not in ("off", "base")),
                r_entityLightGrid=2, r_entityLightProbes=1, r_ltcAreaLights=0, r_characterLighting=0,
                r_emitterLightProbes=0, r_sunlightMode=0, r_forceSun=0, r_motionBlur=0, r_picmip=2,
@@ -162,7 +170,7 @@ if __name__ == "__main__":
     parser.add_argument("pilots", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--root", type=Path, default=Path("build/relighting/rooms4"))
-    parser.add_argument("--cases", nargs="+", choices=["smoke", "bad", "routes", "off", "base", "fine"],
+    parser.add_argument("--cases", nargs="+", choices=["smoke", "bad", "routes", "off", "base", "fine", "edge", "cross", "cross-edge"],
                         default=["routes", "bad", "off", "base", "fine"])
     args = parser.parse_args()
     out = args.output.resolve()
