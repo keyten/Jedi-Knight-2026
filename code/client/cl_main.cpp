@@ -1278,12 +1278,15 @@ void CL_InitRef( void ) {
 	Cvar_Set2( "cl_rendererFracture", reFracture ? "1" : "0", qtrue );
 	GetRefVolParticleAPI_t GetRefVolParticleAPI = (GetRefVolParticleAPI_t)Sys_LoadFunction( rendererLib, "GetRefVolParticleAPI" );
 	reVolParticles = GetRefVolParticleAPI ? GetRefVolParticleAPI() : NULL;
-	GetRefSpotLightAPI_t GetRefSpotLightAPI = (GetRefSpotLightAPI_t)Sys_LoadFunction( rendererLib, "GetRefSpotLightAPI" );
+	GetRefSpotLightAPI_t GetRefSpotLightAPI = (GetRefSpotLightAPI_t)Sys_LoadFunction(rendererLib, "GetRefFxDiffuseAPI");
+	const bool fxDiffuse = GetRefSpotLightAPI != nullptr;
+	if (!GetRefSpotLightAPI)
+		GetRefSpotLightAPI = (GetRefSpotLightAPI_t)Sys_LoadFunction(rendererLib, "GetRefSpotLightAPI");
 	reSpotLights = GetRefSpotLightAPI ? GetRefSpotLightAPI() : NULL;
 	// the cgame calls CG_R_ADDSPOTLIGHT only when set (FX spot lights)
 	Cvar_Get( "cl_rendererSpotLights", "0", CVAR_ROM );
-	// 2: also light cookies (CG_R_REGISTERLIGHTCOOKIE)
-	Cvar_Set2( "cl_rendererSpotLights", !reSpotLights ? "0" : reSpotLights->RegisterLightCookie ? "2" : "1", qtrue );
+	// 2 adds cookies, 3 adds world diffuse filtering for FX lights.
+	Cvar_Set2( "cl_rendererSpotLights", !reSpotLights ? "0" : fxDiffuse ? "3" : reSpotLights->RegisterLightCookie ? "2" : "1", qtrue );
 	GetRefLensWaterAPI_t GetRefLensWaterAPI = (GetRefLensWaterAPI_t)Sys_LoadFunction( rendererLib, "GetRefLensWaterAPI" );
 	reLensWater = GetRefLensWaterAPI ? GetRefLensWaterAPI() : NULL;
 	GetRefFxLayerAPI_t GetRefFxLayerAPI = (GetRefFxLayerAPI_t)Sys_LoadFunction( rendererLib, "GetRefFxLayerAPI" );

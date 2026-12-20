@@ -208,6 +208,12 @@ void RE_AddSpotLightToScene( const refSpotLight_t *light )
 	}
 	dlight_t *dl = R_AddSceneDynamicLight(light->origin, light->radius,
 		light->color[0], light->color[1], light->color[2], (light->flags & SPOTLIGHT_ADDITIVE) ? qtrue : qfalse);
+#ifdef SPOTLIGHT_FX_POINT
+	if (dl && (light->flags & SPOTLIGHT_SKIP_WORLD_DIFFUSE))
+		dl->areaFlags |= FX_SKIP_WORLD_DIFFUSE;
+	if (light->flags & SPOTLIGHT_FX_POINT)
+		return;
+#endif
 	// r_spotLightsCompare 2: the authored spot as a point light
 	if ( !dl || !r_spotLights->integer || R_CompareOff(RC_SPOTLIGHTS) )
 		return;

@@ -1269,6 +1269,7 @@ enum
 #define LS_WORLD_ONLY 1024
 #define LS_DIRECT 4096
 #define LS_NO_SPEC 8192
+#define FX_SKIP_WORLD_DIFFUSE 16384
 
 // Unshadowed local points reuse the projected-shadow field in all three
 // transports. -1, 0 and 1 keep their legacy meanings.
