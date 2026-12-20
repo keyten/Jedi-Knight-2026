@@ -37,8 +37,10 @@ def base(folder, bsp_hash, scene_hash):
     require(len(pos) == len(sh) and len(blobs[2]) == 384)
     origin, step, dims = [np.array(meta[k]) for k in ("origin", "step", "dimensions")]
     coords = np.array(np.unravel_index(sh["id"], dims[::-1]))[::-1].T*step+origin
-    nodes = {tuple(q): (q+d, np.r_[v, np.zeros(4)])
-             for q, d, v in zip(coords, pos["delta"], sh["value"])}
+    # Full maps may have a million nodes. Allocate channels once, not per row.
+    values = np.zeros((len(sh), 31))
+    values[:, :27] = sh["value"]
+    nodes = {tuple(q): (p, v) for q, p, v in zip(coords, coords+pos["delta"], values)}
     return (origin, step, dims), nodes, dict(base=sha(raw), scene=scene_hash, bsp=bsp_hash)
 
 
@@ -153,9 +155,11 @@ class Reader:
             if len(layer) == 4:
                 self.sun = layer[3]
             self.nodes.update(extra)
-            for q, m in zip(coarse, masks):
-                p, a = coarse[q]
-                self.nodes[q] = p, np.r_[a[:27], [(m >> i) & 1 for i in range(4)]]
+            values = np.empty((len(coarse), 31))
+            values[:, 27:] = (np.asarray(masks, dtype=np.uint8)[:, None] >> np.arange(4)) & 1
+            for (q, (p, a)), row in zip(coarse.items(), values):
+                row[:27] = a[:27]
+                self.nodes[q] = p, row
 
     def sample(self, p, depth=4, log=None, *, mix_log=None, details=None):
         p = np.asarray(p, float)

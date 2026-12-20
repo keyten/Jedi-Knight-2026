@@ -9,7 +9,7 @@ import zipfile
 
 import numpy as np
 
-from . import adaptive_sun, campaign_points as cp, full_base
+from . import adaptive_sun, campaign_points as cp, full_base, full_cones
 from .campaign_points import ag, bg, cpu, digest, write
 
 
@@ -71,7 +71,6 @@ def evaluate(scene, reader, probes, targets):
     local = (np.array(targets).reshape(-1,3)+[1.375, 2.625, .875])
     results = {}
     base = scene.reader(None)
-    base.nodes = {q: reader.nodes[q] for q in scene.coarse}
     for label, points in (("volume",probes), ("local",local)):
         stats = [Counter(), Counter()]
         errors = [[], []]
@@ -164,7 +163,7 @@ def replay(scene, folder, reader, dest, fixture):
 
 def settings(args):
     return dict(depth=4, samples=args.samples, targets=args.targets, memory=args.memory, nodes=args.nodes,
-                code=[digest(Path(p)) for p in (__file__, ag.__file__, cpu.__file__, cp.__file__, adaptive_sun.__file__)])
+                code=[digest(Path(p)) for p in (__file__, ag.__file__, cpu.__file__, cp.__file__, adaptive_sun.__file__, full_cones.__file__)])
 
 
 def verify(args, name, manifest):
@@ -197,6 +196,9 @@ def build(payload):
     files = bg.bsp.archive_view()
     scene = ag.Scene(name, args.root, args.output/"maps", files, None, manifest)
     folder = args.output/"maps"/name/"lighting"
+    # First-level selection needs the same coarse disk visibility as later levels.
+    for (_, channels), mask in zip(scene.coarse.values(), scene.masks):
+        channels[27:] = [(mask >> i) & 1 for i in range(4)]
     world = bg.bsp.Bsp(name, files)
     targets, probes, sampling = survey(name, scene, world, args)
     cfg = dict(targets=targets, radius=0, neighborhoods=ag.PILOTS.get(name, []),
@@ -205,7 +207,10 @@ def build(payload):
     if cfg["neighborhoods"]:
         cfg["shadowChildren"] = True
     path = folder/"grid.sh1"
-    reader, stats = ag.build(scene, path, cfg)
+    temp = folder/"grid.sh1.tmp"
+    reader, stats = ag.build(scene, temp, cfg)
+    reader, stats = full_cones.rebuild(scene, temp, cfg, reader, stats)
+    temp.replace(path)
     results = evaluate(scene,reader,probes,targets)
     native = replay(scene,folder,reader,dest,args.fixture)
     record = dict(scope="full-adaptive", map=name, parameters=settings(args), sampling=sampling,

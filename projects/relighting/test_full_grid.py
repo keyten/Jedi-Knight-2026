@@ -107,3 +107,21 @@ class SparseLevels(unittest.TestCase):
                 full_grid.build(("academy1",args,{}))
             bake.assert_not_called()
         self.assertEqual(marker.read_bytes(),b"pilot receipt")
+
+    def test_overflow_rejects_whole_touching_rings(self):
+        from . import full_cones
+        scene = SimpleNamespace(layout=(np.zeros(3,int),np.full(3,128),np.full(3,2)),
+                                g=SimpleNamespace(tri=np.empty((0,3,3))),
+                                scene={"environment":{"directional":{
+                                    "toEmitter":[0,0,1], "diameterDegrees":.53}}})
+        cores = [[16,16,16],[32,16,16],[80,80,80]]
+
+        def candidates(tri, centers, direction, radius):
+            cell = np.flatnonzero((centers==[28,20,20]).all(1))[0]
+            for i in range(cpu.MAX_TRIANGLES+1):
+                yield cell,i
+
+        with patch.object(full_cones.sun, "candidates", candidates):
+            rejected, count = full_cones.oversized(scene, cores)
+        self.assertEqual(rejected,cores[:2])
+        self.assertEqual(count,513)
