@@ -78,7 +78,7 @@ static void field(yyjson_val *obj, const char *name, const std::string &expected
 }
 
 static Layer loadLayer(const std::string &root, const std::string &base, const LightScene::Snapshot &s,
-	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false)
+	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false, bool sparseLevels = false)
 {
 	auto bytes = readFile(root+"grid.sh1", 64*1024*1024, true);
 	Layer layer;
@@ -164,7 +164,10 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		charged += yyjson_arr_size(cores)*2048;
 		checkLayer(yyjson_arr_size(entry) == 2 && yyjson_is_arr(cores) && charged <= size_t(budget));
 		whole(yyjson_arr_get(entry, 0), h, h);
-		for (int j = 0; j < 3; ++j) checkLayer(int(w.lightGridSize[j])%h == 0);
+		// An empty level does not interpolate or allocate a ring. Occupied
+		// levels still tile every original BSP cell exactly.
+		if (!sparseLevels || yyjson_arr_size(cores))
+			for (int j = 0; j < 3; ++j) checkLayer(int(w.lightGridSize[j])%h == 0);
 		std::map<Point, unsigned> ring;
 		Point prev{};
 		yyjson_arr_foreach(cores, i, n, row) {

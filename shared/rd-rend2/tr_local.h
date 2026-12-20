@@ -787,6 +787,7 @@ extern cvar_t *r_lightSceneObjectShadowStabilize;
 extern cvar_t *r_lightSceneObjectDirect;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
+extern cvar_t *r_lightSceneGridSparseLevels;
 extern cvar_t *r_lightSceneGridSunEdge;
 extern cvar_t *r_lightSceneGridSunArea;
 extern cvar_t *r_lightSceneGridProfile;
