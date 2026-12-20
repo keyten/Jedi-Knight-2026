@@ -169,7 +169,8 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 	const auto root = "maps/" + view->world.map + "/lighting/";
 	const size_t header = adaptive ? AdaptiveSplitHeader : 136;
 	const size_t size = header + sizeof(SplitRecord)*(g.nodes.size()+(adaptive ? g.layer.nodes.size() : 0));
-	checkLayer(size <= ObjectSplitBudget, "object split exceeds budget");
+	const bool campaign = adaptive && r_lightSceneObjectDirectCampaign->integer;
+	checkLayer(size <= (campaign ? CampaignSplitBudget : ObjectSplitBudget), "object split exceeds budget");
 	auto raw = readFile(root+(adaptive ? "grid.od2" : "grid.od1"), int(size), true);
 	if (raw.empty()) {
 		if (adaptive) ri.Printf(PRINT_ALL, "ObjectDirect fallback: missing OD02\n");
@@ -179,7 +180,7 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 	int index;
 	std::vector<ObjectResidual> residuals;
 	if (adaptive)
-		residuals = parseAdaptiveSplit(raw, base, g.layer, *view, g.nodes, index);
+		residuals = parseAdaptiveSplit(raw, base, g.layer, *view, g.nodes, index, campaign);
 	else {
 		if (raw.size() != size || memcmp(raw.data(), "OD01", 4) ||
 			std::string(raw.data()+4, 64) != base ||
@@ -445,7 +446,7 @@ int R_ObjectSpotIndex(const trRefdef_t &scene)
 {
 	const auto &g = SceneGrid::current;
 	if (!r_lightSceneObjectDirect->integer || !g.view || g.source < 0 ||
-		!R_ForwardPlusActive() || !tr.pointShadowArrayImage || r_dlightMode->integer != 2) return -1;
+		g.view->sources[g.source].kind != "spot" || !R_ForwardPlusActive() || !tr.pointShadowArrayImage || r_dlightMode->integer != 2) return -1;
 	for (int i = 0; i < scene.num_dlights; ++i)
 	{
 		const auto &l = scene.dlights[i];
@@ -474,9 +475,10 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	const bool sun = g.view && g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
 		r_sunlightMode->integer && r_depthPrepass->integer &&
 		(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical);
-	const bool spot = g.view && g.source >= 0 && scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
+	const bool rect = g.view && g.source >= 0 && g.view->sources[g.source].kind == "rect";
+	const bool spot = g.view && !rect && g.source >= 0 && scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
 		scene.objectSpotIndex < scene.num_dlights;
-	bool ok = SceneGrid::sample(block, ent, key, sun || spot);
+	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect);
 	if (ok && g.view)
 	{
 		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
@@ -492,6 +494,23 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 			block.emitterSH[2][3] = rgb.z*v.directNormalLux*scale;
 			if (r_lightSceneObjectSunDisk->integer)
 				block.emitterSH[3][3] = tanf(v.diameterDegrees * (float)M_PI / 360.f);
+		}
+		else if (rect)
+		{
+			// The split DC difference gives the integrated, occluded flux.
+			// Supply the same four sample offsets as the offline rectangle rule.
+			const auto &s = v.sources[g.source];
+			VectorSet4(block.emitterProbeParams, s.center.x, s.center.y, s.center.z, -1.5f);
+			const vec3_t n = {s.direction.x, s.direction.y, s.direction.z};
+			const vec3_t r = {s.right.x, s.right.y, s.right.z};
+			vec3_t up;
+			CrossProduct(n, r, up);
+			for (int i = 0; i < 3; ++i)
+			{
+				block.emitterSH[i][3] = std::max(0.f, (block.gridAmbient[0][i]-block.emitterSH[0][i])/0.282094792f);
+				block.emitterSH[3+i][3] = r[i]*s.size[0]*.25f;
+				block.emitterSH[6+i][3] = up[i]*s.size[1]*.25f;
+			}
 		}
 		else if (spot)
 		{

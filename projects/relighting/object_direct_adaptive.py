@@ -16,10 +16,10 @@ MAX_BYTES = 128 << 20
 HEADER_BYTES = 272
 
 
-def encode_adaptive(base_hash, layer_hash, key, index, count, pairs):
+def encode_adaptive(base_hash, layer_hash, key, index, count, pairs, *, budget=MAX_BYTES):
     if count < 0 or count > len(pairs) or pairs.shape != (len(pairs), 2, 9, 3):
         raise ValueError("invalid split dimensions")
-    if HEADER_BYTES+216*len(pairs) > MAX_BYTES:
+    if HEADER_BYTES+216*len(pairs) > budget:
         raise ValueError("OD02 exceeds the file budget")
     payload = struct.pack("<iII", index, count, len(pairs)-count)
     payload += ag.bg.sha(key.encode()).encode()+pairs.astype("<f4", copy=False).tobytes()

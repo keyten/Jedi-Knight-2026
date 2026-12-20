@@ -2,6 +2,7 @@
 // Only VFS, trace results and renderer PODs are supplied by this test.
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <climits>
 #include <cmath>
 #include <cstring>
@@ -111,6 +112,32 @@ static void testSplit(Grid &g, LightScene::Snapshot &scene, const std::string &b
 		catch (const std::exception &) { return; }
 		checkLayer(false, "accepted mismatched object layer");
 	};
+	// Additional source types must never be admitted by the original path.
+	scene.directionalKind = "moon";
+	const auto moon = LightScene::Hash("moon", 4);
+	memcpy(data.data()+208, moon.data(), 64);
+	hashPayload();
+	rejects();
+	checkLayer(parseAdaptiveSplit(data, baseHash, g.layer, scene, g.nodes, source, true).size() == n);
+	LightScene::Source lamp{};
+	lamp.id = "panel";
+	lamp.kind = "rect";
+	lamp.channels[LightScene::Direct] = lamp.channels[LightScene::Objects] = true;
+	scene.sources.push_back(lamp);
+	const auto panel = LightScene::Hash("panel", 5);
+	const int idx = int(scene.sources.size())-1;
+	memcpy(data.data()+196, &idx, 4);
+	memcpy(data.data()+208, panel.data(), 64);
+	hashPayload();
+	rejects();
+	checkLayer(parseAdaptiveSplit(data, baseHash, g.layer, scene, g.nodes, source, true).size() == n && source == idx);
+	scene.sources.back().channels[LightScene::Objects] = false;
+	checkLayer(!splitSource(scene, idx, true));
+	scene.sources.pop_back();
+	scene.directionalKind = "sun";
+	memcpy(data.data()+196, fields, sizeof(fields));
+	memcpy(data.data()+208, id.data(), 64);
+	hashPayload();
 	data[68] ^= 1;
 	rejects();
 	data[68] ^= 1;
@@ -181,7 +208,8 @@ int main(int argc, char **argv)
 			checkLayer(bool(input >> w.lightGridOrigin[j] >> w.lightGridSize[j] >> w.lightGridBounds[j]));
 			extent *= w.lightGridBounds[j];
 		}
-		if (argc == 4 && std::string(argv[3]) == "full") {
+		const bool benchmark = argc == 4 && std::string(argv[3]) == "bench";
+		if (benchmark || (argc == 4 && std::string(argv[3]) == "full")) {
 			// Use the real x-fast lookup, including missing and relocated corners.
 			std::vector<int> lookup(extent, -1);
 			std::ifstream nodes(root+"grid.bin", std::ios::binary);
@@ -218,6 +246,21 @@ int main(int argc, char **argv)
 				blockedEnds.resize(n);
 				for (auto &end : blockedEnds)
 					checkLayer(bool(input >> end[0] >> end[1] >> end[2]));
+				if (benchmark) {
+					using Clock = std::chrono::steady_clock;
+					const unsigned hits = g.refined;
+					const auto start = Clock::now();
+					float checksum = 0;
+					for (int j = 0; j < 64; ++j) {
+						float copy[9][3], weight = total;
+						std::memcpy(copy, sum, sizeof(copy));
+						refine(g, w, p, copy, weight, false);
+						checksum += copy[0][0] + weight;
+					}
+					const double us = std::chrono::duration<double, std::micro>(Clock::now()-start).count();
+					std::printf("%u %.6f %.9g\n", g.refined-hits, us/64, checksum);
+					continue;
+				}
 				ri.selected = -2;
 				refine(g, w, p, sum, total, true);
 				std::printf("%d %.9g", ri.selected, total);

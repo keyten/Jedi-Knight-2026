@@ -656,6 +656,7 @@ cvar_t *r_lightSceneObjectSpotPCSS;
 cvar_t *r_lightSceneObjectShadowStabilize;
 cvar_t *r_lightSceneObjectDirect;
 cvar_t *r_lightSceneObjectDirectAdaptive;
+cvar_t *r_lightSceneObjectDirectCampaign;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
 cvar_t *r_lightSceneGridSparseLevels;
@@ -3068,6 +3069,7 @@ void R_Register( void )
 	r_lightSceneObjectSpotPCSS = R_CvarInt("r_lightSceneObjectSpotPCSS", "0", CVAR_LATCH, 0, 2, "Object spot penumbra from emitter and blocker depth (1 fast, 2 wide)");
 	r_lightSceneObjectShadowStabilize = R_CvarInt("r_lightSceneObjectShadowStabilize", "0", CVAR_LATCH, 0, 1, "Blend object cascades to baked SH and correct spot receiver slope");
 	r_lightSceneObjectDirect = R_CvarInt("r_lightSceneObjectDirect", "0", CVAR_LATCH, 0, 1, "Experiment: replace one split object diffuse source with projected visibility");
+	r_lightSceneObjectDirectCampaign = R_CvarInt("r_lightSceneObjectDirectCampaign", "0", CVAR_LATCH, 0, 1, "Enable OD02 moon, rectangular receivers and 192 MiB campaign files");
 	r_lightSceneObjectDirectAdaptive = R_CvarInt("r_lightSceneObjectDirectAdaptive", "0", CVAR_LATCH, 0, 1, "Allow OD02 projected object diffuse with an adaptive LightScene grid");
 	r_lightSceneGridGuard = R_CvarInt("r_lightSceneGridGuard", "0", CVAR_LATCH, 0, 1, "Protect object diffuse against grid DC mismatch (LightScene 2/grid 1)");
 	r_lightSceneGrid = R_CvarInt("r_lightSceneGrid", "0", CVAR_LATCH, 0, 2, "LightScene 2 object diffuse: 0 legacy, 1 experimental L2, 2 reserved (vid_restart)");
