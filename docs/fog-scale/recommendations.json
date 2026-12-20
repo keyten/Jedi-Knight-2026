@@ -1,0 +1,332 @@
+{
+  "hoth2": {
+    "panel-5904-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-5905-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    }
+  },
+  "taspir1": {
+    "panel-9607-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9608-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9609-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9611-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9612-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9613-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9614-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9615-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9616-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9617-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9618-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9619-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9620-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9621-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9622-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9623-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9624-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9625-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9626-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9627-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9628-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9632-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9634-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9635-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9636-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9638-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9642-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9643-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9647-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9648-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9651-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9652-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9653-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9654-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9679-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9687-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9690-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9692-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9695-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9696-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    },
+    "panel-9705-0": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.05
+    }
+  },
+  "t1_rail": {
+    "rail-4642": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4643": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4644": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4645": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4646": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4647": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4648": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4649": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4650": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4651": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    },
+    "rail-4652": {
+      "channels": {
+        "fog": true
+      },
+      "fogScale": 0.3
+    }
+  }
+}

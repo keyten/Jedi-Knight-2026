@@ -12,7 +12,7 @@ from embreex.rtcore_scene import EmbreeScene
 from embreex.mesh_construction import TriangleMesh
 
 from tools.rend2.relight_probe import bspdata as bsp
-from .export_lightscene import check
+from .export_lightscene import check, load_scene
 
 PI = np.pi
 RAYS = 32
@@ -228,7 +228,7 @@ def stats(x):
 
 def generate(name, files, relocate=False, *, pilot_points=None, output=None):
     scene_bytes = (ROOT/(name+".lightscene.json")).read_bytes()
-    scene = json.loads(scene_bytes)
+    scene = load_scene(scene_bytes)
     check(scene)
     data = bsp.read_member(files, "maps/"+name+".bsp")
     if scene["map"] != name or scene["bspSha256"] != sha(data):
