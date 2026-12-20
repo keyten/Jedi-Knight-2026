@@ -780,6 +780,9 @@ extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
 extern cvar_t *r_lightSceneGrid;
+extern cvar_t *r_lightSceneObjectSunDisk;
+extern cvar_t *r_lightSceneObjectSpotPCSS;
+extern cvar_t *r_lightSceneObjectShadowStabilize;
 extern cvar_t *r_lightSceneObjectDirect;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
@@ -5027,6 +5030,7 @@ typedef struct trGlobals_s {
 	// of pointShadowArrayImage, and the face view projections of this scene
 	FBO_t					*shadowCubeLayerFbo[MAX_DLIGHTS];
 	GLuint					shadowCubeViewTex[MAX_DLIGHTS];
+	image_t objectSpotDepth; // non-comparing view of the same D16 storage
 	float					shadowCubeLayerViewProj[MAX_DLIGHTS][6][16];
 	FBO_t					*textureScratchFbo[2];
 	FBO_t                   *quarterFbo[2];

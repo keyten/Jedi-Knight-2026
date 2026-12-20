@@ -11,6 +11,14 @@ def main():
         p.add_argument("--"+k, type=Path, required=True)
     p.add_argument("--mode", type=int, default=1, choices=(0, 1))
     p.add_argument("--stress", action="store_true")
+    p.add_argument("--soft", type=int, choices=(0, 1, 2), default=0)
+    p.add_argument("--stable", action="store_true")
+    p.add_argument("--disk", action="store_true")
+    p.add_argument("--bench", type=int, default=0, help="target frames per case")
+    p.add_argument("--width", type=int, default=416)
+    p.add_argument("--cross", action="store_true", help="force first cascade transition into camera sweep")
+    p.add_argument("--fps", type=int, default=250)
+    p.add_argument("--clocks", action="store_true", help="record NVIDIA clocks and temperature during SP")
     args = p.parse_args()
     run = args.run.resolve()
     run.mkdir(parents=True, exist_ok=False)
@@ -31,14 +39,42 @@ def main():
                r_sunShadowMode=1, r_forceSun=1, r_shadows=2, r_spotLights=1, r_spotLightShadows=1, r_spotLightCookies=2,
                r_specularMapping=1, r_shaderProgramLazy=1, r_shaderProgramCache=1, r_shaderCompileProcesses=0,
                r_motionBlur=0, con_notifytime=-1)
+    cfg.update(r_lightSceneObjectSpotPCSS=args.soft, r_lightSceneObjectSunDisk=int(args.disk),
+               r_lightSceneObjectShadowStabilize=int(args.stable), r_lightSceneGridRefine=0,
+               r_customwidth=args.width, r_customheight=args.width*9//16,
+               com_maxfps=args.fps, com_maxfpsMinimized=args.fps, com_maxfpsUnfocused=args.fps)
+    if args.cross:
+        cfg.update(r_shadowCascadeZFar=480, r_shadowCascadeZBias=-2,
+                   r_shadowCascadeBlend=.25, r_shadowSunAngularDiameter=1.2)
     (home/"openjk_sp.cfg").write_text("".join(f'set {k} "{v}"\n' for k, v in cfg.items()))
-    commands = ["wait 15"]
+
+    def profile(label):
+        if not args.bench:
+            return []
+        return ["r_lightSceneGridTrace 0", "wait 36", "echo OD_BEGIN_"+label,
+                "developer 1", "r_particleProfile 2", "r_particleTest profile-reset", "developer 0",
+                "r_speeds 100", "r_lightSceneGridProfile 1", "wait "+str(2*args.bench),
+                "r_speeds 0", "r_lightSceneInfo", "r_lightSceneGridProfile 0",
+                "developer 1", "r_particleTest profile-dump", "developer 0", "r_particleProfile 0",
+                "echo OD_END_"+label, "r_lightSceneGridTrace 1"]
+
+    intro = ["wait 15"]
     for name, pos in [("t3_hevil", "512 448 1826 0 0"), ("t3_stamp", "-4836 1088 584 0 0")]:
+        commands = ["d_npcfreeze 0"]
         commands.extend(["set helpUsObi 1", "devmap "+name, "wait 100", "fixedtime 16", "cam_disable",
                          "lock_disable", "exitview", "god", "notarget", "noclip", "cg_draw2D 0",
-                         "cg_thirdPerson 1", "cg_thirdPersonRange 96", "setviewpos "+pos,
+                         "cg_thirdPerson 1", "cg_thirdPersonVertOffset 0", "cg_thirdPersonRange 96", "setviewpos "+pos,
                          "wait 110", "setviewpos "+pos, "wait 35", "r_lightSceneGridGuard", "r_lightSceneObjectDirect",
                          "r_lightSceneInfo", "screenshot_tga "+name, "wait 6"])
+        commands += profile(name+"_solo")
+        if args.cross and name == "t3_hevil":
+            for distance in (68, 78, 86, 94, 104, 114):
+                commands.extend([f"cg_thirdPersonRange {distance}", "wait 55",
+                                 f"screenshot_tga cross{distance}", "wait 4"])
+            for distance in (68, 86, 114):
+                commands.extend(["r_shadowDebug 1", f"cg_thirdPersonRange {distance}",
+                                 "wait 56", f"screenshot_tga cascade{distance}", "wait 4"])
+            commands.extend(["r_shadowDebug 0", "cg_thirdPersonRange 96", "wait 48"])
         if args.stress:
             if name == "t3_stamp":
                 commands.extend(["r_forwardPlusMaxShadowLights 0", "wait 30",
@@ -48,9 +84,15 @@ def main():
             for offset in (-22, 22):
                 commands.extend([f"setviewpos {x-64} {y+offset} {z} 0 0", "wait 6",
                                  "npc spawn stormtrooper", "wait 14"])
-            commands.extend(["setviewpos "+pos, "wait 20", "r_lightSceneInfo",
+            commands.extend(["d_npcfreeze 1", "setviewpos "+pos, "wait 60", "r_lightSceneInfo",
                              "screenshot_tga "+name+"-actors", "wait 8"])
-    (home/"autoexec_sp.cfg").write_text("\n".join(commands+["echo OD_DONE", "quit", ""]))
+            commands += profile(name+"_actors")
+            commands += ["cg_thirdPersonRange 68", "cg_thirdPersonVertOffset -14", "wait 55",
+                         "screenshot_tga "+name+"-near", "wait 4"]
+            commands += profile(name+"_near")
+        (home/(name+".cfg")).write_text("\n".join(commands+[""]))
+        intro.extend(["exec "+name+".cfg", "wait 5"])
+    (home/"autoexec_sp.cfg").write_text("\n".join(intro+["echo OD_DONE", "quit", ""]))
     cmd = [str(run/"openjk_sp.x86_64.exe")]
     for k, v in dict(r_hiddenWindow=1, r_offscreenPresent=1, r_fullscreen=0,
                      cl_renderer="rdsp-rend2", fs_basepath=args.game.resolve(),
@@ -59,8 +101,27 @@ def main():
         cmd += ["+set", k, str(v)]
     si = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE)
     with (run/"console.txt").open("w") as log:
-        subprocess.run(cmd, cwd=run, startupinfo=si, stdout=log, stderr=subprocess.STDOUT,
-                       timeout=420, check=True)
+        if args.clocks:
+            import time
+            with (run/"clocks.csv").open("w") as samples, subprocess.Popen(
+                    cmd, cwd=run, startupinfo=si, stdout=log, stderr=subprocess.STDOUT) as sp:
+                deadline = time.monotonic()+780
+                try:
+                    while sp.poll() is None:
+                        subprocess.run(["nvidia-smi", "--format=csv,noheader,nounits",
+                                        "--query-gpu=timestamp,clocks.gr,clocks.mem,temperature.gpu,power.draw"],
+                                       cwd=run, startupinfo=si, stdout=samples, check=True, timeout=10)
+                        if time.monotonic() > deadline:
+                            raise subprocess.TimeoutExpired(cmd, 780)
+                        time.sleep(.25)
+                    if sp.returncode:
+                        raise subprocess.CalledProcessError(sp.returncode, cmd)
+                finally:
+                    if sp.poll() is None:
+                        sp.kill()
+        else:
+            subprocess.run(cmd, cwd=run, startupinfo=si, stdout=log, stderr=subprocess.STDOUT,
+                           timeout=780, check=True)
     text = (home/"qconsole.log").read_text(errors="replace")
     if args.stress and args.mode and not all(t in text for t in ("source 150 slot -1", "source 150 slot 0")):
         raise RuntimeError("missing spot budget transition")
