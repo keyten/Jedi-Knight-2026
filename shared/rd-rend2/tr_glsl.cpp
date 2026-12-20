@@ -4707,6 +4707,8 @@ static int GLSL_LoadGPUProgramLightAll(
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_EMITTER_PROBES\n");
 					if (r_characterLighting->integer)
 						Q_strcat(extradefines, sizeof(extradefines), va("#define CHARACTER_SOURCES %d\n", r_characterLightSources->integer));
+					if (R_SceneGridRequested() && r_lightSceneObjectDirect->integer && !r_emitterLightProbes->integer && !r_characterLighting->integer)
+						Q_strcat(extradefines, sizeof(extradefines), "#define USE_OBJECT_DIRECT\n");
 					if (r_lightReconEntities->integer || R_SceneGridRequested())
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_RECON_ENTITY_IRRADIANCE\n");
 					Q_strcat(extradefines, sizeof(extradefines), va("#define ENTITY_GRID_LDR_RANGE %d.0\n", MAXLIGHTMAPS));

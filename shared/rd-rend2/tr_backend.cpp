@@ -3697,6 +3697,9 @@ static void RB_UpdateLightsConstants(gpuFrame_t *frame, const trRefdef_t *refdef
 		if (dlight->spotShadowSlot >= 0 && dlight->spotShadowSlot < MAX_DLIGHT_SHADOWS)
 			memcpy(lightsBlock.spotShadowVP[dlight->spotShadowSlot], dlight->spotShadowVP, sizeof(matrix_t));
 	}
+	if (r_lightSceneObjectDirect->integer && !(refdef->rdflags & RDF_NOWORLDMODEL) &&
+		refdef->objectSpotSlot >= 0 && refdef->objectSpotSlot < MAX_DLIGHT_SHADOWS)
+		memcpy(lightsBlock.spotShadowVP[refdef->objectSpotSlot], refdef->objectSpotVP, sizeof(matrix_t));
 	// TODO: Add pshadow data
 
 	tr.lightsUboOffset = RB_AppendConstantsData(

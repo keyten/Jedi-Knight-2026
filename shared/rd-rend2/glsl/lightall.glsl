@@ -76,10 +76,10 @@ layout(std140) uniform Entity
 	vec4 u_GridParams;
 	vec4 u_GridMinimum;
 	vec4 u_GridScale;
-	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES)
+	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EntitySun;
 	#endif
-	#if defined(USE_EMITTER_PROBES)
+	#if defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EmitterSH[9];
 	vec4 u_EmitterProbeParams;
 	#endif
@@ -568,10 +568,10 @@ layout(std140) uniform Entity
 	vec4 u_GridParams;
 	vec4 u_GridMinimum;
 	vec4 u_GridScale;
-	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES)
+	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EntitySun;
 	#endif
-	#if defined(USE_EMITTER_PROBES)
+	#if defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EmitterSH[9];
 	vec4 u_EmitterProbeParams;
 	#endif
@@ -1587,6 +1587,9 @@ void SSGIWriteRadiance(in vec3 litColor, in vec3 emissiveLinear, in vec3 stageCo
 
 struct SunCascadeResult
 {
+#ifdef USE_OBJECT_DIRECT
+	float objectCoverage;
+#endif
 	float visibility;
 	float rawDepth;
 	float fixedPcf;
@@ -1848,6 +1851,9 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 	result.penumbraWorld = 0.0;
 	result.biasWorld = u_ShadowBias.x + normalOffset;
 	result.cascade = float(cascade);
+#ifdef USE_OBJECT_DIRECT
+	result.objectCoverage = 0.0;
+#endif
 #if defined(USE_PCSS_CHARACTER_LAYERS) || defined(USE_SUN_SHADOW_SPLIT)
 	result.layers = 0.0;
 #endif
@@ -1868,6 +1874,9 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 		return result;
 	}
 
+	#ifdef USE_OBJECT_DIRECT
+	result.objectCoverage = 1.0;
+#endif
 	float angle = ShadowStableAngle(worldPosition);
 	int blockerSamples, filterSamples;
 	ShadowSampleCounts(blockerSamples, filterSamples);
@@ -2019,6 +2028,9 @@ SunCascadeResult MixSunCascadeResults(in SunCascadeResult a,
 	r.penumbraWorld = mix(a.penumbraWorld, b.penumbraWorld, t);
 	r.biasWorld = mix(a.biasWorld, b.biasWorld, t);
 	r.cascade = mix(a.cascade, b.cascade, t);
+#ifdef USE_OBJECT_DIRECT
+	r.objectCoverage = min(a.objectCoverage, b.objectCoverage);
+#endif
 #if defined(USE_PCSS_CHARACTER_LAYERS) || defined(USE_SUN_SHADOW_SPLIT)
 	r.layers = max(a.layers, b.layers);
 #endif
@@ -2090,6 +2102,9 @@ SunCascadeResult sunShadowModern(in vec3 viewDir,
 	}
 
 	float farFade = smoothstep(u_ShadowSplits.w, u_ShadowSplits.z, viewDepth);
+	#ifdef USE_OBJECT_DIRECT
+	if (farFade > 0.0) result.objectCoverage = 0.0;
+#endif
 	result.visibility = mix(result.visibility, 1.0, farFade);
 	return result;
 }
@@ -6347,6 +6362,62 @@ void main()
 		// lobe. The independently sourced reflection, sun and dynamic passes
 		// retain their original inputs.
 		diffuseAmbientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb * AO;
+#if defined(USE_OBJECT_DIRECT) && !defined(USE_MD3_INSTANCING)
+		// Full SH remains the fallback. Only replace it for a valid projection.
+		if (u_GridMinimum.w == -0.5 && u_EmitterProbeParams.w < -0.5)
+		{
+			vec3 P = u_ViewOrigin - viewDir;
+			vec3 rgb = vec3(u_EmitterSH[0].w, u_EmitterSH[1].w, u_EmitterSH[2].w);
+			vec3 dir = u_EmitterProbeParams.xyz;
+			bool valid = false;
+#if defined(USE_SHADOWMAP) && defined(USE_SHADOWS2) && !defined(USE_RT_SHADOWS)
+			if (u_EmitterProbeParams.w == -1.0 && dot(dir, primaryLightDir) > 0.999999 &&
+				sunInfo.objectCoverage > 0.99 && u_ShadowDebug.x == 0.0)
+			{
+				rgb *= cascadeShadow;
+				valid = true;
+			}
+#endif
+#if defined(USE_DSHADOWS)
+			if (u_EmitterProbeParams.w <= -2.0)
+			{
+				int slot = int(-2.0-u_EmitterProbeParams.w);
+				vec4 clip = u_SpotShadowVP[slot] * vec4(P, 1.0);
+				vec3 delta = dir-P;
+				float dist = length(delta);
+				vec4 cone = vec4(u_EmitterSH[3].w, u_EmitterSH[4].w, u_EmitterSH[5].w, u_EmitterSH[6].w);
+				float inner = u_EmitterSH[7].w;
+				float radius = u_EmitterSH[8].w;
+				vec4 cookie = vec4(abs(inner), -2.0, u_GridAmbient[0].w, u_GridAmbient[1].w);
+				dir = delta/max(dist, 1e-5);
+				float t = clamp((dot(-dir, cone.xyz)-cone.w)/max(abs(inner)-cone.w, 1e-6), 0.0, 1.0);
+				if (inner > 0.0) t = t*t*(3.0-2.0*t);
+				if (dist >= u_GridAmbient[2].w || t == 0.0)
+				{
+					valid = true;
+					rgb = vec3(0.0);
+				}
+				else if (clip.w > 0.0 && all(lessThan(abs(clip.xyz), vec3(clip.w))) &&
+					(cookie.z < 0.0 || (u_LightCookieParams.x > 0.5 && !R_CompareOriginal(RC_SPOTCOOKIES))))
+				{
+					float f = cone.w / sqrt(max(1.0-cone.w*cone.w, 1e-6));
+					rgb *= t * SpotCookie(-dir, cone, cookie, length(viewDir)) / (dist*dist+radius*radius);
+					rgb *= SpotShadow(u_ShadowMap2, P+dir*min(0.25, dist*0.002), slot, f);
+					valid = true;
+				}
+			}
+#endif
+			if (valid)
+			{
+				vec3 residual = u_EmitterSH[0].rgb*0.282094792 +
+					0.488602512*(-N.y*u_EmitterSH[1].rgb+N.z*u_EmitterSH[2].rgb-N.x*u_EmitterSH[3].rgb) +
+					1.092548431*(N.x*N.y*u_EmitterSH[4].rgb-N.y*N.z*u_EmitterSH[5].rgb-N.x*N.z*u_EmitterSH[7].rgb) +
+					0.315391565*(3.0*N.z*N.z-1.0)*u_EmitterSH[6].rgb +
+					0.546274215*(N.x*N.x-N.y*N.y)*u_EmitterSH[8].rgb;
+				diffuseAmbientColor = max(vec3(0.0), residual+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
+			}
+		}
+#endif
 #ifdef USE_LIGHTSCENE_GRID
 #if defined(USE_SABER_GRID) && !defined(USE_MD3_INSTANCING)
 		if (u_GridMinimum.w == -0.5) diffuseAmbientColor += bladeFill * AO;

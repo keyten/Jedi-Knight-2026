@@ -29,7 +29,15 @@ struct Stats {
 	double us = 0;
 	vec3_t dc{}, direction{};
 };
+struct Split {
+	float residual[9][3], direct[9][3];
+};
+static_assert(sizeof(Split) == 216, "object direct v1 stride");
+
 struct Grid : Stats {
+	std::vector<Split> split;
+	int source = -1;
+	LightScene::View view;
 	std::vector<Node> nodes;
 	std::vector<int> lookup;
 	std::vector<Placement> positions;
@@ -137,6 +145,48 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	return result;
 }
 
+// Optional, independently validated sidecar. Never reject the base grid.
+void loadSplit(Grid &g, const LightScene::View &view)
+{
+	const auto root = "maps/" + view->world.map + "/lighting/";
+	const size_t size = 136 + sizeof(Split)*g.nodes.size();
+	if (size > 128*1024*1024) return;
+	auto raw = readFile(root+"grid.od1", int(size), true);
+	if (raw.size() != size || memcmp(raw.data(), "OD01", 4) ||
+		std::string(raw.data()+4, 64) != digest(readFile(root+"grid.json", 4096)) ||
+		std::string(raw.data()+68, 64) != LightScene::Hash(raw.data()+132, size-132)) return;
+	int32_t index;
+	memcpy(&index, raw.data()+132, 4);
+	index = LittleLong(index);
+	if (index == -1)
+	{
+		if (view->directionalKind != "sun") return;
+	}
+	else
+	{
+		if (unsigned(index) >= view->sources.size()) return;
+		const auto &s = view->sources[index];
+		if (s.kind != "spot" || !s.channels[LightScene::Objects] ||
+			!s.channels[LightScene::Direct] || !s.channels[LightScene::Shadows]) return;
+	}
+	std::vector<Split> split(g.nodes.size());
+	memcpy(split.data(), raw.data()+136, size-136);
+	for (size_t i = 0; i < split.size(); ++i)
+		for (int k = 0; k < 9; ++k)
+			for (int c = 0; c < 3; ++c)
+			{
+				auto &a = split[i].residual[k][c], &b = split[i].direct[k][c];
+				a = LittleFloat(a);
+				b = LittleFloat(b);
+				if (!std::isfinite(a) || !std::isfinite(b) || fabs(a)>1e10 || fabs(b)>1e10 ||
+					fabs(a+b-g.nodes[i].sh[k][c]) > 2e-5*(1+fabs(a)+fabs(b))) return;
+			}
+	g.split.swap(split);
+	g.source = index;
+	g.view = view;
+	ri.Printf(PRINT_ALL, "ObjectDirect split loaded: source %d, %d nodes\n", index, int(g.nodes.size()));
+}
+
 void publish(const LightScene::View &view)
 {
 	current = {};
@@ -149,6 +199,9 @@ void publish(const LightScene::View &view)
 	if (r_lightReconUse->integer || r_characterLighting->integer || r_emitterLightProbes->integer)
 	{ current.reason = "conflicting recon, independent character or live emitter probes"; return; }
 	try { current = load(*view, *tr.world); }
+	catch (const std::exception &e) { current.reason = std::string("grid: ")+e.what(); return; }
+	if (!r_lightSceneObjectDirect->integer) return;
+	try { loadSplit(current, view); }
 	catch (const std::exception &e) { current.reason = "grid: "; current.reason += e.what(); }
 }
 
@@ -223,7 +276,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 	}
 	const bool guarded = r_lightSceneGridGuard->integer != 0;
 	const bool probes = w.entityGridL1 && w.entityGridAmbient && R_EntityLightProbesWanted() && !R_CompareOff(RC_ENTITYLIGHTGRID);
-	float sum[9][3]{}, total = 0, legacy = 0, valid = 0;
+	float residual[9][3]{}, sum[9][3]{}, total = 0, legacy = 0, valid = 0;
 	for (int mask = 0; mask < 8; ++mask)
 	{
 		vec3_t end;
@@ -268,6 +321,10 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 		const auto &node = g.nodes[g.lookup[index]];
 		for (int k = 0; k < 9; ++k)
 			for (int c = 0; c < 3; ++c) sum[k][c] += weight*node.sh[k][c];
+		if (g.view)
+			for (int k = 0; k < 9; ++k)
+				for (int c = 0; c < 3; ++c)
+					residual[k][c] += weight*g.split[g.lookup[index]].residual[k][c];
 		total += weight;
 	}
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
@@ -289,6 +346,8 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key)
 	{
 		float *dst = k < 3 ? block.gridAmbient[k] : k < 6 ? block.gridDirected[k-3] : block.gridDirection[k-6];
 		VectorScale(sum[abs(order[k])], (order[k]<0 ? -scale : scale), dst);
+		// Live emitter probes and LightScene grid are mutually exclusive.
+		if (g.view) VectorScale(residual[abs(order[k])], (order[k]<0 ? -scale : scale), block.emitterSH[k]);
 	}
 	// Leave the L1 direction available to the existing specular and IBL paths.
 	if (probes)
@@ -333,6 +392,20 @@ void probe()
 }
 } // namespace SceneGrid
 
+int R_ObjectSpotIndex(const trRefdef_t &scene)
+{
+	const auto &g = SceneGrid::current;
+	if (!r_lightSceneObjectDirect->integer || !g.view || g.source < 0 ||
+		!R_ForwardPlusActive() || r_dlightMode->integer != 2) return -1;
+	for (int i = 0; i < scene.num_dlights; ++i)
+	{
+		const auto &l = scene.dlights[i];
+		if ((l.areaFlags & LS_LOCAL) && l.areaId == -2-g.source && R_SpotProjectedShadow(&l) &&
+			(g.view->sources[g.source].cookiePath.empty() || l.cookieLayer >= 0)) return i;
+	}
+	return -1;
+}
+
 bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRefdef_t &scene)
 {
 	auto &g = SceneGrid::current;
@@ -349,6 +422,37 @@ bool R_SceneGridSample(EntityBlock &block, const trRefEntity_t &ent, const trRef
 	const bool log = r_lightSceneGridTrace->integer && ent.e.ghoul2;
 	const unsigned styles = g.styles, insufficient = g.insufficient, blocked = g.blocked, rejected = g.rejected;
 	bool ok = SceneGrid::sample(block, ent, key);
+	if (ok && g.view)
+	{
+		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
+		const auto &v = *g.view;
+		if (g.source < 0)
+		{
+			const auto &d = v.toEmitter, &rgb = v.directionalColorY1;
+			VectorSet4(block.emitterProbeParams, d.x, d.y, d.z, -1.f);
+			block.emitterSH[0][3] = rgb.x*v.directNormalLux*scale;
+			block.emitterSH[1][3] = rgb.y*v.directNormalLux*scale;
+			block.emitterSH[2][3] = rgb.z*v.directNormalLux*scale;
+		}
+		else if (scene.objectSpotSlot >= 0 && scene.objectSpotIndex >= 0 &&
+			scene.objectSpotIndex < scene.num_dlights)
+		{
+			const auto &s = v.sources[g.source];
+			const auto &l = scene.dlights[scene.objectSpotIndex];
+			const float power = s.peakCandela*v.worldUnitsPerMeter*v.worldUnitsPerMeter*scale;
+			VectorSet4(block.emitterProbeParams, l.origin[0], l.origin[1], l.origin[2], -2.f-scene.objectSpotSlot);
+			block.emitterSH[0][3] = s.colorY1.x*power;
+			block.emitterSH[1][3] = s.colorY1.y*power;
+			block.emitterSH[2][3] = s.colorY1.z*power;
+			for (int i = 0; i < 3; ++i) block.emitterSH[3+i][3] = l.spotDir[i];
+			block.emitterSH[6][3] = l.spotCosOuter;
+			block.emitterSH[7][3] = s.falloff == LightScene::Falloff::Smoothstep ? l.spotCosInner : -l.spotCosInner;
+			block.emitterSH[8][3] = l.emitterRadius;
+			block.gridAmbient[0][3] = float(l.cookieLayer);
+			block.gridAmbient[1][3] = l.cookieRoll;
+			block.gridAmbient[2][3] = l.radius;
+		}
+	}
 	if (log)
 	{
 		bool evaluated = r_lightSceneGridGuard->integer && (ok || g.rejected != rejected);
