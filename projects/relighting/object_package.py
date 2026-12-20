@@ -57,6 +57,12 @@ def verify(name, root, layers, split, manifest):
     cpu.require(not peaks(p["labels"],dc).any() and not (abs(dc)>abs(p["base"][:,0]-p["truth"][:,0])+1e-6).any()
                 and not (np.isfinite(p["new"][:,0]) & ~np.isfinite(dc)).any())
     test = d["testAfter"][:,0]-d["testBefore"][:,0]
+    if "blind" in d.files:
+        valid = np.isfinite(d["testBefore"][:,0])
+        cpu.require(np.array_equal(valid,np.isfinite(d["testAfter"][:,0])) and
+                    np.all(test[valid]<=1e-6))
+        cpu.require(np.array_equal(np.isfinite(d["before"][:,0]),np.isfinite(d["after"][:,0])) and
+                    not (d["after"][:,0]>d["before"][:,0]+1e-6).any())
     return dict(**receipt, calibrated=int(mask.sum()), fixed=int((before>original+1e-6).sum()),
                 changed=record["calibration"]["changed"], shBytes=path.stat().st_size,
                 test=int(np.isfinite(test).sum()), better=int((test < -1e-6).sum()),

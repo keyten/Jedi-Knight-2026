@@ -1,4 +1,4 @@
-"""Calibrate on a promoted holdout with CPU and actual SP visibility constraints."""
+"""Limit spill from SH1 repairs using visible stencils and local scene traces."""
 import argparse
 import json
 import shutil
@@ -7,15 +7,16 @@ from pathlib import Path
 
 import numpy as np
 from scipy.optimize import linprog
-from scipy.sparse import csr_matrix, eye, hstack
+from scipy.sparse import csr_matrix, eye, hstack, vstack
+from scipy.stats import qmc
 
 from . import full_grid, motion_repair as mr
 from .campaign_points import ag, bg, cpu, digest, write
 from tools.rend2.grid_peaks_fit import observations, weights
 
 
-def solve(rows, energy, extended=False):
-    # Bound each vertex's change in non-solar DC. Minimize total absolute gain
+def solve(rows, energy, extended=False, guards=()):
+    # Bound each vertex's change in non-solar DC. Minimize field displacement
     # and penalize interval violations before energy changes.
     keys = sorted({k for w, e, lim in rows if abs(e) > lim for k in w})
     if not keys:
@@ -25,7 +26,8 @@ def solve(rows, energy, extended=False):
         keys = sorted(affected | {k for w,_,_ in rows if affected.intersection(w) for k in w})
     index = {k:i for i, k in enumerate(keys)}
     rr, cc, vv, bounds = [], [], [], []
-    for w, err, lim in rows:
+    penalty = []
+    for j, (w, err, lim) in enumerate([*rows, *guards]):
         if not np.isfinite(err+lim):
             continue
         for k, a in w.items():
@@ -35,16 +37,23 @@ def solve(rows, energy, extended=False):
                 vv.append(a*energy[k])
         if rr and rr[-1] == len(bounds):
             bounds.append([lim-err, lim+err])
+            penalty.append(1e7 if j < len(rows) else 8.)
     m, n = len(bounds), len(keys)
     matrix = csr_matrix((vv, (rr, cc)), shape=(m, n))
-    from scipy.sparse import vstack
-    A = vstack([hstack([matrix,-matrix,-eye(m)]), hstack([-matrix,matrix,-eye(m)])])
-    if not extended:
-        result = linprog(np.r_[np.ones(2*n), np.full(m,1e7)], A_ub=A,
-                         b_ub=np.array(bounds).T.ravel(), bounds=(0.,.45))
-    else:
-        result = linprog(np.r_[np.tile(np.maximum(.0003,energy[keys]),2), np.full(m, 1e7)], A_ub=A,
-                     b_ub=np.array(bounds).T.ravel(), bounds=[(0.,max(.45, .01/max(1e-9,energy[k]))) for k in keys]+[(0.,1.)]*n+[(0.,None)]*m)
+    # Penalize changes in the reconstructed field, including cancellations
+    # on shared corners. Minimize integrated absolute displacement, not just
+    # relative gain (which favours bright vertices with broad support).
+    cost = np.maximum(.0003, energy[keys])
+    weights = np.r_[np.tile(cost, 2), penalty, np.where(np.asarray(penalty)>8., 4., .25)]
+    limit = np.array(bounds).T.ravel()
+    A = vstack([hstack([matrix,-matrix,-eye(m),csr_matrix((m,m))]),
+                hstack([-matrix,matrix,-eye(m),csr_matrix((m,m))]),
+                hstack([matrix,-matrix,csr_matrix((m,m)),-eye(m)]),
+                hstack([-matrix,matrix,csr_matrix((m,m)),-eye(m)])])
+    result = linprog(weights, A_ub=A, b_ub=np.r_[limit,np.zeros(2*m)],
+                     bounds=[(0.,max(.45,.01/max(1e-9,energy[k]))) for k in keys]
+                            +[(0.,1.)]*n+[(0.,None)]*(2*m),
+                     options={"primal_feasibility_tolerance":1e-9})
     cpu.require(result.success)
     return dict(zip(keys, result.x[:n]-result.x[n:2*n]))
 
@@ -83,6 +92,7 @@ def build(payload):
         return np.array([q for q in points if scene.valid(q) and tuple(q) not in lookup]).reshape(-1,3)
     hold = valid(training+[2.125,-1.625,1.375])
     lookup.update(map(tuple,hold))
+    # The historical jitter set is now constrained. Keep its NPZ keys for compatibility.
     independent = valid(training+np.random.default_rng(451).uniform(-6,6,training.shape))
     def eval_points(reader, points):
         values = [reader.sample(q) for q in points]
@@ -90,12 +100,21 @@ def build(payload):
                          for v in values]).reshape(-1,10)
     def trace(points):
         return ag.metrics(scene.trace(points))[:,:10] if len(points) else np.empty((0,10))
+    lookup.update(map(tuple,independent))
+    blind = valid(np.vstack([training+np.random.default_rng(seed).uniform(-6,6,training.shape) for seed in (8573,5279,9767)]))
     target, test = trace(hold), trace(independent)
+    audit = None
+    if args.reference:
+        with np.load(args.reference/name/"validation.npz") as saved:
+            audit = dict(saved)
+        np.testing.assert_array_equal(independent,audit["independent"])
     prev = scene.reader(cpu.load(prior,scene.identity,scene.layout,scene.coarse,
                                  cpu.sha(cpu.encode(json.loads(prior.read_bytes())["settings"]))))
     bound = abs(eval_points(prev,hold)-target)
     del prev
     old_test = abs(eval_points(current,independent)-test)
+    if audit:
+        np.testing.assert_allclose(old_test,audit["testBefore"],atol=1e-8)
     old = abs(eval_points(current,hold)-target)
     mask = np.isfinite(old[:,0]+bound[:,0])
     np.testing.assert_allclose(np.stack([bound[mask],old[mask]],axis=1),
@@ -114,18 +133,55 @@ def build(payload):
                 i = index[q]
                 w[i] = w.get(i,0.)+a
         return w
-    rows = []
+    def observation(q, ref):
+        info = {}
+        val = current.sample(q, details=info)
+        if val is None:
+            return None
+        w = stencil((tuple(c["xyz"]), level["finalWeight"]*c["normalized"])
+                    for level in info["levels"] if level["finalWeight"] > 0
+                    for c in level["corners"] if c["normalized"] > 0)
+        return w, ag.metrics(val)[0]-ref[0]
+
+    rows, guards = [], []
+    explained = 0
+    if nbad and audit:
+        previous_path = args.reference/"maps"/name/"lighting/grid.sh1"
+        previous = json.loads((args.reference/name/"full.json").read_bytes())
+        cpu.require(digest(previous_path)==previous["layer"] and previous["parent"]==record["layer"])
+        baseline = json.loads(previous_path.read_bytes())
+        prior_nodes = sorted(baseline["nodes"],key=lambda r:r[:3])
+        np.testing.assert_array_equal([r[:6] for r in prior_nodes],[r[:6] for r in nodes])
+        shift_dc = ag.metrics(np.array([r[6:33] for r in prior_nodes])-np.array([r[6:33] for r in nodes]))[:,0]
     if nbad:
-        for q, ref, limit in zip(hold,target,bound):
-            info = {}
-            val = current.sample(q,details=info)
-            if val is None or not np.isfinite(limit[0]):
+        for j,(q, ref, limit) in enumerate(zip(np.vstack((hold,independent)),np.vstack((target,test)),
+                                               np.vstack((bound,old_test)))):
+            obs = observation(q, ref)
+            if obs is None:
                 continue
-            w = stencil((tuple(c["xyz"]), level["finalWeight"]*c["normalized"])
-                        for level in info["levels"] if level["finalWeight"] > 0
-                        for c in level["corners"] if c["normalized"] > 0)
-            err = ag.metrics(val)[0]-ref[0]
-            rows.append((w,err,min(limit[0]+2e-7,abs(err)+.001)))
+            w, err = obs
+            if not np.isfinite(limit[0]):
+                continue
+            if audit and j>=len(hold):
+                k = j-len(hold)
+                predicted = abs(err+sum(a*shift_dc[i] for i,a in w.items()))
+                actual = audit["testAfter"][k,0]
+                cpu.require(abs(predicted-actual)<1e-7)
+                explained += int(actual>abs(err)+1e-6)
+            rows.append((w,err,min(limit[0],abs(err))+2e-7))
+        print(name,"explained",explained,flush=True)
+        # Integrate positive error increases over a neighbourhood around
+        # each required repair. A deterministic low discrepancy pattern
+        # samples both sides of the anchor without using evaluation points.
+        offsets = 12*qmc.Halton(3, scramble=False).random(33)[1:]-6
+        anchors = hold[old[:,0]>bound[:,0]+1e-6]
+        cloud = valid((anchors[:,None,:]+offsets).reshape(-1,3))
+        for q, ref in zip(cloud,trace(cloud)):
+            obs = observation(q, ref)
+            if obs is None:
+                continue
+            w, err = obs
+            guards.append((w,err,abs(err)))
         for i, (_, corners) in records.items():
             err = before[i,0]-truth[i,0]
             rows.append((stencil(corners),err,min(abs(base[i,0]-truth[i,0])+8e-7,abs(err)+.0004)))
@@ -138,29 +194,10 @@ def build(payload):
         cpu.require(h0==record["previous"] and h1==record["layer"])
         for err, limit, block in zip(error,abs(origin),blocks):
             rows.append((weights(block),err,min(limit+6e-7,abs(err)+.0004)))
-    gain = solve(rows,energy)
-    def shift(w):
-        return sum(amount*energy[k]*gain.get(k,0.) for k,amount in w.items())
-    if any(abs(e+shift(w))>lim+2e-7 for w,e,lim in rows):
-        gain = solve(rows,energy,True)
-    # Bound localized corrections on shared vertices. Retain the simple solution
-    # unless a neighbour regresses or the peak change exceeds .04 scene units.
-    regress = any(abs(e+shift(w))>abs(e)+1e-6 for w,e,_ in rows[:int(mask.sum())])
-    if regress or any(abs(g*energy[k])>.04 for k,g in gain.items()):
-        constraints = [(w,err,min(limit,abs(err)+2e-7)) if i<int(mask.sum()) else (w,err,limit)
-                       for i,(w,err,limit) in enumerate(rows)]
-        # Unit vectors constrain the maximum change per vertex. Find the
-        # smallest feasible bound, keeping all CPU and SP intervals intact.
-        fixed = sorted({k for w,e,lim in constraints if abs(e)>lim for k in w})
-        nearby = set(fixed)
-        nearby.update(k for w,_,_ in constraints if set(fixed).intersection(w) for k in w)
-        for cap in (.002,.004,.008,.016,.032,.064,.128):
-            problem = constraints+[({k:1.},0.,cap) for k in sorted(nearby)]
-            trial = solve(problem,energy,True)
-            if all(abs(e+sum(wt*energy[k]*trial.get(k,0.) for k,wt in w.items()))<=limit+1e-7
-                   for w,e,limit in problem if np.isfinite(limit+e)):
-                gain = trial
-                break
+    gain = solve(rows, energy, extended=True, guards=guards)
+    # Only evaluate the untouched jitter set after the solution is frozen.
+    blind_ref = trace(blind)
+    blind_before = abs(eval_points(current,blind)-blind_ref)
     for i,g in gain.items():
         if g:
             nodes[i][6:33] = (nodes[i][6:33]+g*values[i]).astype("f").tolist()
@@ -170,11 +207,12 @@ def build(payload):
     reader, final, _ = mr.sample(scene,data,path,p,base)
     new = abs(eval_points(reader,hold)-target)
     new_test = abs(eval_points(reader,independent)-test)
-    np.savez(dest/"validation.npz",hold=hold,original=bound,before=old,after=new,
+    blind_after = abs(eval_points(reader,blind)-blind_ref)
+    np.savez(dest/"validation.npz",blind=blind,blindBefore=blind_before,blindAfter=blind_after,hold=hold,original=bound,before=old,after=new,
              independent=independent,testBefore=old_test,testAfter=new_test)
     err = final[:,0]-truth[:,0]
     delta = abs(err)-abs(base[:,0]-truth[:,0])
-    report = dict(old=nbad,left=int((new[:,0]>bound[:,0]+1e-6).sum()),
+    report = dict(explained=explained, jitter=int((new_test[:,0]>old_test[:,0]+1e-6).sum()),old=nbad,left=int((new[:,0]>bound[:,0]+1e-6).sum()),
                   lost=int((mask & ~np.isfinite(new[:,0])).sum()), changed=sum(bool(g) for g in gain.values()),
                   peaks=int(mr.peaks(probes["labels"],err).sum()),worse=int((delta>1e-6).sum()))
     print(name,report,flush=True)
@@ -197,6 +235,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for k in ("source","original","root","sp","dense","fixture","output"):
         parser.add_argument("--"+k,type=Path,required=True)
+    parser.add_argument("--reference",type=Path,help="Previous calibrated release for attribution checks only")
     parser.add_argument("--workers",type=int,default=3)
     parser.add_argument("--maps",nargs="+",required=True)
     args = parser.parse_args()
