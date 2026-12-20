@@ -86,6 +86,7 @@ def replay(root, pilots):
                     mismatch.append(xyz)
                 elif actual is not None:
                     diffs.append(np.max(abs(np.subtract(actual, ref)))*1e-4)
+            check(matched and max(matched) < 1e-5, name+" SH mismatch with engine visibility")
             result[name+"_"+kind] = dict(points=count, common=len(diffs), supportMismatch=mismatch,
                                          sh=percentiles(diffs), tracedSH=percentiles(matched), above1em5=sum(float(d)>1e-5 for d in diffs))
         check(result[name+"_control"]["common"] > 0, name+" no control data")
@@ -120,7 +121,9 @@ def profile(root, case):
         check(len(y) > 20, case+" missing HDR samples")
         cloth.append(dict(n=len(y), first=percentiles(y[:10]), last=percentiles(y[-10:]),
                           jumpEV=percentiles(abs(np.diff(np.log2(np.maximum(y, 1e-8)))))))
-    return dict(queries=len(times), frames=len(frames), active=len(refined), allUs=percentiles(us),
+    check(len(cloth) == 2, "missing cloth zone")
+    check(("RefineSelected 8" in text) == (case == "fine"), "unexpected mode "+case)
+    return dict(meanUs=round(float(np.mean(us)), 4) if us else None, queries=len(times), frames=len(frames), active=len(refined), allUs=percentiles(us),
                 refinedUs=percentiles(refined), frameUs=percentiles(list(frames.values())),
                 gpuMs=percentiles(gpu), gpuFrames=len(gpu), cloth=cloth)
 
@@ -131,6 +134,7 @@ if __name__ == "__main__":
     fallback(root)
     for case in ("off", "base", "fine"):
         result[case] = profile(root, case)
-    check(result["fine"]["active"] > 0, "no refined models")
+    check(result["fine"]["active"] >= 2*result["fine"]["frames"], "missing multi-model sampling")
+    check(result["base"]["active"] == 0, "unexpected base refinement")
     (root/"results.json").write_text(json.dumps(result, indent=2))
     print(json.dumps(result))
