@@ -99,7 +99,8 @@ struct SFxHelper
 	void	G2Trace( trace_t *tr, vec3_t start, vec3_t min, vec3_t max, vec3_t end, int skipEntNum, int flags );
 
 	void	AddFxToScene( refEntity_t *ent );
-	void	AddLightToScene( vec3_t org, float radius, float red, float green, float blue );
+	bool SkipWorldDiffuse(const char *owner) const;
+	void	AddLightToScene( vec3_t org, float radius, float red, float green, float blue, bool skipWorldDiffuse );
 	// rend2 spot light (optional engine / renderer extension); the point light
 	// of AddLightToScene without it
 	int		RegisterLightCookie( const char *name );	// 0 = unavailable
@@ -121,7 +122,7 @@ struct SFxHelper
 	void	AddLensWaterEvent( const vec3_t origin, int type, float strength, float radius, int lifeMs );
 	bool	CanAddFxLayer( void );
 	void	AddFxLayer( const refFxLayer_t &layer );
-	void	AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows );
+	void	AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows, bool skipWorldDiffuse );
 };
 
 extern SFxHelper	theFxHelper;

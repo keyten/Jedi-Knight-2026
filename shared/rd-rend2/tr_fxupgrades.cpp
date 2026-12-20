@@ -141,6 +141,10 @@ void AddFillLights(const vec3_t viewOrigin)
 			light.color[0], light.color[1], light.color[2], qfalse);
 		if (!dl)
 			continue;
+#ifdef FX_FILL_SKIP_WORLD_DIFFUSE
+		if (light.count == FX_FILL_SKIP_WORLD_DIFFUSE)
+			dl->areaFlags |= FX_SKIP_WORLD_DIFFUSE;
+#endif
 		dl->noShadow = light.shadows ? qfalse : qtrue;
 		++s_layerCounts[FX_LAYER_FILL_LIGHT];
 		if (R_DlightCastsShadow(dl))
@@ -401,6 +405,11 @@ void RE_AddFxLayer(const refFxLayer_t *input)
 				DistanceSquared(prev.color, layer.color) < 0.0001f)
 			{
 				prev.radius = MAX(prev.radius, layer.radius);
+#ifdef FX_FILL_SKIP_WORLD_DIFFUSE
+				// A coincident unfiltered owner keeps its world contribution.
+				if (layer.count != FX_FILL_SKIP_WORLD_DIFFUSE)
+					prev.count = layer.count;
+#endif
 				if (layer.shadows)
 					prev.shadows = qtrue;
 				return;

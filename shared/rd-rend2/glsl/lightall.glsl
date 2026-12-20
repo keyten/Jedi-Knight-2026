@@ -2986,6 +2986,7 @@ struct FPlusLight
 	int   flags;		// area lights: AREALIGHT_*; point lights: cookie layer (-1 none)
 	float halfWidth;	// area lights: along right (line: half length)
 	float halfHeight;	// area lights: along up (line: tube radius)
+	bool skipWorldDiffuse;
 	float sourceRadius;	// point lights only, finite emitter radius in world units
 	int   rtChannel;		// point lights: channel of the traced shadow (r_dlightMode 3), -1 shadow map
 };
@@ -3047,6 +3048,7 @@ FPlusLight FPlusUnpackLight(in int lightIndex, in vec4 t0, in vec4 t1)
 	light.halfWidth = t2.z;
 	light.halfHeight = t2.w;
 	vec4 t4 = light.type == 0.0 ? texelFetch(u_FPlusLights, base + 4) : vec4(0.0);
+	light.skipWorldDiffuse = t4.w > 0.5;
 	light.sourceRadius = t4.y;
 	light.rtChannel = int(t4.z + 0.5) - 1;
 	return light;
@@ -3279,7 +3281,8 @@ vec3 EvaluateDynamicLight(
 	in int rtChannel,
 	in vec4 spot,
 	in vec4 spot2,
-	in float liquidLocal)
+	in float liquidLocal,
+	in bool skipWorldDiffuse)
 {
 	#if defined(CHARACTER_SOURCES)
 	if (CharacterReceiver() && !CharacterSource(4))
@@ -3467,6 +3470,8 @@ vec3 EvaluateDynamicLight(
 	if (u_EmitterProbeParams.z > 2.5 && shadowLayer < 0 && spot2.x < -0.5)
 		reflectance = vec3(0.0);
 	#endif
+	if (skipWorldDiffuse)
+		reflectance = vec3(0.0);
 	#if defined(USE_SSGI)
 	// the diffuse lobe only (view independent), after shadows and receiver
 	// visibility: the source of the screen-space GI
@@ -4079,6 +4084,7 @@ vec3 CalcDynamicLightContribution(
 		int rtChannel = -1;
 		vec4 spot;
 		vec4 spot2;
+		bool skipWorldDiffuse;
 		if (fplus)
 		{
 			int lightIndex = FPlusLightIndex(list.x + k);
@@ -4109,6 +4115,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = light.origin;
 			lightColor = light.color;
 			lightRadius = light.radius;
+			skipWorldDiffuse = light.skipWorldDiffuse;
 			sourceRadius = light.sourceRadius;
 			shadowLayer = light.shadowSlot;
 			rtChannel = light.rtChannel;
@@ -4121,6 +4128,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = u_Lights[k].origin.xyz;
 			lightColor = u_Lights[k].color;
 			lightRadius = u_Lights[k].radius;
+			skipWorldDiffuse = u_Lights[k].physical.z > 0.5;
 			sourceRadius = u_Lights[k].physical.x;
 			spot = u_Lights[k].spot;
 			spot2 = u_Lights[k].spot2;
@@ -4146,7 +4154,7 @@ vec3 CalcDynamicLightContribution(
 		}
 #endif
 		outColor += EvaluateDynamicLight(s, lightOrigin, lightColor, lightRadius, sourceRadius,
-			shadowLayer, rtChannel, spot, spot2, liquidLocal);
+			shadowLayer, rtChannel, spot, spot2, liquidLocal, skipWorldDiffuse && u_FXVolumetricBase < -1.5);
 	}
 	return outColor;
 #endif
@@ -4242,6 +4250,7 @@ vec3 CalcDynamicLightContribution(
 		int shadowLayer;
 		vec4 spot;
 		vec4 spot2;
+		bool skipWorldDiffuse;
 		if (fplus)
 		{
 			int lightIndex = FPlusLightIndex(list.x + k);
@@ -4255,6 +4264,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = light.origin;
 			lightColor = light.color;
 			lightRadius = light.radius;
+			skipWorldDiffuse = light.skipWorldDiffuse;
 			sourceRadius = light.sourceRadius;
 			shadowLayer = light.shadowSlot;
 			spot = FPlusSpot(light, lightIndex, spot2);
@@ -4266,6 +4276,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = u_Lights[k].origin.xyz;
 			lightColor = u_Lights[k].color;
 			lightRadius = u_Lights[k].radius;
+			skipWorldDiffuse = u_Lights[k].physical.z > 0.5;
 			sourceRadius = u_Lights[k].physical.x;
 			spot = u_Lights[k].spot;
 			spot2 = u_Lights[k].spot2;
@@ -4282,6 +4293,7 @@ vec3 CalcDynamicLightContribution(
 			liquidLights++;
 		}
 #endif
+		if (skipWorldDiffuse && u_FXVolumetricBase < -1.5) continue;
 		outLight += EvaluateDynamicLightSimple(position, N, lightOrigin, lightColor,
 			lightRadius, sourceRadius, shadowLayer, spot, spot2, liquidLocal, liquidFootprint);
 	}

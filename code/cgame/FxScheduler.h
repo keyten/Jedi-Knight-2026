@@ -195,6 +195,7 @@ public:
 									//	hit zero, we are no longer used and so we can just free ourselves
 
 	char			mName[FX_MAX_PRIM_NAME];
+	char mLightOwner[MAX_QPATH] = {};
 
 	EPrimType		mType;
 

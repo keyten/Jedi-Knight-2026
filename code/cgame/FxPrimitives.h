@@ -237,6 +237,7 @@ protected:
 	// spot cone (the efx "spot" group), a point light when mSpot is false.
 	// Spot lights follow their client (bolt, or the muzzle without one) when
 	// mSpotClientID >= 0; point lights never did and still don't
+	char mOwner[MAX_QPATH] = {};
 	bool		mFireLight = false;
 	bool		mFill = false;
 	bool		mFillShadows = false;
@@ -260,25 +261,27 @@ protected:
 
 	void Draw()
 	{
+		const bool skip = theFxHelper.SkipWorldDiffuse(mOwner);
 		if ( mFill )
 		{
-			theFxHelper.AddFillLight( mOrigin1, mRefEnt.radius, mRefEnt.lightingOrigin, mFillShadows );
+			theFxHelper.AddFillLight( mOrigin1, mRefEnt.radius, mRefEnt.lightingOrigin, mFillShadows, skip );
 			return;
 		}
 		if ( mSpot )
 		{
 			// rend2 spot lights; the point light below with other renderers
 			theFxHelper.AddSpotLightToScene( mOrigin1, mSpotDir, mRefEnt.radius, mRefEnt.lightingOrigin,
-				mSpotInner, mSpotOuter, mSpotFlags, mSpotCookie, mSpotUp );
+				mSpotInner, mSpotOuter, mSpotFlags | (skip ? SPOTLIGHT_SKIP_WORLD_DIFFUSE : 0), mSpotCookie, mSpotUp );
 			return;
 		}
 		theFxHelper.AddLightToScene( mOrigin1, mRefEnt.radius,
-			mRefEnt.lightingOrigin[0], mRefEnt.lightingOrigin[1], mRefEnt.lightingOrigin[2] );
+			mRefEnt.lightingOrigin[0], mRefEnt.lightingOrigin[1], mRefEnt.lightingOrigin[2], skip );
 	}
 
 public:
 
 	CLight() { mSpot = false; mSpotClientID = -1; mSpotModelNum = -1; mSpotBoltNum = -1; mSpotCookie = 0; mSpotCookieRoll = 0.0f; VectorClear( mSpotUp ); }
+	void SetOwner(const char *owner) { Q_strncpyz(mOwner, owner, sizeof(mOwner)); }
 	void SetFireLight() { mFireLight = true; }
 	void SetFill( bool shadows ) { mFill = true; mFillShadows = shadows; }
 	virtual ~CLight() {}
