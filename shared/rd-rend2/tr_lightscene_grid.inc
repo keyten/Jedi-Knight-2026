@@ -5,6 +5,8 @@
 #include <memory>
 #include <yyjson.h>
 
+extern cvar_t *r_lightSceneGridRecovery;
+
 namespace SceneGrid {
 #include "tr_lightscene_refine.inc"
 struct Node {
@@ -414,7 +416,8 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		if (pair) pair->add(g.lookup[index], weight, pair->direct);
 		total += weight;
 	}
-	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0, pair);
+	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0, pair,
+		r_lightSceneGridRecovery->integer && !g.occluders.boxes.empty());
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))

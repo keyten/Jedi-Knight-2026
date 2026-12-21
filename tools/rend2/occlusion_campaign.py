@@ -67,7 +67,7 @@ def summarize(log,name,queries,meta):
                 accepted=int(np.isfinite(dc).sum()),refined=int(active.sum()),step=float(levels[active].min()))
 
 
-def run(base,rift,overlay,assets,binaries,output,batch,names,coverage=None,neighbors=8):
+def run(base,rift,overlay,assets,binaries,output,batch,names,coverage=None,neighbors=8,recovery=False):
     cpu.require(Path("build").resolve() in output.resolve().parents and 1<=batch<=8)
     output.mkdir(parents=True,exist_ok=True)
     verify(base,"8fb64aa5359ac167eba3ba56e23231682a8dbc571edce25035f3f4aa14fe2223")
@@ -85,7 +85,7 @@ def run(base,rift,overlay,assets,binaries,output,batch,names,coverage=None,neigh
             report = json.loads(patch.read("receipts/campaign.json"))
             cpu.require(patch.testzip() is None and report["scope"]=="rooms5-od02-patch")
             patches = report["maps"]
-            cpu.require(len(patches)==1)
+            cpu.require(patches and set(patches)<=set(meta))
             for m,record in patches.items():
                 folder = "maps/"+m+"/lighting/"
                 sh = patch.read(folder+"grid.sh1")
@@ -106,7 +106,7 @@ def run(base,rift,overlay,assets,binaries,output,batch,names,coverage=None,neigh
                 counts[name] = len(queries[name])//3
                 queries[name] = coverage_routes.candidates(layer,queries[name],neighbors)
     cfg = settings("od2")
-    cfg.update(r_lightSceneGridGuard=0,r_lightSceneGridOcclusion=1,r_lightSceneGridDetail=1,
+    cfg.update(r_lightSceneGridRecovery=int(recovery),r_lightSceneGridGuard=0,r_lightSceneGridOcclusion=1,r_lightSceneGridDetail=1,
                r_lightSceneGridHalf=1,r_lightSceneGridRect=1,r_lightSceneObjectDirectCampaign=1)
     for i in range(0,len(names),batch):
         group = names[i:i+batch]
@@ -142,6 +142,7 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("base","rift","overlay","assets","binaries","output"):
         parser.add_argument(key,type=Path)
+    parser.add_argument("--recovery",action="store_true")
     parser.add_argument("--coverage",type=Path,help="verified ObjectDirect overlay and collision-aware routes")
     parser.add_argument("--neighbors",type=int,default=8,help="nearby candidate cells per control with --coverage")
     parser.add_argument("--batch",type=int,default=4)

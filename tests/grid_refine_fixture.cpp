@@ -410,6 +410,54 @@ static void testRect()
 	checkLayer(RectGrid::evaluate(a,p,blocked)==0);
 }
 
+static void testRecovery()
+{
+	Grid g;
+	world_t w;
+	Cell cell{};
+	cell.lo = {88,88,88};
+	cell.cores = 1u<<13;
+	g.layer.cells[3].push_back(cell);
+	for (int x : {88,96,104}) {
+		Extra node{};
+		node.q = {x,88,88};
+		node.end[0] = x == 96 ? 97.f : float(x);
+		node.end[1] = node.end[2] = 88;
+		node.sh[0][0] = x == 88 ? 3.f : 100.f;
+		g.layer.nodes.push_back(node);
+	}
+	g.split.resize(g.nodes.size()+3);
+	g.split[g.nodes.size()].sh[0][0] = 2;
+	const float p[] = {92,89,89};
+	float sum[9][3]{}, residual[9][3]{}, total = 0;
+	wall = true;
+	refine(g,w,p,sum,total,false);
+	checkLayer(total == 0);
+	refine(g,w,p,sum,total,false,residual,false,nullptr,true);
+	checkLayer(total >= .25f && fabs(sum[0][0]/total-3)<1e-5 && residual[0][0]/total==2);
+	traceCount = 0;
+	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true);
+	checkLayer(traceCount == 0);
+	blockedEnds.push_back({88,88,88});
+	total = 0;
+	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true);
+	checkLayer(total == 0);
+	blockedEnds.clear();
+	wall = false;
+	g.layer.reserveOnly = g.layer.detail = true;
+	g.layer.depth = 5;
+	cell.corner[0] = 1;
+	g.layer.cells[4].push_back(cell);
+	const float q[] = {89,89,89};
+	total = 1;
+	sum[0][0] = 7;
+	refine(g,w,q,sum,total,false,nullptr,false,nullptr,true);
+	checkLayer(total == 1 && sum[0][0] == 7);
+	total = 0;
+	refine(g,w,q,sum,total,false,nullptr,false,nullptr,true);
+	checkLayer(total >= .25f && sum[0][0]/total == 3);
+}
+
 int main(int argc, char **argv)
 {
 	if (argc==4 && std::string(argv[1])=="--occlusion-bench") {
@@ -420,6 +468,7 @@ int main(int argc, char **argv)
 		verifyOcclusion(argv[2],argv[3]);
 		return 0;
 	}
+	if (argc==2 && std::string(argv[1])=="--recovery") { testRecovery(); return 0; }
 	if (argc==2 && std::string(argv[1])=="--rect") { testRect(); testOcclusion(); return 0; }
 	if (argc < 2 || argc > 4) return 2;
 	const std::string root = std::string(argv[1])+"/";

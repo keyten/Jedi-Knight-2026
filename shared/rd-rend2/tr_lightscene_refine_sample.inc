@@ -1,4 +1,4 @@
-// Fixed upper bound: nine binary searches, 72 additional point traces.
+// The normal path uses at most nine cell lookups and 72 traces.
 // Preserve the raw support for the existing guard and diagnostic path.
 static float ramp(float x)
 {
@@ -50,7 +50,8 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 #include "tr_lightscene_sun_area.inc"
 
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
-	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr)
+	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
+	bool recover = false)
 {
 	float selected = total >= .25f ? 0 : -1;
 	size_t sunCell = 0;
@@ -58,8 +59,20 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 	float fractions[4]{};
 	ObjectResidual receiver{};
 	float gain = -1;
-	for (int level = 0; level < g.layer.depth; ++level)
+	const int depth = g.layer.depth;
+	// A standalone interior tier extends a four-level layer. Preserve its
+	// original interpolation wherever a normal tier already succeeded.
+	const bool reserve = recover && g.layer.reserveOnly;
+	const bool detail = g.layer.detail && !reserve;
+	// Only after all normal tiers fail, revisit fine cells from finest to
+	// coarsest. Retain the original sun cell and the same split/SH path.
+	for (int pass = 0; pass < (recover ? 2*depth : depth); ++pass)
 	{
+		const bool retry = pass >= depth;
+		if (retry && total >= .25f) break;
+		const int level = retry ? 2*depth-1-pass : pass;
+		if (retry && level < 3) break;
+		if (reserve && level == 4 && total >= .25f) break;
 		const auto &cells = g.layer.cells[level];
 		if (cells.empty()) continue;
 		const int scale = g.layer.scale, ticks = (64*scale) >> level;
@@ -90,6 +103,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			margin = std::max(margin, m);
 		}
 		if (margin <= 0) continue;
+		if (retry && log) ri.Printf(PRINT_ALL, "GridRecovery %g\n", h);
 		if (level>=6 && gain<0 && g.rectangle.source>=0) {
 			gain = RectGrid::evaluate(g.rectangle,origin,receiver);
 			if (log) ri.Printf(PRINT_ALL,"GridRect gain %.9g source %d\n",gain,g.rectangle.source);
@@ -101,19 +115,37 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		const auto &sun = g.layer.sun;
 		vec3_t offset{};
 		const bool resolve = h <= 8 && !sun.offsets.empty();
-		for (int k = 0; k < 8; ++k)
+		for (int k = 0; k < (retry ? 64 : 8); ++k)
 		{
-			int ref = cell->corner[k];
-			if (!ref) continue;
+			int ref = 0;
 			float weight = 1;
 			vec3_t end;
-			for (int j = 0; j < 3; ++j)
-			{
-				bool high = (k & (1<<j)) != 0;
-				weight *= high ? f[j] : 1-f[j];
-				end[j] = float(lo[j])/scale+high*h;
+			if (retry) {
+				// A compact radial kernel on the surrounding 4^3 lattice.
+				// Only published adaptive samples, never a guessed wall side.
+				Point q;
+				for (int j = 0; j < 3; ++j)
+					q[j] = lo[j]+ticks*(((k>>(2*j))&3)-1);
+				const auto &nodes = g.layer.nodes;
+				auto it = std::lower_bound(nodes.begin(), nodes.end(), q,
+					[](const Extra &a, const Point &b) { return a.q < b; });
+				if (it == nodes.end() || it->q != q) continue;
+				ref = int(it-nodes.begin())+1;
+				const auto d = sunSub(origin, it->end);
+				const float r2 = float(sunDot(d,d))/(h*h);
+				if (r2 >= 4) continue;
+				const float t = 1-r2*.25f;
+				weight = t*t;
+			} else {
+				ref = cell->corner[k];
+				if (!ref) continue;
+				for (int j = 0; j < 3; ++j) {
+					bool high = (k & (1<<j)) != 0;
+					weight *= high ? f[j] : 1-f[j];
+					end[j] = float(lo[j])/scale+high*h;
+				}
+				if (weight <= 0) continue;
 			}
-			if (weight <= 0) continue;
 			const float (*sh)[3];
 			if (ref < 0)
 			{
@@ -132,7 +164,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 				h, ref, end[0], end[1], end[2], weight, int(blocked));
 			if (blocked) { ++g.blocked; continue; }
 			support += weight;
-			if (g.layer.detail && h <= 8)
+			if (detail && h <= 8)
 				for (int j = 0; j < 3; ++j)
 					offset[j] += weight*(end[j]-origin[j]);
 			if (resolve) {
@@ -150,10 +182,10 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		}
 		const bool coarse = total >= .25f;
 		float alpha = coarse ? ramp(margin)*ramp((support-.25f)*4) :
-			(margin == 1 && support >= .25f ? 1.f : 0.f);
+			((margin == 1 || retry) && support >= .25f ? 1.f : 0.f);
 		// A large first moment means the available light comes from one side.
 		// Fade towards supported parent data without dropping sole coverage.
-		if (g.layer.detail && h <= 8 && coarse && alpha > 0) {
+		if (detail && h <= 8 && coarse && alpha > 0) {
 			float drift = 0;
 			for (float x : offset) drift = std::max(drift, fabsf(x));
 			// A less supported parent cannot correct an extrapolation.

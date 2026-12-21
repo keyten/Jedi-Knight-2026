@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from projects.relighting.detail_grid import coverage
+from projects.relighting.detail_grid import coverage, interiors
 from .coverage_routes import choose, candidates
 from .occlusion_campaign import points
 
@@ -30,6 +30,21 @@ class CoverageTest(unittest.TestCase):
         for h,cells in data["levels"][1:]:
             self.assertEqual(cells,sorted(set(cells)))
             self.assertTrue(all(8<=x<16 and 0<=y<8 and 0<=z<8 for x,y,z in cells))
+
+    @patch("projects.relighting.detail_grid.bake_vertices")
+    def test_center_visibility(self,bake):
+        from itertools import product
+        # Four corners across a partition, others shifted to the visible side.
+        nodes = {q: (np.array(q)+1,) for q in product((0,8),repeat=3)}
+        scene = SimpleNamespace(reader=lambda layer:SimpleNamespace(nodes=nodes),
+                                valid=lambda p:p[0]<16,visible=lambda p,q:q[0]==1)
+        for minimum,count in ((2,8),(5,16)):
+            data = dict(settings=dict(memory=64<<20),nodes=[],
+                        levels=[[64,[]],[32,[]],[16,[]],[8,[[0,0,0],[8,0,0],[16,0,0]]]])
+            # Only the shared face and no other nodes exist in the second cell.
+            interiors(scene,data,90000,None,minimum)
+            self.assertEqual(len(data["levels"][4][1]),count)
+            self.assertEqual(data["settings"]["depth"],5)
 
     def test_order(self):
         layer = {"levels":[[1,[[x,0,0] for x in range(96)]]]}

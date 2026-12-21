@@ -33,6 +33,7 @@ struct Layer {
 	int depth = 4;
 	int scale = 1; // integer ticks per world unit, including all parent keys
 	bool detail = false;
+	bool reserveOnly = false;
 	std::string status, payloadHash;
 	size_t bytes() const {
 		size_t n = sun.bytes()+nodes.capacity()*sizeof(Extra);
@@ -120,6 +121,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	const int depth = whole(yyjson_obj_get(cfg, "depth"), 1, detail ? (half ? 9 : 7) : 4);
 	layer.depth = depth;
 	layer.detail = detail && depth > 4;
+	layer.reserveOnly = depth == 5 && yyjson_is_int(yyjson_obj_get(cfg, "interiors"));
 	if (layer.detail) whole(yyjson_obj_get(cfg, "detail"), 1, 1);
 	const int scale = layer.scale = depth > 7 ? 1 << (depth-7) : 1;
 	if (scale > 1) whole(yyjson_obj_get(cfg, "half"), 1, 1);
