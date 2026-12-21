@@ -15,19 +15,23 @@ def pack(bsp, triangles):
     return b"OC01"+cpu.sha(payload).encode()+payload
 
 
+def generate(files,name):
+    world = bg.bsp.Bsp(name,files)
+    # Reflectance does not affect the static geometry selection.
+    geometry = bg.Geometry(world,np.ones((32,3)))
+    return pack(bg.sha(bg.bsp.read_member(files,"maps/"+name+".bsp")),geometry.tri)
+
+
 def bake(root, name, output):
     cpu.require(Path("build").resolve() in output.resolve().parents)
     files = bg.bsp.archive_view()
     manifest = ag.verify(root,files)
     cpu.require(name in manifest and len(manifest)==34)
-    world = bg.bsp.Bsp(name,files)
-    # Material reflectance has no effect on the geometry selected by Geometry.
-    geometry = bg.Geometry(world,np.ones((32,3)))
-    data = pack(bg.sha(bg.bsp.read_member(files,"maps/"+name+".bsp")),geometry.tri)
+    data = generate(files,name)
     output.mkdir(parents=True,exist_ok=True)
     with (output/"grid.oc1").open("xb") as stream:
         stream.write(data)
-    print(name,len(geometry.tri),len(data),cpu.sha(data))
+    print(name,(len(data)-132)//36,len(data),cpu.sha(data))
 
 
 if __name__=="__main__":
