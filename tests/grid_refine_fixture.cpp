@@ -70,8 +70,9 @@ static struct {
 static std::vector<std::array<float, 3>> blockedEnds;
 static bool wall;
 static int traceCount;
+static unsigned retries;
 struct Trace { bool startsolid, allsolid; float fraction; };
-static Trace visibility(const float *p, const float *q)
+static Trace visibility(const float *p, const float *q, bool = false)
 {
 	++traceCount;
 	for (const auto &end : blockedEnds)
@@ -442,6 +443,24 @@ static void testRecovery()
 	total = 0;
 	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true);
 	checkLayer(total == 0);
+	blockedEnds.clear();
+	// The shifted corner behind the wall is also in the radial stencil.
+	// Reuse its blocked result, but do not retain it for a new query.
+	g.layer.cells[3].front().corner[1] = 2;
+	traceCount = 0;
+	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true);
+	const int baseline = traceCount;
+	const float saved = total;
+	checkLayer(total >= .25f && fabs(sum[0][0]/total-3)<1e-5);
+	total = 0;
+	traceCount = 0;
+	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true,true);
+	checkLayer(traceCount == baseline-1 && total == saved && fabs(sum[0][0]/total-3)<1e-5);
+	blockedEnds.push_back({88,88,88});
+	total = 0;
+	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true,true);
+	checkLayer(total == 0);
+	g.layer.cells[3].front().corner[1] = 0;
 	blockedEnds.clear();
 	wall = false;
 	g.layer.reserveOnly = g.layer.detail = true;
