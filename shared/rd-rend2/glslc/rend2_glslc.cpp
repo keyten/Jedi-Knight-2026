@@ -41,6 +41,14 @@ with glProgramBinary, as a disk cache hit. Protocol: glslc_protocol.h.
 #include <fcntl.h>
 #include <io.h>
 #define GLSLC_APIENTRY __stdcall
+
+// Request the same high-performance adapter as the game on hybrid systems.
+// The renderer still verifies the driver's identity before accepting binaries.
+extern "C"
+{
+	__declspec(dllexport) unsigned long NvOptimusEnablement = 1;
+	__declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
+}
 #else
 #define GLSLC_APIENTRY
 #endif
