@@ -2710,7 +2710,7 @@ the ankles recorded by the last traversal and update the targets. Uses the
 worldMatrix G2_GenerateWorldMatrix just built for this entity; world =
 worldMatrix (scale * model), as G2API_GetBoltMatrix does it.
 */
-static void G2_FootIKPrepare( CGhoul2Info &g2, const trRefEntity_t *ent, int time )
+static void G2_FootIKPrepare( CGhoul2Info &g2, const trRefEntity_t *ent, int time, int rdflags )
 {
 	CBoneCache *bc = g2.mBoneCache;
 	if ( !bc )
@@ -2720,7 +2720,7 @@ static void G2_FootIKPrepare( CGhoul2Info &g2, const trRefEntity_t *ent, int tim
 	SFootIK &ik = bc->mFootIK;
 
 	if ( !r_footIK || r_footIK->integer <= 0 || R_CompareOff(RC_FOOTIK) ||
-		(g2.mFlags & GHOUL2_RAG_STARTED) )
+		(rdflags & RDF_NOWORLDMODEL) || (g2.mFlags & GHOUL2_RAG_STARTED) )
 	{
 		ik.prepValid = false;
 		return;
@@ -4679,7 +4679,7 @@ void RB_TransformBones(const trRefEntity_t *ent, const trRefdef_t *refdef, int c
 		}
 		else
 		{
-			G2_FootIKPrepare(g2Info, ent, currentTime);
+			G2_FootIKPrepare(g2Info, ent, currentTime, refdef->rdflags);
 			G2_TransformGhoulBones(g2Info.mBlist, rootMatrix, g2Info, currentTime);
 		}
 

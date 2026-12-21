@@ -374,7 +374,7 @@ vec4 CalcColor(vec3 position, vec3 normal)
 	{
 		float incoming = clamp(dot(normal, u_ModelLightDir), 0.0, 1.0);
 
-		color.rgb = clamp(u_DirectedLight * incoming + u_AmbientLight, 0.0, 1.0);
+		color.rgb *= clamp(u_DirectedLight * incoming + u_AmbientLight, 0.0, 1.0);
 	}
 	else if (u_ColorGen == CGEN_DISINTEGRATION_1)
 	{
@@ -1047,6 +1047,13 @@ void main()
 		}
 	}
 #endif
+	// UI draws composite directly with display-encoded 2D art.
+	if (u_EnableTextures.y > 0.0)
+	{
+		vec3 linear = max(color.rgb, vec3(0.0));
+		color.rgb = mix(12.92 * linear, 1.055 * pow(linear, vec3(1.0 / 2.4)) - 0.055,
+			step(vec3(0.0031308), linear));
+	}
 	out_Color = color;
 	out_Glow = mix(vec4(emissive, color.a), color, u_EnableTextures.x);
 }
