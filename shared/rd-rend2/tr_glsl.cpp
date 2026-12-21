@@ -8490,9 +8490,8 @@ void GLSL_VertexAttribPointers(const VertexArraysProperties *vertexArrays)
 }
 
 
-shaderProgram_t *GLSL_GetGenericShaderProgram(int stage)
+shaderProgram_t *GLSL_GetGenericShaderProgram(const shaderStage_t *pStage)
 {
-	shaderStage_t *pStage = tess.xstages[stage];
 	int shaderAttribs = 0;
 
 	/*if ( pStage->alphaTestType != ALPHA_TEST_NONE )
@@ -8506,6 +8505,10 @@ shaderProgram_t *GLSL_GetGenericShaderProgram(int stage)
 
 	switch (pStage->rgbGen)
 	{
+		case CGEN_LIGHTING_DIFFUSE_ENTITY:
+			if (backEnd.projection2D || (backEnd.refdef.rdflags & RDF_NOWORLDMODEL))
+				shaderAttribs |= GENERICDEF_USE_RGBAGEN;
+			break;
 		case CGEN_LIGHTING_DIFFUSE:
 			shaderAttribs |= GENERICDEF_USE_RGBAGEN;
 			break;

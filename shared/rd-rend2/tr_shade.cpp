@@ -1701,7 +1701,7 @@ static bool RB_DepthOnlyVelocityPrograms( void )
 		!RB_WeatherImpactPass();
 }
 
-static shaderProgram_t *SelectShaderProgram( int stageIndex, shaderStage_t *stage, shaderProgram_t *glslShaderGroup, bool useAlphaTestGE192, bool forceRefraction )
+static shaderProgram_t *SelectShaderProgram( shaderStage_t *stage, shaderProgram_t *glslShaderGroup, bool useAlphaTestGE192, bool forceRefraction )
 {
 	uint32_t index;
 	shaderProgram_t *result = nullptr;
@@ -1913,7 +1913,7 @@ static shaderProgram_t *SelectShaderProgram( int stageIndex, shaderStage_t *stag
 	}
 	else
 	{
-		result = GLSL_GetGenericShaderProgram(stageIndex);
+		result = GLSL_GetGenericShaderProgram(stage);
 		backEnd.pc.c_genericDraws++;
 	}
 
@@ -2094,6 +2094,18 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 		if (backEnd.projection2D && pStage->decalOriginal)
 			pStage = pStage->decalOriginal;
 
+		// UI images and model previews use the generic shader without map lighting.
+		const bool uiDraw = backEnd.projection2D || (backEnd.refdef.rdflags & RDF_NOWORLDMODEL);
+		shaderStage_t uiStage;
+		if (uiDraw && pStage->glslShaderGroup == tr.lightallShader &&
+			!pStage->bundle[TB_LIGHTMAP].image[0])
+		{
+			uiStage = *pStage;
+			uiStage.glslShaderGroup = nullptr;
+			uiStage.glslShaderIndex = 0;
+			pStage = &uiStage;
+		}
+
 		// Legacy translucent fog is applied by the generic program. In those
 		// volumes, keep its alpha attenuation for projected and BSP decals.
 		shaderStage_t fogStage;
@@ -2228,7 +2240,7 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 			stateBits &= ~(GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
 		}
 
-		sp = SelectShaderProgram(stage, pStage, pStage->glslShaderGroup, useAlphaTestGE192, forceRefraction);
+		sp = SelectShaderProgram(pStage, pStage->glslShaderGroup, useAlphaTestGE192, forceRefraction);
 		if (ssdm && !backEnd.depthFill && backEnd.currentEntity != &tr.worldEntity)
 			sp = RB_SSDMModelProgram(pStage);
 		if (!RB_RockEdgeCapturing() && !ssdm)
@@ -2382,6 +2394,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 			uniformDataWriter.SetUniformFloat(UNIFORM_PORTALRANGE, tess.shader->portalRange);
 		}
 #endif
+		if (uiDraw && pStage->glslShaderGroup != tr.lightallShader &&
+			forceRGBGen == CGEN_LIGHTING_DIFFUSE_ENTITY)
+			forceRGBGen = CGEN_LIGHTING_DIFFUSE;
 		uniformDataWriter.SetUniformInt(UNIFORM_COLORGEN, forceRGBGen);
 		uniformDataWriter.SetUniformInt(UNIFORM_ALPHAGEN, forceAlphaGen);
 
@@ -2846,24 +2861,15 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 			BindEmissiveStage(pStage, uniformDataWriter, samplerBindingsWriter);
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
-		else if ( pStage->bundle[1].image[0] != 0 )
-		{
-			samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[0], 0);
-			samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[1], 1);
-
-			vec4_t enableTextures = {};
-			enableTextures[0] = (float)pStage->glow;
-			BindEmissiveStage(pStage, uniformDataWriter, samplerBindingsWriter);
-			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
-		}
 		else
 		{
-			//
-			// set state
-			//
 			samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[0], 0);
-			vec4_t enableTextures = {};
-			enableTextures[0] = (float)pStage->glow;
+			if (pStage->bundle[1].image[0])
+				samplerBindingsWriter.AddAnimatedImage(&pStage->bundle[1], 1);
+
+			const image_t *diffuse = pStage->bundle[TB_DIFFUSEMAP].image[0];
+			const bool displayEncode = uiDraw && diffuse && (diffuse->flags & IMGFLAG_SRGB);
+			vec4_t enableTextures = { (float)pStage->glow, displayEncode ? 1.0f : 0.0f };
 			BindEmissiveStage(pStage, uniformDataWriter, samplerBindingsWriter);
 			uniformDataWriter.SetUniformVec4(UNIFORM_ENABLETEXTURES, enableTextures);
 		}
