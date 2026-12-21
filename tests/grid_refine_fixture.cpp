@@ -44,6 +44,7 @@ static int32_t LittleLong(int32_t v) { return v; }
 static float LittleFloat(float v) { return v; }
 #include "tr_lightscene_object_split.inc"
 #include "tr_lightscene_rect.inc"
+#include "tr_lightscene_occlusion.inc"
 
 struct Grid {
 	int source = -1;
@@ -257,6 +258,38 @@ static void testSolarCorrection(Grid &g, const world_t &w)
 	}
 }
 
+static void testOcclusion()
+{
+	const std::string bsp(64,'a');
+	std::string payload = bsp;
+	for (int i=0;i<32;++i) {
+		const float x = 2.f*i;
+		RectGrid::Triangle t{x,-1,0,x+1,-1,0,x,1,0};
+		payload.append(reinterpret_cast<const char*>(&t),sizeof(t));
+	}
+	const auto blob = "OC01"+LightScene::Hash(payload.data(),payload.size())+payload;
+	std::vector<char> raw(blob.begin(),blob.end());
+	auto mesh = GridOcclusion::parse(raw,bsp);
+	checkLayer(mesh.boxes.size()>1);
+	for (int i=0;i<64;++i) {
+		const float x = i+.25f;
+		vec3_t p{x,0,1}, q{x,0,-1}, edge{x,0,0};
+		checkLayer(mesh.blocked(p,q)==(i%2==0));
+		checkLayer(mesh.blocked(q,p)==(i%2==0));
+		checkLayer(!mesh.blocked(p,edge) && !mesh.blocked(edge,q) && !mesh.blocked(p,p));
+	}
+	auto rejected = [&](const std::string &hash) {
+		try { GridOcclusion::parse(raw,hash); }
+		catch (const std::runtime_error &) { return true; }
+		return false;
+	};
+	checkLayer(rejected(std::string(64,'b')));
+	raw.back() ^= 1;
+	checkLayer(rejected(bsp));
+	raw.resize(4);
+	checkLayer(rejected(bsp));
+}
+
 static void testRect()
 {
 	Grid g;
@@ -313,7 +346,7 @@ static void testRect()
 
 int main(int argc, char **argv)
 {
-	if (argc==2 && std::string(argv[1])=="--rect") { testRect(); return 0; }
+	if (argc==2 && std::string(argv[1])=="--rect") { testRect(); testOcclusion(); return 0; }
 	if (argc < 2 || argc > 4) return 2;
 	const std::string root = std::string(argv[1])+"/";
 	const auto meta = readFile(root+"grid.json", 4096, false);

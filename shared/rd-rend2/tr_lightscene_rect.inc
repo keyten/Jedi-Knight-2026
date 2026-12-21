@@ -93,22 +93,27 @@ static Data parse(const std::vector<char> &raw, const LightScene::Snapshot &scen
 	return data;
 }
 
+static bool intersectsTriangle(const Triangle &t, const V &origin, const V &dir, double limit)
+{
+	const V a{t[0],t[1],t[2]};
+	const V b = sub({t[3],t[4],t[5]},a), c = sub({t[6],t[7],t[8]},a);
+	const V h = cross(dir,c);
+	const double det = dot(b,h);
+	if (fabs(det)<1e-12) return false;
+	const V s = sub(origin,a);
+	const double u = dot(s,h)/det;
+	if (u<0 || u>1) return false;
+	const V q = cross(s,b);
+	const double v = dot(dir,q)/det;
+	if (v<0 || u+v>1) return false;
+	const double hit = dot(c,q)/det;
+	return hit>0 && hit<limit;
+}
+
 static bool blocked(const Data &data, const V &origin, const V &dir, double dist)
 {
 	for (const auto &t : data.triangles) {
-		const V a{t[0],t[1],t[2]};
-		const V b = sub({t[3],t[4],t[5]},a), c = sub({t[6],t[7],t[8]},a);
-		const V h = cross(dir,c);
-		const double det = dot(b,h);
-		if (fabs(det)<1e-12) continue;
-		const V s = sub(origin,a);
-		const double u = dot(s,h)/det;
-		if (u<0 || u>1) continue;
-		const V q = cross(s,b);
-		const double v = dot(dir,q)/det;
-		if (v<0 || u+v>1) continue;
-		const double hit = dot(c,q)/det;
-		if (hit>0 && hit<dist-.25) return true;
+		if (intersectsTriangle(t,origin,dir,dist-.25)) return true;
 	}
 	return false;
 }
