@@ -661,6 +661,7 @@ cvar_t *r_lightSceneObjectSpotPair;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
 cvar_t *r_lightSceneGridSparseLevels;
+cvar_t *r_lightSceneGridField;
 cvar_t *r_lightSceneGridDetail;
 cvar_t *r_lightSceneGridSupportField;
 cvar_t *r_lightSceneGridHalf;
@@ -3084,6 +3085,7 @@ void R_Register( void )
 	r_lightSceneGridVisibilityFirst = R_CvarInt("r_lightSceneGridVisibilityFirst", "0", 0, 0, 1, "Cull hidden adaptive nodes with OC01 before collision and reuse identical rays per sample");
 	r_lightSceneGridEmptyStyles = R_CvarInt("r_lightSceneGridEmptyStyles", "0", 0, 0, 1, "Permit authored object SH over empty legacy style channels with sufficient lit SH support");
 	r_lightSceneGridHalf = R_CvarInt("r_lightSceneGridHalf", "0", CVAR_LATCH, 0, 1, "Allow adaptive SH cells at half and quarter steps");
+	r_lightSceneGridField = R_CvarInt("r_lightSceneGridField", "0", CVAR_LATCH, 0, 1, "Prefer the field/ SH1 and matching object sidecars");
 	r_lightSceneGridDetail = R_CvarInt("r_lightSceneGridDetail", "0", CVAR_LATCH, 0, 1, "Enable support-aware subcells below 8 world units");
 	r_lightSceneGridSupportField = R_CvarInt("r_lightSceneGridSupportField", "0", CVAR_LATCH, 0, 1, "Load the optional baked support field");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");

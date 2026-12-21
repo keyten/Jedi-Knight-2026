@@ -39,6 +39,7 @@ struct Layer {
 	int depth = 4;
 	int scale = 1; // integer ticks per world unit, including all parent keys
 	bool detail = false;
+	bool field = false;
 	bool reserveOnly = false;
 	std::string status, payloadHash;
 	size_t bytes() const {

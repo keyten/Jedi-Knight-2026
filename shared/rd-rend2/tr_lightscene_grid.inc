@@ -149,7 +149,7 @@ std::string digest(const std::vector<char> &data)
 	return LightScene::Hash(data.data(), data.size());
 }
 
-Grid load(const LightScene::Snapshot &s, const world_t &w)
+Grid load(const LightScene::Snapshot &s, const world_t &w, bool pilots)
 {
 	if (!w.lightGridArray || !w.lightGridData || w.numGridArrayElements <= 0 ||
 		w.numGridArrayElements > 4*1024*1024) throw std::runtime_error("missing or oversized BSP grid");
@@ -236,20 +236,31 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 				r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0,
 				r_lightSceneGridHalf->integer != 0);
 		};
-		if (r_lightSceneGridSupportField->integer) {
-			try {
-				result.layer = readLayer(root+"support/");
-				result.supportField = !result.layer.nodes.empty();
-				if (result.supportField) ri.Printf(PRINT_ALL, "GridSupportField loaded\n");
-			}
-			catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "GridSupportField fallback: %s\n", e.what()); }
+		const bool support = pilots && r_lightSceneGridSupportField->integer;
+#ifdef REND2_SP
+		const bool field = pilots && r_lightSceneGridField->integer;
+#else
+		const bool field = false;
+#endif
+		if (support && field)
+			ri.Printf(PRINT_WARNING,"GridSupportField and GridField both enabled, using main set\n");
+		else if (support || field) {
+			result.layer = readLayer(root+(support ? "support/" : "field/"));
+			checkLayer(!result.layer.nodes.empty(), "missing pilot SH1");
+			result.supportField = support;
+			result.layer.field = field;
 		}
-		if (!result.supportField) {
+		else {
 			try { result.layer = readLayer(root); }
 			catch (const std::exception &e) { result.layer.status = e.what(); }
 		}
 	}
 	return result;
+}
+
+static std::string pilotPath(const Grid &g)
+{
+	return g.supportField ? "support/" : g.layer.field ? "field/" : "";
 }
 
 // Optional, independently validated sidecar. Never reject the base grid.
@@ -260,7 +271,7 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 	const size_t size = header + sizeof(SplitRecord)*(g.nodes.size()+(adaptive ? g.layer.nodes.size() : 0));
 	const bool campaign = adaptive && r_lightSceneObjectDirectCampaign->integer;
 	checkLayer(size <= (campaign ? CampaignSplitBudget : ObjectSplitBudget), "object split exceeds budget");
-	auto raw = readFile(root+(g.supportField ? "support/" : "")+(adaptive ? "grid.od2" : "grid.od1"), int(size), true);
+	auto raw = readFile(root+pilotPath(g)+(adaptive ? "grid.od2" : "grid.od1"), int(size), true);
 	if (raw.empty()) {
 		if (adaptive) ri.Printf(PRINT_ALL, "ObjectDirect fallback: missing OD02\n");
 		return;
@@ -287,7 +298,7 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 		index, int(g.split.size()), adaptive ? "OD02" : "OD01", unsigned(g.split.size()*sizeof(ObjectResidual)));
 }
 
-void publish(const LightScene::View &view)
+static void publishSet(const LightScene::View &view, bool pilots)
 {
 	captured = 0;
 	current = {};
@@ -299,8 +310,9 @@ void publish(const LightScene::View &view)
 	{ current.reason = "conflicting sky/local diffuse"; return; }
 	if (r_lightReconUse->integer || r_characterLighting->integer || r_emitterLightProbes->integer)
 	{ current.reason = "conflicting recon, independent character or live emitter probes"; return; }
-	try { current = load(*view, *tr.world); }
-	catch (const std::exception &e) { current.reason = std::string("grid: ")+e.what(); return; }
+	try { current = load(*view, *tr.world, pilots); }
+	catch (const std::exception &e) { if (pilots) throw; current.reason = std::string("grid: ")+e.what(); return; }
+	const bool pilot = !pilotPath(current).empty();
 	if (r_lightSceneGridOcclusion->integer && !current.layer.nodes.empty()) {
 		try {
 			auto raw = readFile("maps/"+view->world.map+"/lighting/grid.oc1",32*1024*1024,true);
@@ -308,18 +320,18 @@ void publish(const LightScene::View &view)
 			ri.Printf(PRINT_ALL,"GridOcclusion ready triangles=%d boxes=%d\n",
 				int(current.occluders.triangles.size()),int(current.occluders.boxes.size()));
 		}
-		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridOcclusion fallback: %s\n",e.what()); }
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridOcclusion fallback: %s\n",e.what()); }
 	}
 	if (r_lightSceneGridRect->integer && current.layer.scale > 1) {
 		try {
 			const auto root = "maps/"+view->world.map+"/lighting/";
-			auto raw = readFile(root+(current.supportField ? "support/" : "")+"grid.rx1",16*1024*1024,true);
+			auto raw = readFile(root+pilotPath(current)+"grid.rx1",16*1024*1024,true);
 			current.rectangle = RectGrid::parse(raw,*view,digest(readFile(root+"grid.json",4096)),
 				current.layer,current.nodes.size()+current.layer.nodes.size());
 			ri.Printf(PRINT_ALL,"GridRect ready source=%d nodes=%d triangles=%d\n",current.rectangle.source,
 				int(current.rectangle.nodes.size()),int(current.rectangle.triangles.size()));
 		}
-		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridRect fallback: %s\n",e.what()); }
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridRect fallback: %s\n",e.what()); }
 	}
 
 	lowerBoundaryEnabled = ri.Cvar_Get("r_lightSceneGridLowerBoundary", "0", 0);
@@ -328,12 +340,13 @@ void publish(const LightScene::View &view)
 			current.occluders.boxes.empty() || current.rectangle.source >= 0) return;
 		try {
 			const auto root = "maps/"+view->world.map+"/lighting/";
-			current.lowerBoundary = loadLowerBoundary(root,*tr.world,!current.split.empty());
+			current.lowerBoundary = loadLowerBoundary(root,*tr.world,!current.split.empty(),pilotPath(current));
+			checkLayer(!pilot || !current.lowerBoundary.cells.empty(), "missing pilot LB01");
 			if (!current.lowerBoundary.cells.empty())
 				ri.Printf(PRINT_ALL,"GridLowerBoundary ready cells=%u nodes=%u\n",
 					unsigned(current.lowerBoundary.cells.size()),unsigned(current.lowerBoundary.nodes.size()));
 		}
-		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridLowerBoundary fallback: %s\n",e.what()); }
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridLowerBoundary fallback: %s\n",e.what()); }
 	};
 	if (!r_lightSceneObjectDirect->integer) { loadBoundary(); return; }
 	const bool adaptive = !current.layer.nodes.empty();
@@ -342,10 +355,10 @@ void publish(const LightScene::View &view)
 		ri.Printf(PRINT_ALL, "ObjectDirect fallback: adaptive SH has no split residuals\n");
 		return;
 	}
-	if (adaptive && r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16) {
+	if (adaptive && !current.layer.field && r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16) {
 		const auto root = "maps/" + view->world.map + "/lighting/";
 		try {
-			const auto raw = readFile(root+(current.supportField ? "support/" : "")+"grid.od3", int(SparseObjectBudget), true);
+			const auto raw = readFile(root+pilotPath(current)+"grid.od3", int(SparseObjectBudget), true);
 			if (!raw.empty()) {
 				current.pair = parseSparseObjectPair(raw, digest(readFile(root+"grid.json", 4096)),
 					current.layer, *view, current.nodes.size());
@@ -356,13 +369,29 @@ void publish(const LightScene::View &view)
 					unsigned((a.nodes.capacity()+b.nodes.capacity())*sizeof(SparseObjectNode)), unsigned(raw.size()));
 				return;
 			}
+			checkLayer(!pilot, "missing pilot OD03");
 			ri.Printf(PRINT_ALL, "ObjectSpotPair fallback: missing OD03\n");
 		}
-		catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectSpotPair fallback: %s\n", e.what()); }
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING, "ObjectSpotPair fallback: %s\n", e.what()); }
 	}
-	try { loadSplit(current, view, adaptive); }
-	catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
+	try { loadSplit(current, view, adaptive); checkLayer(!pilot || !current.split.empty(), "missing pilot OD02"); }
+	catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
 	loadBoundary();
+}
+
+void publish(const LightScene::View &view)
+{
+	try {
+		publishSet(view,true);
+		if (current.layer.field)
+			ri.Printf(PRINT_ALL,"GridField loaded, sparse spot pair disabled\n");
+		if (current.supportField)
+			ri.Printf(PRINT_ALL,"GridSupportField loaded\n");
+	}
+	catch (const std::exception &e) {
+		ri.Printf(PRINT_WARNING,"Grid pilot rejected (%s), reloading main set\n",e.what());
+		publishSet(view,false);
+	}
 }
 
 void report()
@@ -826,6 +855,8 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 	}
 	if (log)
 	{
+		if (g.layer.field && ok)
+			ri.Printf(PRINT_ALL, "GridField receiver %s\n", sun ? "sun" : rect ? "rect" : spot ? "spot" : "full");
 		bool evaluated = r_lightSceneGridGuard->integer && (ok || g.rejected != rejected);
 		ri.Printf(PRINT_ALL, "GridEnd %d %u %u %u %g %g %g %d\n", tr.frameCount, g.styles-styles,
 			g.insufficient-insufficient, g.blocked-blocked, evaluated ? g.legacy : -1.f,
