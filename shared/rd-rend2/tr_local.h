@@ -792,6 +792,9 @@ extern cvar_t *r_lightSceneObjectSpotPair;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
 extern cvar_t *r_lightSceneGridSparseLevels;
+#ifdef REND2_SP
+extern cvar_t *r_lightSceneGridField;
+#endif
 extern cvar_t *r_lightSceneGridDetail;
 extern cvar_t *r_lightSceneGridHalf;
 extern cvar_t *r_lightSceneGridRect;

@@ -79,12 +79,18 @@ def build(args):
     name = args.map
     cpu.require(len(manifest)==34 and name in manifest)
     maps = args.source/"maps"
-    folder = maps/name/"lighting"
     scene = ag.Scene(name,args.root,maps,fs,None,manifest)
+    write_layer(scene, name, args.source, args.output, start)
+
+
+def write_layer(scene, name, root, output, start=None):
+    if start is None:
+        start = time.perf_counter()
+    folder = root/'maps'/name/'lighting'
     path = folder/"grid.sh1"
     data = json.loads(path.read_bytes())
     sha = data.pop("sha256")
-    receipt = json.loads((args.source/name/"full.json").read_bytes())
+    receipt = json.loads((root/name/"full.json").read_bytes())
     cpu.require(sha==cpu.sha(cpu.encode(data)) and digest(path)==receipt["layer"] and
                 data["inputs"]==scene.identity and data["settings"]["half"]==1)
     points = np.array(data["levels"][7][1])+.25
@@ -104,7 +110,7 @@ def build(args):
                 *source["colorY1"],*e["size"],e["luminanceNits"],source["rangeWorld"]])
     blob = encode(meta,tri,rows)
     decode(blob,scene.identity,sha,len(p))
-    target = args.output/name
+    target = output/name
     target.mkdir(parents=True)
     write(target/"grid.rx1",blob)
     meta.update(sha256=cpu.sha(blob),bytes=len(blob),seconds=round(time.perf_counter()-start,2))
