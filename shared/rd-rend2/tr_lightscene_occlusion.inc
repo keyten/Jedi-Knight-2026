@@ -105,7 +105,7 @@ struct Mesh {
 		boxes[id] = box;
 	}
 
-	bool blocked(const float *start, const float *end) const {
+	bool traverse(const float *start, const float *end) const {
 		const V p{start[0],start[1],start[2]};
 		const V delta = sub({end[0],end[1],end[2]},p);
 		V inv{};
@@ -118,6 +118,77 @@ struct Mesh {
 		}
 		return false;
 	}
+	// Owned by this map's front-end grid. Never cache the game's trace:
+	// a moving door can still block a previously clear static segment.
+	struct Ray {
+		float start[3], end[3];
+		bool hit, valid;
+	};
+	std::vector<Ray> rays;
+
+	// Moving receivers rarely repeat a ray. Reuse a conservative list of
+	// nearby triangles instead. Dense regions fall back to exact traversal.
+	struct Neighborhood {
+		V center{};
+		std::array<size_t,32> ids{};
+		size_t count = 0;
+		bool valid = false;
+	};
+	Neighborhood local;
+
+	void gather(const V &p) {
+		local.center = p;
+		local.count = 0;
+		local.valid = true;
+		auto outside = [&](const Box &b) {
+			for (int k=0;k<3;++k)
+				if (b.lo[k]>p[k]+32 || b.hi[k]<p[k]-32) return true;
+			return false;
+		};
+		for (size_t i=0;i<boxes.size();) {
+			const auto &box = boxes[i++];
+			if (outside(box)) { i = box.skip; continue; }
+			for (size_t j=box.first;j<box.first+box.count;++j) {
+				if (outside(bounds(triangles[j]))) continue;
+				if (local.count==local.ids.size()) { ++local.count; return; }
+				local.ids[local.count++] = j;
+			}
+		}
+	}
+
+	bool query(const float *start, const float *end) {
+		const V p{start[0],start[1],start[2]};
+		const V delta = sub({end[0],end[1],end[2]},p);
+		for (double x : delta) if (fabs(x)>16) return traverse(start,end);
+		if (!local.valid || fabs(p[0]-local.center[0])>16 ||
+			fabs(p[1]-local.center[1])>16 || fabs(p[2]-local.center[2])>16)
+			gather(p);
+		if (local.count>local.ids.size()) return traverse(start,end);
+		for (size_t i=0;i<local.count;++i)
+			if (intersectsTriangle(triangles[local.ids[i]],p,delta,1.)) return true;
+		return false;
+	}
+
+	bool blocked(const float *start, const float *end) {
+		if (rays.empty()) return query(start,end);
+		uint32_t hash = 0;
+		for (int i=0;i<3;++i) {
+			uint32_t a,b;
+			memcpy(&a,start+i,4);
+			memcpy(&b,end+i,4);
+			hash = (hash*16777619u ^ a)*16777619u ^ b;
+		}
+		hash ^= hash>>16;
+		hash *= 0x85ebca6bu;
+		auto &r = rays[(hash ^ (hash>>16)) & (rays.size()-1)];
+		if (r.valid && !memcmp(r.start,start,sizeof(r.start)) && !memcmp(r.end,end,sizeof(r.end)))
+			return r.hit;
+		memcpy(r.start,start,sizeof(r.start));
+		memcpy(r.end,end,sizeof(r.end));
+		r.valid = true;
+		return r.hit = query(start,end);
+	}
+
 };
 
 static Mesh parse(const std::vector<char> &raw, const std::string &bsp)
@@ -136,6 +207,7 @@ static Mesh parse(const std::vector<char> &raw, const std::string &bsp)
 			if (!(fabs(x)<=16777216)) throw std::runtime_error("invalid OC01 vertex");
 		}
 	mesh.build(0,mesh.triangles.size());
+	mesh.rays.resize(8192);
 	return mesh;
 }
 } // namespace GridOcclusion

@@ -290,6 +290,72 @@ static void testOcclusion()
 	checkLayer(rejected(bsp));
 }
 
+// Compare static visibility with the original traversal for moving and
+// repeated receivers. Include short rays, long rays and neighborhood edges.
+static void verifyOcclusion(const std::string &path, const std::string &hash)
+{
+	auto mesh = GridOcclusion::parse(readFile(path,32<<20,false),hash);
+	size_t tested = 0, blocked = 0;
+	const size_t stride = std::max(size_t(1),mesh.triangles.size()/256);
+	for (size_t i=0;i<mesh.triangles.size();i+=stride) {
+		const auto &tri = mesh.triangles[i];
+		for (int axis=0;axis<3;++axis) {
+			vec3_t q;
+			for (int k=0;k<3;++k) q[k] = (tri[k]+tri[k+3]+tri[k+6])/3.f;
+			for (float length : {.125f,1.f,8.f,16.f,16.001f,64.f,128.f}) {
+				vec3_t p, end;
+				VectorCopy(q,p);
+				VectorCopy(q,end);
+				end[axis] += length*.5f;
+				p[axis] -= length*.5f;
+				for (int j=0;j<4;++j) {
+					p[(axis+1)%3] += .03125f;
+					bool expected = mesh.traverse(p,end);
+					checkLayer(mesh.blocked(p,end)==expected && mesh.blocked(p,end)==expected);
+					blocked += expected;
+					++tested;
+				}
+			}
+		}
+	}
+	checkLayer(blocked>0 && blocked<tested);
+	std::printf("%zu %zu\n",tested,blocked);
+}
+
+// Isolate static traversal cost on captured segments. Shift the origins
+// by a different sub-cell offset every frame to avoid stationary cache hits.
+static void benchOcclusion(const std::string &path, const std::string &hash)
+{
+	auto mesh = GridOcclusion::parse(readFile(path,32<<20,false),hash);
+	struct Segment { vec3_t origin, end; };
+	std::vector<Segment> rays;
+	Segment s;
+	while (std::scanf("%f%f%f%f%f%f", &s.origin[0],&s.origin[1],&s.origin[2],
+		&s.end[0],&s.end[1],&s.end[2])==6) rays.push_back(s);
+	checkLayer(!rays.empty());
+	std::vector<double> samples[2];
+	std::vector<unsigned char> answer(rays.size());
+	for (int frame=0;frame<264;++frame) {
+		for (int pass=0;pass<2;++pass) {
+			const bool fast = (pass^frame)&1;
+			const auto start = std::chrono::steady_clock::now();
+			for (size_t i=0;i<rays.size();++i) {
+				const auto &r = rays[i];
+				vec3_t p{r.origin[0]+float(frame)/2048,r.origin[1],r.origin[2]};
+				const bool hit = fast ? mesh.blocked(p,r.end) : mesh.traverse(p,r.end);
+				if (pass) checkLayer(hit==bool(answer[i]));
+				else answer[i] = hit;
+			}
+			const auto elapsed = std::chrono::steady_clock::now()-start;
+			if (frame>=8) samples[fast].push_back(std::chrono::duration<double,std::micro>(elapsed).count());
+		}
+	}
+	for (auto &times : samples) {
+		std::sort(times.begin(),times.end());
+		std::printf("%zu segments, us p50 %.3f p95 %.3f max %.3f\n",rays.size(),times[128],times[243],times.back());
+	}
+}
+
 static void testRect()
 {
 	Grid g;
@@ -346,6 +412,14 @@ static void testRect()
 
 int main(int argc, char **argv)
 {
+	if (argc==4 && std::string(argv[1])=="--occlusion-bench") {
+		benchOcclusion(argv[2],argv[3]);
+		return 0;
+	}
+	if (argc==4 && std::string(argv[1])=="--occlusion") {
+		verifyOcclusion(argv[2],argv[3]);
+		return 0;
+	}
 	if (argc==2 && std::string(argv[1])=="--rect") { testRect(); testOcclusion(); return 0; }
 	if (argc < 2 || argc > 4) return 2;
 	const std::string root = std::string(argv[1])+"/";
