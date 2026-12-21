@@ -56,6 +56,8 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 	size_t sunCell = 0;
 	bool resolved = false;
 	float fractions[4]{};
+	ObjectResidual receiver{};
+	float gain = -1;
 	for (int level = 0; level < g.layer.depth; ++level)
 	{
 		const auto &cells = g.layer.cells[level];
@@ -88,6 +90,11 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			margin = std::max(margin, m);
 		}
 		if (margin <= 0) continue;
+		if (level>=6 && gain<0 && g.rectangle.source>=0) {
+			gain = RectGrid::evaluate(g.rectangle,origin,receiver);
+			if (log) ri.Printf(PRINT_ALL,"GridRect gain %.9g source %d\n",gain,g.rectangle.source);
+		}
+		ObjectResidual interpolated{};
 		float fine[9][3]{}, fineResidual[9][3]{}, support = 0, disk[4]{};
 		ObjectResidual fineDirect[2];
 		if (pair) memset(fineDirect, 0, sizeof(fineDirect));
@@ -138,6 +145,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			if (residual)
 				for (int j = 0; j < 9; ++j)
 					VectorMA(fineResidual[j], weight, g.split[index].sh[j], fineResidual[j]);
+			if (gain>0) RectGrid::accumulate(g.rectangle,uint32_t(index),weight,interpolated);
 			if (pair) pair->add(uint32_t(index), weight, fineDirect);
 		}
 		const bool coarse = total >= .25f;
@@ -175,6 +183,16 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 						VectorMA(fineResidual[j], delta, (ray+3+j*3), fineResidual[j]);
 				}
 			}
+		}
+		// Keep the existing OD02 split closed. If it isolates this very
+		// rectangle, the residual already excludes it.
+		if (gain>0) {
+			for (int j=0;j<9;++j)
+				for (int c=0;c<3;++c) {
+					const float delta = gain*(support*receiver.sh[j][c]-interpolated.sh[j][c]);
+					fine[j][c] += delta;
+					if (residual && g.source!=g.rectangle.source) fineResidual[j][c] += delta;
+				}
 		}
 		const float factor = coarse ? (1-alpha)*support/total : 0;
 		for (int j = 0; j < 9; ++j)

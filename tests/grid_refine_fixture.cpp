@@ -43,9 +43,12 @@ static std::vector<char> readFile(std::string name, int limit, bool)
 static int32_t LittleLong(int32_t v) { return v; }
 static float LittleFloat(float v) { return v; }
 #include "tr_lightscene_object_split.inc"
+#include "tr_lightscene_rect.inc"
 
 struct Grid {
+	int source = -1;
 	Layer layer;
+	RectGrid::Data rectangle;
 	std::vector<ObjectResidual> split;
 	struct Position { vec3_t delta; };
 	std::vector<Extra> nodes = std::vector<Extra>(8);
@@ -254,8 +257,63 @@ static void testSolarCorrection(Grid &g, const world_t &w)
 	}
 }
 
+static void testRect()
+{
+	Grid g;
+	world_t w{};
+	Cell cell{};
+	cell.cores = 1u<<13;
+	g.layer.depth = 7;
+	g.split.resize(8);
+	auto &a = g.rectangle;
+	a.source = 2;
+	a.center = {.5,.5,0};
+	a.normal = {0,0,1};
+	a.right = {1,0,0};
+	a.up = {0,1,0};
+	a.rgb = {1,1,1};
+	a.w = a.h = 1;
+	a.luminance = 10;
+	a.range = 100;
+	for (int i=0;i<3;++i) {
+		w.lightGridBounds[i] = 2;
+		w.lightGridSize[i] = 64;
+	}
+	for (int i=0;i<8;++i) {
+		cell.corner[i] = -1-i;
+		g.nodes[i].sh[0][0] = 10;
+		g.split[i].sh[0][0] = 7;
+		RectGrid::Record r{};
+		r.index = i;
+		r.direct.sh[0][0] = 4;
+		a.nodes.push_back(r);
+	}
+	g.layer.cells[6].push_back(cell);
+	vec3_t p{.5f,.5f,.5f};
+	ObjectResidual receiver{};
+	checkLayer(RectGrid::evaluate(a,p,receiver)==1 && receiver.sh[0][0]>0);
+	for (int source : {1,2}) {
+		g.source = source;
+		float sum[9][3]{}, residual[9][3]{}, total = 1;
+		refine(g,w,p,sum,total,false,residual);
+		checkLayer(fabs(sum[0][0]-(6+receiver.sh[0][0]))<1e-5);
+		checkLayer(fabs(residual[0][0]-(source==2 ? 7 : 3+receiver.sh[0][0]))<1e-5);
+	}
+	a.triangles.push_back({-10,-10,.3f,10,-10,.3f,0,10,.3f});
+	ObjectResidual blocked{};
+	checkLayer(RectGrid::evaluate(a,p,blocked)==1 && blocked.sh[0][0]==0);
+	a.triangles.clear();
+	p[2] = -.5f;
+	checkLayer(RectGrid::evaluate(a,p,blocked)==1 && blocked.sh[0][0]==0);
+	p[2] = 6;
+	checkLayer(RectGrid::evaluate(a,p,blocked)==.5f);
+	p[2] = 8;
+	checkLayer(RectGrid::evaluate(a,p,blocked)==0);
+}
+
 int main(int argc, char **argv)
 {
+	if (argc==2 && std::string(argv[1])=="--rect") { testRect(); return 0; }
 	if (argc < 2 || argc > 4) return 2;
 	const std::string root = std::string(argv[1])+"/";
 	const auto meta = readFile(root+"grid.json", 4096, false);
