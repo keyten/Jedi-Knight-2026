@@ -11,6 +11,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 import numpy as np
 
 from . import adaptive_grid as ag, object_campaign
+from .grid_boundary_audit import receiver_rows
 
 
 STEP, LAYERS = 8, 8
@@ -125,7 +126,14 @@ def main():
     parser.add_argument("output", type=Path)
     parser.add_argument("--maps", nargs="+", choices=tuple(PILOTS), default=list(PILOTS))
     parser.add_argument("--field", action="store_true", help="include the near field as well as pilot routes")
+    parser.add_argument("--receivers", type=Path, help="seed from Ghoul2 GridStart/GridEnd pairs in a replay log")
     args = parser.parse_args()
+    captures = {name: set() for name in args.maps}
+    if args.receivers:
+        with args.receivers.open(encoding="utf8", errors="replace") as log:
+            for row in receiver_rows(log):
+                if row[0] in captures:
+                    captures[row[0]].add(row[5:8])
     manifest = json.loads((args.sh8 / "input/manifest.json").read_bytes())
     files = ag.bg.bsp.archive_view()
     with TemporaryDirectory(dir=args.output.resolve().parent) as temp:
@@ -134,7 +142,7 @@ def main():
                 ZipFile(staged, "x", ZIP_DEFLATED) as overlay:
             for name in args.maps:
                 scene, _, split, deps = layers(release, args.sh8, name, manifest, files, Path(temp))
-                points = np.asarray(PILOTS[name])
+                points = np.asarray((*PILOTS[name], *sorted(captures[name])))
                 if args.field:
                     points = np.vstack((points, field_targets(args.sh8, name, deps[1])))
                 raw, cells, nodes = bake(scene, points, split, deps)
