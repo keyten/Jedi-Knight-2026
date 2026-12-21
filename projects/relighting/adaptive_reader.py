@@ -49,7 +49,7 @@ MAX_TRIANGLES = 512
 
 class Sun:
     def __init__(self, data, levels):
-        require(data["version"] == 1 and 4 <= len(levels) <= 7)
+        require(data["version"] == 1 and 4 <= len(levels) <= 9)
         rays = np.asarray(data["rays"], float)
         require(rays.shape == (4, 30) and np.isfinite(rays).all() and
                 (abs(rays) <= 1e10).all() and
@@ -103,22 +103,26 @@ def load(path, identity, layout, coarse, settings_hash):
         levels, nodes = [], {}
         cfg = data["settings"]
         detail = cfg.get("detail") == 1
+        half = detail and cfg.get("half") == 1
+        limit = 9 if half else 7 if detail else 4
+        if half:
+            require(cfg["depth"] in (8,9))
         if detail:
-            require(4 < len(data["levels"]) == cfg["depth"] <= 7)
-        spacing = 128 >> len(data["levels"]) if detail else 8
-        require(len(data["levels"]) <= cfg["depth"] <= (7 if detail else 4) and len(data["nodes"]) <= cfg["nodes"]
+            require(4 < len(data["levels"]) == cfg["depth"] <= limit)
+        spacing = 128 / (1 << len(data["levels"])) if detail else 8
+        require(len(data["levels"]) <= cfg["depth"] <= limit and len(data["nodes"]) <= cfg["nodes"]
                 and path.stat().st_size <= cfg["memory"] and
                 sum(len(cells) for _, cells in data["levels"])*2048+len(data["nodes"])*160
                 <= cfg["memory"])
         stencil = set()
         for h, cells in data["levels"]:
-            require(type(h) is int and h == 64 >> len(levels) and isinstance(cells, list)
+            require((type(h) is int or (half and h in (.5,.25))) and h == 64 / (1 << len(levels)) and isinstance(cells, list)
                     and (not cells or not np.any(step % h)))
             weights = {}
             previous = None
             for cell in cells:
                 q = np.asarray(cell)
-                require(q.shape == (3,) and q.dtype.kind == "i" and
+                require(q.shape == (3,) and q.dtype.kind in ("if" if h < 1 else "i") and
                         np.all((origin <= q) & (q <= end-h)) and not np.any((q-origin) % h))
                 require(previous is None or previous < tuple(q))
                 previous = tuple(q)
@@ -130,7 +134,7 @@ def load(path, identity, layout, coarse, settings_hash):
                             if np.all(q>=origin) and np.all(q<=end-h)))
             levels.append((h, weights))
         for row in data["nodes"]:
-            require(isinstance(row, list) and len(row) == 37 and tuple(row[:3]) in stencil and all(type(x) is int for x in row[:3]))
+            require(isinstance(row, list) and len(row) == 37 and tuple(row[:3]) in stencil and all(type(x) is int or (half and type(x) is float) for x in row[:3]))
             q = np.array(row[:3])
             a = np.array(row[3:], float)
             require(a.shape == (34,) and np.isfinite(a).all() and np.linalg.norm(a[:3]) <= 1.001
@@ -168,7 +172,7 @@ class Reader:
                 row[:27] = a[:27]
                 self.nodes[q] = p, row
 
-    def sample(self, p, depth=7, log=None, *, mix_log=None, details=None):
+    def sample(self, p, depth=9, log=None, *, mix_log=None, details=None):
         p = np.asarray(p, float)
         x = (p-self.origin)/self.step
         inside = np.all((x >= 0) & (x <= self.dims-1))

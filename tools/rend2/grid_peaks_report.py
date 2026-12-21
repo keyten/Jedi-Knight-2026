@@ -21,17 +21,17 @@ def extract(text, name, probes, ids):
     if len(rows) != len(ids):
         raise ValueError((name, len(rows), len(ids)))
     dc = np.full(len(ids), np.nan)
-    levels = np.full(len(ids), -1)
+    levels = np.full(len(ids), -1.)
     expected = probes['p'][ids]
     for j, row in enumerate(rows):
         xyz = np.array(row.splitlines()[0].split()[-3:], float)
         # GridStart prints %g with six significant digits.
         np.testing.assert_allclose(xyz, expected[j], rtol=6e-6, atol=.0005)
-        level = re.search(r"RefineSelected (-?\d+)", row)
+        level = re.search(r"RefineSelected (-?\d+(?:\.\d+)?)", row)
         value = re.search(r"GridSum (\S+) (\S+)", row)
         if value and "GridSH 0 " in row:
             dc[j] = float(value[2])
-            levels[j] = int(level[1]) if level else 0
+            levels[j] = float(level[1]) if level else 0
     return dc, levels
 
 

@@ -54,12 +54,12 @@ struct Grid {
 };
 enum { PRINT_ALL };
 static struct {
-	int selected = -2;
+	double selected = -2;
 	void Printf(int, const char *fmt, ...) {
 		if (std::strncmp(fmt, "RefineSelected ", 15)) return;
 		va_list args;
 		va_start(args, fmt);
-		selected = va_arg(args, int);
+		selected = va_arg(args, double);
 		va_end(args);
 	}
 } ri;
@@ -300,7 +300,13 @@ int main(int argc, char **argv)
 				catch (const std::exception &) { rejected = true; }
 				checkLayer(rejected);
 			}
-			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true, true);
+			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true, true, true);
+			if (g.layer.scale > 1) {
+				bool rejected = false;
+				try { loadLayer(root, base, s, w, lookup, count, true, false, true, true); }
+				catch (const std::exception &) { rejected = true; }
+				checkLayer(rejected);
+			}
 			if (g.layer.detail) {
 				bool rejected = false;
 				try { loadLayer(root, base, s, w, lookup, count, true, false, true); }
@@ -314,7 +320,7 @@ int main(int argc, char **argv)
 				for (auto &band : sum)
 					for (auto &v : band) checkLayer(bool(input >> v));
 				unsigned n;
-				checkLayer(bool(input >> n) && n <= 64);
+				checkLayer(bool(input >> n) && n <= 72);
 				blockedEnds.resize(n);
 				for (auto &end : blockedEnds)
 					checkLayer(bool(input >> end[0] >> end[1] >> end[2]));
@@ -335,7 +341,7 @@ int main(int argc, char **argv)
 				}
 				ri.selected = -2;
 				refine(g, w, p, sum, total, true);
-				std::printf("%d %.9g", ri.selected, total);
+				std::printf("%g %.9g", ri.selected, total);
 				for (auto &band : sum)
 					for (auto v : band) std::printf(" %.9g", total >= .25f ? v/total : 0.f);
 				std::printf("\n");

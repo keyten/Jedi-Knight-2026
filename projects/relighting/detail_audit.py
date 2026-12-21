@@ -43,7 +43,7 @@ def probe(payload):
         info = {}
         reader.sample(original[i],details=info)
         level = max(s["level"] for s in info["levels"] if s["finalWeight"]>0)
-        out.append([i,*original[i],baseline["fresh"][i,0,0],base[i,0],result[i,0],128>>level])
+        out.append([i,*original[i],baseline["fresh"][i,0,0],base[i,0],result[i,0],128/(1<<level)])
     print(name,"outliers",np.asarray(out).round(7).tolist(),flush=True)
     labels = old["labels"]
     motion = baseline["motion"][:,2].copy()
@@ -74,7 +74,7 @@ def regressions(root, base, path):
                 tot += int(np.sum(current-old>.025))
                 for i,x,y,z,a,b,c,h in data["outliers"]:
                     count += 1
-                    writer.writerow((file.stem,int(i),*np.round([x,y,z,a,b,c],9),int(h)))
+                    writer.writerow((file.stem,int(i),*np.round([x,y,z,a,b,c],9),float(h) if h<1 else int(h)))
     print("vs calibrated",count,tot)
 
 

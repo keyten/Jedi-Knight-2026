@@ -1,4 +1,4 @@
-// Fixed upper bound: seven binary searches, 56 additional point traces.
+// Fixed upper bound: nine binary searches, 72 additional point traces.
 // Preserve the raw support for the existing guard and diagnostic path.
 static float ramp(float x)
 {
@@ -52,23 +52,24 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr)
 {
-	int selected = total >= .25f ? 0 : -1;
+	float selected = total >= .25f ? 0 : -1;
 	size_t sunCell = 0;
 	bool resolved = false;
 	float fractions[4]{};
-	for (int level = 0; level < (g.layer.detail ? 7 : 4); ++level)
+	for (int level = 0; level < g.layer.depth; ++level)
 	{
 		const auto &cells = g.layer.cells[level];
 		if (cells.empty()) continue;
-		const int h = 64 >> level;
+		const int scale = g.layer.scale, ticks = (64*scale) >> level;
+		const float h = float(ticks)/scale;
 		Point lo;
 		vec3_t f;
 		for (int i = 0; i < 3; ++i)
 		{
-			int last = (w.lightGridBounds[i]-1)*int(w.lightGridSize[i])/h-1;
+			int last = (w.lightGridBounds[i]-1)*int(w.lightGridSize[i])*scale/ticks-1;
 			int ix = std::min(last, int((origin[i]-w.lightGridOrigin[i])/h));
-			lo[i] = int(w.lightGridOrigin[i])+ix*h;
-			f[i] = (origin[i]-lo[i])/h;
+			lo[i] = scale*int(w.lightGridOrigin[i])+ix*ticks;
+			f[i] = (origin[i]-float(lo[i])/scale)/h;
 		}
 		auto cell = std::lower_bound(cells.begin(), cells.end(), lo,
 			[](const Cell &c, const Point &q) { return c.lo < q; });
@@ -103,7 +104,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			{
 				bool high = (k & (1<<j)) != 0;
 				weight *= high ? f[j] : 1-f[j];
-				end[j] = float(lo[j]+high*h);
+				end[j] = float(lo[j])/scale+high*h;
 			}
 			if (weight <= 0) continue;
 			const float (*sh)[3];
@@ -120,7 +121,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			}
 			const auto trace = visibility(origin, end);
 			bool blocked = trace.startsolid || trace.allsolid || trace.fraction < 1;
-			if (log) ri.Printf(PRINT_ALL, "RefineRay %d %d %g %g %g %.9g blocked=%d\n",
+			if (log) ri.Printf(PRINT_ALL, "RefineRay %g %d %g %g %g %.9g blocked=%d\n",
 				h, ref, end[0], end[1], end[2], weight, int(blocked));
 			if (blocked) { ++g.blocked; continue; }
 			support += weight;
@@ -151,7 +152,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			const float advantage = ramp((total-support)*4.f);
 			alpha *= 1.f-advantage*(1.f-ramp(2.f-4.f*drift/(support*h)));
 		}
-		if (log) ri.Printf(PRINT_ALL, "RefineStep %d support=%.9g mix=%.9g %s\n", h, support, alpha,
+		if (log) ri.Printf(PRINT_ALL, "RefineStep %g support=%.9g mix=%.9g %s\n", h, support, alpha,
 			alpha > 0 ? "used" : support <= .25f ? "support" : "ring-without-base");
 		if (alpha <= 0) continue;
 		// Replace only the interpolated direct disk, before applying the ring fade.
@@ -188,5 +189,5 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		selected = h;
 	}
 	if (selected > 0) ++g.refined;
-	if (log) ri.Printf(PRINT_ALL, "RefineSelected %d\n", selected);
+	if (log) ri.Printf(PRINT_ALL, "RefineSelected %g\n", selected);
 }

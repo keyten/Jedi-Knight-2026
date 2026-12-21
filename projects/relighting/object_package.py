@@ -49,7 +49,9 @@ def verify(name, root, layers, split, manifest):
             abs(part.sum(1)-full[j:j+len(part)])<=2e-5*(1+abs(part).sum(1))))
     if record["scope"] in ("physical-v1","detail-v1"):
         if record["scope"]=="detail-v1":
-            cpu.require(data["settings"]["detail"]==1 and len(data["levels"])==7 and
+            depths = (8,9) if data["settings"].get("half")==1 else (7,)
+            cpu.require(len(data["levels"]) in depths and data["settings"]["detail"]==1 and
+                        data["settings"]["depth"]==len(data["levels"]) and
                         record["detail"]==[len(c) for h,c in data["levels"][4:]])
         cpu.require(data["settings"]["physical"] == 1 and "motion" not in data["settings"]
                     and record["nodes"] == m and record["native"]["checked"] > 0
@@ -79,14 +81,16 @@ def verify(name, root, layers, split, manifest):
                 worse=int((test > 1e-6).sum()), native=record["native"]["checked"])
 
 
-def package(root,layers,split,output,previous=None):
+def package(root,layers,split,output,previous=None,map_name=None):
     source, pairs = layers, split
     manifest = ag.verify(root,bg.bsp.archive_view())
     cpu.require(len(manifest)==34 and Path("build").resolve() in output.resolve().parents)
+    names = sorted(manifest) if map_name is None else [map_name]
+    cpu.require(set(names).issubset(manifest))
     output.mkdir(exist_ok=False,parents=True)
     table = []
     with zipfile.ZipFile(output/"data.partial","x",compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
-        for name in sorted(manifest):
+        for name in names:
             layers,split = source,pairs
             if previous and not (layers/name).exists() and not (split/name).exists():
                 layers,split = previous/"physical",previous/"split"
@@ -104,14 +108,14 @@ def package(root,layers,split,output,previous=None):
             writer = csv.DictWriter(f,fieldnames=list(table[0]))
             writer.writeheader()
             writer.writerows(table)
-        write(output/"campaign.json",cpu.encode(dict(scope="rooms5-od02",manifest=digest(root/"manifest.json"),
+        write(output/"campaign.json",cpu.encode(dict(scope="rooms5-od02" if map_name is None else "rooms5-od02-patch",manifest=digest(root/"manifest.json"),
                                                      maps={r["map"]:r for r in table})))
         z.write(root/"manifest.json","manifest.json")
         z.write(output/"campaign.json","receipts/campaign.json")
         z.write(output/"campaign.csv","receipts/campaign.csv")
     with zipfile.ZipFile(output/"data.partial") as z:
-        cpu.require(len(z.namelist())==343 and z.testzip() is None)
-    target = output/"rooms5-object-direct.zip"
+        cpu.require(len(z.namelist())==10*len(names)+3 and z.testzip() is None)
+    target = output/("rooms5-object-direct.zip" if map_name is None else map_name+"-object-direct.zip")
     (output/"data.partial").replace(target)
     print(target,target.stat().st_size,digest(target))
 
@@ -121,4 +125,5 @@ if __name__ == "__main__":
     for k in ("root","layers","split","output"):
         parser.add_argument(k,type=Path)
     parser.add_argument("--previous",type=Path,help="verified physical campaign for unchanged maps")
+    parser.add_argument("--map-name",help="pack only the selected map as a verified overlay")
     package(**vars(parser.parse_args()))
