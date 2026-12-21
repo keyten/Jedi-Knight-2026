@@ -209,6 +209,46 @@ def coverage(scene, data, cap, layer):
     cpu.require(len(data["nodes"])<=cap)
 
 
+def weak_children(scene, data, cap, layer):
+    """Extend weak 4-unit cores, including those of a reserve-only layer."""
+    cfg = data["settings"]
+    cpu.require(cfg.get("interiors")==2 and len(data["levels"]) >= 5)
+    reader = scene.reader(layer)
+    h,cells = data["levels"][4]
+    cpu.require(h==4)
+    if len(data["levels"])==5:
+        data["levels"].append([2,[]])
+        cfg.update(depth=6, reserveParent=1)
+    selected = set(map(tuple,data["levels"][5][1]))
+    holes = []
+    for cell in cells:
+        if all(tuple(cell+2*d) in selected for d in cpu.CORNERS):
+            continue
+        p = np.asarray(cell)+2
+        if not scene.valid(p):
+            continue
+        # Each visible corner carries 1/8 at the centre. Require a
+        # majority, since one entire face can be visible from just one side.
+        count = 0
+        for q in cell+4*cpu.CORNERS:
+            node = reader.nodes.get(tuple(q))
+            if node is not None and scene.visible(p,node[0]):
+                count += 1
+                if count >= 5:
+                    break
+        if count < 5:
+            holes.append((count,tuple(cell)))
+    budget = cfg["memory"]-len(data["nodes"])*160-sum(len(c)*2048 for _,c in data["levels"])
+    limit = max(0,min(budget//(8*2048+125*160),(cap-len(data["nodes"]))//125))
+    cfg.update(childCorners=5,childCandidates=len(holes),childBlocks=min(len(holes),limit))
+    extra = [(x+i*2,y+j*2,z+k*2) for _,(x,y,z) in sorted(holes)[:limit] for i,j,k in OFFSETS]
+    if extra:
+        bake_vertices(scene,data,extra,2)
+    data["levels"][5][1] = sorted(selected.union(extra))
+    cpu.require(len(data["nodes"])<=cap)
+    print("children",len(holes),limit,flush=True)
+
+
 def interiors(scene, data, cap, layer, minimum):
     """Detect narrow free components missed by the eight offset samples."""
     reader = scene.reader(layer)
@@ -258,7 +298,8 @@ def build(payload):
     folder.mkdir(parents=True)
     record = json.loads((args.source/name/"full.json").read_bytes())
     meta = args.source/name/"full-base.json"
-    minimum = getattr(args,"interiors",None)
+    child = getattr(args,"children",False)
+    minimum = child or getattr(args,"interiors",None)
     scopes = ("physical-v1","detail-v1") if minimum else ("detail-v1" if args.extend or args.half else "physical-v1",)
     cpu.require(record["scope"] in scopes and digest(meta)==record["source"]
                 and digest(src/"grid.sh1")==record["layer"])
@@ -267,13 +308,17 @@ def build(payload):
         cpu.require(ext in ("bin","json","rho","pos"))
         f = "grid."+ext
         cpu.require(digest(src/f)==sha)
-        shutil.copyfile(src/f,folder/f)
+        if getattr(args,"link_base",False):
+            # Read-only inputs in another verified build on the same volume.
+            (folder/f).hardlink_to(src/f)
+        else:
+            shutil.copyfile(src/f,folder/f)
     scene_path = Path("maps")/(name+".lightscene.json")
     shutil.copyfile(args.source/scene_path,args.output/scene_path)
     scene = ag.Scene(name,args.root,args.output/"maps",bg.bsp.archive_view(),None,manifest)
     data = json.loads((src/"grid.sh1").read_bytes())
     signature = data.pop("sha256")
-    depths = (4,7,8,9) if minimum else (7,8) if args.half else (7,) if args.extend else (4,)
+    depths = (5,7,8,9) if child else (4,7,8,9) if minimum else (7,8) if args.half else (7,) if args.extend else (4,)
     cpu.require(data["inputs"]==scene.identity and cpu.sha(cpu.encode(data))==signature
                 and len(data["levels"]) in depths)
     for (_,v),mask in zip(scene.coarse.values(),data["disk"]):
@@ -282,7 +327,9 @@ def build(payload):
     if getattr(args,"coverage",False) or minimum:
         layer = cpu.load(src/"grid.sh1",scene.identity,scene.layout,scene.coarse,record["settings"])
         cpu.require(layer is not None)
-        if minimum:
+        if child:
+            weak_children(scene,data,cap,layer)
+        elif minimum:
             interiors(scene,data,cap,layer,minimum)
         else:
             coverage(scene,data,cap,layer)
@@ -316,7 +363,9 @@ if __name__=="__main__":
         parser.add_argument("--"+k,type=Path,required=True)
     parser.add_argument("--workers",type=int,default=3)
     parser.add_argument("--maps",nargs="+",required=True)
+    parser.add_argument("--link-base",action="store_true",help="hard-link immutable verified base files on the same volume")
     budget = parser.add_mutually_exclusive_group()
+    budget.add_argument("--children",action="store_true",help="split weak four-unit interior cells")
     budget.add_argument("--interiors",type=int,choices=(2,5),help="minimum visible corners at the center (quarter support or majority)")
     budget.add_argument("--coverage",action="store_true",help="subdivide unsupported interiors")
     budget.add_argument("--half",action="store_true",help="split nonlinear unit or half-unit cells of a detail layer")

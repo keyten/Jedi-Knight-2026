@@ -62,7 +62,7 @@ def compare(ref,rows):
                 retries=sum("GridRecovery " in r for r in rows))
 
 
-def run(base,rift,oc,layers,split,rect,previous,assets,binaries,output,names,batch,reference=None):
+def run(base,rift,oc,layers,split,rect,previous,assets,binaries,output,names,batch,reference=None,parents=None,cache=False):
     require(Path("build").resolve() in output.resolve().parents and 1<=batch<=6,"isolated build")
     output.mkdir(parents=True,exist_ok=True)
     verify(base,"8fb64aa5359ac167eba3ba56e23231682a8dbc571edce25035f3f4aa14fe2223")
@@ -77,7 +77,8 @@ def run(base,rift,oc,layers,split,rect,previous,assets,binaries,output,names,bat
     names=names or sorted(old)
     baseline=read_logs(reference) if reference else {}
     cfg=settings("od2")
-    cfg["r_lightSceneGridVisibilityFirst"]=int(reference is not None)
+    cfg["r_lightSceneGridVisibilityFirst"]=int(reference is not None or cache)
+    cfg["r_lightSceneGridSearchCache"]=int(cache)
     cfg.update(r_lightSceneGridGuard=0,r_lightSceneGridRecovery=1,r_lightSceneGridOcclusion=1,
                r_lightSceneGridDetail=1,r_lightSceneGridHalf=1,r_lightSceneGridRect=1,r_lightSceneObjectDirectCampaign=1)
     for i in range(0,len(names),batch):
@@ -93,7 +94,12 @@ def run(base,rift,oc,layers,split,rect,previous,assets,binaries,output,names,bat
                     all(layer["inputs"][k]==meta[name][k] for k in ("bsp","scene")),name)
             with ZipFile(rift if name=="t3_rift" else base) as z:
                 ref=json.loads(z.read("maps/"+name+"/lighting/grid.sh1"))
-            queries[name]=query(layer,ref,26 if name in expanded else 8)
+            route=layer
+            if parents:
+                source=parents/"maps"/name/"lighting/grid.sh1"
+                require(digest(source)==json.loads((layers/name/"full.json").read_bytes())["parent"],"parent")
+                route=json.loads(source.read_bytes())
+            queries[name]=query(route,ref,26 if name in expanded else 8)
             records[name]=record
             del layer,ref
         with TemporaryDirectory(dir=output.resolve()) as tmp:
@@ -134,4 +140,6 @@ if __name__=="__main__":
     parser.add_argument("--batch",type=int,default=3)
     parser.add_argument("--compare",dest="reference",type=Path,
                         help="Enable visibility-first and compare against these ordinary logs")
+    parser.add_argument("--parents",type=Path,help="Freeze original interior routes before subdivision")
+    parser.add_argument("--cache",action="store_true",help="Explicitly enable visibility-first and search cache")
     run(**vars(parser.parse_args()))

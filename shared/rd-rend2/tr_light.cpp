@@ -665,14 +665,22 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 	// fallback sun or minimum ambient. Preserve menu and view weapon lighting.
 	const bool sceneSky = R_LightSceneSkyRequested() && R_LightSceneSkyActive() &&
 		!(refdef->rdflags & RDF_NOWORLDMODEL) && !(ent->e.renderfx & RF_DEPTHHACK);
-	if (sceneSky)
+	const bool preview = (refdef->rdflags & RDF_NOWORLDMODEL) != 0;
+	if (preview)
+	{
+		VectorSet(ent->ambientLight, 100, 100, 100);
+		VectorSet(ent->directedLight, 140, 140, 140);
+		VectorScale(refdef->viewaxis[0], -0.65f, ent->lightDir);
+		VectorMA(ent->lightDir, 0.35f, refdef->viewaxis[1], ent->lightDir);
+		VectorMA(ent->lightDir, 0.68f, refdef->viewaxis[2], ent->lightDir);
+	}
+	else if (sceneSky)
 	{
 		VectorClear(ent->ambientLight);
 		VectorClear(ent->directedLight);
 		VectorSet(ent->lightDir, 0, 0, 1);
 	}
-	else if ( !(refdef->rdflags & RDF_NOWORLDMODEL )
-		&& tr.world->lightGridData ) {
+	else if ( tr.world->lightGridData ) {
 		R_SetupEntityLightingGrid( ent, tr.world );
 	} else {
 		ent->ambientLight[0] = ent->ambientLight[1] =
@@ -683,7 +691,7 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 	}
 
 	// only do min lighting when there is no hdr light data
-	if (!sceneSky && tr.hdrLighting != qtrue)
+	if (!sceneSky && !preview && tr.hdrLighting != qtrue)
 	{
 		if (ent->e.renderfx & RF_MINLIGHT)
 		{ //the minlight flag is now for items rotating on their holo thing
@@ -719,8 +727,8 @@ void R_SetupEntityLighting( const trRefdef_t *refdef, trRefEntity_t *ent ) {
 	d = VectorLength( ent->directedLight );
 	VectorScale( ent->lightDir, d, lightDir );
 
-	// clamp ambient
-	if (tr.hdrLighting != qtrue)
+	// clamp map ambient
+	if (!preview && tr.hdrLighting != qtrue)
 	{
 		for ( i = 0 ; i < 3 ; i++ ) {
 			if ( ent->ambientLight[i] > tr.identityLightByte ) {
