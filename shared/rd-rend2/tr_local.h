@@ -6269,6 +6269,7 @@ void GLSL_ClearDrawVariants();
 bool GLSL_EnsureProgram( shaderProgram_t *program );
 void GLSL_UpdateLightallDebug( void );
 void GLSL_UpdateVolumetricDebug( void );
+void GLSL_PrewarmCubemapPrograms();
 void GLSL_EndRegistration( void );
 uint32_t R_SurfaceSpriteProgramFlags(const shaderStage_t *stage, const surfaceSprite_t *sprite);
 bool GLSL_LevelGeometryVariantReady(const shader_t *shader, glslVariant_t variant);

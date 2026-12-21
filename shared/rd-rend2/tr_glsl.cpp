@@ -2482,7 +2482,16 @@ static permutationResult_t GLSL_LoadPermutation(
 	const GPUShaderDesc *fragmentLibrary = nullptr,
 	const GPUShaderDesc *vertexLibrary = nullptr)
 {
-	if (filter.variantDestination)
+	std::string variantName;
+	std::string variantDefines;
+	if (filter.variantDestination && filter.variant == GLSLV_NO_LOCAL_LIGHTS)
+	{
+		variantName = std::string(name) + "_NO_LOCAL_LIGHTS";
+		variantDefines = std::string(extra ? extra : "") + "\n#define USE_NO_LOCAL_LIGHTS\n";
+		name = variantName.c_str();
+		extra = variantDefines.c_str();
+	}
+	else if (filter.variantDestination)
 	{
 		if (filter.variant == GLSLV_SSDM_MODEL)
 			return GLSL_LoadGPUShader(builder, program, name, attribs, xfbVariables,
@@ -2490,13 +2499,6 @@ static permutationResult_t GLSL_LoadPermutation(
         if (filter.variant == GLSLV_MD3_INSTANCING)
             return GLSL_LoadMd3InstanceGPUShader(builder, program, name, attribs,
                 extra, programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
-        if (filter.variant == GLSLV_NO_LOCAL_LIGHTS)
-        {
-            const std::string variantName = std::string(name) + "_NO_LOCAL_LIGHTS";
-            const std::string defines = std::string(extra ? extra : "") + "\n#define USE_NO_LOCAL_LIGHTS\n";
-            return GLSL_LoadGPUShader(builder, program, variantName.c_str(), attribs, xfbVariables,
-                defines.c_str(), programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
-        }
 		if (filter.variant == GLSLV_STONE_SURFACE)
 		{
 			const std::string surfaceName = std::string(name) + "_STONE";
@@ -7592,6 +7594,42 @@ static void GLSL_PrewarmGeometryVariants(glslVariant_t variant)
 	}
 }
 
+void GLSL_PrewarmCubemapPrograms()
+{
+	if (!s_glslLazy || !r_shaderCompileProcesses->integer || !GLSL_HelperAvailable())
+		return;
+
+	const int start = ri.Milliseconds();
+	std::vector<uint8_t> wanted(GLSL_LazyFamily(LAZY_LIGHTALL).count);
+	std::vector<uint8_t> seen(tr.numShaders);
+	for (int i = 0; i < tr.world->numsurfaces; ++i)
+	{
+		const shader_t *shader = tr.world->surfaces[i].shader;
+		if (!shader || seen[shader->index])
+			continue;
+
+		seen[shader->index] = 1;
+		for (const shaderStage_t *stage : shader->stages)
+		{
+			if (!stage || !stage->active || stage->glslShaderGroup != tr.lightallShader)
+				continue;
+
+			int color = stage->glslShaderIndex;
+			if (!R_UseParallaxMapping())
+				color &= ~LIGHTDEF_USE_PARALLAXMAP;
+
+			GLSL_WantLightall(wanted, color, false);
+			if (r_lightmap->integer && (color & LIGHTDEF_USE_LIGHTMAP) &&
+				!(color & LIGHTDEF_USE_LIGHT_VERTEX))
+				GLSL_WantLightall(wanted, LIGHTDEF_USE_LIGHTMAP, false);
+		}
+	}
+
+	// Probe captures draw the BSP before end-of-registration can batch its links.
+	GLSL_BuildLazy(LAZY_LIGHTALL, wanted.data());
+	R_LoadProfilePrint("cubemap shader preparation", start);
+}
+
 /*
 End of a level load: builds the lightall permutations the registered shader
 stages can select (SelectShaderProgram), so they are not built while
@@ -7683,12 +7721,34 @@ void GLSL_EndRegistration( void )
 			R_PrewarmMd3InstanceShaders();
 		if ( specialize )
 		{
+			if (r_shaderCompileProcesses->integer && GLSL_HelperAvailable())
+			{
+				Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
+				ShaderProgramBuilder builder;
+				shaderProgram_t scratch = {};
+				GLSL_PermutationFilter prepare = {};
+				prepare.prepare = true;
+				prepare.variantDestination = &scratch;
+				prepare.variant = GLSLV_NO_LOCAL_LIGHTS;
+				for (int i = 0; i < family.count; ++i)
+				{
+					shaderProgram_t& base = family.programs[i];
+					if (wanted[i] && base.program && !base.variants[GLSLV_NO_LOCAL_LIGHTS] &&
+						base.uniforms[UNIFORM_LIGHTMASK] != -1)
+					{
+						prepare.variantIndex = i;
+						family.load(builder, allocator, prepare);
+					}
+				}
+				GLSL_RunHelpers();
+			}
 			for ( int i = 0; i < family.count; ++i )
 			{
 				shaderProgram_t& base = family.programs[i];
 				if ( wanted[i] && base.program && base.uniforms[UNIFORM_LIGHTMASK] != -1 )
 					GLSL_GetDrawVariant(&base, GLSLV_NO_LOCAL_LIGHTS);
 			}
+			std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
 		}
 		R_LoadProfilePrint("renderer draw variants", variantStart);
 	}
