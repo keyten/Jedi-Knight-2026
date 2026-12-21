@@ -213,7 +213,7 @@ def interiors(scene, data, cap, layer, minimum):
     """Detect narrow free components missed by the eight offset samples."""
     reader = scene.reader(layer)
     h,cells = data["levels"][3]
-    cpu.require(h==8 and len(data["levels"]) in (4,7))
+    cpu.require(h==8 and len(data["levels"]) in (4,7,8,9))
     cfg = data["settings"]
     cpu.require(minimum in (2,5))
     cfg.update(detail=1,nodes=cap,coverage=1,interiors=1 if minimum==2 else 2)
@@ -224,7 +224,7 @@ def interiors(scene, data, cap, layer, minimum):
     holes = []
     for cell in cells:
         p = np.asarray(cell)+h*.5
-        if tuple(cell) in selected or not scene.valid(p):
+        if all(tuple(np.add(cell,np.multiply(d,4))) in selected for d in OFFSETS) or not scene.valid(p):
             continue
         visible = 0
         for q in cell+h*cpu.CORNERS:
@@ -235,12 +235,15 @@ def interiors(scene, data, cap, layer, minimum):
                     break
         if visible<minimum:
             holes.append((visible,tuple(cell)))
-    budget = (cfg["memory"]-cap*160)//2048-sum(len(c) for _,c in data["levels"])
-    limit = min(budget//8,(cap-len(data["nodes"]))//125)
+    # Charge each full block and its guard before allocation. Deep layers
+    # may have space for only a few blocks, or already cover every centre.
+    budget = cfg["memory"]-len(data["nodes"])*160-sum(len(c)*2048 for _,c in data["levels"])
+    limit = max(0,min(budget//(8*2048+125*160),(cap-len(data["nodes"]))//125))
+    cfg.update(interiorCandidates=len(holes),interiorBlocks=min(len(holes),limit))
     print("interiors",len(holes),limit,flush=True)
-    cpu.require(limit>0 and holes)
     extra = [(x+i*4,y+j*4,z+k*4) for _,(x,y,z) in sorted(holes)[:limit] for i,j,k in OFFSETS]
-    bake_vertices(scene,data,extra,4)
+    if extra:
+        bake_vertices(scene,data,extra,4)
     data["levels"][4][1] = sorted(selected.union(extra))
     cpu.require(len(data["nodes"])<=cap)
 
@@ -270,7 +273,7 @@ def build(payload):
     scene = ag.Scene(name,args.root,args.output/"maps",bg.bsp.archive_view(),None,manifest)
     data = json.loads((src/"grid.sh1").read_bytes())
     signature = data.pop("sha256")
-    depths = (4,7) if minimum else (7,8) if args.half else (7,) if args.extend else (4,)
+    depths = (4,7,8,9) if minimum else (7,8) if args.half else (7,) if args.extend else (4,)
     cpu.require(data["inputs"]==scene.identity and cpu.sha(cpu.encode(data))==signature
                 and len(data["levels"]) in depths)
     for (_,v),mask in zip(scene.coarse.values(),data["disk"]):

@@ -51,7 +51,7 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
-	bool recover = false)
+	bool recover = false, bool first = false)
 {
 	float selected = total >= .25f ? 0 : -1;
 	size_t sunCell = 0;
@@ -60,6 +60,11 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 	ObjectResidual receiver{};
 	float gain = -1;
 	const int depth = g.layer.depth;
+	// Nonzero extra refs uniquely identify the actual shifted endpoint.
+	// A hash collision is a miss. Never share dynamic visibility between
+	// receivers, frames, or even separate calls for the same receiver.
+	int memo[128];
+	if (first) memset(memo,0,sizeof(memo));
 	// A standalone interior tier extends a four-level layer. Preserve its
 	// original interpolation wherever a normal tier already succeeded.
 	const bool reserve = recover && g.layer.reserveOnly;
@@ -103,6 +108,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			margin = std::max(margin, m);
 		}
 		if (margin <= 0) continue;
+		if (retry) ++retries;
 		if (retry && log) ri.Printf(PRINT_ALL, "GridRecovery %g\n", h);
 		if (level>=6 && gain<0 && g.rectangle.source>=0) {
 			gain = RectGrid::evaluate(g.rectangle,origin,receiver);
@@ -158,8 +164,15 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 				VectorCopy(node.end, end);
 				sh = node.sh;
 			}
-			const auto trace = visibility(origin, end);
-			bool blocked = trace.startsolid || trace.allsolid || trace.fraction < 1;
+			const unsigned slot = unsigned(ref) & 127;
+			bool blocked;
+			if (first && ref > 0 && (memo[slot] == ref || memo[slot] == -ref)) {
+				blocked = memo[slot] < 0;
+			} else {
+				const auto trace = visibility(origin, end, first);
+				blocked = trace.startsolid || trace.allsolid || trace.fraction < 1;
+				if (first && ref > 0) memo[slot] = blocked ? -ref : ref;
+			}
 			if (log) ri.Printf(PRINT_ALL, "RefineRay %g %d %g %g %g %.9g blocked=%d\n",
 				h, ref, end[0], end[1], end[2], weight, int(blocked));
 			if (blocked) { ++g.blocked; continue; }

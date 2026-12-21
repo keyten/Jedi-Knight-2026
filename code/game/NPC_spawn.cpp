@@ -4142,7 +4142,10 @@ static void NPC_Spawn_f(void)
 
 	NPCspawner->wait = 500;
 
-	//NPCspawner->spawnflags |= SFB_NOTSOLID;
+	// Dense frozen profile fixtures must not telefrag one another.
+	if (!isVehicle && gi.cvar("g_npcProfileNonSolid", "0", CVAR_CHEAT)->integer &&
+		gi.cvar("d_npcfreeze", "0", CVAR_CHEAT)->integer)
+		NPCspawner->spawnflags |= SFB_NOTSOLID;
 
 	//NPCspawner->playerTeam = TEAM_FREE;
 	//NPCspawner->behaviorSet[BSET_SPAWN] = "common/guard";

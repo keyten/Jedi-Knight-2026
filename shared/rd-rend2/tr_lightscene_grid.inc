@@ -5,7 +5,7 @@
 #include <memory>
 #include <yyjson.h>
 
-extern cvar_t *r_lightSceneGridRecovery;
+extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
 
 namespace SceneGrid {
 #include "tr_lightscene_refine.inc"
@@ -59,10 +59,31 @@ struct Grid : Stats {
 Grid current;
 
 // Delayed CPU capture. Do not format strings or grow containers while sampling.
-struct Timing { int frame; float us; int refined; const void *actor; };
+struct Timing { int frame; float us; int refined; const void *actor; int mode, retries, accepted; };
 static Timing timings[16384];
 static unsigned captured;
 static int profileChange;
+static unsigned retries;
+
+static bool visibilityFirst()
+{
+	if (!r_lightSceneGridVisibilityFirst->integer || current.occluders.boxes.empty()) return false;
+	if (r_lightSceneGridRecoveryAudit->integer == 3 && r_lightSceneGridProfile->integer == 2) {
+		const int phase = tr.frameCount & 3;
+		return phase == 1 || phase == 2;
+	}
+	return true;
+}
+
+static bool recoveryEnabled()
+{
+	if (!r_lightSceneGridRecovery->integer || current.occluders.boxes.empty()) return false;
+	if (r_lightSceneGridRecoveryAudit->integer == 2 && r_lightSceneGridProfile->integer == 2) {
+		const int phase = tr.frameCount & 3;
+		return phase == 1 || phase == 2;
+	}
+	return true;
+}
 
 
 template<class T> std::string triple(const T *v)
@@ -272,6 +293,9 @@ void report()
 {
 	if (r_lightSceneGridProfile->integer) {
 		for (unsigned i = 0; i < captured; ++i) {
+			if (r_lightSceneGridRecoveryAudit->integer && r_lightSceneGridProfile->integer==2)
+				ri.Printf(PRINT_ALL, "GridSearch %d %p %d %d %d\n", timings[i].frame, timings[i].actor,
+					timings[i].mode, timings[i].retries, timings[i].accepted);
 			if (r_lightSceneGridProfile->integer==2)
 				ri.Printf(PRINT_ALL, "GridActor %d %.3f %d %p\n", timings[i].frame, timings[i].us,
 					timings[i].refined, timings[i].actor);
@@ -333,16 +357,21 @@ bool guard(Grid &g, const trRefEntity_t &ent, uintptr_t key, const float *origin
 	return d.active;
 }
 
-static trace_t visibility(const float *origin, const float *end)
+static trace_t visibility(const float *origin, const float *end, bool first = false)
 {
 	trace_t trace{};
+	// Base diagnostics still need startsolid and the entity number.
+	if (first && current.occluders.blocked(origin,end)) {
+		trace.fraction = 0;
+		return trace;
+	}
 #ifdef REND2_SP
 	ri.SV_Trace(&trace, origin, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
 #else
 	ri.CM_BoxTrace(&trace, origin, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
 #endif
 	if (!trace.startsolid && !trace.allsolid && trace.fraction==1 &&
-		!current.occluders.boxes.empty() && current.occluders.blocked(origin,end))
+		!first && !current.occluders.boxes.empty() && current.occluders.blocked(origin,end))
 		trace.fraction = 0;
 	return trace;
 }
@@ -417,7 +446,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		total += weight;
 	}
 	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0, pair,
-		r_lightSceneGridRecovery->integer && !g.occluders.boxes.empty());
+		recoveryEnabled(), visibilityFirst());
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
@@ -555,7 +584,7 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 	uintptr_t key = ent.e.ghoul2 ? reinterpret_cast<uintptr_t>(ent.e.ghoul2) : uintptr_t(&ent-scene.entities);
 	const bool log = r_lightSceneGridTrace->integer && ent.e.ghoul2;
 	const unsigned styles = g.styles, insufficient = g.insufficient, blocked = g.blocked, rejected = g.rejected;
-	const unsigned refined = g.refined;
+	const unsigned refined = g.refined, attempts = SceneGrid::retries;
 	const bool sun = !g.split.empty() && g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
 		r_sunlightMode->integer && r_depthPrepass->integer &&
 		(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical);
@@ -643,7 +672,8 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 			profileChange = r_lightSceneGridProfile->modificationCount;
 		}
 		if (captured < ARRAY_LEN(timings))
-			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined), ent.e.ghoul2};
+			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined), ent.e.ghoul2,
+				int(r_lightSceneGridRecoveryAudit->integer==3 ? visibilityFirst() : recoveryEnabled()), int(retries-attempts), int(ok)};
 	}
 	return ok;
 }
