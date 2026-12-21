@@ -5708,8 +5708,14 @@ prediction that turns out wrong only costs memory until the next flush.
 static void R_PrefetchDiffuse( const char *token )
 {
 	char base[MAX_QPATH];
-	R_PrefetchImage( token );
 	COM_StripExtension( token, base, sizeof( base ) );
+	// Generated pairs already include the brightened diffuse. Keep the
+	// prefetch budget available for authored normals and other maps.
+	if (!ri.Cvar_VariableIntegerValue("r_preparedMaterials") ||
+		ri.FS_ReadFile(va("%s_n.jpg", base), nullptr) > 0 ||
+		ri.FS_ReadFile(va("%s_n.png", base), nullptr) > 0 ||
+		ri.FS_ReadFile(va("%s_n.tga", base), nullptr) > 0)
+		R_PrefetchImage( token );
 	R_PrefetchImage( va( "%s_n", base ) );
 	R_PrefetchImage( va( "%s_nh", base ) );
 	R_PrefetchImage( va( "%s_rmo", base ) );
