@@ -94,6 +94,12 @@ def write_layer(scene, name, root, output, start=None):
     cpu.require(sha==cpu.sha(cpu.encode(data)) and digest(path)==receipt["layer"] and
                 data["inputs"]==scene.identity and data["settings"]["half"]==1)
     cpu.require(data["settings"].get("alphaVisibility")==scene.alpha_hash)
+    target = output/name
+    target.mkdir(parents=True)
+    emit(scene, folder, data, sha, target, start)
+
+
+def emit(scene, folder, data, sha, target, start):
     points = np.array(data["levels"][7][1])+.25
     i = choose(scene.scene["sources"],points)
     source = scene.scene["sources"][i]
@@ -111,9 +117,9 @@ def write_layer(scene, name, root, output, start=None):
                 *source["colorY1"],*e["size"],e["luminanceNits"],source["rangeWorld"]])
     blob = encode(meta,tri,rows)
     decode(blob,scene.identity,sha,len(p))
-    target = output/name
-    target.mkdir(parents=True)
     write(target/"grid.rx1",blob)
+    if not start:
+        return
     meta.update(sha256=cpu.sha(blob),bytes=len(blob),seconds=round(time.perf_counter()-start,2))
     write(target/"rect.json",cpu.encode(meta))
     print(meta)

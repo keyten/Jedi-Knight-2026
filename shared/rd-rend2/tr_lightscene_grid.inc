@@ -244,7 +244,7 @@ Grid load(const LightScene::Snapshot &s, const world_t &w, bool pilots)
 #endif
 		if (support && field)
 			ri.Printf(PRINT_WARNING,"GridSupportField and GridField both enabled, using main set\n");
-		else if (support || field) {
+		if (support != field) {
 			result.layer = readLayer(root+(support ? "support/" : "field/"));
 			checkLayer(!result.layer.nodes.empty(), "missing pilot SH1");
 			result.supportField = support;
@@ -334,7 +334,11 @@ static void publishSet(const LightScene::View &view, bool pilots)
 		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridRect fallback: %s\n",e.what()); }
 	}
 
+#ifdef REND2_SP
 	lowerBoundaryEnabled = ri.Cvar_Get("r_lightSceneGridLowerBoundary", "0", 0);
+#else
+	lowerBoundaryEnabled = ri.Cvar_Get("r_lightSceneGridLowerBoundary", "0", 0, "Use baked lower boundary cells");
+#endif
 	const auto loadBoundary = [&] {
 		if (!lowerBoundaryEnabled->integer || current.layer.nodes.empty() ||
 			current.occluders.boxes.empty() || current.rectangle.source >= 0) return;

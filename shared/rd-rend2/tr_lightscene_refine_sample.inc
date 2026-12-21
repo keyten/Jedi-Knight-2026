@@ -50,9 +50,10 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 #include "tr_lightscene_sun_area.inc"
 
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
-	float (*residual)[3], bool residualWithoutSun, SparseObjectSample *pair,
-	bool recover, bool first, const float *lattice)
+	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
+	bool recover = false, bool first = false, const float *lattice = nullptr)
 {
+	if (!lattice) lattice = origin;
 	float selected = total >= .25f ? 0 : -1;
 	size_t sunCell = 0;
 	bool resolved = false;
