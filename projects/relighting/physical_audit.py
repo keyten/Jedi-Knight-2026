@@ -94,11 +94,12 @@ def stats(a):
     dc = a[:,:,0]
     ok = np.isfinite(dc).all(axis=1)
     x = dc[ok]
+    means = x.mean(axis=0).tolist() if len(x) else [None]*3
     delta = x[:,2]-x[:,0]
     return dict(pairs=int(ok.sum()),lost=int((np.isfinite(dc[:,0])&~np.isfinite(dc[:,2])).sum()),
                 gained=int((~np.isfinite(dc[:,0])&np.isfinite(dc[:,2])).sum()),
                 better=int((delta < -1e-6).sum()),worse=int((delta>1e-6).sum()),
-                old=float(x[:,0].mean()),raw=float(x[:,1].mean()),new=float(x[:,2].mean()))
+                old=means[0],raw=means[1],new=means[2])
 
 
 def report(folder):
@@ -114,9 +115,12 @@ def report(folder):
     for tag in ("anchors","jitter","history","fresh","motion"):
         a = np.vstack([d[tag] for d in data.values()])
         if tag=="motion":
-            a = np.abs(a[:,:,None])
+            a = np.abs(a[:,[1,0,2],None])  # previous, coarse, new
+            print("motion raw column is the v2 base")
         print(tag,stats(a))
         v = a[np.isfinite(a[:,:,0]).all(axis=1)]
+        if not len(v):
+            continue
         print(np.percentile(v[:,:,0],[50,95,100],axis=0))
         if tag!="motion":
             print("RGB",v[:,:,1:4].max(2).mean(0),"axes",v[:,:,4:].max(2).mean(0))
