@@ -158,7 +158,7 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	if (relocated && r_lightSceneGridRefine->integer)
 	{
 		try { result.layer = loadLayer(root, digest(json), s, w, result.lookup, result.nodes.size(), r_lightSceneGridSunEdge->integer != 0,
-			r_lightSceneGridSunArea->integer != 0, r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0); }
+			r_lightSceneGridSunArea->integer != 0, r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0, r_lightSceneGridHalf->integer != 0); }
 		catch (const std::exception &e) { result.layer.status = e.what(); }
 	}
 	return result;

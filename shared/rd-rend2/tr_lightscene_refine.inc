@@ -29,7 +29,9 @@ struct Cell {
 struct Layer {
 	SunEdge sun;
 	std::vector<Extra> nodes;
-	std::vector<Cell> cells[7];
+	std::vector<Cell> cells[9];
+	int depth = 4;
+	int scale = 1; // integer ticks per world unit, including all parent keys
 	bool detail = false;
 	std::string status, payloadHash;
 	size_t bytes() const {
@@ -59,14 +61,20 @@ static float scalar(yyjson_val *v)
 	return float(f);
 }
 
-static Point location(yyjson_val *row, const world_t &w, int step, bool cell)
+static Point location(yyjson_val *row, const world_t &w, int step, bool cell, int scale)
 {
 	Point p;
 	for (int i = 0; i < 3; ++i) {
-		p[i] = whole(yyjson_arr_get(row, i), -16777216, 16777216);
-		int d = p[i]-int(w.lightGridOrigin[i]);
+		auto value = yyjson_arr_get(row, i);
+		if (scale == 1) p[i] = whole(value, -16777216, 16777216);
+		else {
+			const double ticks = yyjson_get_num(value)*scale;
+			checkLayer(yyjson_is_num(value) && fabs(ticks) <= 16777216 && int(ticks) == ticks);
+			p[i] = int(ticks);
+		}
+		int d = p[i]-scale*int(w.lightGridOrigin[i]);
 		checkLayer(d >= 0 && d%step == 0 &&
-			d+(cell ? step : 0) <= (w.lightGridBounds[i]-1)*double(w.lightGridSize[i]));
+			d+(cell ? step : 0) <= (w.lightGridBounds[i]-1)*double(w.lightGridSize[i])*scale);
 	}
 	return p;
 }
@@ -79,7 +87,7 @@ static void field(yyjson_val *obj, const char *name, const std::string &expected
 }
 
 static Layer loadLayer(const std::string &root, const std::string &base, const LightScene::Snapshot &s,
-	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false, bool sparseLevels = false, bool detail = false)
+	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false, bool sparseLevels = false, bool detail = false, bool half = false)
 {
 	auto bytes = readFile(root+"grid.sh1", 64*1024*1024, true);
 	Layer layer;
@@ -109,10 +117,13 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	auto cfg = yyjson_obj_get(obj, "settings");
 	// The minimal 08A conformance fixture has no generator tag.
 	if (yyjson_obj_get(cfg, "generator")) field(cfg, "generator", "rooms4-adaptive-1");
-	const int depth = whole(yyjson_obj_get(cfg, "depth"), 1, detail ? 7 : 4);
+	const int depth = whole(yyjson_obj_get(cfg, "depth"), 1, detail ? (half ? 9 : 7) : 4);
+	layer.depth = depth;
 	layer.detail = detail && depth > 4;
 	if (layer.detail) whole(yyjson_obj_get(cfg, "detail"), 1, 1);
-	const int spacing = layer.detail ? 128 >> depth : 8;
+	const int scale = layer.scale = depth > 7 ? 1 << (depth-7) : 1;
+	if (scale > 1) whole(yyjson_obj_get(cfg, "half"), 1, 1);
+	const int spacing = layer.detail ? (128*scale) >> depth : 8;
 	const int budget = whole(yyjson_obj_get(cfg, "memory"), 8192, 64*1024*1024);
 	const int limit = whole(yyjson_obj_get(cfg, "nodes"), 0, INT_MAX);
 	auto levels = yyjson_obj_get(obj, "levels");
@@ -131,11 +142,11 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	yyjson_arr_foreach(nodes, i, n, row) {
 		checkLayer(yyjson_arr_size(row) == 37);
 		Extra node{};
-		node.q = location(row, w, spacing, false);
+		node.q = location(row, w, spacing, false, scale);
 		vec3_t delta;
 		for (int j = 0; j < 3; ++j) {
 			delta[j] = scalar(yyjson_arr_get(row, j+3));
-			node.end[j] = node.q[j]+delta[j];
+			node.end[j] = float(node.q[j])/scale+delta[j];
 		}
 		checkLayer(VectorLength(delta) <= 1.001f);
 		for (int j = 0; j < 27; ++j)
@@ -152,7 +163,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		// Recover masks after sorting nodes. The file can use any node order.
 		layer.sun.masks.resize(baseCount+extra.size());
 		yyjson_arr_foreach(nodes, i, n, row) {
-			Point q = location(row, w, spacing, false);
+			Point q = location(row, w, spacing, false, scale);
 			auto it = std::lower_bound(extra.begin(), extra.end(), q,
 				[](const Extra &a, const Point &b) { return a.q < b; });
 			for (int j = 0; j < 4; ++j)
@@ -165,19 +176,22 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	for (int level = 0; level < depth; ++level) {
 		auto entry = yyjson_arr_get(levels, level);
 		auto cores = yyjson_arr_get(entry, 1);
-		const int h = 64 >> level;
+		const int h = (64*scale) >> level;
 		charged += yyjson_arr_size(cores)*2048;
 		checkLayer(yyjson_arr_size(entry) == 2 && yyjson_is_arr(cores) && charged <= size_t(budget));
-		whole(yyjson_arr_get(entry, 0), h, h);
+		if (level >= 7) {
+			auto step = yyjson_arr_get(entry, 0);
+			checkLayer(yyjson_is_num(step) && yyjson_get_num(step) == double(h)/scale);
+		} else whole(yyjson_arr_get(entry, 0), h/scale, h/scale);
 		// An empty level does not interpolate or allocate a ring. Occupied
 		// levels still tile every original BSP cell exactly.
 		if (!sparseLevels || yyjson_arr_size(cores))
-			for (int j = 0; j < 3; ++j) checkLayer(int(w.lightGridSize[j])%h == 0);
+			for (int j = 0; j < 3; ++j) checkLayer((scale*int(w.lightGridSize[j]))%h == 0);
 		std::map<Point, unsigned> ring;
 		Point prev{};
 		yyjson_arr_foreach(cores, i, n, row) {
 			checkLayer(yyjson_arr_size(row) == 3);
-			Point q = location(row, w, h, true);
+			Point q = location(row, w, h, true, scale);
 			checkLayer(!i || prev < q);
 			prev = q;
 			for (int k = 0; k < 27; ++k) {
@@ -185,8 +199,8 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 				bool inside = true;
 				for (int j = 0, t = k; j < 3; ++j, t /= 3) {
 					p[j] -= (t%3-1)*h;
-					inside &= p[j] >= w.lightGridOrigin[j] &&
-						p[j]+h <= w.lightGridOrigin[j]+(w.lightGridBounds[j]-1)*w.lightGridSize[j];
+					inside &= p[j] >= scale*w.lightGridOrigin[j] &&
+						p[j]+h <= scale*(w.lightGridOrigin[j]+(w.lightGridBounds[j]-1)*w.lightGridSize[j]);
 				}
 				if (inside) ring[p] |= 1u<<k;
 			}
@@ -200,7 +214,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 				// Every child, including its fade ring, needs the complete parent cone.
 				Point parent = c.lo;
 				for (int j = 0; j < 3; ++j)
-					parent[j] -= (parent[j]-int(w.lightGridOrigin[j]))%8;
+					parent[j] -= (parent[j]-scale*int(w.lightGridOrigin[j]))%(8*scale);
 				const auto &parents = layer.cells[3];
 				auto it = std::lower_bound(parents.begin(), parents.end(), parent,
 					[](const Cell &a, const Point &b) { return a.lo < b; });
@@ -213,7 +227,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 				int index = 0;
 				for (int j = 2; j >= 0; --j) {
 					if (k & (1<<j)) q[j] += h;
-					int d = q[j]-int(w.lightGridOrigin[j]), step = int(w.lightGridSize[j]);
+					int d = q[j]-scale*int(w.lightGridOrigin[j]), step = scale*int(w.lightGridSize[j]);
 					regular &= d%step == 0;
 					index = index*w.lightGridBounds[j]+d/step;
 				}
@@ -281,7 +295,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		sun.offsets.push_back(0);
 		yyjson_arr_foreach(cells, i, n, row) {
 			const size_t count = yyjson_arr_size(row);
-			checkLayer(count >= 3 && count <= 515 && location(row,w,8,true) == layer.cells[3][i].lo);
+			checkLayer(count >= 3 && count <= 515 && location(row,w,8*scale,true,scale) == layer.cells[3][i].lo);
 			for (size_t j = 3; j < count; ++j)
 				sun.refs.push_back(whole(yyjson_arr_get(row, j), 0, int(sun.triangles.size())-1));
 			sun.offsets.push_back(unsigned(sun.refs.size()));

@@ -108,6 +108,51 @@ def extend(scene, data, cap):
             limit //= 2
 
 
+def half_level(scene, data, cap):
+    """Test every current leaf core at its centre, independent of validation routes."""
+    cfg = data["settings"]
+    h,parents = data["levels"][-1]
+    cpu.require(h in (1,.5))
+    cfg.update(half=1, depth=len(data["levels"])+1, halfThreshold=.025)
+    solar = ag.metrics(np.asarray(data["edge"]["rays"])[:,3:])[:,0] if "edge" in data else None
+    cores = np.asarray(parents,float).reshape(-1,3)
+    nodes = data["nodes"]
+    values = {tuple(r[:3]):(np.add(r[:3],r[3:6]),v)
+              for r,v in zip(nodes,energy(nodes,solar))}
+    for q,(p,a) in scene.coarse.items():
+        values[q] = p,ag.metrics(a)[0]-(a[27:]@solar if solar is not None else 0.)
+    centres = cores+.5*h
+    valid = [i for i,p in enumerate(centres) if scene.valid(p)]
+    scores = []
+    if valid:
+        truth = scene.trace(centres[valid])
+        dc = ag.metrics(truth)[:,0]
+        if solar is not None:
+            dc -= truth[:,27:]@solar
+        for i,v in zip(valid,dc):
+            corners = [values[tuple(q)] for q in cores[i]+h*cpu.CORNERS if tuple(q) in values]
+            visible = [x for p,x in corners if scene.visible(centres[i],p)]
+            if len(visible)<2:
+                continue
+            error = abs(v-np.mean(visible))
+            if error > cfg["halfThreshold"]:
+                scores.append((-error,tuple(cores[i])))
+    remaining = cfg["memory"]-cap*160-sum(len(c)*2048 for _,c in data["levels"])
+    limit = min(len(scores),max(0,remaining//(8*2048)))
+    start = len(nodes)
+    while limit:
+        cells = sorted(tuple(np.add(q,offset*(h*.5))) for _,q in sorted(scores)[:limit]
+                       for offset in cpu.CORNERS)
+        bake_vertices(scene,data,cells,h*.5)
+        if len(nodes)<=cap:
+            data["levels"].append([h*.5,cells])
+            print("midpoints",len(cores),len(valid),len(scores),limit,flush=True)
+            return
+        del nodes[start:]
+        limit //= 2
+    raise ValueError("no qualifying half cells within the layer budget")
+
+
 def build(payload):
     name,args,manifest = payload
     start = time.perf_counter()
@@ -118,7 +163,7 @@ def build(payload):
     folder.mkdir(parents=True)
     record = json.loads((args.source/name/"full.json").read_bytes())
     meta = args.source/name/"full-base.json"
-    cpu.require(record["scope"]==("detail-v1" if args.extend else "physical-v1") and digest(meta)==record["source"]
+    cpu.require(record["scope"]==("detail-v1" if args.extend or args.half else "physical-v1") and digest(meta)==record["source"]
                 and digest(src/"grid.sh1")==record["layer"])
     shutil.copyfile(meta,dest/meta.name)
     for ext,sha in json.loads(meta.read_bytes())["files"].items():
@@ -131,12 +176,15 @@ def build(payload):
     scene = ag.Scene(name,args.root,args.output/"maps",bg.bsp.archive_view(),None,manifest)
     data = json.loads((src/"grid.sh1").read_bytes())
     signature = data.pop("sha256")
+    depths = (7,8) if args.half else (7,) if args.extend else (4,)
     cpu.require(data["inputs"]==scene.identity and cpu.sha(cpu.encode(data))==signature
-                and len(data["levels"])==(7 if args.extend else 4))
+                and len(data["levels"]) in depths)
     for (_,v),mask in zip(scene.coarse.values(),data["disk"]):
         v[27:] = [(mask>>i)&1 for i in range(4)]
     cap = min(90000, ((192<<20)-272)//216-len(scene.coarse))
-    if args.extend:
+    if args.half:
+        half_level(scene,data,cap)
+    elif args.extend:
         extend(scene,data,cap)
     else:
         subdivide(scene,data,cap)
@@ -164,7 +212,9 @@ if __name__=="__main__":
         parser.add_argument("--"+k,type=Path,required=True)
     parser.add_argument("--workers",type=int,default=3)
     parser.add_argument("--maps",nargs="+",required=True)
-    parser.add_argument("--extend",action="store_true",help="spend a larger budget on an existing detail layer")
+    budget = parser.add_mutually_exclusive_group()
+    budget.add_argument("--half",action="store_true",help="split nonlinear unit or half-unit cells of a detail layer")
+    budget.add_argument("--extend",action="store_true",help="spend a larger budget on an existing detail layer")
     args = parser.parse_args()
     cpu.require(Path("build").resolve() in args.output.resolve().parents and len(set(args.maps))==len(args.maps))
     cp.dispatch(build,args)

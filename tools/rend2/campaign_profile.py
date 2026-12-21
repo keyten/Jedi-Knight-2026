@@ -42,6 +42,7 @@ def main():
     parser.add_argument("--od", type=Path)
     parser.add_argument("--crowd", action="store_true")
     parser.add_argument("--detail",action="store_true")
+    parser.add_argument("--half",action="store_true")
     args = parser.parse_args()
     out = args.output.resolve()
     if Path("build").resolve() not in out.parents or not args.case.isalnum():
@@ -56,7 +57,7 @@ def main():
         if dst.stat().st_size != path.stat().st_size:
             raise ValueError(dst)
     cfg = settings("od2" if args.od else "refine")
-    cfg.update(r_lightSceneGridDetail=int(args.detail),r_lightSceneObjectDirectCampaign=1, r_lightSceneGridGuard=0)
+    cfg.update(r_lightSceneGridHalf=int(args.half),r_lightSceneGridDetail=int(args.detail),r_lightSceneObjectDirectCampaign=1, r_lightSceneGridGuard=0)
     grid_runtime.run(args.campaign/"maps", out, args.case, map_names=args.maps,
                      executable_dir=args.binaries, install=partial(install,od=args.od),
                      make_commands=partial(commands, probes=args.probes, crowd=args.crowd),
