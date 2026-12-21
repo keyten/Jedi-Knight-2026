@@ -46,8 +46,10 @@ def config(name, actors, route):
                 "wait 4", "noclip", "wait 60", "viewpos"]
     cmd += ["echo WALK_END", "r_lightSceneGridTrace 0"]
     for enabled in (0, 1):
-        cmd += [f"r_lightSceneGridLowerBoundary {enabled}", "r_lightSceneReload", "wait 4",
-                f"echo PROBES_{enabled}", "r_lightSceneInfo", "r_lightSceneGridTrace 1"]
+        cmd += [f"r_lightSceneGridLowerBoundary {enabled}", "r_lightSceneReload", "wait 4"]
+        if actors:
+            cmd += [f"echo ACTORS_{enabled}", "r_lightSceneGridTrace 1", "wait 4", "r_lightSceneGridTrace 0"]
+        cmd += [f"echo PROBES_{enabled}", "r_lightSceneInfo", "r_lightSceneGridTrace 1"]
         cmd.extend("r_lightSceneInfo " + " ".join(map(str, p)) for p in probes(name, route and enabled))
         cmd += ["r_lightSceneGridTrace 0", "echo PROFILE_BEGIN", "r_lightSceneGridProfile 2",
                 "wait 64", "r_lightSceneInfo", "r_lightSceneGridProfile 0", "echo PROFILE_END"]

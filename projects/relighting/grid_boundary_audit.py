@@ -70,6 +70,8 @@ def receiver_rows(log):
             phase = "placement"
         elif line.endswith("WALK_END"):
             phase = "probes"
+        elif found := re.search(r"\b(ACTORS|PROBES)_([01])$", line):
+            phase = found[1].lower() + "_" + found[2]
         elif found := START.search(line):
             frame, address, model = found.groups()[:3]
             receiver = (name, phase, int(frame), address, int(model),
