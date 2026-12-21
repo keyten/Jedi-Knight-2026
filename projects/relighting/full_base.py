@@ -19,10 +19,15 @@ def bake(payload):
     identity = dict(scope="full-v2", scene=manifest[name]["sha256"],
                     code=[digest(Path(p)) for p in (__file__, bg.__file__, grid_positions.__file__)])
     files = bg.bsp.archive_view()
+    transport = manifest[name].get("tubeTransport")
+    if transport is not None:
+        from .tube_surface import settings
+        cpu.require(transport == settings(transport["ids"], transport["glass"]))
+        identity["tubeTransport"] = transport
     bsp = bg.sha(bg.bsp.read_member(files, "maps/"+name+".bsp"))
     if not receipt.exists():
         with patch.object(bg, "ROOT", args.root / "maps"):
-            bg.generate(name, files, relocate=True, output=maps)
+            bg.generate(name, files, relocate=True, output=maps, transport=transport)
     layout, nodes, inputs = cpu.base(folder, bsp, identity["scene"])
     data = dict(identity=identity, inputs=inputs, count=len(nodes),
                 files={k: digest(folder/("grid."+k)) for k in ("json","bin","rho","pos")})

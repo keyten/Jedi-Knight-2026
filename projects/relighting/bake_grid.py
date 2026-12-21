@@ -58,6 +58,9 @@ def sphere(n):
 class Geometry:
     def __init__(self, world, materials):
         triangles, flags = [], []
+        self.faces = {}
+        self.walls = {}
+        self.world = world
         for i in range(world.world_first, world.world_first+world.world_surface_count):
             s = world.surfs[i]
             shader = s["shader"]
@@ -68,6 +71,8 @@ class Geometry:
             t = world.patch_triangles(i) if s["type"] == 2 else (
                 world.verts["xyz"][idx] if idx is not None else None)
             if t is not None:
+                if hasattr(world, "shader_names"):
+                    self.faces[i] = (len(flags), len(flags)+len(t), world.shader_names[shader])
                 triangles.append(t)
                 flags.extend([f]*len(t))
         self.tri = np.concatenate(triangles).astype("f")
@@ -76,7 +81,8 @@ class Geometry:
         a, b, c = self.tri.transpose(1, 0, 2)
         self.normal = unit(np.cross(b-a, c-a))
         self.sky = np.append((np.array(flags) & bsp.SURF_SKY) != 0, False)
-        self.rho = materials[np.array(flags) & 31]
+        self.material_ids = (np.array(flags) & 31).astype(np.uint8)
+        self.rho = materials[self.material_ids]
 
     def trace(self, p, d):
         if not len(p):
@@ -163,6 +169,12 @@ def illuminate(g, scene, cookies, p, normals=None):
         i = np.array(tree.query_ball_point(center, radius+extra), dtype=int)
         if not len(i):
             continue
+        if e["kind"] == "tube" and getattr(g, "walls", None) and s["id"] in g.walls:
+            from .tube_surface import integrate
+            result[i] += integrate(g, g.walls[s["id"]], s, p[i], normals[i] if bounce else None)
+            continue
+        if not bounce and e["kind"] == "rect" and getattr(g, "rect_correction", None):
+            result[i] += g.rect_correction(g, s, p[i])
         for d, dist, near, value in samples(e, p[i]):
             if "luminanceNits" in e:
                 value *= np.maximum(0, 1-(near/radius)**4)**2
@@ -226,7 +238,7 @@ def stats(x):
     return np.round(np.percentile(x, [50, 95, 99]), 6).tolist()
 
 
-def generate(name, files, relocate=False, *, pilot_points=None, output=None):
+def generate(name, files, relocate=False, *, pilot_points=None, output=None, transport=None):
     scene_bytes = (ROOT/(name+".lightscene.json")).read_bytes()
     scene = load_scene(scene_bytes)
     check(scene)
@@ -272,6 +284,11 @@ def generate(name, files, relocate=False, *, pilot_points=None, output=None):
     rho[14] = .8
     material = rho.astype("<f4").tobytes()
     g = Geometry(w, rho)
+    if transport is not None:
+        from .tube_surface import configure
+        if output is None or not relocate:
+            raise ValueError("tube experiment requires separate v2 output")
+        configure(g, scene, transport)
     if relocate:
         from .grid_positions import POSITION, Space, place
         space = Space(lumps, w.shader_cflags)
@@ -315,6 +332,9 @@ def generate(name, files, relocate=False, *, pilot_points=None, output=None):
     (out/"grid.rho").write_bytes(material)
     (out/"grid.bin").write_bytes(binary)
     (out/"grid.json").write_bytes(json.dumps(manifest, separators=(",", ":")).encode())
+    if transport is not None:
+        receipt = dict(base=sha((out/"grid.json").read_bytes()), transport=transport)
+        (out/"grid.transport.json").write_text(json.dumps(receipt))
     ref = values[:, 9:]
     for k in [4, 9]:
         pred = np.maximum(0, basis(AXES)[:, :k]@records["sh"][:, :k])

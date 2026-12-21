@@ -109,6 +109,10 @@ def replay(scene, folder, reader, dest, fixture):
         if len(reader.levels)>4 and len(cells)>96:
             cells = cp.limit(np.array(cells),96,h if h >= 1 else 128)
         points.extend(np.array(q)+h*.5 for q in cells)
+    return replay_points(scene, folder, reader, dest, fixture, points)
+
+
+def replay_points(scene, folder, reader, dest, fixture, points):
     rows = []
     expected = []
     original = reader.visible
@@ -173,6 +177,13 @@ def verify(args, name, manifest):
     record = json.loads((dest/"full.json").read_bytes())
     base = json.loads((dest/"full-base.json").read_bytes())
     scene = manifest[name]["sha256"]
+    transport = manifest[name].get("tubeTransport")
+    cpu.require(base.get("identity", {}).get("tubeTransport") == transport)
+    if transport is not None:
+        from .tube_surface import settings as tube_settings
+        cpu.require(transport == tube_settings(transport["ids"], transport["glass"]))
+        cpu.require(json.loads((folder/"grid.transport.json").read_bytes()) ==
+                    dict(base=digest(folder/"grid.json"), transport=transport))
     cpu.require(record["scope"] == "full-adaptive" and record["parameters"] == settings(args)
                 and record["source"] == digest(dest/"full-base.json")
                 and record["layer"] == digest(folder/"grid.sh1")

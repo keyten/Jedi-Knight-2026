@@ -46,12 +46,13 @@ def verify(root, files):
 class Scene:
     def __init__(self, name, root, out, files, targets, manifest):
         src = root/"maps"
+        transport = manifest[name].get("tubeTransport")
         if targets is not None:
             # Cover the outermost halo and its coarse interpolation stencil.
             offsets = np.array(list(product(range(-160, 161, 32), repeat=3)))
             pts = (np.array(targets)[:, None]+offsets).reshape(-1, 3)
             with patch.object(bg, "ROOT", src):
-                bg.generate(name, files, relocate=True, pilot_points=pts, output=out)
+                bg.generate(name, files, relocate=True, pilot_points=pts, output=out, transport=transport)
         folder = out/name/"lighting"
         raw = bg.bsp.read_member(files, "maps/"+name+".bsp")
         self.layout, self.coarse, self.identity = cpu.base(
@@ -71,6 +72,14 @@ class Scene:
         self.space = Space(lumps, world.shader_cflags)
         rho = np.fromfile(folder/"grid.rho", "<f4").reshape(32, 3).astype(float)
         self.g = bg.Geometry(world, rho)
+        receipt = folder/"grid.transport.json"
+        if transport is not None or receipt.exists():
+            from .tube_surface import configure
+            if transport is None or json.loads(receipt.read_bytes()) != dict(
+                    base=self.identity["base"], transport=transport):
+                raise ValueError("tube transport mismatch")
+            configure(self.g, self.scene, transport)
+            self.transport_hash = cpu.sha(cpu.encode(transport))
         styles = np.frombuffer(lumps[15], "u1").reshape(-1, 30)[np.frombuffer(lumps[17], "<u2"), 24:28]
         self.styles = np.where(styles[:, 0] == 255, 0,
                                np.where((styles == [0, 255, 255, 255]).all(1), 1, -1))
@@ -198,6 +207,8 @@ def shadow_children(scene, reader, parents, existing, tolerance):
 def build(scene, path, cfg, *, allow_shadow_children=True):
     origin, step, dims = scene.layout
     end = origin+step*(dims-1)
+    if getattr(scene, "transport_hash", None):
+        cfg["tubeTransport"] = scene.transport_hash
     data = dict(version=1, inputs=scene.identity, settings=cfg, levels=[], nodes=[], disk=scene.masks)
     settings_hash = bg.sha(cpu.encode(cfg))
     neighborhoods = {tuple(target) for target in cfg.get("neighborhoods", [])}
