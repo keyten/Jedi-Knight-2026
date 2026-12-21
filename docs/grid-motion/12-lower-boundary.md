@@ -50,7 +50,7 @@ LB01 хранит пробы с шагом 8 в полосе глубиной д
 
 Время замерено по GridActor в 64 кадрах каждого режима скрытого SP. Выборка hoth3 смешивает обычные и нижние запросы. Пары показателей сопоставимы внутри запуска. Шесть офлайн-тестов проверяют замкнутые грани, шаг 0,5 и обратный маршрут, преграду и соседний этаж, порог 0,25, отсутствие ячеек, целостность и исключение консольных запросов из выборки актёров.
 
-В первом прогоне с полевой запечкой t1_inter LB01 принят у четырёх из пяти видимых нижних получателей после переключения. В hoth3 принят игрок в позиции (9619,25; −620,75; −159,875). Два дополнительных открытых получателя hoth3 в этом окне сохранили fallback. Для нового экспорта можно объединить полевую выборку с реальными координатами из скрытого SP через --receivers.
+В первом прогоне с полевой запечкой t1_inter LB01 принят у четырёх из пяти видимых нижних получателей после переключения. В hoth3 принят игрок в позиции (9619,25; −620,75; −159,875). Два дополнительных открытых получателя hoth3 в этом окне сохранили fallback. После повторной запечки с --receivers приняты все пять видимых нижних получателей t1_inter и два из трёх на hoth3. В оставшейся точке hoth3 (9761; −722; −183,875) BSP допускает положение и вертикальный отрезок. Нижние углы ячейки лежат на полу при Z=−184. Сумма весов видимых верхних углов равна 0,015625, поэтому сохранён fallback при пороге 0,25. Архив с координатами получателей занимает 1 830 684 байта. В нём 521 ячейка и 2 208 проб t1_inter и 3 029 ячеек и 14 563 пробы hoth3.
 
 ## Воспроизведение
 
@@ -60,11 +60,18 @@ LB01 хранит пробы с шагом 8 в полосе глубиной д
 python -m projects.relighting.grid_boundary_audit $sh8
 python -m projects.relighting.grid_boundary_audit $sh8 --receivers $qconsole --stock-base $stockBase
 python -m unittest projects.relighting.test_grid_boundary
-python -m projects.relighting.grid_boundary_bake $sh8 build/lower-boundary.pk3 --field
+python -m projects.relighting.grid_boundary_bake $sh8 build/lower-boundary.pk3 --field --receivers $qconsole
 python -m projects.relighting.grid_boundary_trial $sh8 build/lower-boundary.pk3
 cmake -S . -B build/sh-boundary -G "Visual Studio 16 2019" -A x64
 cmake --build build/sh-boundary --config Release --target rdsp-rend2_x86_64 openjk_sp.x86_64 jagamex86_64 rend2_glslc
 python tools/rend2/grid_boundary_sp.py --release "$sh8/rooms8-tube11-interiors.zip" --overlay build/lower-boundary.pk3 --binary-dir $spRelease --renderer $spRenderer --sdl lib/SDL2/bin/x64/SDL2.dll --assets $stockGameData --output build/lower-sp --route --actors
+~~~
+
+Команды отката в консоли SP.
+
+~~~text
+set r_lightSceneGridLowerBoundary 0
+r_lightSceneReload
 ~~~
 
 Для контроля отсутствующего OD02 повторить с --without-od и новым выходным каталогом. Для старого комплекта опустить --overlay. Сценарий запускает только openjk_sp с SW_HIDE, CREATE_NO_WINDOW, r_hiddenWindow 1, r_offscreenPresent 1, r_fullscreen 0 и собственным fs_homepath.
