@@ -62,11 +62,12 @@ static bool OpaqueStage(const shaderStage_t *stage)
 void R_PrewarmMd3InstanceShaders()
 {
     const int start = ri.Milliseconds();
-    int prepared = 0;
-    auto warm = [&](shaderProgram_t *base) {
-        if (!base->variants[GLSLV_MD3_INSTANCING] && GLSL_EnsureProgram(base) &&
-            GLSL_GetDrawVariant(base, GLSLV_MD3_INSTANCING) != base)
-            ++prepared;
+    std::vector<shaderProgram_t *> bases;
+    auto collect = [&](shaderProgram_t *base) {
+        if (!base->variants[GLSLV_MD3_INSTANCING] &&
+            std::find(bases.begin(), bases.end(), base) == bases.end() &&
+            GLSL_EnsureProgram(base))
+            bases.push_back(base);
     };
 
     std::vector<bool> seen(tr.numShaders);
@@ -94,24 +95,25 @@ void R_PrewarmMd3InstanceShaders()
                     if (stage->glslShaderGroup == tr.lightallShader) {
                         const int color = parallax ? stage->glslShaderIndex :
                             stage->glslShaderIndex & ~LIGHTDEF_USE_PARALLAXMAP;
-                        warm(&tr.lightallShader[color]);
+                        collect(&tr.lightallShader[color]);
                         const int depth = tcmod ? LIGHTDEF_USE_TCGEN_AND_TCMOD : 0;
-                        warm(&tr.lightallShader[depth]);
+                        collect(&tr.lightallShader[depth]);
                         if ((color & LIGHTDEF_USE_PARALLAXMAP) && (color & LIGHTDEF_LIGHTTYPE_MASK))
-                            warm(&tr.lightallShader[depth | LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_LIGHT_VERTEX]);
+                            collect(&tr.lightallShader[depth | LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_LIGHT_VERTEX]);
                     } else {
                         int color = tcmod ? GENERICDEF_USE_TCGEN_AND_TCMOD : 0;
                         if (stage->rgbGen == CGEN_LIGHTING_DIFFUSE ||
                             stage->alphaGen == AGEN_LIGHTING_SPECULAR || stage->alphaGen == AGEN_PORTAL)
                             color |= GENERICDEF_USE_RGBAGEN;
-                        warm(&tr.genericShader[color]);
-                        warm(&tr.genericShader[color | GENERICDEF_USE_FOG]);
-                        warm(&tr.genericShader[0]);
+                        collect(&tr.genericShader[color]);
+                        collect(&tr.genericShader[color | GENERICDEF_USE_FOG]);
+                        collect(&tr.genericShader[0]);
                     }
                 }
             }
         }
     }
+    const int prepared = GLSL_PrewarmMd3Variants(bases);
     ri.Printf(PRINT_ALL, "GLSL: %d MD3 instance variants prepared in %d ms\n",
         prepared, ri.Milliseconds() - start);
 }
