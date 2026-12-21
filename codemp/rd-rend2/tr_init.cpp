@@ -656,6 +656,7 @@ cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
 cvar_t *r_lightSceneGridSparseLevels;
 cvar_t *r_lightSceneGridDetail;
+cvar_t *r_lightSceneGridSupportField;
 cvar_t *r_lightSceneGridHalf;
 cvar_t *r_lightSceneGridRect;
 cvar_t *r_lightSceneGridOcclusion;
@@ -3038,6 +3039,7 @@ void R_Register( void )
 	r_lightSceneGridVisibilityFirst = R_CvarInt("r_lightSceneGridVisibilityFirst", "0", 0, 0, 1, "Cull hidden adaptive nodes with OC01 before collision and reuse identical rays per sample");
 	r_lightSceneGridHalf = R_CvarInt("r_lightSceneGridHalf", "0", CVAR_LATCH, 0, 1, "Allow adaptive SH cells at half and quarter steps");
 	r_lightSceneGridDetail = R_CvarInt("r_lightSceneGridDetail", "0", CVAR_LATCH, 0, 1, "Enable support-aware subcells below 8 world units");
+	r_lightSceneGridSupportField = R_CvarInt("r_lightSceneGridSupportField", "0", CVAR_LATCH, 0, 1, "Load the optional baked support field");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");
 	r_lightSceneGridProfile = R_CvarInt("r_lightSceneGridProfile", "0", CVAR_CHEAT, 0, 2, "Buffer grid CPU times until r_lightSceneInfo (2 includes entity IDs)");
 	r_lightSceneObjectSunDisk = R_CvarInt("r_lightSceneObjectSunDisk", "0", CVAR_LATCH, 0, 1, "Match object-only PCSS to the LightScene sun diameter");
