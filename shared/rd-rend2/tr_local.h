@@ -269,6 +269,7 @@ void R_CvarRange( cvar_t *cv, float minValue, float maxValue, qboolean integral 
 cvar_t *R_CvarInt( const char *name, const char *value, int flags, int minValue, int maxValue, const char *description );
 void R_CvarHelpText( cvar_t *cv, const char *text );
 cvar_t *R_CvarFind( const char *name );
+std::string R_RendererCvarSnapshot(const cvar_t *excluded);
 void R_CvarValidateAll( void );
 qboolean R_CvarHelpPrint( const char *name );
 void R_CvarHelp_f( void );
