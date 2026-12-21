@@ -13,7 +13,10 @@
 
 extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridRayCache, *r_lightSceneGridSearchCache, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
 
+extern cvar_t *r_lightSceneGridEmptyStyles;
+
 namespace SceneGrid {
+#include "tr_lightscene_style.inc"
 #include "tr_lightscene_refine.inc"
 struct Node {
 	uint32_t index;
@@ -35,7 +38,7 @@ struct Decision {
 };
 
 struct Stats {
-	unsigned rejected = 0, insufficient = 0;
+	unsigned rejected = 0, insufficient = 0, styleDark = 0;
 	float legacy = 0, reconstructed = 0, ratio = -1, confidence = 0, support = 0;
 	bool accepted = false;
 	vec3_t receiver{};
@@ -447,6 +450,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	const bool guarded = r_lightSceneGridGuard->integer != 0;
 	const bool probes = w.entityGridL1 && w.entityGridAmbient && R_EntityLightProbesWanted() && !R_CompareOff(RC_ENTITYLIGHTGRID);
 	float residual[9][3]{}, sum[9][3]{}, total = 0, legacy = 0, valid = 0;
+	bool emptyStyles = false;
 	for (int mask = 0; mask < 8; ++mask)
 	{
 		vec3_t end;
@@ -461,10 +465,18 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 			weight *= upper ? fraction[i] : 1-fraction[i];
 		}
 		if (weight <= 0) continue;
-		const auto &style = w.lightGridData[w.lightGridArray[index]].styles;
+		const auto &legacyNode = w.lightGridData[w.lightGridArray[index]];
+		const auto &style = legacyNode.styles;
 		if (style[0] == LS_LSNONE) continue;
 		if (style[0] || style[1] != LS_LSNONE || style[2] != LS_LSNONE || style[3] != LS_LSNONE)
-		{ ++g.styles; return false; }
+		{
+			if (!r_lightSceneGridEmptyStyles->integer || !emptyStyleChannels(legacyNode))
+			{
+				++g.styles;
+				return false;
+			}
+			emptyStyles = true;
+		}
 		if (guarded && probes && w.entityGridEnergy)
 		{
 			legacy += weight*w.entityGridEnergy[index];
@@ -511,6 +523,19 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	// Convert the positive Cartesian basis into ReflectedEntityLight's
 	// signed m=-l..l order. E/pi is already convolved.
 	const float scale = (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)/total;
+	// Check full SH before OD02 can select a residual. Missing or dark
+	// authored light keeps the original whole-receiver fallback.
+	const float reconstructed = .282094792f * scale * DotProduct(sum[0], y709);
+	if (!hasLitStyleReplacement(emptyStyles, reconstructed))
+	{
+		++g.styleDark;
+		if (key == ~uintptr_t(0))
+		{
+			g.support = total;
+			g.reconstructed = reconstructed;
+		}
+		return false;
+	}
 	if (log && key == ~uintptr_t(0))
 	{
 		for (int j = 0; j < 9; ++j)
@@ -523,14 +548,13 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	if (!guarded && key == ~uintptr_t(0))
 	{
 		g.support = total;
-		g.reconstructed = .282094792f * scale * DotProduct(sum[0], y709);
+		g.reconstructed = reconstructed;
 	}
 	if (guarded)
 	{
 		if (probes) legacy = valid > 0 ? legacy/valid : 0;
 		else legacy = R_StaticGridEnergy(ent);
-		float energy = .282094792f * scale * (.2126f*sum[0][0]+.7152f*sum[0][1]+.0722f*sum[0][2]);
-		if (!guard(g, ent, key, origin, legacy, energy, total)) return false;
+		if (!guard(g, ent, key, origin, legacy, reconstructed, total)) return false;
 	}
 	static constexpr int order[] = {0,-2,3,-1,4,-5,6,-7,8};
 	for (int k = 0; k < 9; ++k)
@@ -565,14 +589,38 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 // receiver, without contributing to frame counters or inheriting model history.
 void probe()
 {
-	if (!R_SceneGridRequested() || (!r_lightSceneGridGuard->integer && !r_lightSceneGridTrace->integer) ||
-		!tr.world || current.nodes.empty() || ri.Cmd_Argc() != 4) return;
+	if ((!r_lightSceneGridGuard->integer && !r_lightSceneGridTrace->integer) ||
+		!tr.world || ri.Cmd_Argc() != 4) return;
 	trRefEntity_t ent{};
 	for (int i = 0; i < 3; ++i)
 	{
 		ent.e.origin[i] = float(atof(ri.Cmd_Argv(i+1)));
 		if (!std::isfinite(ent.e.origin[i])) return;
 	}
+	if (r_lightSceneGridTrace->integer)
+	{
+		vec3_t ambient, direct, direction;
+		if (R_LightForPoint(ent.e.origin, ambient, direct, direction))
+			ri.Printf(PRINT_ALL, "GridLegacy %.9g %.9g %.9g %.9g %.9g %.9g\n",
+				ambient[0], ambient[1], ambient[2], direct[0], direct[1], direct[2]);
+#ifdef REND2_SP
+		// Standing SP player bounds, raised by one unit to avoid floor contact.
+		vec3_t standing;
+		VectorCopy(ent.e.origin, standing);
+		standing[2] += 1.f;
+		const vec3_t mins{-16,-16,-24}, maxs{16,16,40};
+		trace_t fit, floor;
+		constexpr int playerMask = CONTENTS_SOLID | CONTENTS_PLAYERCLIP | CONTENTS_BODY | CONTENTS_TERRAIN;
+		ri.SV_Trace(&fit, standing, mins, maxs, standing, 0, playerMask, G2_NOCOLLIDE, 0);
+		vec3_t below;
+		VectorCopy(standing, below);
+		below[2] -= 68.f;
+		ri.SV_Trace(&floor, standing, mins, maxs, below, 0, playerMask, G2_NOCOLLIDE, 0);
+		ri.Printf(PRINT_ALL, "GridPlayerFit %d %d %.9g\n", int(fit.startsolid || fit.allsolid),
+			int(floor.startsolid || floor.allsolid), floor.fraction);
+#endif
+	}
+	if (!R_SceneGridRequested() || current.nodes.empty()) return;
 	EntityBlock block{};
 	auto &stats = static_cast<Stats &>(current);
 	const Stats saved = stats;
@@ -582,7 +630,7 @@ void probe()
 	ri.Printf(PRINT_ALL, "Grid probe (%g %g %g) legacy=%g L2=%g ratio=%g support=%g minSupport=0.25 confidence=%g weight=%d status=%s\n",
 		ent.e.origin[0], ent.e.origin[1], ent.e.origin[2], stats.legacy, stats.reconstructed,
 		stats.ratio, stats.support, stats.confidence, int(ok),
-		ok ? "accepted" : stats.rejected ? "energy" : stats.styles ? "style" : "support/bounds");
+		ok ? "accepted" : stats.rejected ? "energy" : stats.styles ? "style" : stats.styleDark ? "style-dark" : "support/bounds");
 	current.history.erase(key);
 	stats = saved;
 }
