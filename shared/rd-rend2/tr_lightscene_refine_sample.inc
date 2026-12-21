@@ -60,6 +60,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 	ObjectResidual receiver{};
 	float gain = -1;
 	const int depth = g.layer.depth;
+	const bool cache = first && searchCache() && g.layer.search.size() == size_t(depth);
 	// Nonzero extra refs uniquely identify the actual shifted endpoint.
 	// A hash collision is a miss. Never share dynamic visibility between
 	// receivers, frames, or even separate calls for the same receiver.
@@ -109,6 +110,13 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		}
 		if (margin <= 0) continue;
 		if (retry) ++retries;
+		auto *neighbors = cache ? &g.layer.search[level] : nullptr;
+		const bool reuse = retry && cache && neighbors->valid && neighbors->lo == lo;
+		if (retry && cache && !reuse) {
+			neighbors->lo = lo;
+			neighbors->valid = true;
+			memset(neighbors->refs, 0, sizeof(neighbors->refs));
+		}
 		if (retry && log) ri.Printf(PRINT_ALL, "GridRecovery %g\n", h);
 		if (level>=6 && gain<0 && g.rectangle.source>=0) {
 			gain = RectGrid::evaluate(g.rectangle,origin,receiver);
@@ -129,15 +137,21 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			if (retry) {
 				// A compact radial kernel on the surrounding 4^3 lattice.
 				// Only published adaptive samples, never a guessed wall side.
-				Point q;
-				for (int j = 0; j < 3; ++j)
-					q[j] = lo[j]+ticks*(((k>>(2*j))&3)-1);
 				const auto &nodes = g.layer.nodes;
-				auto it = std::lower_bound(nodes.begin(), nodes.end(), q,
-					[](const Extra &a, const Point &b) { return a.q < b; });
-				if (it == nodes.end() || it->q != q) continue;
-				ref = int(it-nodes.begin())+1;
-				const auto d = sunSub(origin, it->end);
+				if (reuse) {
+					ref = neighbors->refs[k];
+					if (!ref) continue;
+				} else {
+					Point q;
+					for (int j = 0; j < 3; ++j)
+						q[j] = lo[j]+ticks*(((k>>(2*j))&3)-1);
+					auto it = std::lower_bound(nodes.begin(), nodes.end(), q,
+						[](const Extra &a, const Point &b) { return a.q < b; });
+					if (it == nodes.end() || it->q != q) continue;
+					ref = int(it-nodes.begin())+1;
+					if (cache) neighbors->refs[k] = ref;
+				}
+				const auto d = sunSub(origin, nodes[ref-1].end);
 				const float r2 = float(sunDot(d,d))/(h*h);
 				if (r2 >= 4) continue;
 				const float t = 1-r2*.25f;
@@ -169,7 +183,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			if (first && ref > 0 && (memo[slot] == ref || memo[slot] == -ref)) {
 				blocked = memo[slot] < 0;
 			} else {
-				const auto trace = visibility(origin, end, first);
+				const auto trace = visibility(origin, end, first, cache);
 				blocked = trace.startsolid || trace.allsolid || trace.fraction < 1;
 				if (first && ref > 0) memo[slot] = blocked ? -ref : ref;
 			}

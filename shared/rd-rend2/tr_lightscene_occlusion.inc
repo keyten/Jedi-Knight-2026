@@ -122,7 +122,7 @@ struct Mesh {
 	// a moving door can still block a previously clear static segment.
 	struct Ray {
 		float start[3], end[3];
-		bool hit, valid;
+		bool hit, valid, world;
 	};
 	std::vector<Ray> rays;
 
@@ -169,7 +169,7 @@ struct Mesh {
 		return false;
 	}
 
-	bool blocked(const float *start, const float *end) {
+	bool blocked(const float *start, const float *end, bool **world = nullptr) {
 		if (rays.empty()) return query(start,end);
 		uint32_t hash = 0;
 		for (int i=0;i<3;++i) {
@@ -181,11 +181,13 @@ struct Mesh {
 		hash ^= hash>>16;
 		hash *= 0x85ebca6bu;
 		auto &r = rays[(hash ^ (hash>>16)) & (rays.size()-1)];
+		if (world) *world = &r.world;
 		if (r.valid && !memcmp(r.start,start,sizeof(r.start)) && !memcmp(r.end,end,sizeof(r.end)))
 			return r.hit;
 		memcpy(r.start,start,sizeof(r.start));
 		memcpy(r.end,end,sizeof(r.end));
 		r.valid = true;
+		r.world = false;
 		return r.hit = query(start,end);
 	}
 

@@ -26,7 +26,13 @@ struct Cell {
 	unsigned cores = 0; // 3x3x3 core offsets, x fastest
 	int corner[8]{};    // 0 absent, positive extra+1, negative base-1
 };
+struct SearchStencil {
+	Point lo{};
+	int refs[64]{};
+	bool valid = false;
+};
 struct Layer {
+	std::vector<SearchStencil> search; // Last recovery cell per scale, owned by this immutable layer.
 	SunEdge sun;
 	std::vector<Extra> nodes;
 	std::vector<Cell> cells[9];
@@ -36,7 +42,7 @@ struct Layer {
 	bool reserveOnly = false;
 	std::string status, payloadHash;
 	size_t bytes() const {
-		size_t n = sun.bytes()+nodes.capacity()*sizeof(Extra);
+		size_t n = sun.bytes()+nodes.capacity()*sizeof(Extra)+search.capacity()*sizeof(SearchStencil);
 		for (const auto &v : cells) n += v.capacity()*sizeof(Cell);
 		return n;
 	}
@@ -120,8 +126,10 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	if (yyjson_obj_get(cfg, "generator")) field(cfg, "generator", "rooms4-adaptive-1");
 	const int depth = whole(yyjson_obj_get(cfg, "depth"), 1, detail ? (half ? 9 : 7) : 4);
 	layer.depth = depth;
+	layer.search.resize(depth);
 	layer.detail = detail && depth > 4;
-	layer.reserveOnly = depth == 5 && yyjson_is_int(yyjson_obj_get(cfg, "interiors"));
+	layer.reserveOnly = (depth == 5 || (depth == 6 && yyjson_get_int(yyjson_obj_get(cfg, "reserveParent")) == 1))
+		&& yyjson_is_int(yyjson_obj_get(cfg, "interiors"));
 	if (layer.detail) whole(yyjson_obj_get(cfg, "detail"), 1, 1);
 	const int scale = layer.scale = depth > 7 ? 1 << (depth-7) : 1;
 	if (scale > 1) whole(yyjson_obj_get(cfg, "half"), 1, 1);

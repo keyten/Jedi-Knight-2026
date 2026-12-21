@@ -661,6 +661,7 @@ cvar_t *r_lightSceneGridRect;
 cvar_t *r_lightSceneGridOcclusion;
 cvar_t *r_lightSceneGridRecovery;
 cvar_t *r_lightSceneGridRecoveryAudit;
+cvar_t *r_lightSceneGridSearchCache;
 cvar_t *r_lightSceneGridVisibilityFirst;
 cvar_t *r_lightSceneGridSunEdge;
 cvar_t *r_lightSceneGridSunArea;
@@ -3030,7 +3031,8 @@ void R_Register( void )
 	r_lightSceneGridRect = R_CvarInt("r_lightSceneGridRect", "0", CVAR_LATCH, 0, 1, "Reconstruct a local rectangular emitter from RX01");
 	r_lightSceneGridOcclusion = R_CvarInt("r_lightSceneGridOcclusion", "0", CVAR_LATCH, 0, 1, "Test static SH visibility against baked world triangles");
 	r_lightSceneGridRecovery = R_CvarInt("r_lightSceneGridRecovery", "0", CVAR_LATCH, 0, 1, "Recover unsupported adaptive SH from nearby visible probes");
-	r_lightSceneGridRecoveryAudit = R_CvarInt("r_lightSceneGridRecoveryAudit", "0", 0, 0, 3, "Profile recovery per actor (1 counters, 2 alternate recovery, 3 alternate visibility order)");
+	r_lightSceneGridSearchCache = R_CvarInt("r_lightSceneGridSearchCache", "0", 0, 0, 1, "Reuse recovery stencils and exact static world blockers with visibility first");
+	r_lightSceneGridRecoveryAudit = R_CvarInt("r_lightSceneGridRecoveryAudit", "0", 0, 0, 4, "Profile recovery per actor (1 counters, 2 alternate recovery, 3 alternate visibility order, 4 alternate search cache)");
 	r_lightSceneGridVisibilityFirst = R_CvarInt("r_lightSceneGridVisibilityFirst", "0", 0, 0, 1, "Cull hidden adaptive nodes with OC01 before collision and reuse identical rays per sample");
 	r_lightSceneGridHalf = R_CvarInt("r_lightSceneGridHalf", "0", CVAR_LATCH, 0, 1, "Allow adaptive SH cells at half and quarter steps");
 	r_lightSceneGridDetail = R_CvarInt("r_lightSceneGridDetail", "0", CVAR_LATCH, 0, 1, "Enable support-aware subcells below 8 world units");
