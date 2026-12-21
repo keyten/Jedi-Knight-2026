@@ -5,7 +5,7 @@
 #include <memory>
 #include <yyjson.h>
 
-extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
+extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridSearchCache, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
 
 namespace SceneGrid {
 #include "tr_lightscene_refine.inc"
@@ -69,6 +69,16 @@ static bool visibilityFirst()
 {
 	if (!r_lightSceneGridVisibilityFirst->integer || current.occluders.boxes.empty()) return false;
 	if (r_lightSceneGridRecoveryAudit->integer == 3 && r_lightSceneGridProfile->integer == 2) {
+		const int phase = tr.frameCount & 3;
+		return phase == 1 || phase == 2;
+	}
+	return true;
+}
+
+static bool searchCache()
+{
+	if (!r_lightSceneGridSearchCache->integer || !visibilityFirst()) return false;
+	if (r_lightSceneGridRecoveryAudit->integer == 4 && r_lightSceneGridProfile->integer == 2) {
 		const int phase = tr.frameCount & 3;
 		return phase == 1 || phase == 2;
 	}
@@ -357,18 +367,23 @@ bool guard(Grid &g, const trRefEntity_t &ent, uintptr_t key, const float *origin
 	return d.active;
 }
 
-static trace_t visibility(const float *origin, const float *end, bool first = false)
+static trace_t visibility(const float *origin, const float *end, bool first = false, bool cache = false)
 {
 	trace_t trace{};
 	// Base diagnostics still need startsolid and the entity number.
-	if (first && current.occluders.blocked(origin,end)) {
+	bool *world = nullptr;
+	if (first && (current.occluders.blocked(origin,end,cache ? &world : nullptr) || (world && *world))) {
 		trace.fraction = 0;
 		return trace;
 	}
 #ifdef REND2_SP
 	ri.SV_Trace(&trace, origin, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+	// SV_Trace labels a truncated BSP trace WORLD. A closer dynamic hit
+	// replaces that entity number and must never be cached.
+	if (world && trace.entityNum == ENTITYNUM_WORLD && trace.fraction < 1) *world = true;
 #else
 	ri.CM_BoxTrace(&trace, origin, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
+	if (world && trace.fraction < 1) *world = true;
 #endif
 	if (!trace.startsolid && !trace.allsolid && trace.fraction==1 &&
 		!first && !current.occluders.boxes.empty() && current.occluders.blocked(origin,end))
@@ -673,7 +688,7 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 		}
 		if (captured < ARRAY_LEN(timings))
 			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined), ent.e.ghoul2,
-				int(r_lightSceneGridRecoveryAudit->integer==3 ? visibilityFirst() : recoveryEnabled()), int(retries-attempts), int(ok)};
+				int(r_lightSceneGridRecoveryAudit->integer==4 ? searchCache() : r_lightSceneGridRecoveryAudit->integer==3 ? visibilityFirst() : recoveryEnabled()), int(retries-attempts), int(ok)};
 	}
 	return ok;
 }

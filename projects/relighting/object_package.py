@@ -49,7 +49,7 @@ def verify(name, root, layers, split, manifest):
             abs(part.sum(1)-full[j:j+len(part)])<=2e-5*(1+abs(part).sum(1))))
     if record["scope"] in ("physical-v1","detail-v1"):
         if record["scope"]=="detail-v1":
-            depths = (8,9) if data["settings"].get("half")==1 else (5,7) if data["settings"].get("interiors") in (1,2) else (7,)
+            depths = (8,9) if data["settings"].get("half")==1 else (5,6,7) if data["settings"].get("interiors") in (1,2) else (7,)
             cpu.require(len(data["levels"]) in depths and data["settings"]["detail"]==1 and
                         data["settings"]["depth"]==len(data["levels"]) and
                         record["detail"]==[len(c) for h,c in data["levels"][4:]])

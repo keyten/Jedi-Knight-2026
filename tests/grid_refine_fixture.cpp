@@ -72,7 +72,7 @@ static bool wall;
 static int traceCount;
 static unsigned retries;
 struct Trace { bool startsolid, allsolid; float fraction; };
-static Trace visibility(const float *p, const float *q, bool = false)
+static Trace visibility(const float *p, const float *q, bool = false, bool = false)
 {
 	++traceCount;
 	for (const auto &end : blockedEnds)
@@ -80,6 +80,8 @@ static Trace visibility(const float *p, const float *q, bool = false)
 			return {false, false, .5f};
 	return {false, false, wall && (p[0]-96)*(q[0]-96) < 0 ? .5f : 1.f};
 }
+static bool enableSearchCache;
+static bool searchCache() { return enableSearchCache; }
 #include "tr_lightscene_refine_sample.inc"
 
 static void testSplit(Grid &g, LightScene::Snapshot &scene, const std::string &baseHash, const world_t &w)
@@ -261,6 +263,18 @@ static void testSolarCorrection(Grid &g, const world_t &w)
 
 static void testOcclusion()
 {
+	// An exact static blocker cannot leak on either kind of key change.
+	GridOcclusion::Mesh cache;
+	cache.rays.resize(1);
+	const float keya[] = {0,0,0}, keyb[] = {1,2,3}, keyc[] = {1,2,3.125f};
+	bool *world = nullptr;
+	checkLayer(!cache.blocked(keya,keyb,&world) && world && !*world);
+	*world = true;
+	checkLayer(!cache.blocked(keya,keyb,&world) && *world);
+	checkLayer(!cache.blocked(keya,keyc,&world) && !*world);
+	*world = true;
+	checkLayer(!cache.blocked(keyb,keyc,&world) && !*world);
+
 	const std::string bsp(64,'a');
 	std::string payload = bsp;
 	for (int i=0;i<32;++i) {
@@ -456,10 +470,26 @@ static void testRecovery()
 	traceCount = 0;
 	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true,true);
 	checkLayer(traceCount == baseline-1 && total == saved && fabs(sum[0][0]/total-3)<1e-5);
+	// Changing the receiver within one stencil must change its weights.
+	g.layer.search.resize(g.layer.depth);
+	enableSearchCache = true;
+	total = 0;
+	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true,true);
+	checkLayer(g.layer.search[3].valid && total == saved);
+	const float moved[] = {93,89,89};
+	total = 0;
+	refine(g,w,moved,sum,total,false,nullptr,false,nullptr,true,true);
+	const float warm = total;
+	enableSearchCache = false;
+	total = 0;
+	refine(g,w,moved,sum,total,false,nullptr,false,nullptr,true,true);
+	checkLayer(warm == total && warm != saved && total >= .25f);
+	enableSearchCache = true;
 	blockedEnds.push_back({88,88,88});
 	total = 0;
 	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true,true);
 	checkLayer(total == 0);
+	enableSearchCache = false;
 	g.layer.cells[3].front().corner[1] = 0;
 	blockedEnds.clear();
 	wall = false;

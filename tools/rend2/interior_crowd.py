@@ -52,11 +52,12 @@ def commands(name,case,records):
     return lines+trace+["echo END_"+name]
 
 
-def run(assets,binaries,output,name,case,archives,visibility=False):
+def run(assets,binaries,output,name,case,archives,visibility=False,cache=False):
     require(Path("build").resolve() in output.resolve().parents and case.isalnum(),"isolated build")
     cfg=settings("od2")
-    cfg.update(r_lightSceneGridRecovery=1,r_lightSceneGridRecoveryAudit=3 if visibility else 2,
-               r_lightSceneGridVisibilityFirst=int(visibility),
+    cfg.update(r_lightSceneGridRecovery=1,r_lightSceneGridRecoveryAudit=4 if cache else 3 if visibility else 2,
+               r_lightSceneGridSearchCache=int(cache),
+               r_lightSceneGridVisibilityFirst=int(visibility or cache),
                r_lightSceneGridRect=1,r_lightSceneGridOcclusion=1,
                r_lightSceneGridHalf=1,r_lightSceneGridDetail=1,r_lightSceneObjectDirectCampaign=1,
                r_lightSceneGridGuard=0)
@@ -73,4 +74,5 @@ if __name__=="__main__":
     parser.add_argument("case")
     parser.add_argument("archives",nargs="+",type=Path)
     parser.add_argument("--visibility",action="store_true")
+    parser.add_argument("--cache",action="store_true",help="ABBA search cache, recovery and visibility-first always on")
     run(**vars(parser.parse_args()))
