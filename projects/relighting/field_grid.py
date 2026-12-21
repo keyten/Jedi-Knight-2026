@@ -134,8 +134,8 @@ def budget(data, limit, base):
     return max(0, min(limit, free//64, (cfg["memory"]-count*160-cells*2048)//(64*160+2048)))
 
 
-def bake(n, scene, data, manifest, cells, tier):
-    dest = ROOT/str(tier)
+def bake(n, scene, data, manifest, cells, tier, *, output=ROOT):
+    dest = output/str(tier)
     folder = dest/"maps"/n/"lighting"
     source = BASE/"maps"/n/"lighting"
     folder.mkdir(parents=True)
