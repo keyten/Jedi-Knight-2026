@@ -10,7 +10,7 @@ from . import rect_grid
 from .object_package import ag,bg,cpu,digest,verify,write
 
 
-def pack(root,layers,split,occlusion,rect,output):
+def pack(root,layers,split,occlusion,rect,output,children=False,update=None):
     cpu.require(Path("build").resolve() in output.resolve().parents)
     manifest = ag.verify(root,bg.bsp.archive_view())
     sha = digest(root/"manifest.json")
@@ -22,7 +22,15 @@ def pack(root,layers,split,occlusion,rect,output):
     with ZipFile(occlusion) as oc:
         geo = json.loads(oc.read("receipts/occlusion.json"))
         cpu.require(geo["manifest"]==sha and geo["maps"].keys()==manifest.keys())
+        original = layers,split,rect
         for name in sorted(manifest):
+            layers,split,rect = original
+            if update and (update/"layers"/name/"full.json").is_file():
+                # Repacking a completed pass must never mix an old split
+                # or rectangle with a newly generated SH1.
+                layers,split,rect = update/"layers",update/"split",update/"rect"
+                prior=json.loads((original[0]/name/"full.json").read_bytes())
+                cpu.require(prior["parent"]==json.loads((layers/name/"full.json").read_bytes())["parent"])
             folder = "maps/"+name+"/lighting/"
             receipt = "receipts/"+name+"/"
             (output/folder).mkdir(parents=True)
@@ -52,9 +60,12 @@ def pack(root,layers,split,occlusion,rect,output):
                 os.link(path/"rect.json",output/receipt/"rect.json")
             row.update(eligible=cfg["interiorCandidates"],blocks=cfg["interiorBlocks"],
                        depth=cfg["depth"],settings=cpu.sha(cpu.encode(cfg)),occlusion=g["sha256"],rectangle=rx)
+            if children:
+                cpu.require(cfg["childCorners"]==5 and 0<=cfg["childBlocks"]<=cfg["childCandidates"])
+                row.update(childBlocks=cfg["childBlocks"],childCandidates=cfg["childCandidates"])
             table[name]=row
             print(name,row["blocks"],row["extra"],flush=True)
-        write(receipts/"campaign.json",cpu.encode(dict(scope="rooms5-interiors-v1",manifest=sha,maps=table)))
+        write(receipts/"campaign.json",cpu.encode(dict(scope="rooms5-children-v1" if children else "rooms5-interiors-v1",manifest=sha,maps=table)))
         with (receipts/"campaign.csv").open("x",newline="") as f:
             writer = csv.DictWriter(f,fieldnames=list(row),lineterminator="\n")
             writer.writeheader()
@@ -72,4 +83,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("root","layers","split","occlusion","rect","output"):
         parser.add_argument(name,type=Path)
+    parser.add_argument("--children",action="store_true")
+    parser.add_argument("--update",type=Path,help="complete replacement layers, split and rect subtrees for rebuilt maps")
     pack(**vars(parser.parse_args()))

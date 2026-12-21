@@ -49,6 +49,17 @@ class InteriorTests(unittest.TestCase):
             self.assertEqual(data["settings"]["depth"],6)
         self.assertEqual(bake.call_count,1)
 
+    @patch("projects.relighting.detail_grid.bake_vertices")
+    def test_reclaim_unused_guard(self,bake):
+        scene=SimpleNamespace(reader=lambda layer:SimpleNamespace(nodes={}),valid=lambda p:True)
+        levels=[[h,[]] for h in (64,32,16,8,4)]
+        levels[4][1]=[[4,0,0],[0,0,0]]
+        data=dict(settings=dict(memory=64<<20,interiors=2),nodes=[],levels=levels)
+        weak_children(scene,data,125,None)
+        self.assertEqual(data["settings"]["childBlocks"],2)
+        self.assertEqual(len(levels[5][1]),16)
+        self.assertEqual(bake.call_count,2)
+
     def test_keep_controls(self):
         ref=dict(levels=[[64,[]],[32,[]],[16,[]],[8,[[i*8,0,0] for i in range(36)]]])
         new=dict(levels=ref["levels"]+[[4,[[0,0,0],[4,0,0]]]])

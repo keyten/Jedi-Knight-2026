@@ -238,15 +238,25 @@ def weak_children(scene, data, cap, layer):
                     break
         if count < 5:
             holes.append((count,tuple(cell)))
-    budget = cfg["memory"]-len(data["nodes"])*160-sum(len(c)*2048 for _,c in data["levels"])
-    limit = max(0,min(budget//(8*2048+125*160),(cap-len(data["nodes"]))//125))
-    cfg.update(childCorners=5,childCandidates=len(holes),childBlocks=min(len(holes),limit))
-    extra = [(x+i*2,y+j*2,z+k*2) for _,(x,y,z) in sorted(holes)[:limit] for i,j,k in OFFSETS]
-    if extra:
+    # Reclaim unused guard reservations after each batch. Shared and
+    # rejected nodes cost nothing in the serialized layer. Still reserve
+    # the worst case for every new octet before tracing it.
+    holes.sort()
+    admitted = 0
+    while admitted < len(holes):
+        budget = cfg["memory"]-len(data["nodes"])*160-sum(len(c)*2048 for _,c in data["levels"])
+        limit = min(budget//(8*2048+125*160),(cap-len(data["nodes"]))//125)
+        if limit <= 0:
+            break
+        batch = holes[admitted:admitted+limit]
+        extra = [(x+i*2,y+j*2,z+k*2) for _,(x,y,z) in batch for i,j,k in OFFSETS]
         bake_vertices(scene,data,extra,2)
-    data["levels"][5][1] = sorted(selected.union(extra))
+        selected.update(extra)
+        data["levels"][5][1] = sorted(selected)
+        admitted += len(batch)
+    cfg.update(childCorners=5,childCandidates=len(holes),childBlocks=admitted)
     cpu.require(len(data["nodes"])<=cap)
-    print("children",len(holes),limit,flush=True)
+    print("children",len(holes),admitted,flush=True)
 
 
 def interiors(scene, data, cap, layer, minimum):
