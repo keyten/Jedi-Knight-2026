@@ -665,6 +665,7 @@ cvar_t *r_lightSceneGridDetail;
 cvar_t *r_lightSceneGridHalf;
 cvar_t *r_lightSceneGridRect;
 cvar_t *r_lightSceneGridOcclusion;
+cvar_t *r_lightSceneGridRecovery;
 cvar_t *r_lightSceneGridSunEdge;
 cvar_t *r_lightSceneGridSunArea;
 cvar_t *r_lightSceneGridProfile;
@@ -3070,6 +3071,7 @@ void R_Register( void )
 	r_lightSceneGridSparseLevels = R_CvarInt("r_lightSceneGridSparseLevels", "0", CVAR_LATCH, 0, 1, "Allow SH1 to skip incompatible coarse levels");
 	r_lightSceneGridRect = R_CvarInt("r_lightSceneGridRect", "0", CVAR_LATCH, 0, 1, "Reconstruct a local rectangular emitter from RX01");
 	r_lightSceneGridOcclusion = R_CvarInt("r_lightSceneGridOcclusion", "0", CVAR_LATCH, 0, 1, "Test static SH visibility against baked world triangles");
+	r_lightSceneGridRecovery = R_CvarInt("r_lightSceneGridRecovery", "0", CVAR_LATCH, 0, 1, "Recover unsupported adaptive SH from nearby visible probes");
 	r_lightSceneGridHalf = R_CvarInt("r_lightSceneGridHalf", "0", CVAR_LATCH, 0, 1, "Allow adaptive SH cells at half and quarter steps");
 	r_lightSceneGridDetail = R_CvarInt("r_lightSceneGridDetail", "0", CVAR_LATCH, 0, 1, "Enable support-aware subcells below 8 world units");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");

@@ -40,10 +40,12 @@ def run(half,rect,oc,binaries,output,cases):
     if Path("build").resolve() not in output.resolve().parents:
         raise ValueError("use isolated build directory")
     for case in cases:
-        if not case.isalnum() or case[0] not in "abc":
+        if not case.isalnum() or case[0] not in "abcd":
             raise ValueError(case)
         cfg = profile.settings("od2")
-        cfg.update(r_lightSceneGridRect=int(case[0]!="a"),r_lightSceneGridOcclusion=int(case[0]!="b"),
+        # d repeats c with the unsupported-cell search enabled.
+        cfg.update(r_lightSceneGridRecovery=int(case[0]=="d"),
+                   r_lightSceneGridRect=int(case[0]!="a"),r_lightSceneGridOcclusion=int(case[0]!="b"),
                    r_lightSceneGridHalf=1,r_lightSceneGridDetail=1,r_lightSceneObjectDirectCampaign=1,
                    r_lightSceneGridGuard=0)
         grid_runtime.run(half/"quarter/maps",output.resolve(),case,map_names=[NAME],

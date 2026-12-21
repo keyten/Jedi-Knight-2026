@@ -49,7 +49,7 @@ def verify(name, root, layers, split, manifest):
             abs(part.sum(1)-full[j:j+len(part)])<=2e-5*(1+abs(part).sum(1))))
     if record["scope"] in ("physical-v1","detail-v1"):
         if record["scope"]=="detail-v1":
-            depths = (8,9) if data["settings"].get("half")==1 else (7,)
+            depths = (8,9) if data["settings"].get("half")==1 else (5,7) if data["settings"].get("interiors") in (1,2) else (7,)
             cpu.require(len(data["levels"]) in depths and data["settings"]["detail"]==1 and
                         data["settings"]["depth"]==len(data["levels"]) and
                         record["detail"]==[len(c) for h,c in data["levels"][4:]])
@@ -81,11 +81,14 @@ def verify(name, root, layers, split, manifest):
                 worse=int((test > 1e-6).sum()), native=record["native"]["checked"])
 
 
-def package(root,layers,split,output,previous=None,map_name=None):
+def package(root,layers,split,output,previous=None,map_name=None,patch_maps=None):
     source, pairs = layers, split
     manifest = ag.verify(root,bg.bsp.archive_view())
     cpu.require(len(manifest)==34 and Path("build").resolve() in output.resolve().parents)
-    names = sorted(manifest) if map_name is None else [map_name]
+    cpu.require(not (map_name and patch_maps))
+    names = sorted(set(patch_maps)) if patch_maps else sorted(manifest) if map_name is None else [map_name]
+    if patch_maps:
+        map_name = "interiors"
     cpu.require(set(names).issubset(manifest))
     output.mkdir(exist_ok=False,parents=True)
     table = []
@@ -126,4 +129,5 @@ if __name__ == "__main__":
         parser.add_argument(k,type=Path)
     parser.add_argument("--previous",type=Path,help="verified physical campaign for unchanged maps")
     parser.add_argument("--map-name",help="pack only the selected map as a verified overlay")
+    parser.add_argument("--patch-maps",nargs="+",help="pack a verified subset in a single overlay")
     package(**vars(parser.parse_args()))

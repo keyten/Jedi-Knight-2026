@@ -10,7 +10,7 @@ from .occlusion_campaign import commands,extract,install,read,rt,settings
 from .occlusion_report import probes,require,solid
 
 
-def run(base,overlay,patch,assets,binaries,hold,output,name):
+def run(base,overlay,patch,assets,binaries,hold,output,name,recovery=False,previous=None):
     require(Path("build").resolve() in output.resolve().parents,"use isolated build")
     data = np.load(hold)
     require(data.shape==(1024,6),"expected two independent groups")
@@ -20,6 +20,9 @@ def run(base,overlay,patch,assets,binaries,hold,output,name):
                r_lightSceneGridHalf=1,r_lightSceneObjectDirectCampaign=1)
     results = []
     for case,archives in (("before",[base,overlay]),("after",[base,overlay,patch])):
+        if recovery:
+            archives = [base,overlay,previous if previous and case=='before' else patch]
+            cfg["r_lightSceneGridRecovery"] = int(case=="after")
         rt.run(None,output.resolve(),case,map_names=[name],executable_dir=binaries,
                basepath=assets.resolve(),install=partial(install,archives=archives),overrides=cfg,
                make_commands=partial(commands,queries={name:p}))
@@ -44,4 +47,6 @@ if __name__=="__main__":
     for key in ("base","overlay","patch","assets","binaries","hold","output"):
         parser.add_argument(key,type=Path)
     parser.add_argument("name")
+    parser.add_argument("--previous",type=Path)
+    parser.add_argument("--recovery",action="store_true")
     run(**vars(parser.parse_args()))

@@ -209,6 +209,42 @@ def coverage(scene, data, cap, layer):
     cpu.require(len(data["nodes"])<=cap)
 
 
+def interiors(scene, data, cap, layer, minimum):
+    """Detect narrow free components missed by the eight offset samples."""
+    reader = scene.reader(layer)
+    h,cells = data["levels"][3]
+    cpu.require(h==8 and len(data["levels"]) in (4,7))
+    cfg = data["settings"]
+    cpu.require(minimum in (2,5))
+    cfg.update(detail=1,nodes=cap,coverage=1,interiors=1 if minimum==2 else 2)
+    if len(data["levels"])==4:
+        data["levels"].append([4,[]])
+    cfg["depth"] = len(data["levels"])
+    selected = set(map(tuple,data["levels"][4][1]))
+    holes = []
+    for cell in cells:
+        p = np.asarray(cell)+h*.5
+        if tuple(cell) in selected or not scene.valid(p):
+            continue
+        visible = 0
+        for q in cell+h*cpu.CORNERS:
+            node = reader.nodes.get(tuple(q))
+            if node is not None and scene.visible(p,node[0]):
+                visible += 1
+                if visible>=minimum:
+                    break
+        if visible<minimum:
+            holes.append((visible,tuple(cell)))
+    budget = (cfg["memory"]-cap*160)//2048-sum(len(c) for _,c in data["levels"])
+    limit = min(budget//8,(cap-len(data["nodes"]))//125)
+    print("interiors",len(holes),limit,flush=True)
+    cpu.require(limit>0 and holes)
+    extra = [(x+i*4,y+j*4,z+k*4) for _,(x,y,z) in sorted(holes)[:limit] for i,j,k in OFFSETS]
+    bake_vertices(scene,data,extra,4)
+    data["levels"][4][1] = sorted(selected.union(extra))
+    cpu.require(len(data["nodes"])<=cap)
+
+
 def build(payload):
     name,args,manifest = payload
     start = time.perf_counter()
@@ -219,7 +255,9 @@ def build(payload):
     folder.mkdir(parents=True)
     record = json.loads((args.source/name/"full.json").read_bytes())
     meta = args.source/name/"full-base.json"
-    cpu.require(record["scope"]==("detail-v1" if args.extend or args.half else "physical-v1") and digest(meta)==record["source"]
+    minimum = getattr(args,"interiors",None)
+    scopes = ("physical-v1","detail-v1") if minimum else ("detail-v1" if args.extend or args.half else "physical-v1",)
+    cpu.require(record["scope"] in scopes and digest(meta)==record["source"]
                 and digest(src/"grid.sh1")==record["layer"])
     shutil.copyfile(meta,dest/meta.name)
     for ext,sha in json.loads(meta.read_bytes())["files"].items():
@@ -232,16 +270,19 @@ def build(payload):
     scene = ag.Scene(name,args.root,args.output/"maps",bg.bsp.archive_view(),None,manifest)
     data = json.loads((src/"grid.sh1").read_bytes())
     signature = data.pop("sha256")
-    depths = (7,8) if args.half else (7,) if args.extend else (4,)
+    depths = (4,7) if minimum else (7,8) if args.half else (7,) if args.extend else (4,)
     cpu.require(data["inputs"]==scene.identity and cpu.sha(cpu.encode(data))==signature
                 and len(data["levels"]) in depths)
     for (_,v),mask in zip(scene.coarse.values(),data["disk"]):
         v[27:] = [(mask>>i)&1 for i in range(4)]
     cap = min(90000, ((192<<20)-272)//216-len(scene.coarse))
-    if getattr(args,"coverage",False):
+    if getattr(args,"coverage",False) or minimum:
         layer = cpu.load(src/"grid.sh1",scene.identity,scene.layout,scene.coarse,record["settings"])
         cpu.require(layer is not None)
-        coverage(scene,data,cap,layer)
+        if minimum:
+            interiors(scene,data,cap,layer,minimum)
+        else:
+            coverage(scene,data,cap,layer)
     elif args.half:
         half_level(scene,data,cap)
     elif args.extend:
@@ -273,6 +314,7 @@ if __name__=="__main__":
     parser.add_argument("--workers",type=int,default=3)
     parser.add_argument("--maps",nargs="+",required=True)
     budget = parser.add_mutually_exclusive_group()
+    budget.add_argument("--interiors",type=int,choices=(2,5),help="minimum visible corners at the center (quarter support or majority)")
     budget.add_argument("--coverage",action="store_true",help="subdivide unsupported interiors")
     budget.add_argument("--half",action="store_true",help="split nonlinear unit or half-unit cells of a detail layer")
     budget.add_argument("--extend",action="store_true",help="spend a larger budget on an existing detail layer")
