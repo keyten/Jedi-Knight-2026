@@ -3732,6 +3732,258 @@ static void R_PrepareRoomProbe(const LightScene::Attempt &scene)
 		}
 }
 
+static bool R_CaptureCubemap(const cubemap_t& probe, bool bounce)
+{
+	if (probe.glassOnly && bounce)
+		return false;
+	if (probe.waterSurfaceOnly)
+		return r_waterBodyOptics->integer && r_waterSurface->integer && r_cubeMapping->integer && !bounce;
+	if (probe.waterfallOnly)
+		return r_waterfall->integer && r_waterfallEnvironmentReflection->integer && r_cubeMapping->integer && !bounce;
+	return true;
+}
+
+static bool R_CaptureDiffuseCubemap(const cubemap_t& probe)
+{
+	return r_diffuseIBL->integer && !probe.glassOnly && !probe.waterfallOnly && !probe.waterSurfaceOnly;
+}
+
+namespace
+{
+constexpr uint32_t BakedCubemapMagic = 0x42433252; // R2CB
+constexpr uint32_t BakedCubemapVersion = 1;
+constexpr size_t ProbeTexelBytes = 4 * sizeof(uint16_t);
+
+struct BakedCubemapHeader
+{
+	uint32_t magic, version;
+	uint64_t key, payloadHash;
+};
+static_assert(sizeof(BakedCubemapHeader) == 24, "Baked cubemap header layout");
+
+struct BakedProbe
+{
+	cubemap_t *probe;
+	int index;
+	bool specular, diffuse;
+};
+
+uint64_t CubemapHash(uint64_t hash, const void *data, size_t size)
+{
+	const auto *bytes = static_cast<const byte *>(data);
+	for (size_t i = 0; i < size; ++i)
+		hash = (hash ^ bytes[i]) * 1099511628211ull;
+	return hash;
+}
+
+uint64_t CubemapHashFile(uint64_t hash, const char *path)
+{
+	void *data = nullptr;
+	const long size = ri.FS_ReadFile(path, &data);
+	hash = CubemapHash(hash, &size, sizeof(size));
+	if (data)
+	{
+		if (size > 0)
+			hash = CubemapHash(hash, data, size);
+		ri.FS_FreeFile(data);
+	}
+	return hash;
+}
+
+// This is an authored asset for a fixed material set. The BSP, sidecars,
+// probe layout and renderer configuration still have to match the bake.
+uint64_t BakedCubemapKey(const cvar_t *mode, const std::vector<BakedProbe>& probes)
+{
+	const std::string settings = R_RendererCvarSnapshot(mode);
+	uint64_t hash = CubemapHash(14695981039346656037ull, settings.data(), settings.size());
+	const int layout[] = { CUBE_MAP_SIZE, CUBE_MAP_ROUGHNESS_MIPS, DIFFUSE_IRRADIANCE_SIZE, tr.numCubemaps };
+	hash = CubemapHash(hash, layout, sizeof(layout));
+	hash = CubemapHashFile(hash, tr.world->name);
+	hash = CubemapHashFile(hash, va("cubemaps/%s/env.json", tr.world->baseName));
+	hash = CubemapHashFile(hash, va("maps/%s.lightscene.json", tr.world->baseName));
+	hash = CubemapHashFile(hash, va("maps/%s.arealights.json", tr.world->baseName));
+	for (const BakedProbe& entry : probes)
+	{
+		const int flags[] = { entry.index, entry.specular, entry.diffuse };
+		hash = CubemapHash(hash, flags, sizeof(flags));
+		hash = CubemapHash(hash, entry.probe->origin, sizeof(entry.probe->origin));
+		hash = CubemapHash(hash, &entry.probe->parallaxRadius, sizeof(entry.probe->parallaxRadius));
+	}
+	return hash;
+}
+
+size_t BakedCubeBytes(int size, int levels)
+{
+	size_t bytes = 0;
+	for (int level = 0; level < levels; ++level, size /= 2)
+		bytes += size * size * 6 * ProbeTexelBytes;
+	return bytes;
+}
+
+// Renderer-owned textures are allocated with the same flags, dimensions
+// and formats as the live convolution path. Faces keep OpenGL ordering.
+void TransferBakedCube(image_t *image, int levels, byte *&pixels, bool upload)
+{
+	GL_Bind(image);
+	for (int level = 0, size = image->width; level < levels; ++level, size /= 2)
+	{
+		for (int face = 0; face < 6; ++face)
+		{
+			const GLenum target = GL_TEXTURE_CUBE_MAP_POSITIVE_X + face;
+			if (upload)
+				qglTexSubImage2D(target, level, 0, 0, size, size, GL_RGBA, GL_HALF_FLOAT, pixels);
+			else
+				qglGetTexImage(target, level, GL_RGBA, GL_HALF_FLOAT, pixels);
+			pixels += size * size * ProbeTexelBytes;
+		}
+	}
+}
+
+void TransferBakedProbes(const std::vector<BakedProbe>& probes, byte *pixels, bool upload)
+{
+	const int previousUnit = glState.currenttmu;
+	GLint packBuffer = 0, unpackBuffer = 0;
+	qglGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &packBuffer);
+	qglGetIntegerv(GL_PIXEL_UNPACK_BUFFER_BINDING, &unpackBuffer);
+	qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+	qglBindBuffer(GL_PIXEL_UNPACK_BUFFER, 0);
+
+	const int cubeFlags = IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE | IMGFLAG_CUBEMAP;
+	std::array<uint16_t, MAX_RUNTIME_CUBEMAPS * 4> averages = {};
+	if (!upload && tr.probeAverageImage)
+	{
+		GL_Bind(tr.probeAverageImage);
+		qglGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_HALF_FLOAT, averages.data());
+	}
+	for (const BakedProbe& entry : probes)
+	{
+		cubemap_t& probe = *entry.probe;
+		if (entry.specular)
+		{
+			if (upload)
+				probe.image = R_CreateImage(va("*cubeMap%d", entry.index), nullptr,
+					CUBE_MAP_SIZE, CUBE_MAP_SIZE, IMGTYPE_COLORALPHA, cubeFlags | IMGFLAG_MIPMAP, GL_RGBA16F);
+			TransferBakedCube(probe.image, CUBE_MAP_ROUGHNESS_MIPS + 1, pixels, upload);
+		}
+		if (entry.diffuse)
+		{
+			if (upload)
+				probe.diffuseIrradianceImage = R_CreateImage(va("*diffuseIrradiance%d", entry.index), nullptr,
+					DIFFUSE_IRRADIANCE_SIZE, DIFFUSE_IRRADIANCE_SIZE, IMGTYPE_COLORALPHA, cubeFlags, GL_RGBA16F);
+			TransferBakedCube(probe.diffuseIrradianceImage, 1, pixels, upload);
+			if (upload)
+			{
+				GL_Bind(tr.probeAverageImage);
+				qglTexSubImage2D(GL_TEXTURE_2D, 0, entry.index, 0, 1, 1, GL_RGBA, GL_HALF_FLOAT, pixels);
+			}
+			else
+				memcpy(pixels, averages.data() + entry.index * 4, ProbeTexelBytes);
+			pixels += ProbeTexelBytes;
+		}
+	}
+	qglBindBuffer(GL_PIXEL_PACK_BUFFER, packBuffer);
+	qglBindBuffer(GL_PIXEL_UNPACK_BUFFER, unpackBuffer);
+	GL_SelectTexture(previousUnit);
+}
+} // namespace
+
+static void R_RenderAllCubemaps();
+
+static bool R_UseBakedCubemaps(const cvar_t *mode)
+{
+	if (!mode->integer)
+		return false;
+	if (!tr.linearLight || !r_hdr->integer || r_cubeMappingBounces->integer)
+	{
+		ri.Printf(PRINT_WARNING, "Baked cubemaps require linear HDR and zero additional bounces\n");
+		return false;
+	}
+
+	std::vector<BakedProbe> probes;
+	for (int i = 0; i < std::min(tr.numCubemaps, MAX_RUNTIME_CUBEMAPS); ++i)
+	{
+		cubemap_t& probe = tr.cubemaps[i];
+		if (R_CaptureCubemap(probe, false))
+			probes.push_back({&probe, i, r_cubeMapping->integer != 0 || probe.glassOnly,
+				R_CaptureDiffuseCubemap(probe)});
+	}
+	if (tr.roomProbe.parallaxRadius > 0)
+		probes.push_back({&tr.roomProbe, tr.numCubemaps, true, false});
+
+	size_t payloadSize = 0;
+	for (const BakedProbe& entry : probes)
+	{
+		if (entry.specular)
+			payloadSize += BakedCubeBytes(CUBE_MAP_SIZE, CUBE_MAP_ROUGHNESS_MIPS + 1);
+		if (entry.diffuse)
+			payloadSize += BakedCubeBytes(DIFFUSE_IRRADIANCE_SIZE, 1) + ProbeTexelBytes;
+	}
+	if (!payloadSize)
+		return false;
+
+	const uint64_t key = BakedCubemapKey(mode, probes);
+	char path[MAX_QPATH];
+	Com_sprintf(path, sizeof(path), "cubemaps/%s/baked.r2cube", tr.world->baseName);
+	const int size = static_cast<int>(sizeof(BakedCubemapHeader) + payloadSize);
+
+	if (mode->integer == 2)
+	{
+		R_RenderAllCubemaps();
+		std::vector<byte> data(size);
+		byte *payload = data.data() + sizeof(BakedCubemapHeader);
+		TransferBakedProbes(probes, payload, false);
+		const BakedCubemapHeader header = { BakedCubemapMagic, BakedCubemapVersion, key,
+			CubemapHash(key, payload, payloadSize) };
+		memcpy(data.data(), &header, sizeof(header));
+		const fileHandle_t file = ri.FS_FOpenFileWrite(path, qtrue);
+		if (file)
+		{
+			const bool written = ri.FS_Write(data.data(), size, file) == size;
+			ri.FS_FCloseFile(file);
+			if (written)
+			{
+				ri.Printf(PRINT_ALL, "Baked cubemaps: wrote %s (%d probes, %d bytes)\n",
+					path, static_cast<int>(probes.size()), size);
+				return true;
+			}
+		}
+		ri.Printf(PRINT_WARNING, "Baked cubemaps: could not write %s\n", path);
+		return true; // the live textures are already available
+	}
+
+	fileHandle_t file = 0;
+	const long fileSize = ri.FS_FOpenFileRead(path, &file, qtrue);
+	if (!file)
+		return false;
+	std::vector<byte> data(fileSize == size ? size : 0);
+	const bool read = fileSize == size && ri.FS_Read(data.data(), size, file) == size;
+	ri.FS_FCloseFile(file);
+	BakedCubemapHeader header = {};
+	if (read)
+		memcpy(&header, data.data(), sizeof(header));
+	if (!read || header.magic != BakedCubemapMagic || header.version != BakedCubemapVersion ||
+		header.key != key || header.payloadHash != CubemapHash(key, data.data() + sizeof(header), payloadSize))
+	{
+		ri.Printf(PRINT_WARNING, "Baked cubemaps: %s does not match the map, settings or payload\n", path);
+		return false;
+	}
+
+	R_IssuePendingRenderCommands();
+	byte *payload = data.data() + sizeof(header);
+	TransferBakedProbes(probes, payload, true);
+	if (mode->integer == 3)
+	{
+		std::vector<byte> check(payloadSize);
+		TransferBakedProbes(probes, check.data(), false);
+		if (memcmp(check.data(), payload, payloadSize) != 0)
+			ri.Error(ERR_DROP, "Baked cubemap GPU readback mismatch: %s", path);
+		ri.Printf(PRINT_ALL, "Baked cubemaps: verified %d bytes by GPU readback\n", static_cast<int>(payloadSize));
+	}
+	ri.Printf(PRINT_ALL, "Baked cubemaps: loaded %s (%d probes, %d bytes)\n",
+		path, static_cast<int>(probes.size()), size);
+	return true;
+}
+
 static void R_RenderAllCubemaps()
 {
 	const bool profile = R_LoadProfileEnabled();
@@ -3748,13 +4000,7 @@ static void R_RenderAllCubemaps()
 		int maxCubemaps = MIN(tr.numCubemaps, MAX_RUNTIME_CUBEMAPS);
 		for (int i = 0; i < maxCubemaps; i++)
 		{
-			const bool waterfallOnly = tr.cubemaps[i].waterfallOnly;
-			const bool waterOnly = tr.cubemaps[i].waterSurfaceOnly;
-			if (tr.cubemaps[i].glassOnly && bounce) continue;
-			if (waterOnly && (!r_waterBodyOptics->integer || !r_waterSurface->integer || !r_cubeMapping->integer || bounce))
-				continue;
-			if (waterfallOnly && (!r_waterfall->integer || !r_waterfallEnvironmentReflection->integer ||
-				!r_cubeMapping->integer || bounce))
+			if (!R_CaptureCubemap(tr.cubemaps[i], bounce))
 				continue;
 			const auto facesStart = std::chrono::steady_clock::now();
 			for (int j = 0; j < 6; j++)
@@ -3768,7 +4014,7 @@ static void R_RenderAllCubemaps()
 			const auto convolveStart = std::chrono::steady_clock::now();
 			R_AddConvolveCubemapCmd(&tr.cubemaps[i], i,
 				(r_cubeMapping->integer || tr.cubemaps[i].glassOnly) ? qtrue : qfalse,
-				(!tr.cubemaps[i].glassOnly && !waterfallOnly && !waterOnly && r_diffuseIBL->integer && k == lastBounce) ? qtrue : qfalse);
+				(R_CaptureDiffuseCubemap(tr.cubemaps[i]) && k == lastBounce) ? qtrue : qfalse);
 			R_IssuePendingRenderCommands();
 			if (profile) {
 				convolveUs += std::chrono::duration_cast<std::chrono::microseconds>(
@@ -5554,7 +5800,10 @@ void RE_LoadWorldMap( const char *name ) {
 	{
 		GLSL_PrewarmCubemapPrograms();
 		R_PrepareRoomProbe(candidate);
-		R_RenderAllCubemaps();
+		const cvar_t *bakedCubemaps = R_CvarInt("r_bakedCubemaps", "0", 0, 0, 3,
+			"Authored cubemap asset for the matching renderer preset (0 live, 1 load, 2 bake, 3 load and verify)");
+		if (!R_UseBakedCubemaps(bakedCubemaps))
+			R_RenderAllCubemaps();
 	}
 	R_LoadProfilePrint("world cubemap rendering", cubemapStart);
 	R_PrefetchFlush();

@@ -390,6 +390,27 @@ cvar_t *R_CvarFind( const char *name )
 	return h ? h->cvar : NULL;
 }
 
+std::string R_RendererCvarSnapshot(const cvar_t *excluded)
+{
+	std::vector<const cvar_t *> cvars;
+	for (const cvarHelp_t& entry : s_cvarHelp)
+	{
+		if (entry.cvar != excluded)
+			cvars.push_back(entry.cvar);
+	}
+	std::sort(cvars.begin(), cvars.end(), [](const cvar_t *a, const cvar_t *b) {
+		return strcmp(a->name, b->name) < 0;
+	});
+
+	std::string snapshot;
+	for (const cvar_t *cvar : cvars)
+	{
+		snapshot.append(cvar->name).push_back('\0');
+		snapshot.append(cvar->string).push_back('\0');
+	}
+	return snapshot;
+}
+
 void R_CvarHelpText( cvar_t *cv, const char *text )
 {
 	cvarHelp_t *h = cv ? R_CvarHelpFind(cv->name) : NULL;
