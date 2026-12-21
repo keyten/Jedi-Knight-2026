@@ -6264,6 +6264,7 @@ void GL_VertexArraysToAttribs( vertexAttribute_t *attribs,
 void GLSL_BindProgram(shaderProgram_t * program);
 void GLSL_Usage_f( void );
 shaderProgram_t *GLSL_GetDrawVariant(shaderProgram_t *base, glslVariant_t variant);
+int GLSL_PrewarmMd3Variants(const std::vector<shaderProgram_t *>& bases);
 bool RB_UsesVoronoiFracturing(const shader_t *shader);
 void GLSL_ClearDrawVariants();
 bool GLSL_EnsureProgram( shaderProgram_t *program );

@@ -2457,7 +2457,7 @@ static const GPUProgramDesc *LoadProgramSource(
 static bool GLSL_LoadMd3InstanceGPUShader(ShaderProgramBuilder& builder,
     shaderProgram_t *program, const char *name, uint32_t attribs,
     const char *extra, const GPUProgramDesc& desc,
-    const GPUShaderDesc *fragmentLibrary, const GPUShaderDesc *vertexLibrary)
+    const GPUShaderDesc *fragmentLibrary, const GPUShaderDesc *vertexLibrary, bool prepare)
 {
     Allocator allocator(128 * 1024);
     const GPUProgramDesc *instances = LoadProgramSource("md3_instance", allocator,
@@ -2476,6 +2476,11 @@ static bool GLSL_LoadMd3InstanceGPUShader(ShaderProgramBuilder& builder,
         const std::string source = std::string(instanceStage->source) + "\n" + stage.source;
         stage.source = source.c_str();
         if (!builder.AddShader(stage, defines.c_str(), library)) return false;
+    }
+    if (prepare)
+    {
+        GLSL_QueueHelperProgram(builder);
+        return true;
     }
     return builder.Build(program);
 }
@@ -2506,9 +2511,13 @@ static permutationResult_t GLSL_LoadPermutation(
 		if (filter.variant == GLSLV_SSDM_MODEL)
 			return GLSL_LoadGPUShader(builder, program, name, attribs, xfbVariables,
 				extra, programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
-        if (filter.variant == GLSLV_MD3_INSTANCING)
-            return GLSL_LoadMd3InstanceGPUShader(builder, program, name, attribs,
-                extra, programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
+		if (filter.variant == GLSLV_MD3_INSTANCING)
+		{
+			if (!GLSL_LoadMd3InstanceGPUShader(builder, program, name, attribs,
+				extra, programDesc, fragmentLibrary, vertexLibrary, filter.prepare))
+				return PERMUTATION_FAILED;
+			return filter.prepare ? PERMUTATION_KEY : PERMUTATION_BUILT;
+		}
 		if (filter.variant == GLSLV_STONE_SURFACE)
 		{
 			const std::string surfaceName = std::string(name) + "_STONE";
@@ -7300,6 +7309,43 @@ shaderProgram_t *GLSL_GetDrawVariant(shaderProgram_t *base, glslVariant_t varian
 		return target.program ? &target : base;
 	}
 	return base;
+}
+
+int GLSL_PrewarmMd3Variants(const std::vector<shaderProgram_t *>& bases)
+{
+	if (bases.size() > 1 && r_shaderCompileProcesses->integer && GLSL_HelperAvailable())
+	{
+		Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
+		ShaderProgramBuilder builder;
+		shaderProgram_t scratch = {};
+		GLSL_PermutationFilter prepare = {};
+		prepare.prepare = true;
+		prepare.variantDestination = &scratch;
+		prepare.variant = GLSLV_MD3_INSTANCING;
+
+		for (shaderProgram_t *base : bases)
+		{
+			for (int f = LAZY_LIGHTALL; f <= LAZY_GENERIC; ++f)
+			{
+				const lazyFamily_t& family = GLSL_LazyFamily(f);
+				const uintptr_t address = reinterpret_cast<uintptr_t>(base);
+				const uintptr_t begin = reinterpret_cast<uintptr_t>(family.programs);
+				if (address < begin || address >= begin + family.count * sizeof(*base))
+					continue;
+				prepare.variantIndex = static_cast<int>(base - family.programs);
+				family.load(builder, allocator, prepare);
+				break;
+			}
+		}
+		GLSL_RunHelpers();
+	}
+
+	int prepared = 0;
+	for (shaderProgram_t *base : bases)
+		prepared += GLSL_GetDrawVariant(base, GLSLV_MD3_INSTANCING) != base;
+
+	std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
+	return prepared;
 }
 
 bool GLSL_EnsureProgram( shaderProgram_t *program )
