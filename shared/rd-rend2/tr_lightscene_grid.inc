@@ -48,7 +48,10 @@ struct Stats {
 #include "tr_lightscene_rect.inc"
 #include "tr_lightscene_occlusion.inc"
 
+#include "tr_lightscene_lower_boundary.inc"
+
 struct Grid : Stats {
+	LowerBoundary lowerBoundary;
 	Layer layer;
 	RectGrid::Data rectangle;
 	GridOcclusion::Mesh occluders;
@@ -298,7 +301,21 @@ void publish(const LightScene::View &view)
 		}
 		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridRect fallback: %s\n",e.what()); }
 	}
-	if (!r_lightSceneObjectDirect->integer) return;
+
+	lowerBoundaryEnabled = ri.Cvar_Get("r_lightSceneGridLowerBoundary", "0", 0);
+	const auto loadBoundary = [&] {
+		if (!lowerBoundaryEnabled->integer || current.layer.nodes.empty() ||
+			current.occluders.boxes.empty() || current.rectangle.source >= 0) return;
+		try {
+			const auto root = "maps/"+view->world.map+"/lighting/";
+			current.lowerBoundary = loadLowerBoundary(root,*tr.world,!current.split.empty());
+			if (!current.lowerBoundary.cells.empty())
+				ri.Printf(PRINT_ALL,"GridLowerBoundary ready cells=%u nodes=%u\n",
+					unsigned(current.lowerBoundary.cells.size()),unsigned(current.lowerBoundary.nodes.size()));
+		}
+		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridLowerBoundary fallback: %s\n",e.what()); }
+	};
+	if (!r_lightSceneObjectDirect->integer) { loadBoundary(); return; }
 	const bool adaptive = !current.layer.nodes.empty();
 	if (adaptive && !r_lightSceneObjectDirectAdaptive->integer)
 	{
@@ -325,6 +342,7 @@ void publish(const LightScene::View &view)
 	}
 	try { loadSplit(current, view, adaptive); }
 	catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
+	loadBoundary();
 }
 
 void report()
@@ -425,6 +443,7 @@ static trace_t visibility(const float *origin, const float *end, bool first = fa
 }
 
 #include "tr_lightscene_refine_sample.inc"
+#include "tr_lightscene_lower_sample.inc"
 
 bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split, SparseObjectSample *pair = nullptr)
 {
@@ -435,11 +454,24 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	const bool log = r_lightSceneGridTrace->integer && (ent.e.ghoul2 || key == ~uintptr_t(0));
 	if (log) ri.Printf(PRINT_ALL, "GridStart %d %p %d %g %g %g\n", tr.frameCount, ent.e.ghoul2,
 		ent.e.hModel, origin[0], origin[1], origin[2]);
+	vec3_t face, exterior[9]{}, exteriorResidual[9]{};
+	float exteriorSupport = 0;
+	float blend = 0;
+	const bool below = origin[2]<w.lightGridOrigin[2];
+	const float *lattice = origin;
+	if (below && lowerBoundaryEnabled && lowerBoundaryEnabled->integer && !g.lowerBoundary.cells.empty()) {
+		VectorCopy(origin,face);
+		face[2] = w.lightGridOrigin[2];
+		if (!sampleLowerBoundary(g.lowerBoundary,w,origin,face,exterior,split ? exteriorResidual : nullptr,
+			exteriorSupport)) return false;
+		lattice = face;
+		blend = ramp((face[2]-origin[2])/LowerBoundary::Step);
+	}
 	int cell[3];
 	vec3_t fraction;
 	for (int i = 0; i < 3; ++i)
 	{
-		float x = (origin[i]-w.lightGridOrigin[i])*w.lightGridInverseSize[i];
+		float x = (lattice[i]-w.lightGridOrigin[i])*w.lightGridInverseSize[i];
 		if (!(x >= 0 && x <= w.lightGridBounds[i]-1)) return false;
 		cell[i] = std::min(int(x), w.lightGridBounds[i]-2);
 		fraction[i] = x-cell[i];
@@ -470,7 +502,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 			legacy += weight*w.entityGridEnergy[index];
 			valid += weight;
 		}
-		if (g.lookup[index] < 0) continue;
+		if (blend==1 || g.lookup[index] < 0) continue;
 		if (!g.positions.empty())
 			VectorAdd(end, g.positions[g.lookup[index]].delta, end);
 		const bool fast = rayCache();
@@ -502,8 +534,20 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		if (pair) pair->add(g.lookup[index], weight, pair->direct);
 		total += weight;
 	}
-	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0, pair,
-		recoveryEnabled(), visibilityFirst());
+	if (blend<1 && !g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr,
+		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice);
+	if (lattice != origin) {
+		if (blend<1 && total<.25f) return false;
+		total = (1-blend)*total+blend*exteriorSupport;
+		for (int j=0; j<9; ++j) {
+			VectorScale(sum[j],1-blend,sum[j]);
+			VectorMA(sum[j],blend,exterior[j],sum[j]);
+			if (split) {
+				VectorScale(residual[j],1-blend,residual[j]);
+				VectorMA(residual[j],blend,exteriorResidual[j],residual[j]);
+			}
+		}
+	}
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
