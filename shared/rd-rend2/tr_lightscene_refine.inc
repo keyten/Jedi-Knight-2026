@@ -29,7 +29,8 @@ struct Cell {
 struct Layer {
 	SunEdge sun;
 	std::vector<Extra> nodes;
-	std::vector<Cell> cells[4];
+	std::vector<Cell> cells[7];
+	bool detail = false;
 	std::string status, payloadHash;
 	size_t bytes() const {
 		size_t n = sun.bytes()+nodes.capacity()*sizeof(Extra);
@@ -78,7 +79,7 @@ static void field(yyjson_val *obj, const char *name, const std::string &expected
 }
 
 static Layer loadLayer(const std::string &root, const std::string &base, const LightScene::Snapshot &s,
-	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false, bool sparseLevels = false)
+	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false, bool sparseLevels = false, bool detail = false)
 {
 	auto bytes = readFile(root+"grid.sh1", 64*1024*1024, true);
 	Layer layer;
@@ -108,7 +109,10 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	auto cfg = yyjson_obj_get(obj, "settings");
 	// The minimal 08A conformance fixture has no generator tag.
 	if (yyjson_obj_get(cfg, "generator")) field(cfg, "generator", "rooms4-adaptive-1");
-	const int depth = whole(yyjson_obj_get(cfg, "depth"), 1, 4);
+	const int depth = whole(yyjson_obj_get(cfg, "depth"), 1, detail ? 7 : 4);
+	layer.detail = detail && depth > 4;
+	if (layer.detail) whole(yyjson_obj_get(cfg, "detail"), 1, 1);
+	const int spacing = layer.detail ? 128 >> depth : 8;
 	const int budget = whole(yyjson_obj_get(cfg, "memory"), 8192, 64*1024*1024);
 	const int limit = whole(yyjson_obj_get(cfg, "nodes"), 0, INT_MAX);
 	auto levels = yyjson_obj_get(obj, "levels");
@@ -127,7 +131,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	yyjson_arr_foreach(nodes, i, n, row) {
 		checkLayer(yyjson_arr_size(row) == 37);
 		Extra node{};
-		node.q = location(row, w, 8, false);
+		node.q = location(row, w, spacing, false);
 		vec3_t delta;
 		for (int j = 0; j < 3; ++j) {
 			delta[j] = scalar(yyjson_arr_get(row, j+3));
@@ -148,7 +152,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		// Recover masks after sorting nodes. The file can use any node order.
 		layer.sun.masks.resize(baseCount+extra.size());
 		yyjson_arr_foreach(nodes, i, n, row) {
-			Point q = location(row, w, 8, false);
+			Point q = location(row, w, spacing, false);
 			auto it = std::lower_bound(extra.begin(), extra.end(), q,
 				[](const Extra &a, const Point &b) { return a.q < b; });
 			for (int j = 0; j < 4; ++j)
@@ -192,6 +196,16 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		for (const auto &item : ring) {
 			Cell c{};
 			c.lo = item.first;
+			if (level > 3) {
+				// Every child, including its fade ring, needs the complete parent cone.
+				Point parent = c.lo;
+				for (int j = 0; j < 3; ++j)
+					parent[j] -= (parent[j]-int(w.lightGridOrigin[j]))%8;
+				const auto &parents = layer.cells[3];
+				auto it = std::lower_bound(parents.begin(), parents.end(), parent,
+					[](const Cell &a, const Point &b) { return a.lo < b; });
+				checkLayer(it != parents.end() && it->lo == parent, "missing SH1 detail parent");
+			}
 			c.cores = item.second;
 			for (int k = 0; k < 8; ++k) {
 				Point q = c.lo;
@@ -224,7 +238,7 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 		auto rays = yyjson_obj_get(edge, "rays");
 		auto tris = yyjson_obj_get(edge, "triangles");
 		auto cells = yyjson_obj_get(edge, "cells");
-		checkLayer(depth == 4 && yyjson_arr_size(rays) == 4 && yyjson_is_arr(tris) &&
+		checkLayer(depth >= 4 && yyjson_arr_size(rays) == 4 && yyjson_is_arr(tris) &&
 			yyjson_arr_size(tris) <= size_t(budget)/sizeof(SunTriangle) &&
 			yyjson_is_arr(cells) && yyjson_arr_size(cells) == layer.cells[3].size());
 		yyjson_arr_foreach(rays, i, n, row) {

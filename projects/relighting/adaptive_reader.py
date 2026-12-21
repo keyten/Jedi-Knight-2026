@@ -49,7 +49,7 @@ MAX_TRIANGLES = 512
 
 class Sun:
     def __init__(self, data, levels):
-        require(data["version"] == 1 and len(levels) == 4)
+        require(data["version"] == 1 and 4 <= len(levels) <= 7)
         rays = np.asarray(data["rays"], float)
         require(rays.shape == (4, 30) and np.isfinite(rays).all() and
                 (abs(rays) <= 1e10).all() and
@@ -102,7 +102,11 @@ def load(path, identity, layout, coarse, settings_hash):
         end = origin+step*(dims-1)
         levels, nodes = [], {}
         cfg = data["settings"]
-        require(len(data["levels"]) <= cfg["depth"] <= 4 and len(data["nodes"]) <= cfg["nodes"]
+        detail = cfg.get("detail") == 1
+        if detail:
+            require(4 < len(data["levels"]) == cfg["depth"] <= 7)
+        spacing = 128 >> len(data["levels"]) if detail else 8
+        require(len(data["levels"]) <= cfg["depth"] <= (7 if detail else 4) and len(data["nodes"]) <= cfg["nodes"]
                 and path.stat().st_size <= cfg["memory"] and
                 sum(len(cells) for _, cells in data["levels"])*2048+len(data["nodes"])*160
                 <= cfg["memory"])
@@ -121,6 +125,9 @@ def load(path, identity, layout, coarse, settings_hash):
                 stencil.update(tuple(q+h*np.array(d)) for d in product(range(-1, 3), repeat=3))
                 for offset in RING:
                     weights.setdefault(tuple(q+h*offset), []).append(q)
+            if h < 8:
+                require(all(tuple(origin+(q-origin)//8*8) in levels[3][1] for q in weights
+                            if np.all(q>=origin) and np.all(q<=end-h)))
             levels.append((h, weights))
         for row in data["nodes"]:
             require(isinstance(row, list) and len(row) == 37 and tuple(row[:3]) in stencil and all(type(x) is int for x in row[:3]))
@@ -128,7 +135,7 @@ def load(path, identity, layout, coarse, settings_hash):
             a = np.array(row[3:], float)
             require(a.shape == (34,) and np.isfinite(a).all() and np.linalg.norm(a[:3]) <= 1.001
                     and np.max(abs(a[3:30])) <= np.finfo("f").max and np.isin(a[30:], [0, 1]).all()
-                    and np.all((origin <= q) & (q <= end)) and not np.any((q-origin) % 8)
+                    and np.all((origin <= q) & (q <= end)) and not np.any((q-origin) % spacing)
                     and tuple(q) not in nodes and np.any((q-origin) % step))
             nodes[tuple(q)] = q+a[:3], a[3:]
         masks = data["disk"]
@@ -161,7 +168,7 @@ class Reader:
                 row[:27] = a[:27]
                 self.nodes[q] = p, row
 
-    def sample(self, p, depth=4, log=None, *, mix_log=None, details=None):
+    def sample(self, p, depth=7, log=None, *, mix_log=None, details=None):
         p = np.asarray(p, float)
         x = (p-self.origin)/self.step
         inside = np.all((x >= 0) & (x <= self.dims-1))
@@ -172,6 +179,8 @@ class Reader:
         if details is not None:
             details["result"] = "support"
         value = None
+        disk = None
+        parent_support = 0.
         for i, (h, lookup) in enumerate([(self.step, None)]+self.levels[:depth]):
             size = (self.dims-1)*self.step//h
             u = (p-self.origin)/h
@@ -191,6 +200,7 @@ class Reader:
             weights = np.prod(np.where(CORNERS, u-cell, 1-(u-cell)), axis=1)
             total, count, blocked = 0., 0, 0
             acc = np.zeros(31)
+            offset = np.zeros(3) if len(self.levels)>4 and i>=4 else None
             if details is not None:
                 step = dict(level=i, cell=lo.tolist(), step=np.broadcast_to(h,(3,)).tolist(),
                             margin=float(margin), region="base" if not i else "core" if margin == 1 else "halo",
@@ -229,12 +239,18 @@ class Reader:
                 total += weight
                 count += 1
                 acc += weight*node[1]
+                if offset is not None:
+                    offset += weight*(node[0]-p)
             if log is not None:
                 log.append((i, total, count, blocked, alpha))
             t = min(1., max(0., (total-.25)/.25))
             support_ramp = t*t*(3-2*t)
             mix = (alpha*t*t*(3-2*t) if value is not None else
                    float(margin == 1 and total >= .25))
+            if offset is not None and total and value is not None:
+                balance = np.clip(2-4*np.max(abs(offset))/(total*h),0.,1.)
+                advantage = np.clip((parent_support-total)*4.,0.,1.)
+                mix *= 1-advantage*advantage*(3-2*advantage)*(1-balance*balance*(3-2*balance))
             if mix_log is not None:
                 mix_log.append((i, support_ramp, mix))
             if details is not None:
@@ -249,8 +265,13 @@ class Reader:
                     step["interpolatedDisk"] = (acc[27:]/total).tolist()
             if total < .25:
                 continue
-            if i == 4 and self.sun is not None:
-                mask = self.sun.mask(tuple(lo), p)*total
+            if mix > 0:
+                parent_support = total
+            if i >= 4 and self.sun is not None:
+                if disk is None:
+                    key = self.origin+(lo-self.origin)//8*8
+                    disk = self.sun.mask(tuple(key), p)
+                mask = disk*total
                 acc[:27] += (mask-acc[27:]) @ self.sun.sh
                 acc[27:] = mask
                 if details is not None:

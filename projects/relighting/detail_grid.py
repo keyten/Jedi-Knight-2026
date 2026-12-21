@@ -1,0 +1,170 @@
+"""Subdivide high-contrast regions of a verified physical SH1, without probe fitting."""
+import argparse
+from itertools import product
+import json
+from pathlib import Path
+import shutil
+import time
+
+import numpy as np
+
+from . import campaign_points as cp, full_grid
+from .campaign_points import ag, bg, cpu, digest, write
+from .motion_repair import bake_vertices
+
+OFFSETS = tuple(product((0,1),repeat=3))
+
+
+def children(cells, h, lookup, budget, threshold):
+    # Shared cells and their guard stencils must fit together. Never admit a
+    # partial octet. Compare non-solar DC because the parent resolves the disk.
+    scores = []
+    for x,y,z in cells:
+        values = [lookup[k] for i,j,l in OFFSETS if (k:=(x+i*h,y+j*h,z+l*h)) in lookup]
+        if not values and threshold >= 0:
+            continue
+        span = max(values)-min(values) if values else 0.
+        if values and len(values)<8:
+            span = max(span, max(values)*.25)
+        if span > threshold:
+            scores.append((-span,(x,y,z)))
+    result = []
+    for _,(x,y,z) in sorted(scores)[:budget//8]:
+        result.extend((x+i*(h//2),y+j*(h//2),z+k*(h//2)) for i,j,k in OFFSETS)
+    return sorted(result)
+
+
+def energy(rows, solar):
+    v = np.asarray(rows).reshape(-1,37)
+    result = (v[:,6:9]@ag.Y)*(.2820947918e-4)
+    if solar is not None:
+        result -= v[:,33:]@solar
+    return result
+
+
+def subdivide(scene, data, max_nodes):
+    cfg = data["settings"]
+    cfg.update(detail=1,depth=7,nodes=max_nodes,detailThreshold=.025,
+               detailCells=[2400,4000,5600])
+    solar = ag.metrics(np.asarray(data["edge"]["rays"])[:,3:])[:,0] if "edge" in data else None
+    # Only base nodes within a fine stencil can contribute. Do not duplicate
+    # the full BSP grid in memory.
+    lookup = {}
+    parents = data["levels"][3][1]
+    for c in parents:
+        for k in map(tuple, c+8*cpu.CORNERS):
+            if k in scene.coarse and k not in lookup:
+                v = scene.coarse[k][1]
+                lookup[k] = ag.metrics(v)[0]-(v[27:]@solar if solar is not None else 0.)
+    for h,limit in zip((4,2,1),cfg["detailCells"]):
+        nodes = data["nodes"]
+        lookup.update((tuple(row[:3]),v) for row,v in zip(nodes,energy(nodes,solar)))
+        remaining = cfg["memory"]-sum(len(c)*2048 for _,c in data["levels"])
+        available = (remaining-max_nodes*160)//2048
+        # Equal endpoints can hide a narrow occluder. Complete the last
+        # subdivision when a whole level fits, including quiet siblings.
+        complete = h == 1 and 8*len(parents) <= available
+        limit = 8*len(parents) if complete else max(0,min(limit,available))
+        if complete:
+            cfg["detailCells"][-1] = limit
+        cells = children(parents,h*2,lookup,limit,-1 if complete else cfg["detailThreshold"])
+        start = len(nodes)
+        while cells:
+            bake_vertices(scene,data,cells,h)
+            if len(nodes)<=max_nodes:
+                break
+            del nodes[start:]
+            limit = len(cells)//2
+            cells = children(parents,h*2,lookup,limit,cfg["detailThreshold"])
+        data["levels"].append([h,cells])
+        parents = cells
+
+
+def extend(scene, data, cap):
+    # Second budget tier. Preserve existing cores, including occupied rings.
+    # Prioritise the middle step to prevent isolated h=1 islands.
+    cfg = data["settings"]
+    cfg["detailCells"][1:] = [10000,10000]
+    solar = ag.metrics(np.asarray(data["edge"]["rays"])[:,3:])[:,0] if "edge" in data else None
+    for i in (5,6):
+        nodes = data["nodes"]
+        lookup = {tuple(row[:3]):v for row,v in zip(nodes,energy(nodes,solar))}
+        h,prev = data["levels"][i]
+        existing = set(map(tuple,prev))
+        available = (cfg["memory"]-cap*160)//2048-sum(len(c) for _,c in data["levels"])
+        limit = min(available,cfg["detailCells"][i-4]-len(prev))
+        # The low corner identifies an already admitted octet.
+        parents = [q for q in data["levels"][i-1][1] if tuple(q) not in existing]
+        while limit>=8:
+            more = children(parents,2*h,lookup,limit,cfg["detailThreshold"])
+            if not more:
+                break
+            start = len(nodes)
+            bake_vertices(scene,data,more,h)
+            if len(nodes)<=cap:
+                data["levels"][i][1] = sorted(existing.union(more))
+                break
+            del nodes[start:]
+            limit //= 2
+
+
+def build(payload):
+    name,args,manifest = payload
+    start = time.perf_counter()
+    rel = Path("maps")/name/"lighting"
+    src, folder = args.source/rel, args.output/rel
+    dest = args.output/name
+    dest.mkdir()
+    folder.mkdir(parents=True)
+    record = json.loads((args.source/name/"full.json").read_bytes())
+    meta = args.source/name/"full-base.json"
+    cpu.require(record["scope"]==("detail-v1" if args.extend else "physical-v1") and digest(meta)==record["source"]
+                and digest(src/"grid.sh1")==record["layer"])
+    shutil.copyfile(meta,dest/meta.name)
+    for ext,sha in json.loads(meta.read_bytes())["files"].items():
+        cpu.require(ext in ("bin","json","rho","pos"))
+        f = "grid."+ext
+        cpu.require(digest(src/f)==sha)
+        shutil.copyfile(src/f,folder/f)
+    scene_path = Path("maps")/(name+".lightscene.json")
+    shutil.copyfile(args.source/scene_path,args.output/scene_path)
+    scene = ag.Scene(name,args.root,args.output/"maps",bg.bsp.archive_view(),None,manifest)
+    data = json.loads((src/"grid.sh1").read_bytes())
+    signature = data.pop("sha256")
+    cpu.require(data["inputs"]==scene.identity and cpu.sha(cpu.encode(data))==signature
+                and len(data["levels"])==(7 if args.extend else 4))
+    for (_,v),mask in zip(scene.coarse.values(),data["disk"]):
+        v[27:] = [(mask>>i)&1 for i in range(4)]
+    cap = min(90000, ((192<<20)-272)//216-len(scene.coarse))
+    if args.extend:
+        extend(scene,data,cap)
+    else:
+        subdivide(scene,data,cap)
+    path = folder/"grid.sh1"
+    blob = ag.pack(data)
+    cpu.require(len(blob)<=data["settings"]["memory"])
+    write(path,blob)
+    settings = cpu.sha(cpu.encode(data["settings"]))
+    layer = cpu.load(path,scene.identity,scene.layout,scene.coarse,settings)
+    cpu.require(layer is not None)
+    counts = [len(c) for h,c in data["levels"][4:]]
+    print(name,counts,len(data["nodes"]),len(blob),flush=True)
+    reader = scene.reader(layer)
+    native = full_grid.replay(scene,folder,reader,dest,args.fixture)
+    record.update(scope="detail-v1",parent=record["layer"],layer=digest(path),
+                  settings=settings,native=native,nodes=len(data["nodes"]),detail=counts,
+                  seconds=round(time.perf_counter()-start,2))
+    write(dest/"full.json",cpu.encode(record))
+    return name,record["seconds"],native["checked"]
+
+
+if __name__=="__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for k in ("source","root","fixture","output"):
+        parser.add_argument("--"+k,type=Path,required=True)
+    parser.add_argument("--workers",type=int,default=3)
+    parser.add_argument("--maps",nargs="+",required=True)
+    parser.add_argument("--extend",action="store_true",help="spend a larger budget on an existing detail layer")
+    args = parser.parse_args()
+    cpu.require(Path("build").resolve() in args.output.resolve().parents and len(set(args.maps))==len(args.maps))
+    cp.dispatch(build,args)
