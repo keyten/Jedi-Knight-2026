@@ -153,6 +153,62 @@ def half_level(scene, data, cap):
     raise ValueError("no qualifying half cells within the layer budget")
 
 
+def coverage(scene, data, cap, layer):
+    """Subdivide unsupported interiors without importing any evaluation routes."""
+    reader = scene.reader(layer)
+    h,cells = data["levels"][-1]
+    cpu.require(h==8 and len(cells)>0)
+    cells = np.asarray(cells,int)
+    offsets = np.array(list(product((.375,.625),repeat=3)))
+    weights = np.prod(np.where(cpu.CORNERS,offsets[:,None,:],1-offsets[:,None,:]),axis=2)
+    # First test visibility against static triangles in batches. Brush,
+    # style and parent support are checked by the original reader below.
+    p = cells[:,None,:]+h*offsets
+    support = np.zeros(p.shape[:2])
+    for k,corner in enumerate(cpu.CORNERS):
+        nodes = [reader.nodes.get(tuple(q)) for q in cells+h*corner]
+        ids = [i for i,v in enumerate(nodes) if v is not None]
+        if not ids:
+            continue
+        end = np.array([nodes[i][0] for i in ids])
+        delta = end[:,None,:]-p[ids]
+        length = np.linalg.norm(delta,axis=2)
+        far = length>=1e-7
+        clear = ~far
+        if far.any():
+            _,hit = scene.g.trace(p[ids][far],delta[far]/length[far,None])
+            clear[far] = hit>=length[far]
+        support[ids] += clear*weights[:,k]
+    holes = []
+    for i in np.flatnonzero(np.any(support<.25,axis=1)):
+        missed = 0
+        for j in np.flatnonzero(support[i]<.25):
+            q = p[i,j]
+            if scene.valid(q):
+                log = []
+                if reader.sample(q,log=log) is None and log and log[-1][0]==4:
+                    missed += 1
+        if missed:
+            holes.append((-missed,tuple(cells[i].tolist())))
+    print("unsupported",len(holes),-sum(rank for rank,_ in holes),flush=True)
+    cfg = data["settings"]
+    cfg.update(detail=1,depth=7,nodes=cap,coverage=1)
+    budget = (cfg["memory"]-cap*160)//2048-sum(len(c) for _,c in data["levels"])
+    # Reserve complete octets at all three levels, including guard nodes.
+    steps = (4,2,1)
+    octets = sum((h//step)**3 for step in steps)
+    stencil = sum((h//step+3)**3 for step in steps)
+    count = min(budget//octets,(cap-len(data["nodes"]))//stencil)
+    cpu.require(count>0 and holes)
+    parents = [key for _,key in sorted(holes)[:count]]
+    for step in steps:
+        parents = sorted((x+i*step,y+j*step,z+k*step)
+                         for x,y,z in parents for i,j,k in OFFSETS)
+        bake_vertices(scene,data,parents,step)
+        data["levels"].append([step,parents])
+    cpu.require(len(data["nodes"])<=cap)
+
+
 def build(payload):
     name,args,manifest = payload
     start = time.perf_counter()
@@ -182,7 +238,11 @@ def build(payload):
     for (_,v),mask in zip(scene.coarse.values(),data["disk"]):
         v[27:] = [(mask>>i)&1 for i in range(4)]
     cap = min(90000, ((192<<20)-272)//216-len(scene.coarse))
-    if args.half:
+    if getattr(args,"coverage",False):
+        layer = cpu.load(src/"grid.sh1",scene.identity,scene.layout,scene.coarse,record["settings"])
+        cpu.require(layer is not None)
+        coverage(scene,data,cap,layer)
+    elif args.half:
         half_level(scene,data,cap)
     elif args.extend:
         extend(scene,data,cap)
@@ -213,6 +273,7 @@ if __name__=="__main__":
     parser.add_argument("--workers",type=int,default=3)
     parser.add_argument("--maps",nargs="+",required=True)
     budget = parser.add_mutually_exclusive_group()
+    budget.add_argument("--coverage",action="store_true",help="subdivide unsupported interiors")
     budget.add_argument("--half",action="store_true",help="split nonlinear unit or half-unit cells of a detail layer")
     budget.add_argument("--extend",action="store_true",help="spend a larger budget on an existing detail layer")
     args = parser.parse_args()

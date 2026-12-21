@@ -13,7 +13,7 @@ from zipfile import ZipFile
 import numpy as np
 
 from projects.relighting.campaign_points import cpu
-from . import grid_runtime as rt
+from . import grid_runtime as rt, coverage_routes
 from .grid_09b_sp import settings
 from .grid_peaks_report import extract
 from .grid_runtime_check import read
@@ -67,7 +67,7 @@ def summarize(log,name,queries,meta):
                 accepted=int(np.isfinite(dc).sum()),refined=int(active.sum()),step=float(levels[active].min()))
 
 
-def run(base,rift,overlay,assets,binaries,output,batch,names):
+def run(base,rift,overlay,assets,binaries,output,batch,names,coverage=None,neighbors=8):
     cpu.require(Path("build").resolve() in output.resolve().parents and 1<=batch<=8)
     output.mkdir(parents=True,exist_ok=True)
     verify(base,"8fb64aa5359ac167eba3ba56e23231682a8dbc571edce25035f3f4aa14fe2223")
@@ -78,13 +78,33 @@ def run(base,rift,overlay,assets,binaries,output,batch,names):
         cpu.require(len(meta)==34 and oc.testzip() is None)
         for name,item in meta.items():
             cpu.require(cpu.sha(oc.read("maps/"+name+"/lighting/grid.oc1"))==item["sha256"])
+    patches = {}
+    cpu.require(1<=neighbors<=26)
+    if coverage:
+        with ZipFile(coverage) as patch:
+            report = json.loads(patch.read("receipts/campaign.json"))
+            cpu.require(patch.testzip() is None and report["scope"]=="rooms5-od02-patch")
+            patches = report["maps"]
+            cpu.require(len(patches)==1)
+            for m,record in patches.items():
+                folder = "maps/"+m+"/lighting/"
+                sh = patch.read(folder+"grid.sh1")
+                data = json.loads(sh)
+                cpu.require(data["settings"].get("coverage")==1 and cpu.sha(sh)==record["layer"] and
+                            cpu.sha(patch.read(folder+"grid.od2"))==record["sha256"] and
+                            all(data["inputs"][k]==meta[m][k] for k in ("scene","bsp")))
+        archives.append(coverage)
     names = names or sorted(meta)
+    counts = {}
     queries = {}
     for name in names:
         with ZipFile(rift if name=="t3_rift" else base) as z:
             layer = json.loads(z.read("maps/"+name+"/lighting/grid.sh1"))
             cpu.require(all(meta[name][k]==layer["inputs"][k] for k in ("bsp","scene")))
             queries[name] = points(layer)
+            if coverage:
+                counts[name] = len(queries[name])//3
+                queries[name] = coverage_routes.candidates(layer,queries[name],neighbors)
     cfg = settings("od2")
     cfg.update(r_lightSceneGridGuard=0,r_lightSceneGridOcclusion=1,r_lightSceneGridDetail=1,
                r_lightSceneGridHalf=1,r_lightSceneGridRect=1,r_lightSceneObjectDirectCampaign=1)
@@ -100,6 +120,14 @@ def run(base,rift,overlay,assets,binaries,output,batch,names):
             (output/(case+".log")).write_text(log,encoding="utf8")
             for name in group:
                 row = summarize(log,name,queries[name],meta[name])
+                if name in patches:
+                    startup = log.split("BEGIN_"+name+"\n")[0].rsplit("Server Initialization",1)[-1]
+                    record = patches[name]
+                    cpu.require(f'GridRefine ready nodes={record["extra"]} ' in startup and
+                                f'{record["base"]+record["extra"]} nodes, OD02' in startup)
+                if coverage:
+                    row.update(coverage_routes.audit(log,name,queries[name],counts[name]))
+                    print(name,"routes",row["originalSolid"],row["originalUnsupported"],row["liveAccepted"],flush=True)
                 print(name,row["accepted"],row["refined"],row["step"],flush=True)
                 (output/(name+".json")).write_bytes(cpu.encode(row))
     rows = [json.loads((output/(m+".json")).read_bytes()) for m in sorted(meta)
@@ -114,6 +142,8 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("base","rift","overlay","assets","binaries","output"):
         parser.add_argument(key,type=Path)
+    parser.add_argument("--coverage",type=Path,help="verified ObjectDirect overlay and collision-aware routes")
+    parser.add_argument("--neighbors",type=int,default=8,help="nearby candidate cells per control with --coverage")
     parser.add_argument("--batch",type=int,default=4)
     parser.add_argument("--names",nargs="+")
     run(**vars(parser.parse_args()))
