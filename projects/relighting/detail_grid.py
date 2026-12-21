@@ -315,7 +315,7 @@ def build(payload):
                 and digest(src/"grid.sh1")==record["layer"])
     shutil.copyfile(meta,dest/meta.name)
     for ext,sha in json.loads(meta.read_bytes())["files"].items():
-        cpu.require(ext in ("bin","json","rho","pos"))
+        cpu.require(ext in ("bin","json","rho","pos","alpha.json"))
         f = "grid."+ext
         cpu.require(digest(src/f)==sha)
         if getattr(args,"link_base",False):
@@ -328,6 +328,7 @@ def build(payload):
     scene = ag.Scene(name,args.root,args.output/"maps",bg.bsp.archive_view(),None,manifest)
     data = json.loads((src/"grid.sh1").read_bytes())
     signature = data.pop("sha256")
+    cpu.require(data["settings"].get("alphaVisibility")==scene.alpha_hash)
     depths = (5,7,8,9) if child else (4,7,8,9) if minimum else (7,8) if args.half else (7,) if args.extend else (4,)
     cpu.require(data["inputs"]==scene.identity and cpu.sha(cpu.encode(data))==signature
                 and len(data["levels"]) in depths)

@@ -88,7 +88,7 @@ def integrate(g,s,p,method="adaptive",*,cap=True,phase=.5,stats=None,rotate=Fals
                     weight = np.minimum(weight,np.pi/2)
             weight *= length>SETTINGS["cutoff"]
             total += np.bincount(j,weight,minlength=len(p))
-            _,dist = g.trace(p[j],direction)
+            _,dist = bg.visibility(g,p[j],direction,length-SETTINGS["bias"])
             rays += len(j)
             weight *= dist>=length-SETTINGS["bias"]
             np.add.at(out,j,bg.kernel(direction)*weight[:,None])

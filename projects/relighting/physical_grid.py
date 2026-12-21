@@ -35,6 +35,8 @@ def bake(scene, levels, path, *, expanded=False):
                    nodes=64000, memory=64<<20, sunEdges=True, physical=1)
         if getattr(scene, "transport_hash", None):
             cfg["tubeTransport"] = scene.transport_hash
+        if getattr(scene, "alpha_hash", None):
+            cfg["alphaVisibility"] = scene.alpha_hash
         data = dict(version=1, inputs=scene.identity, settings=cfg, disk=scene.masks,
                     nodes=[], levels=levels[:-1]+[[8,cells]])
         for h, keys in data["levels"]:
@@ -90,7 +92,7 @@ def build(payload):
     cpu.require(digest(meta)==record["source"] and record["layer"]==digest(src/"grid.sh1"))
     shutil.copyfile(meta,dest/meta.name)
     for ext, sha in json.loads(meta.read_bytes())["files"].items():
-        cpu.require(ext in ("bin","json","rho","pos"))
+        cpu.require(ext in ("bin","json","rho","pos","alpha.json"))
         f = "grid."+ext
         cpu.require(digest(src/f)==sha)
         shutil.copyfile(src/f,folder/f)
@@ -103,6 +105,7 @@ def build(payload):
     signature = source.pop("sha256")
     cpu.require(source["inputs"]==scene.identity and signature==cpu.sha(cpu.encode(source))
                 and cpu.sha(cpu.encode(source["settings"]))==record["settings"])
+    cpu.require(source["settings"].get("alphaVisibility")==scene.alpha_hash)
     levels = source["levels"]
     # Rebaking a physical handoff must not expand its footprint a second time.
     expanded = source["settings"].get("physical")==1

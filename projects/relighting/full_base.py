@@ -25,12 +25,25 @@ def bake(payload):
         cpu.require(transport == settings(transport["ids"], transport["glass"]))
         identity["tubeTransport"] = transport
     bsp = bg.sha(bg.bsp.read_member(files, "maps/"+name+".bsp"))
+    alpha = getattr(args, "alpha", None)
+    if alpha:
+        identity["alpha"] = alpha
     if not receipt.exists():
         with patch.object(bg, "ROOT", args.root / "maps"):
-            bg.generate(name, files, relocate=True, output=maps, transport=transport)
+            bg.generate(name, files, relocate=True, output=maps, transport=transport, alpha=alpha)
     layout, nodes, inputs = cpu.base(folder, bsp, identity["scene"])
     data = dict(identity=identity, inputs=inputs, count=len(nodes),
                 files={k: digest(folder/("grid."+k)) for k in ("json","bin","rho","pos")})
+    if alpha:
+        from .alpha_visibility import Masks
+        import numpy as np
+        masks = Masks(bg.Geometry(bg.bsp.Bsp(name, files), np.ones((32,3))), files, alpha)
+        proof = folder/"grid.alpha.json"
+        record = json.loads(proof.read_bytes())
+        cpu.require(record["signature"] == masks.signature and record["inputs"] == masks.inputs
+                    and record["base"] == inputs["base"])
+        identity["alphaVisibility"] = masks.signature
+        data["files"]["alpha.json"] = digest(proof)
     if receipt.exists():
         old = json.loads(receipt.read_bytes())
         old.pop("seconds")
@@ -43,6 +56,7 @@ def bake(payload):
 
 def options():
     parser = cp.options()
+    parser.add_argument("--alpha", choices=("point", "bilinear"))
     args = parser.parse_args()
     if not args.maps or len(set(args.maps)) != len(args.maps) or args.workers < 1:
         parser.error("provide unique --maps and positive --workers")

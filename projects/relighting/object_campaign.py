@@ -67,6 +67,9 @@ def build(payload):
                 and meta["bspSha256"]==data["inputs"]["bsp"]==bg.sha(bg.bsp.read_member(files,"maps/"+name+".bsp")))
     scene = bg.load_scene(raw)
     g = bg.Geometry(bg.bsp.Bsp(name,files), np.fromfile(folder/"grid.rho","<f4").reshape(32,3).astype(float))
+    from .alpha_visibility import restore
+    restore(g, files, folder, data["settings"].get("alphaVisibility"))
+    cpu.require(getattr(getattr(g, "masks", None), "signature", None)==data["settings"].get("alphaVisibility"))
     if "rectIntegral" in data["settings"] or meta["generator"].startswith("offline-rect-"):
         from .rect_integral import configure
         configure(g,meta,data)

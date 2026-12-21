@@ -87,6 +87,7 @@ def build(args):
     receipt = json.loads((args.source/name/"full.json").read_bytes())
     cpu.require(sha==cpu.sha(cpu.encode(data)) and digest(path)==receipt["layer"] and
                 data["inputs"]==scene.identity and data["settings"]["half"]==1)
+    cpu.require(data["settings"].get("alphaVisibility")==scene.alpha_hash)
     points = np.array(data["levels"][7][1])+.25
     i = choose(scene.scene["sources"],points)
     source = scene.scene["sources"][i]

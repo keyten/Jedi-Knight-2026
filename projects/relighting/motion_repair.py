@@ -189,7 +189,7 @@ def build(payload):
     cpu.require(old["map"] == name and old["scope"] == "full-adaptive"
                 and old["source"] == digest(src/name/"full-base.json"))
     for ext, sha in base_info["files"].items():
-        cpu.require(ext in ("pos", "json", "rho", "bin"))
+        cpu.require(ext in ("pos", "json", "rho", "bin", "alpha.json"))
         path = folder/("grid."+ext)
         shutil.copyfile(src/"maps"/name/"lighting"/path.name, path)
         cpu.require(digest(path) == sha)
@@ -203,6 +203,7 @@ def build(payload):
     cpu.require(digest(source) == old["layer"])
     data = json.loads(source.read_bytes())
     cfg = data["settings"]
+    cpu.require(cfg.get("alphaVisibility") == scene.alpha_hash)
     data.pop("sha256")
     p, labels, base, before, reference, audit = observations(name, args, manifest, scene, data, path)
     truth = ag.metrics(reference)

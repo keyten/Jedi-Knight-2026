@@ -16,6 +16,7 @@ def pack(root,layers,split,occlusion,rect,output,children=False,update=None):
     sha = digest(root/"manifest.json")
     cpu.require(len(manifest)==34 and digest(occlusion)=="73e2c87619be2270c9b8d0dc302eefed2a823364b627e1e1cb5b5bfa262dcdaa")
     output.mkdir(parents=True,exist_ok=False)
+    alpha_count = 0
     table = {}
     receipts = output/"receipts"
     receipts.mkdir()
@@ -44,6 +45,9 @@ def pack(root,layers,split,occlusion,rect,output,children=False,update=None):
             for ext in ("json","bin","rho","pos","sh1","od2"):
                 rel = folder+"grid."+ext
                 os.link(split/name/"grid.od2" if ext=="od2" else layers/rel,output/rel)
+            if cfg.get("alphaVisibility"):
+                os.link(layers/folder/"grid.alpha.json",output/folder/"grid.alpha.json")
+                alpha_count += 1
             for file in ("full-base.json","full.json","od.json"):
                 os.link((split if file=="od.json" else layers)/name/file,output/receipt/file)
             raw = oc.read(folder+"grid.oc1")
@@ -73,7 +77,7 @@ def pack(root,layers,split,occlusion,rect,output,children=False,update=None):
         write(output/"manifest.json",(root/"manifest.json").read_bytes())
         write(receipts/"occlusion.json",oc.read("receipts/occlusion.json"))
     files = sorted(p for p in output.rglob("*") if p.is_file())
-    cpu.require(len(files)==11*34+4+2)
+    cpu.require(len(files)==11*34+4+2+alpha_count)
     hashes = "".join(f"{digest(p)}  {p.relative_to(output).as_posix()}\n" for p in files)
     write(output/"SHA256SUMS",hashes.encode())
     print(sum(p.stat().st_size for p in files),digest(output/"SHA256SUMS"))

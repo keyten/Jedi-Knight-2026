@@ -32,6 +32,21 @@ def metrics(a):
     return np.concatenate([(rgb@Y)[..., None], rgb, axes, a[..., 27:]], axis=-1)
 
 
+def verify_alpha(folder, base, data):
+    """Keep optional receipt bound to both the base and the signed refinement."""
+    path = folder/"grid.alpha.json"
+    signature = base["identity"].get("alphaVisibility")
+    cpu.require(signature == data["settings"].get("alphaVisibility"))
+    cpu.require(path.is_file() == ("alpha.json" in base["files"]) == bool(signature))
+    if signature:
+        from .alpha_visibility import digest
+        raw = path.read_bytes()
+        proof = json.loads(raw)
+        cpu.require(bg.sha(raw) == base["files"]["alpha.json"]
+                    and proof["signature"] == digest(proof["inputs"]) == signature
+                    and proof["base"] == data["inputs"]["base"])
+
+
 def verify(root, files):
     manifest = json.loads((root/"manifest.json").read_bytes())
     for name, item in manifest.items():
@@ -72,6 +87,9 @@ class Scene:
         self.space = Space(lumps, world.shader_cflags)
         rho = np.fromfile(folder/"grid.rho", "<f4").reshape(32, 3).astype(float)
         self.g = bg.Geometry(world, rho)
+        from .alpha_visibility import restore
+        restore(self.g, files, folder)
+        self.alpha_hash = self.g.masks.signature if hasattr(self.g, "masks") else None
         receipt = folder/"grid.transport.json"
         if transport is not None or receipt.exists():
             from .tube_surface import configure
@@ -127,7 +145,7 @@ class Scene:
             return np.zeros((len(p), 4), int)
         from .adaptive_sun import rays as disk_rays
         rays = disk_rays(sun)
-        return np.column_stack([self.g.sky[self.g.trace(p, np.broadcast_to(d, p.shape))[0]]
+        return np.column_stack([self.g.sky[bg.visibility(self.g, p, np.broadcast_to(d, p.shape))[0]]
                                 for d in rays]).astype(int)
 
     def trace(self, points):
@@ -209,6 +227,8 @@ def build(scene, path, cfg, *, allow_shadow_children=True):
     end = origin+step*(dims-1)
     if getattr(scene, "transport_hash", None):
         cfg["tubeTransport"] = scene.transport_hash
+    if getattr(scene, "alpha_hash", None):
+        cfg["alphaVisibility"] = scene.alpha_hash
     data = dict(version=1, inputs=scene.identity, settings=cfg, levels=[], nodes=[], disk=scene.masks)
     settings_hash = bg.sha(cpu.encode(cfg))
     neighborhoods = {tuple(target) for target in cfg.get("neighborhoods", [])}

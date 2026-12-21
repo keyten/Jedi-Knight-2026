@@ -179,6 +179,10 @@ def verify(args, name, manifest):
     scene = manifest[name]["sha256"]
     transport = manifest[name].get("tubeTransport")
     cpu.require(base.get("identity", {}).get("tubeTransport") == transport)
+    cpu.require(base.get("identity", {}).get("alpha") == getattr(args, "alpha", None))
+    if getattr(args, "alpha", None):
+        full_base.bake((name, args, manifest))
+        ag.verify_alpha(folder, base, json.loads((folder/"grid.sh1").read_bytes()))
     if transport is not None:
         from .tube_surface import settings as tube_settings
         cpu.require(transport == tube_settings(transport["ids"], transport["glass"]))
@@ -257,14 +261,14 @@ def package(args):
     with zipfile.ZipFile(temp,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=3) as archive:
         for name in sorted(manifest):
             for rel in ["maps/"+name+".lightscene.json"]+[
-                    "maps/"+name+"/lighting/grid."+ext for ext in ("json","bin","rho","pos","sh1")]:
+                    "maps/"+name+"/lighting/grid."+ext for ext in (("json","bin","rho","pos","sh1","alpha.json") if args.alpha else ("json","bin","rho","pos","sh1"))]:
                 archive.write(args.output/rel,rel)
             for file in ("full.json","full-base.json"):
                 archive.write(args.output/name/file,"receipts/"+name+"/"+file)
         archive.write(args.root/"manifest.json","manifest.json")
         archive.write(receipt,"receipts/campaign.json")
     with zipfile.ZipFile(temp) as archive:
-        if len(archive.namelist()) != 8*len(manifest)+2 or archive.testzip():
+        if len(archive.namelist()) != (8+bool(args.alpha))*len(manifest)+2 or archive.testzip():
             raise ValueError("archive verification failed")
     temp.replace(target)
     print(target, target.stat().st_size, len(manifest))
@@ -282,6 +286,7 @@ def main():
     parser.add_argument("--targets", type=int, default=64)
     parser.add_argument("--fixture", type=Path, default=Path("build/msvc/Release/rend2_grid_fixture.exe"))
     parser.add_argument("--package", action="store_true")
+    parser.add_argument("--alpha", choices=("point", "bilinear"))
     args = parser.parse_args()
     args.output = args.output.resolve()
     if (Path("build").resolve() not in args.output.parents

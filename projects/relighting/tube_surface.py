@@ -194,7 +194,7 @@ def integrate(g, wall, source, p, normals, *, fixed=None):
         d = flat*np.sqrt(np.maximum(0, 1-sine*sine))[:, None]+sine[:, None]*wall.axis
         # No endpoint bias. Only the actual first triangle on this same planar
         # strip can be the target. The verified prism intersects its plane once.
-        hit, distance = g.trace(p[q], d)
+        hit, distance = bg.visibility(g, p[q], d)
         local = hit-wall.first
         ok = ((local >= 0) & (local < len(wall.facets)) &
               (wall.facets[local.clip(0, len(wall.facets)-1)] == f))

@@ -48,6 +48,8 @@ def prepare(args, name, key, files, manifest):
     layer = ag.cpu.load(src/"grid.sh1", identity, layout, coarse, summary["settings"])
     if layer is None or bg.sha((src/"grid.sh1").read_bytes()) != summary["sidecar"]:
         raise ValueError("08A mismatch")
+    if json.loads((src/"grid.sh1").read_bytes())["settings"].get("alphaVisibility") != oracle.alpha_hash:
+        raise ValueError("mismatched alpha settings")
     reader = oracle.reader(layer)
     index, rest, direct = partition(scene, key)
     p = np.array([v[0] for v in reader.nodes.values()])
@@ -63,13 +65,15 @@ def prepare(args, name, key, files, manifest):
     shutil.copyfile(scene_path, dest.parent.parent/scene_path.name)
     for suffix in ("json", "bin", "pos", "rho"):
         shutil.copyfile(src/("grid."+suffix), dest/("grid."+suffix))
+    if oracle.alpha_hash:
+        shutil.copyfile(src/"grid.alpha.json", dest/"grid.alpha.json")
     blob = encode(identity["base"], index, pairs[:len(coarse)])
     (dest/"grid.od1").write_bytes(blob)
     if index < 0:
         vis = oracle.disk(p).mean(1)
     else:
         delta = scene["sources"][index]["emitter"]["center"]-p
-        vis = (oracle.g.trace(p, bg.unit(delta))[1] >= np.linalg.norm(delta, axis=1)-.25)
+        vis = (bg.visibility(oracle.g, p, bg.unit(delta), np.linalg.norm(delta, axis=1)-.25)[1] >= np.linalg.norm(delta, axis=1)-.25)
     # Apply exactly the 08A weights and wall tests to this source's own SH and visibility.
     for q, sh, v in zip(reader.nodes, b, vis):
         reader.nodes[q] = reader.nodes[q][0], np.r_[sh.ravel(), np.repeat(float(v), 4)]
