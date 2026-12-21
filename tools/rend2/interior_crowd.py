@@ -17,7 +17,11 @@ EDGE = [(-2406.59+.01*(i%6),3613.47+.01*(i//6),1560.125) for i in range(24)]
 
 
 def prepare(maps,home,names,case,*,archives):
-    if len(archives)==1 and archives[0].is_dir():
+    if len(archives)==4 and archives[0].is_dir():
+        from .interior_replay import install as install_layers
+        layers,split,rect,oc=archives
+        install_layers(maps,home,names,case,layers=layers,split=split,rect=rect,oc=oc)
+    elif len(archives)==1 and archives[0].is_dir():
         from os import link
         name,=names
         scene=Path("maps")/(name+".lightscene.json")
@@ -52,12 +56,12 @@ def commands(name,case,records):
     return lines+trace+["echo END_"+name]
 
 
-def run(assets,binaries,output,name,case,archives,visibility=False,cache=False):
+def run(assets,binaries,output,name,case,archives,visibility=False,cache=False,rays=False,steady=False):
     require(Path("build").resolve() in output.resolve().parents and case.isalnum(),"isolated build")
     cfg=settings("od2")
-    cfg.update(r_lightSceneGridRecovery=1,r_lightSceneGridRecoveryAudit=4 if cache else 3 if visibility else 2,
-               r_lightSceneGridSearchCache=int(cache),
-               r_lightSceneGridVisibilityFirst=int(visibility or cache),
+    cfg.update(r_lightSceneGridRecovery=1,r_lightSceneGridRecoveryAudit=6 if steady else 5 if rays else 4 if cache else 3 if visibility else 2,
+               r_lightSceneGridSearchCache=int(cache or rays),r_lightSceneGridRayCache=int(rays),
+               r_lightSceneGridVisibilityFirst=int(visibility or cache or rays),
                r_lightSceneGridRect=1,r_lightSceneGridOcclusion=1,
                r_lightSceneGridHalf=1,r_lightSceneGridDetail=1,r_lightSceneObjectDirectCampaign=1,
                r_lightSceneGridGuard=0)
@@ -75,4 +79,6 @@ if __name__=="__main__":
     parser.add_argument("archives",nargs="+",type=Path)
     parser.add_argument("--visibility",action="store_true")
     parser.add_argument("--cache",action="store_true",help="ABBA search cache, recovery and visibility-first always on")
+    parser.add_argument("--rays",action="store_true",help="compare ray cache in alternating frames with work counters")
+    parser.add_argument("--steady",action="store_true",help="keep the configured policy throughout the capture")
     run(**vars(parser.parse_args()))

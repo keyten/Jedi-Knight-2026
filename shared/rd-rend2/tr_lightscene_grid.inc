@@ -4,8 +4,14 @@
 #include <map>
 #include <memory>
 #include <yyjson.h>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
-extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridSearchCache, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
+extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridRayCache, *r_lightSceneGridSearchCache, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
 
 namespace SceneGrid {
 #include "tr_lightscene_refine.inc"
@@ -83,6 +89,28 @@ static bool searchCache()
 		return phase == 1 || phase == 2;
 	}
 	return true;
+}
+
+static bool rayCache()
+{
+	if (!r_lightSceneGridRayCache->integer || !searchCache()) return false;
+	if (r_lightSceneGridRecoveryAudit->integer == 5 && r_lightSceneGridProfile->integer == 2) {
+		const int phase = tr.frameCount & 3;
+		return phase == 1 || phase == 2;
+	}
+	return true;
+}
+
+struct Work { uint64_t cycles; unsigned collisions, misses; int mode; };
+static Work work[ARRAY_LEN(timings)];
+static unsigned collisions;
+static uint64_t threadCycles()
+{
+#ifdef _WIN32
+	ULONG64 value;
+	if (QueryThreadCycleTime(GetCurrentThread(), &value)) return value;
+#endif
+	return 0;
 }
 
 static bool recoveryEnabled()
@@ -303,9 +331,13 @@ void report()
 {
 	if (r_lightSceneGridProfile->integer) {
 		for (unsigned i = 0; i < captured; ++i) {
+			if (r_lightSceneGridRecoveryAudit->integer >= 5 && r_lightSceneGridProfile->integer == 2)
+				ri.Printf(PRINT_ALL, "GridWork %d %p %u %u %.0f\n", timings[i].frame, timings[i].actor,
+					work[i].collisions, work[i].misses, double(work[i].cycles));
 			if (r_lightSceneGridRecoveryAudit->integer && r_lightSceneGridProfile->integer==2)
 				ri.Printf(PRINT_ALL, "GridSearch %d %p %d %d %d\n", timings[i].frame, timings[i].actor,
-					timings[i].mode, timings[i].retries, timings[i].accepted);
+					r_lightSceneGridRecoveryAudit->integer >= 5 ? work[i].mode : timings[i].mode,
+					timings[i].retries, timings[i].accepted);
 			if (r_lightSceneGridProfile->integer==2)
 				ri.Printf(PRINT_ALL, "GridActor %d %.3f %d %p\n", timings[i].frame, timings[i].us,
 					timings[i].refined, timings[i].actor);
@@ -372,10 +404,11 @@ static trace_t visibility(const float *origin, const float *end, bool first = fa
 	trace_t trace{};
 	// Base diagnostics still need startsolid and the entity number.
 	bool *world = nullptr;
-	if (first && (current.occluders.blocked(origin,end,cache ? &world : nullptr) || (world && *world))) {
+	if (first && (current.occluders.blocked(origin,end,cache ? &world : nullptr,cache && rayCache()) || (world && *world))) {
 		trace.fraction = 0;
 		return trace;
 	}
+	++collisions;
 #ifdef REND2_SP
 	ri.SV_Trace(&trace, origin, vec3_origin, vec3_origin, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
 	// SV_Trace labels a truncated BSP trace WORLD. A closer dynamic hit
@@ -440,7 +473,16 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		if (g.lookup[index] < 0) continue;
 		if (!g.positions.empty())
 			VectorAdd(end, g.positions[g.lookup[index]].delta, end);
-		const auto trace = visibility(origin, end);
+		const bool fast = rayCache();
+		auto trace = visibility(origin, end, fast, fast);
+		if (fast && log) {
+			// A diagnostic needs the full collision result, even on a hit.
+			const auto full = visibility(origin, end);
+			if (bool(trace.startsolid || trace.allsolid || trace.fraction < 1) !=
+				bool(full.startsolid || full.allsolid || full.fraction < 1))
+				ri.Printf(PRINT_ALL,"GridBaseMismatch %d\n",mask);
+			trace = full;
+		}
 		if (log)
 		{
 			const double dcScale = .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f);
@@ -594,6 +636,9 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 	if (!model) return false;
 	if (model->type == MOD_BRUSH) { ++g.brushes; return false; }
 	if (model->type != MOD_MESH && !ent.e.ghoul2) return false;
+	const bool audit = r_lightSceneGridProfile->integer == 2 && r_lightSceneGridRecoveryAudit->integer >= 5;
+	const unsigned casts = SceneGrid::collisions, misses = g.occluders.misses;
+	const uint64_t ticks = audit ? SceneGrid::threadCycles() : 0;
 	const auto start = std::chrono::steady_clock::now();
 	++g.queries;
 	uintptr_t key = ent.e.ghoul2 ? reinterpret_cast<uintptr_t>(ent.e.ghoul2) : uintptr_t(&ent-scene.entities);
@@ -679,6 +724,7 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 	}
 	if (!ok && r_lightSceneGridGuard->integer) g.history.erase(key);
 	const double elapsed = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now()-start).count();
+	const uint64_t endTicks = ticks ? SceneGrid::threadCycles() : 0;
 	g.us += elapsed;
 	if (r_lightSceneGridProfile->integer) {
 		using namespace SceneGrid;
@@ -686,6 +732,9 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 			captured = 0;
 			profileChange = r_lightSceneGridProfile->modificationCount;
 		}
+		if (audit && captured < ARRAY_LEN(timings))
+			work[captured] = {endTicks > ticks ? endTicks-ticks : 0, collisions-casts,
+				g.occluders.misses-misses, int(rayCache())};
 		if (captured < ARRAY_LEN(timings))
 			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined), ent.e.ghoul2,
 				int(r_lightSceneGridRecoveryAudit->integer==4 ? searchCache() : r_lightSceneGridRecoveryAudit->integer==3 ? visibilityFirst() : recoveryEnabled()), int(retries-attempts), int(ok)};

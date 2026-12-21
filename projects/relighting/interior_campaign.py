@@ -12,7 +12,7 @@ def build(payload):
     source, = [path for path in args.sources if (path/name/"full.json").is_file() and
                json.loads((path/name/"full.json").read_bytes())["layer"]==args.layers[name]]
     bake = SimpleNamespace(root=args.root,source=source,output=args.output,fixture=args.fixture,
-                           interiors=5,half=False,extend=False,coverage=False)
+                           children=args.children,link_base=args.children,interiors=5,half=False,extend=False,coverage=False)
     detail_grid.build((name,bake,manifest))
     split = SimpleNamespace(root=args.root,source=args.output,output=args.split)
     result = object_campaign.build((name,split,manifest))
@@ -27,6 +27,7 @@ if __name__=="__main__":
     parser.add_argument("--receipts",nargs="+",type=Path,required=True)
     parser.add_argument("--workers",type=int,default=3)
     parser.add_argument("--maps",nargs="+")
+    parser.add_argument("--children",action="store_true",help="refine verified four-unit cores using immutable parent files")
     args = parser.parse_args()
     for folder in (args.output,args.split):
         cp.cpu.require(Path("build").resolve() in folder.resolve().parents)

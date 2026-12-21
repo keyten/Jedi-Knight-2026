@@ -265,6 +265,19 @@ static void testOcclusion()
 {
 	// An exact static blocker cannot leak on either kind of key change.
 	GridOcclusion::Mesh cache;
+	cache.rays.resize(4);
+	// All rays share a set. Warming four unique keys must not evict any.
+	const float base[] = {1,2,3};
+	for (int pass=0;pass<2;++pass) {
+		for (int i=0;i<4;++i) {
+			const float end[] = {float(i),4,5};
+			bool *bit = nullptr;
+			checkLayer(!cache.blocked(base,end,&bit,true) && bit);
+			if (!pass) *bit = (i&1)!=0;
+			else checkLayer(*bit == ((i&1)!=0));
+		}
+	}
+	checkLayer(cache.misses==4);
 	cache.rays.resize(1);
 	const float keya[] = {0,0,0}, keyb[] = {1,2,3}, keyc[] = {1,2,3.125f};
 	bool *world = nullptr;

@@ -26,7 +26,7 @@ def actors(text,positions,edge):
     return group
 
 
-def paired(text,group,edge,visibility=False):
+def paired(text,group,edge,visibility=False,constant=None):
     modes,frames={},defaultdict(dict)
     searches=re.findall(r"GridSearch (\d+) (\S+) (\d+) (\d+) (\d+)",text)
     times=re.findall(r"GridActor (\d+) ([\d.]+) (\d+) (\S+)",text)
@@ -36,7 +36,7 @@ def paired(text,group,edge,visibility=False):
         if key not in group:
             continue
         f=int(frame)
-        enabled=f%4 in (1,2)
+        enabled=(f%4 in (1,2)) if constant is None else constant
         require(int(mode)==enabled and (int(tries)>0)==(edge and (enabled or visibility)),"wrong search")
         require(int(accepted)==int(refined)==(enabled or visibility or not edge),"wrong support")
         require(key not in frames[f],"duplicate NPC")
@@ -49,7 +49,7 @@ def paired(text,group,edge,visibility=False):
     on=np.array([modes[i] for i in ids])
     delta=[]
     for i in ids:
-        if i%4==0 and i+3<=ids[-1]:
+        if constant is None and i%4==0 and i+3<=ids[-1]:
             a,b,c,d=totals[i-ids[0]:i-ids[0]+4]
             delta.append((b+c-a-d)/2)
     return totals[~on],totals[on],np.array(delta)

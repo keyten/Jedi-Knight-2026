@@ -169,7 +169,8 @@ struct Mesh {
 		return false;
 	}
 
-	bool blocked(const float *start, const float *end, bool **world = nullptr) {
+	unsigned misses = 0;
+	bool blocked(const float *start, const float *end, bool **world = nullptr, bool associative = false) {
 		if (rays.empty()) return query(start,end);
 		uint32_t hash = 0;
 		for (int i=0;i<3;++i) {
@@ -180,10 +181,24 @@ struct Mesh {
 		}
 		hash ^= hash>>16;
 		hash *= 0x85ebca6bu;
-		auto &r = rays[(hash ^ (hash>>16)) & (rays.size()-1)];
+		const size_t primary = (hash ^ (hash>>16)) & (rays.size()-1);
+		// Keep the direct slot first. Look for exact matches even past an
+		// empty slot, since both policies share the table during ABBA.
+		const size_t ways = associative && rays.size() >= 4 ? 4 : 1;
+		size_t target = primary;
+		for (size_t k = 0; k < ways; ++k) {
+			auto &entry = rays[primary ^ k];
+			if (!entry.valid) {
+				if (rays[target].valid) target = primary ^ k;
+			} else if (!memcmp(entry.start,start,sizeof(entry.start)) &&
+				!memcmp(entry.end,end,sizeof(entry.end))) {
+				if (world) *world = &entry.world;
+				return entry.hit;
+			}
+		}
+		++misses;
+		auto &r = rays[target];
 		if (world) *world = &r.world;
-		if (r.valid && !memcmp(r.start,start,sizeof(r.start)) && !memcmp(r.end,end,sizeof(r.end)))
-			return r.hit;
 		memcpy(r.start,start,sizeof(r.start));
 		memcpy(r.end,end,sizeof(r.end));
 		r.valid = true;
