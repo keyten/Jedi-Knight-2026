@@ -47,6 +47,13 @@ def verify(name, root, layers, split, manifest):
         part = pairs[j:j+16384]
         cpu.require(np.all(np.abs(part)<=1e10) and np.all(
             abs(part.sum(1)-full[j:j+len(part)])<=2e-5*(1+abs(part).sum(1))))
+    if record["scope"] == "physical-v1":
+        cpu.require(data["settings"]["physical"] == 1 and "motion" not in data["settings"]
+                    and record["nodes"] == m and record["native"]["checked"] > 0
+                    and record["cells"] == len(data["levels"][-1][1]) >= record["original"])
+        return dict(**receipt, shBytes=path.stat().st_size, native=record["native"]["checked"],
+                    cores=record["cells"], previousCores=record["original"],
+                    bakeSeconds=record["seconds"], footprint=record["footprint"])
     d = np.load(dest/"validation.npz")
     mask = np.isfinite(d["original"][:,0]+d["before"][:,0])
     before, after, original = [d[k][mask,0] for k in ("before","after","original")]
