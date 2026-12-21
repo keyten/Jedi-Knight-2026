@@ -10,7 +10,7 @@ import numpy as np
 from .sun_crowd import POINTS
 
 
-def check_trace(text, area):
+def check_trace(text, area, step=8):
     expected = {(x, y, z + .12) for x, y, z in POINTS}
     frames = defaultdict(dict)
     coverage = []
@@ -20,8 +20,8 @@ def check_trace(text, area):
         position = tuple(map(float, coords))
         if position not in expected:
             continue
-        if (model != "0" or entity in frames[frame] or "RefineSelected 8" not in body
-                or not re.search(r"RefineStep 8 support=\S+ mix=1 used", body)
+        if (model != "0" or entity in frames[frame] or f"RefineSelected {step}\n" not in body
+                or not re.search(rf"RefineStep {step} support=\S+ mix=1 used", body)
                 or f"GridEnd {frame} 0 0 0 -1 -1 -1 1" not in body):
             raise ValueError("missing or rejected NPC lighting")
         hits = re.findall(r"SunArea (\S+)", body)
@@ -35,7 +35,7 @@ def check_trace(text, area):
     return coverage
 
 
-def samples(text, case):
+def samples(text, case, step=8):
     if "SH_DONE" not in text or "GridRefine ready" not in text:
         raise ValueError("incomplete SP run")
     before, rest = text.split("PERF_BEGIN")
@@ -43,7 +43,7 @@ def samples(text, case):
     coverage = []
     for section in (before, after):
         trace = section.split("TRACE_BEGIN")[1].split("TRACE_END")[0]
-        coverage += check_trace(trace, case == "area")
+        coverage += check_trace(trace, case == "area", step)
     cpu = re.findall(r"GridCpu (\d+) ([\d.]+) (\d+)", perf)
     gpu = [float(v) for v in re.findall(r"Main View \d+: ([\d.]+)ms", perf)]
     frames = defaultdict(list)

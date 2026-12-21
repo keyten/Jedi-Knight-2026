@@ -1,4 +1,4 @@
-// Fixed upper bound: four binary searches, 32 additional point traces.
+// Fixed upper bound: seven binary searches, 56 additional point traces.
 // Preserve the raw support for the existing guard and diagnostic path.
 static float ramp(float x)
 {
@@ -53,7 +53,10 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr)
 {
 	int selected = total >= .25f ? 0 : -1;
-	for (int level = 0; level < 4; ++level)
+	size_t sunCell = 0;
+	bool resolved = false;
+	float fractions[4]{};
+	for (int level = 0; level < (g.layer.detail ? 7 : 4); ++level)
 	{
 		const auto &cells = g.layer.cells[level];
 		if (cells.empty()) continue;
@@ -70,6 +73,7 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		auto cell = std::lower_bound(cells.begin(), cells.end(), lo,
 			[](const Cell &c, const Point &q) { return c.lo < q; });
 		if (cell == cells.end() || cell->lo != lo) continue;
+		if (level == 3) sunCell = size_t(cell-cells.begin());
 		float margin = 0;
 		for (unsigned k = 0; k < 27; ++k)
 		{
@@ -87,7 +91,8 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		ObjectResidual fineDirect[2];
 		if (pair) memset(fineDirect, 0, sizeof(fineDirect));
 		const auto &sun = g.layer.sun;
-		const bool resolve = h == 8 && !sun.offsets.empty();
+		vec3_t offset{};
+		const bool resolve = h <= 8 && !sun.offsets.empty();
 		for (int k = 0; k < 8; ++k)
 		{
 			int ref = cell->corner[k];
@@ -119,6 +124,9 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 				h, ref, end[0], end[1], end[2], weight, int(blocked));
 			if (blocked) { ++g.blocked; continue; }
 			support += weight;
+			if (g.layer.detail && h <= 8)
+				for (int j = 0; j < 3; ++j)
+					offset[j] += weight*(end[j]-origin[j]);
 			if (resolve) {
 				const size_t index = ref < 0 ? size_t(-1-ref) : sun.masks.size()-g.layer.nodes.size()+ref-1;
 				for (int r = 0; r < 4; ++r)
@@ -132,19 +140,32 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 			if (pair) pair->add(uint32_t(index), weight, fineDirect);
 		}
 		const bool coarse = total >= .25f;
-		const float alpha = coarse ? ramp(margin)*ramp((support-.25f)*4) :
+		float alpha = coarse ? ramp(margin)*ramp((support-.25f)*4) :
 			(margin == 1 && support >= .25f ? 1.f : 0.f);
+		// A large first moment means the available light comes from one side.
+		// Fade towards supported parent data without dropping sole coverage.
+		if (g.layer.detail && h <= 8 && coarse && alpha > 0) {
+			float drift = 0;
+			for (float x : offset) drift = std::max(drift, fabsf(x));
+			// A less supported parent cannot correct an extrapolation.
+			const float advantage = ramp((total-support)*4.f);
+			alpha *= 1.f-advantage*(1.f-ramp(2.f-4.f*drift/(support*h)));
+		}
 		if (log) ri.Printf(PRINT_ALL, "RefineStep %d support=%.9g mix=%.9g %s\n", h, support, alpha,
 			alpha > 0 ? "used" : support <= .25f ? "support" : "ring-without-base");
 		if (alpha <= 0) continue;
 		// Replace only the interpolated direct disk, before applying the ring fade.
 		if (resolve) {
-			const float area = sun.area ? SunArea::coverage(sun, cell-cells.begin(), origin) : -1.f;
-			if (log && sun.area) ri.Printf(PRINT_ALL, "SunArea %.9g\n", area);
+			if (!resolved) {
+				const float area = sun.area ? SunArea::coverage(sun, sunCell, origin) : -1.f;
+				if (log && sun.area) ri.Printf(PRINT_ALL, "SunArea %.9g\n", area);
+				for (int r = 0; r < 4; ++r)
+					fractions[r] = area >= 0 ? area : (sunHitSky(sun, sunCell, origin, sun.rays[r]) ? 1.f : 0.f);
+				resolved = true;
+			}
 			for (int r = 0; r < 4; ++r) {
 				const auto &ray = sun.rays[r];
-				const float fraction = area >= 0 ? area :
-					(sunHitSky(sun, cell-cells.begin(), origin, ray) ? 1.f : 0.f);
+				const float fraction = fractions[r];
 				const float delta = fraction*support-disk[r];
 				for (int j = 0; j < 9; ++j) {
 					VectorMA(fine[j], delta, (ray+3+j*3), fine[j]);

@@ -47,10 +47,13 @@ def verify(name, root, layers, split, manifest):
         part = pairs[j:j+16384]
         cpu.require(np.all(np.abs(part)<=1e10) and np.all(
             abs(part.sum(1)-full[j:j+len(part)])<=2e-5*(1+abs(part).sum(1))))
-    if record["scope"] == "physical-v1":
+    if record["scope"] in ("physical-v1","detail-v1"):
+        if record["scope"]=="detail-v1":
+            cpu.require(data["settings"]["detail"]==1 and len(data["levels"])==7 and
+                        record["detail"]==[len(c) for h,c in data["levels"][4:]])
         cpu.require(data["settings"]["physical"] == 1 and "motion" not in data["settings"]
                     and record["nodes"] == m and record["native"]["checked"] > 0
-                    and record["cells"] == len(data["levels"][-1][1]) >= record["original"])
+                    and record["cells"] == len(data["levels"][3][1]) >= record["original"])
         return dict(**receipt, shBytes=path.stat().st_size, native=record["native"]["checked"],
                     cores=record["cells"], previousCores=record["original"],
                     bakeSeconds=record["seconds"], footprint=record["footprint"])
@@ -76,13 +79,17 @@ def verify(name, root, layers, split, manifest):
                 worse=int((test > 1e-6).sum()), native=record["native"]["checked"])
 
 
-def package(root,layers,split,output):
+def package(root,layers,split,output,previous=None):
+    source, pairs = layers, split
     manifest = ag.verify(root,bg.bsp.archive_view())
     cpu.require(len(manifest)==34 and Path("build").resolve() in output.resolve().parents)
     output.mkdir(exist_ok=False,parents=True)
     table = []
     with zipfile.ZipFile(output/"data.partial","x",compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         for name in sorted(manifest):
+            layers,split = source,pairs
+            if previous and not (layers/name).exists() and not (split/name).exists():
+                layers,split = previous/"physical",previous/"split"
             row = verify(name,root,layers,split,manifest)
             table.append(row)
             print(name,row["kind"],row["bytes"],flush=True)
@@ -113,4 +120,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for k in ("root","layers","split","output"):
         parser.add_argument(k,type=Path)
+    parser.add_argument("--previous",type=Path,help="verified physical campaign for unchanged maps")
     package(**vars(parser.parse_args()))

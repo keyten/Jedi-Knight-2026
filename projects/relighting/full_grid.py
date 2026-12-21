@@ -106,6 +106,8 @@ def replay(scene, folder, reader, dest, fixture):
             if np.all(p >= origin) and np.all(p <= origin+step*(dims-1)):
                 points.append(p)
     for h, cells in json.loads((folder/"grid.sh1").read_bytes())["levels"]:
+        if len(reader.levels)>4 and len(cells)>96:
+            cells = cp.limit(np.array(cells),96,h)
         points.extend(np.array(q)+h*.5 for q in cells)
     rows = []
     expected = []
@@ -129,12 +131,11 @@ def replay(scene, folder, reader, dest, fixture):
                 return False
 
             reader.visible = visible
-            log = []
-            value = reader.sample(p, log=log)
+            mixes = []
+            value = reader.sample(p, mix_log=mixes)
             selected = 0 if total >= .25 else -1
-            for i, amount, _, _, alpha in log[1:]:
-                if (amount > .25 and selected >= 0 and alpha > 0) or (
-                        selected == -1 and amount >= .25 and alpha == 1):
+            for i, _, mix in mixes:
+                if i and mix > 0:
                     selected = 64 >> (i-1)
             rows.append([*p, total, *initial, len(blocked), *np.array(blocked).ravel()])
             expected.append([selected, *(value[:27] if value is not None else np.zeros(27))])

@@ -28,12 +28,20 @@ def prepare(root, source, dest):
     data["settings"]["stress"] = dict(parent=receipt["layer"], targets=POINTS)
     origin = scene.layout[0]
     points = np.asarray(POINTS)
+    detail = data["levels"][4:]
+    data["levels"] = data["levels"][:4]
     for h, cells in data["levels"][:-1]:
         keys = sorted(set(map(tuple, (origin+(points-origin)//h*h).tolist()))-set(map(tuple, cells)))
         cells.extend(map(list, keys))
         cells.sort()
         mr.bake_vertices(scene, data, keys, h)
     mr.expand(scene, data, points)
+    for h, cells in detail:
+        keys = sorted(set(map(tuple, (origin+(points-origin)//h*h).tolist()))-set(map(tuple,cells)))
+        cells.extend(map(list,keys))
+        cells.sort()
+        mr.bake_vertices(scene,data,keys,h)
+        data["levels"].append([h,cells])
     write(path, ag.pack(data))
     receipt.update(layer=digest(path), settings=cpu.sha(cpu.encode(data["settings"])))
     cpu.require(cpu.load(path, scene.identity, scene.layout, scene.coarse, receipt["settings"]) is not None)

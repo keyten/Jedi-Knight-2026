@@ -300,7 +300,13 @@ int main(int argc, char **argv)
 				catch (const std::exception &) { rejected = true; }
 				checkLayer(rejected);
 			}
-			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true);
+			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true, true);
+			if (g.layer.detail) {
+				bool rejected = false;
+				try { loadLayer(root, base, s, w, lookup, count, true, false, true); }
+				catch (const std::exception &) { rejected = true; }
+				checkLayer(rejected);
+			}
 			for (size_t i = 0; i < queries; ++i) {
 				vec3_t p;
 				float sum[9][3]{}, total;
@@ -308,7 +314,7 @@ int main(int argc, char **argv)
 				for (auto &band : sum)
 					for (auto &v : band) checkLayer(bool(input >> v));
 				unsigned n;
-				checkLayer(bool(input >> n) && n <= 40);
+				checkLayer(bool(input >> n) && n <= 64);
 				blockedEnds.resize(n);
 				for (auto &end : blockedEnds)
 					checkLayer(bool(input >> end[0] >> end[1] >> end[2]));
