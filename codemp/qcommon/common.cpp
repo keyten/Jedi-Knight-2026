@@ -127,6 +127,7 @@ A raw string should NEVER be passed as fmt, because of "%f" type crashers.
 =============
 */
 void QDECL Com_Printf( const char *fmt, ... ) {
+	static bool writingQconsole = false;
 	va_list		argptr;
 	char		msg[MAXPRINTMSG];
 	static qboolean opening_qconsole = qfalse;
@@ -182,7 +183,7 @@ void QDECL Com_Printf( const char *fmt, ... ) {
 		Sys_Print( line );
 
 		// logfile
-		if ( com_logfile && com_logfile->integer ) {
+		if ( com_logfile && com_logfile->integer && !writingQconsole ) {
 		// TTimo: only open the qconsole.log if the filesystem is in an initialized state
 		//   also, avoid recursing in the qconsole.log opening (i.e. if fs_debug is on)
 			if ( !logfile && FS_Initialized() && !opening_qconsole ) {
@@ -211,7 +212,15 @@ void QDECL Com_Printf( const char *fmt, ... ) {
 			}
 			opening_qconsole = qfalse;
 			if ( logfile && FS_Initialized()) {
-				FS_Write(line, strlen(line), logfile);
+				// FS_Write reports failures through Com_Printf.
+				writingQconsole = true;
+				if (FS_Write(line, (int)lineLen, logfile) != (int)lineLen) {
+					FS_FCloseFile(logfile);
+					logfile = 0;
+					Cvar_SetValue("logfile", 0);
+					Sys_Print("Disabled qconsole.log after a write failure.\n");
+				}
+				writingQconsole = false;
 			}
 		}
 	}
