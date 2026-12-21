@@ -38,10 +38,12 @@ struct Stats {
 };
 #include "tr_lightscene_object_split.inc"
 #include "tr_lightscene_rect.inc"
+#include "tr_lightscene_occlusion.inc"
 
 struct Grid : Stats {
 	Layer layer;
 	RectGrid::Data rectangle;
+	GridOcclusion::Mesh occluders;
 	std::vector<ObjectResidual> split;
 	SparseObjectPair pair;
 	int source = -1;
@@ -55,8 +57,8 @@ struct Grid : Stats {
 Grid current;
 
 // Delayed CPU capture. Do not format strings or grow containers while sampling.
-struct Timing { int frame; float us; int refined; };
-static Timing timings[8192];
+struct Timing { int frame; float us; int refined; const void *actor; };
+static Timing timings[16384];
 static unsigned captured;
 static int profileChange;
 
@@ -215,6 +217,15 @@ void publish(const LightScene::View &view)
 	{ current.reason = "conflicting recon, independent character or live emitter probes"; return; }
 	try { current = load(*view, *tr.world); }
 	catch (const std::exception &e) { current.reason = std::string("grid: ")+e.what(); return; }
+	if (r_lightSceneGridOcclusion->integer && !current.layer.nodes.empty()) {
+		try {
+			auto raw = readFile("maps/"+view->world.map+"/lighting/grid.oc1",32*1024*1024,true);
+			current.occluders = GridOcclusion::parse(raw,view->world.bspSha256);
+			ri.Printf(PRINT_ALL,"GridOcclusion ready triangles=%d boxes=%d\n",
+				int(current.occluders.triangles.size()),int(current.occluders.boxes.size()));
+		}
+		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridOcclusion fallback: %s\n",e.what()); }
+	}
 	if (r_lightSceneGridRect->integer && current.layer.scale > 1) {
 		try {
 			const auto root = "maps/"+view->world.map+"/lighting/";
@@ -258,8 +269,13 @@ void publish(const LightScene::View &view)
 void report()
 {
 	if (r_lightSceneGridProfile->integer) {
-		for (unsigned i = 0; i < captured; ++i)
-			ri.Printf(PRINT_ALL, "GridCpu %d %.3f %d\n", timings[i].frame, timings[i].us, timings[i].refined);
+		for (unsigned i = 0; i < captured; ++i) {
+			if (r_lightSceneGridProfile->integer==2)
+				ri.Printf(PRINT_ALL, "GridActor %d %.3f %d %p\n", timings[i].frame, timings[i].us,
+					timings[i].refined, timings[i].actor);
+			else
+				ri.Printf(PRINT_ALL, "GridCpu %d %.3f %d\n", timings[i].frame, timings[i].us, timings[i].refined);
+		}
 		captured = 0;
 	}
 	const auto &g = current;
@@ -323,6 +339,9 @@ static trace_t visibility(const float *origin, const float *end)
 #else
 	ri.CM_BoxTrace(&trace, origin, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, 0);
 #endif
+	if (!trace.startsolid && !trace.allsolid && trace.fraction==1 &&
+		!current.occluders.boxes.empty() && current.occluders.blocked(origin,end))
+		trace.fraction = 0;
 	return trace;
 }
 
@@ -621,7 +640,7 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 			profileChange = r_lightSceneGridProfile->modificationCount;
 		}
 		if (captured < ARRAY_LEN(timings))
-			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined)};
+			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined), ent.e.ghoul2};
 	}
 	return ok;
 }
