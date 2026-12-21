@@ -172,7 +172,7 @@ class Reader:
                 row[:27] = a[:27]
                 self.nodes[q] = p, row
 
-    def sample(self, p, depth=9, log=None, *, mix_log=None, details=None):
+    def sample(self, p, depth=9, log=None, *, mix_log=None, details=None, rect=None):
         p = np.asarray(p, float)
         x = (p-self.origin)/self.step
         inside = np.all((x >= 0) & (x <= self.dims-1))
@@ -245,6 +245,12 @@ class Reader:
                 acc += weight*node[1]
                 if offset is not None:
                     offset += weight*(node[0]-p)
+                if rect is not None and i>=7:
+                    contribution = rect[0].get(tuple(q))
+                    if contribution is not None:
+                        acc[:27] -= weight*rect[2]*contribution
+            if rect is not None and i>=7:
+                acc[:27] += total*rect[2]*rect[1]
             if log is not None:
                 log.append((i, total, count, blocked, alpha))
             t = min(1., max(0., (total-.25)/.25))

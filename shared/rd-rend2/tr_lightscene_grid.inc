@@ -37,9 +37,11 @@ struct Stats {
 	vec3_t dc{}, direction{};
 };
 #include "tr_lightscene_object_split.inc"
+#include "tr_lightscene_rect.inc"
 
 struct Grid : Stats {
 	Layer layer;
+	RectGrid::Data rectangle;
 	std::vector<ObjectResidual> split;
 	SparseObjectPair pair;
 	int source = -1;
@@ -213,6 +215,17 @@ void publish(const LightScene::View &view)
 	{ current.reason = "conflicting recon, independent character or live emitter probes"; return; }
 	try { current = load(*view, *tr.world); }
 	catch (const std::exception &e) { current.reason = std::string("grid: ")+e.what(); return; }
+	if (r_lightSceneGridRect->integer && current.layer.scale > 1) {
+		try {
+			const auto root = "maps/"+view->world.map+"/lighting/";
+			auto raw = readFile(root+"grid.rx1",16*1024*1024,true);
+			current.rectangle = RectGrid::parse(raw,*view,digest(readFile(root+"grid.json",4096)),
+				current.layer,current.nodes.size()+current.layer.nodes.size());
+			ri.Printf(PRINT_ALL,"GridRect ready source=%d nodes=%d triangles=%d\n",current.rectangle.source,
+				int(current.rectangle.nodes.size()),int(current.rectangle.triangles.size()));
+		}
+		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridRect fallback: %s\n",e.what()); }
+	}
 	if (!r_lightSceneObjectDirect->integer) return;
 	const bool adaptive = !current.layer.nodes.empty();
 	if (adaptive && !r_lightSceneObjectDirectAdaptive->integer)
