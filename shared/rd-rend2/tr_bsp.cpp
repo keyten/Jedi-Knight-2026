@@ -5552,6 +5552,7 @@ void RE_LoadWorldMap( const char *name ) {
 	const int cubemapStart = ri.Milliseconds();
 	if ((r_cubeMapping->integer || r_diffuseIBL->integer || r_glassSurface->integer) && tr.numCubemaps)
 	{
+		GLSL_PrewarmCubemapPrograms();
 		R_PrepareRoomProbe(candidate);
 		R_RenderAllCubemaps();
 	}

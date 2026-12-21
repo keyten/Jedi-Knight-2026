@@ -2400,9 +2400,19 @@ static bool GLSL_LoadGPUShader(
 Which permutations a loader of a lazily built family (r_shaderProgramLazy,
 see GLSL_EnsureProgram) handles in one call.
 */
+static void GLSL_QueueHelperProgram(ShaderProgramBuilder& builder)
+{
+	if (!GLSL_CacheFind(builder.Key()))
+	{
+		glslHelperJob_t job;
+		builder.MakeJob(job);
+		GLSL_AddHelperJob(std::move(job));
+	}
+}
+
 static bool GLSL_LoadPhongGPUShader(ShaderProgramBuilder& builder, shaderProgram_t *program,
 	const char *name, uint32_t attribs, const char *extra, const GPUProgramDesc& desc,
-	const GPUShaderDesc *fragmentLibrary, const GPUShaderDesc *vertexLibrary, bool voronoi);
+	const GPUShaderDesc *fragmentLibrary, const GPUShaderDesc *vertexLibrary, bool voronoi, bool prepare);
 
 struct GLSL_PermutationFilter
 {
@@ -2482,7 +2492,16 @@ static permutationResult_t GLSL_LoadPermutation(
 	const GPUShaderDesc *fragmentLibrary = nullptr,
 	const GPUShaderDesc *vertexLibrary = nullptr)
 {
-	if (filter.variantDestination)
+	std::string variantName;
+	std::string variantDefines;
+	if (filter.variantDestination && filter.variant == GLSLV_NO_LOCAL_LIGHTS)
+	{
+		variantName = std::string(name) + "_NO_LOCAL_LIGHTS";
+		variantDefines = std::string(extra ? extra : "") + "\n#define USE_NO_LOCAL_LIGHTS\n";
+		name = variantName.c_str();
+		extra = variantDefines.c_str();
+	}
+	else if (filter.variantDestination)
 	{
 		if (filter.variant == GLSLV_SSDM_MODEL)
 			return GLSL_LoadGPUShader(builder, program, name, attribs, xfbVariables,
@@ -2490,13 +2509,6 @@ static permutationResult_t GLSL_LoadPermutation(
         if (filter.variant == GLSLV_MD3_INSTANCING)
             return GLSL_LoadMd3InstanceGPUShader(builder, program, name, attribs,
                 extra, programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
-        if (filter.variant == GLSLV_NO_LOCAL_LIGHTS)
-        {
-            const std::string variantName = std::string(name) + "_NO_LOCAL_LIGHTS";
-            const std::string defines = std::string(extra ? extra : "") + "\n#define USE_NO_LOCAL_LIGHTS\n";
-            return GLSL_LoadGPUShader(builder, program, variantName.c_str(), attribs, xfbVariables,
-                defines.c_str(), programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
-        }
 		if (filter.variant == GLSLV_STONE_SURFACE)
 		{
 			const std::string surfaceName = std::string(name) + "_STONE";
@@ -2504,8 +2516,10 @@ static permutationResult_t GLSL_LoadPermutation(
 			return GLSL_LoadGPUShader(builder, program, surfaceName.c_str(), attribs, xfbVariables,
 				defines.c_str(), programDesc, fragmentLibrary, vertexLibrary) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
 		}
-		return GLSL_LoadPhongGPUShader(builder, program, name, attribs, extra, programDesc,
-			fragmentLibrary, vertexLibrary, filter.variant == GLSLV_STONE_GEOMETRY) ? PERMUTATION_BUILT : PERMUTATION_FAILED;
+		if (!GLSL_LoadPhongGPUShader(builder, program, name, attribs, extra, programDesc,
+			fragmentLibrary, vertexLibrary, filter.variant == GLSLV_STONE_GEOMETRY, filter.prepare))
+			return PERMUTATION_FAILED;
+		return filter.prepare ? PERMUTATION_KEY : PERMUTATION_BUILT;
 	}
 	if ( !filter.keysOnly && !filter.prepare )
 	{
@@ -2529,12 +2543,8 @@ static permutationResult_t GLSL_LoadPermutation(
 	builder.SetKeysOnly(false);
 	if ( filter.keysOnly )
 		s_glslLazyKeys.insert(builder.Key());
-	else if ( !GLSL_CacheFind(builder.Key()) )
-	{
-		glslHelperJob_t job;
-		builder.MakeJob(job);
-		GLSL_AddHelperJob(std::move(job));
-	}
+	else
+		GLSL_QueueHelperProgram(builder);
 	return PERMUTATION_KEY;
 }
 
@@ -3707,7 +3717,7 @@ static void GLSL_SetFroxelLookupUnits( shaderProgram_t *program )
 
 static bool GLSL_LoadPhongGPUShader(ShaderProgramBuilder& builder, shaderProgram_t *program,
 	const char *name, uint32_t attribs, const char *extra, const GPUProgramDesc& desc,
-	const GPUShaderDesc *fragmentLibrary, const GPUShaderDesc *vertexLibrary, bool voronoi)
+	const GPUShaderDesc *fragmentLibrary, const GPUShaderDesc *vertexLibrary, bool voronoi, bool prepare)
 {
 	Allocator scratch(128 * 1024);
 	const GPUProgramDesc *phong = LoadProgramSource("phong", scratch, fallback_phongProgram);
@@ -3764,8 +3774,14 @@ static bool GLSL_LoadPhongGPUShader(ShaderProgramBuilder& builder, shaderProgram
 	}
 	const std::string controlDefines = defines + "#define PHONG_CONTROL\n";
 	if (!builder.AddShader(*control, controlDefines.c_str(), &phongInterface->shaders[0]) ||
-		!builder.AddShader(*evaluation, defines.c_str(), &phongInterface->shaders[0]) ||
-		!builder.Build(program))
+		!builder.AddShader(*evaluation, defines.c_str(), &phongInterface->shaders[0]))
+		return false;
+	if (prepare)
+	{
+		GLSL_QueueHelperProgram(builder);
+		return true;
+	}
+	if (!builder.Build(program))
 		return false;
 	program->usesPatches = true;
 	return true;
@@ -7530,11 +7546,24 @@ static void GLSL_WantLevelStage(LevelShaderPrograms& wanted, const shader_t& sha
 }
 
 // Only use tessellation when depth, fog and color can all use its geometry.
-static void GLSL_PrewarmGeometryVariants(glslVariant_t variant)
+static void GLSL_PrewarmGeometryVariants(glslVariant_t variant, Allocator *prepareAllocator = nullptr)
 {
 	LevelShaderPrograms material;
+	const bool prepare = prepareAllocator != nullptr;
+	LevelShaderPrograms queued;
 	for (int f = 0; f < LAZY_SPRITES; ++f)
-		material[f].resize(GLSL_LazyFamily(f).count);
+	{
+		const int count = GLSL_LazyFamily(f).count;
+		material[f].resize(count);
+		if (prepare)
+			queued[f].resize(count);
+	}
+	ShaderProgramBuilder builder;
+	shaderProgram_t scratch = {};
+	GLSL_PermutationFilter filter = {};
+	filter.prepare = prepare;
+	filter.variantDestination = &scratch;
+	filter.variant = variant;
 	for (int s = 0; s < tr.numShaders; ++s)
 	{
 		const shader_t *shader = tr.shaders[s];
@@ -7583,13 +7612,58 @@ static void GLSL_PrewarmGeometryVariants(glslVariant_t variant)
 					continue;
 				any = true;
 				shaderProgram_t *base = &family.programs[i];
-				if (GLSL_GetDrawVariant(base, variant) == base)
+				if (prepare)
+				{
+					if (!queued[f][i] && !base->variants[variant])
+					{
+						queued[f][i] = 1;
+						filter.variantIndex = i;
+						family.load(builder, *prepareAllocator, filter);
+					}
+				}
+				else if (GLSL_GetDrawVariant(base, variant) == base)
 					complete = false;
 			}
 		}
-		if (any && complete && geometry)
+		if (!prepare && any && complete && geometry)
 			s_levelGeometryVariants[shader->index] |= 1u << variant;
 	}
+}
+
+void GLSL_PrewarmCubemapPrograms()
+{
+	if (!s_glslLazy || !r_shaderCompileProcesses->integer || !GLSL_HelperAvailable())
+		return;
+
+	const int start = ri.Milliseconds();
+	std::vector<uint8_t> wanted(GLSL_LazyFamily(LAZY_LIGHTALL).count);
+	std::vector<uint8_t> seen(tr.numShaders);
+	for (int i = 0; i < tr.world->numsurfaces; ++i)
+	{
+		const shader_t *shader = tr.world->surfaces[i].shader;
+		if (!shader || seen[shader->index])
+			continue;
+
+		seen[shader->index] = 1;
+		for (const shaderStage_t *stage : shader->stages)
+		{
+			if (!stage || !stage->active || stage->glslShaderGroup != tr.lightallShader)
+				continue;
+
+			int color = stage->glslShaderIndex;
+			if (!R_UseParallaxMapping())
+				color &= ~LIGHTDEF_USE_PARALLAXMAP;
+
+			GLSL_WantLightall(wanted, color, false);
+			if (r_lightmap->integer && (color & LIGHTDEF_USE_LIGHTMAP) &&
+				!(color & LIGHTDEF_USE_LIGHT_VERTEX))
+				GLSL_WantLightall(wanted, LIGHTDEF_USE_LIGHTMAP, false);
+		}
+	}
+
+	// Probe captures draw the BSP before end-of-registration can batch its links.
+	GLSL_BuildLazy(LAZY_LIGHTALL, wanted.data());
+	R_LoadProfilePrint("cubemap shader preparation", start);
 }
 
 /*
@@ -7672,7 +7746,18 @@ void GLSL_EndRegistration( void )
 		if ( s_glslCache.enabled )
 			GLSL_CacheReadFile(true);
 		if ( phong )
+		{
+			const int phongStart = ri.Milliseconds();
+			if (r_shaderCompileProcesses->integer && GLSL_HelperAvailable())
+			{
+				Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
+				GLSL_PrewarmGeometryVariants(GLSLV_PHONG, &allocator);
+				GLSL_RunHelpers();
+			}
 			GLSL_PrewarmGeometryVariants(GLSLV_PHONG);
+			std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
+			R_LoadProfilePrint("renderer Phong variants", phongStart);
+		}
 		if ( stone )
 		{
 			GLSL_PrewarmGeometryVariants(GLSLV_STONE_SURFACE);
@@ -7683,12 +7768,34 @@ void GLSL_EndRegistration( void )
 			R_PrewarmMd3InstanceShaders();
 		if ( specialize )
 		{
+			if (r_shaderCompileProcesses->integer && GLSL_HelperAvailable())
+			{
+				Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
+				ShaderProgramBuilder builder;
+				shaderProgram_t scratch = {};
+				GLSL_PermutationFilter prepare = {};
+				prepare.prepare = true;
+				prepare.variantDestination = &scratch;
+				prepare.variant = GLSLV_NO_LOCAL_LIGHTS;
+				for (int i = 0; i < family.count; ++i)
+				{
+					shaderProgram_t& base = family.programs[i];
+					if (wanted[i] && base.program && !base.variants[GLSLV_NO_LOCAL_LIGHTS] &&
+						base.uniforms[UNIFORM_LIGHTMASK] != -1)
+					{
+						prepare.variantIndex = i;
+						family.load(builder, allocator, prepare);
+					}
+				}
+				GLSL_RunHelpers();
+			}
 			for ( int i = 0; i < family.count; ++i )
 			{
 				shaderProgram_t& base = family.programs[i];
 				if ( wanted[i] && base.program && base.uniforms[UNIFORM_LIGHTMASK] != -1 )
 					GLSL_GetDrawVariant(&base, GLSLV_NO_LOCAL_LIGHTS);
 			}
+			std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
 		}
 		R_LoadProfilePrint("renderer draw variants", variantStart);
 	}
