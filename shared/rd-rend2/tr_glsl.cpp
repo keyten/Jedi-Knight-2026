@@ -1452,6 +1452,7 @@ struct glslCacheEntry_t
 static struct
 {
 	bool enabled;
+	bool fetchVariants;
 	bool dirty;				// rewrite the file at the end of GLSL_LoadGPUShaders
 	uint64_t driverHash;
 	uint32_t generation;	// generation written by this run
@@ -1737,6 +1738,7 @@ static void GLSL_CacheReadFile( bool merge )
 static void GLSL_CacheBegin( void )
 {
 	s_glslCache.entries.clear();
+	s_glslCache.fetchVariants = false;
 	s_glslCache.dirty = false;
 	s_glslCache.hits = 0;
 	s_glslCache.stored = 0;
@@ -1757,6 +1759,13 @@ static void GLSL_CacheBegin( void )
 
 static glslCacheEntry_t *GLSL_CacheFind( uint64_t key )
 {
+	// Startup keeps only base permutations. Most map changes reuse every
+	// draw variant, so restore the other binaries only on the first lookup.
+	if (s_glslCache.fetchVariants)
+	{
+		s_glslCache.fetchVariants = false;
+		GLSL_CacheReadFile(true);
+	}
 	auto& entries = s_glslCache.enabled ? s_glslCache.entries : s_glslPrebuilt;
 	auto it = entries.find(key);
 	return it != entries.end() ? &it->second : nullptr;
@@ -2430,6 +2439,8 @@ struct GLSL_PermutationFilter
 
 	bool Want( const shaderProgram_t& program, int index ) const
 	{
+		if (variantDestination && prepare && wanted)
+			return wanted[index] != 0;
 		if (variantDestination)
 			return index == variantIndex && !variantDestination->program;
 		if ( program.program )
@@ -7220,26 +7231,29 @@ static size_t GLSL_ProgramScratchSize(size_t builtInBytes)
 }
 
 // builds the wanted permutations of a family that are not loaded yet
-static int GLSL_BuildLazy( int family, const uint8_t *wanted )
+static int GLSL_BuildLazy( int family, const uint8_t *wanted, bool batchPrepared = false )
 {
-	// may run inside a frame: keep the program the renderer has bound
-	GLint previousProgram = 0;
-	qglGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
-	Allocator allocator(GLSL_ProgramScratchSize(512 * 1024));
-	ShaderProgramBuilder builder;
 	// a single program (GLSL_EnsureProgram) is compiled here
 	const lazyFamily_t& lazyFamily = GLSL_LazyFamily(family);
 	int numWanted = 0;
 	for ( int i = 0; i < lazyFamily.count && numWanted < 2; ++i )
 		numWanted += wanted[i] && !lazyFamily.programs[i].program;
-	if ( numWanted >= 2 )
+	if (!numWanted)
+		return 0;
+	// May run inside a frame. Keep the program the renderer has bound.
+	GLint previousProgram = 0;
+	qglGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
+	Allocator allocator(GLSL_ProgramScratchSize(512 * 1024));
+	ShaderProgramBuilder builder;
+	if (!batchPrepared && numWanted >= 2)
 	{
 		GLSL_PrepareLazy(builder, allocator, family, wanted);
 		GLSL_RunHelpers();
 	}
 	const GLSL_PermutationFilter filter = { wanted, false };
 	const int built = lazyFamily.load(builder, allocator, filter);
-	std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
+	if (!batchPrepared)
+		std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
 	qglUseProgram(previousProgram);
 	return built;
 }
@@ -7771,39 +7785,85 @@ void GLSL_EndRegistration( void )
 	const int hitsBefore = s_glslCache.hits;
 	if ( s_glslLazy )
 	{
-		const int built = GLSL_BuildLazy(LAZY_LIGHTALL, wanted.data());
+		// Queue independent families together. This also lets the helper pool
+		// link a single missing lightall alongside smaller programs.
+		const bool batch = r_shaderCompileProcesses->integer && GLSL_HelperAvailable();
+		if (batch)
+		{
+			Allocator allocator(GLSL_ProgramScratchSize(512 * 1024));
+			ShaderProgramBuilder builder;
+			for (int f = 0; f < LAZY_FAMILY_COUNT; ++f)
+			{
+				const lazyFamily_t& programs = GLSL_LazyFamily(f);
+				for (int i = 0; i < programs.count; ++i)
+				{
+					if (levelPrograms[f][i] && !programs.programs[i].program)
+					{
+						GLSL_PrepareLazy(builder, allocator, f, levelPrograms[f].data());
+						break;
+					}
+				}
+			}
+			GLSL_RunHelpers();
+		}
+		const int built = GLSL_BuildLazy(LAZY_LIGHTALL, wanted.data(), batch);
 		ri.Printf(PRINT_ALL, "GLSL: %d lightall permutations for this level, %d built (%d from cache) in %d ms\n",
 			numWanted, built, s_glslCache.hits - hitsBefore, ri.Milliseconds() - start);
 		for (int f = LAZY_GENERIC; f < LAZY_FAMILY_COUNT; ++f)
 		{
 			const lazyFamily_t& levelFamily = GLSL_LazyFamily(f);
 			const int buildStart = ri.Milliseconds();
-			const int count = GLSL_BuildLazy(f, levelPrograms[f].data());
+			const int count = GLSL_BuildLazy(f, levelPrograms[f].data(), batch);
 			ri.Printf(PRINT_DEVELOPER, "GLSL: level %s: %d built in %d ms\n",
 				levelFamily.name, count, ri.Milliseconds() - buildStart);
 		}
+		if (batch)
+			std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
 	}
 
 	if ( specialize || phong || md3 || stone )
 	{
 		const int variantStart = ri.Milliseconds();
-		// The startup cache discards binaries outside the base lazy families.
-		// Rehydrate once for the batch so a warm load can reuse draw variants.
-		if ( s_glslCache.enabled )
-			GLSL_CacheReadFile(true);
-		if ( phong )
+		s_glslCache.fetchVariants = s_glslCache.enabled;
+		// Linked base programs tell us which permutations use the light
+		// mask. Share a helper batch with Phong and visit lightall once.
+		std::vector<uint8_t> noLights(family.count);
+		if (specialize)
+		{
+			for (int i = 0; i < family.count; ++i)
+			{
+				const shaderProgram_t& base = family.programs[i];
+				noLights[i] = wanted[i] && base.program && !base.variants[GLSLV_NO_LOCAL_LIGHTS] &&
+					base.uniforms[UNIFORM_LIGHTMASK] != -1;
+			}
+		}
+		if ((phong || specialize) && r_shaderCompileProcesses->integer && GLSL_HelperAvailable())
+		{
+			Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
+			if (phong)
+				GLSL_PrewarmGeometryVariants(GLSLV_PHONG, &allocator);
+			if (std::find(noLights.begin(), noLights.end(), 1) != noLights.end())
+			{
+				ShaderProgramBuilder builder;
+				shaderProgram_t scratch = {};
+				GLSL_PermutationFilter prepare = { noLights.data(), false, true };
+				prepare.variantDestination = &scratch;
+				prepare.variant = GLSLV_NO_LOCAL_LIGHTS;
+				family.load(builder, allocator, prepare);
+			}
+			GLSL_RunHelpers();
+			R_LoadProfilePrint("renderer variant batch", variantStart);
+		}
+		if (phong)
 		{
 			const int phongStart = ri.Milliseconds();
-			if (r_shaderCompileProcesses->integer && GLSL_HelperAvailable())
-			{
-				Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
-				GLSL_PrewarmGeometryVariants(GLSLV_PHONG, &allocator);
-				GLSL_RunHelpers();
-			}
 			GLSL_PrewarmGeometryVariants(GLSLV_PHONG);
-			std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
 			R_LoadProfilePrint("renderer Phong variants", phongStart);
 		}
+		for (int i = 0; i < family.count; ++i)
+			if (noLights[i])
+				GLSL_GetDrawVariant(&family.programs[i], GLSLV_NO_LOCAL_LIGHTS);
+		std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
 		if ( stone )
 		{
 			GLSL_PrewarmGeometryVariants(GLSLV_STONE_SURFACE);
@@ -7812,37 +7872,7 @@ void GLSL_EndRegistration( void )
 		}
 		if ( md3 )
 			R_PrewarmMd3InstanceShaders();
-		if ( specialize )
-		{
-			if (r_shaderCompileProcesses->integer && GLSL_HelperAvailable())
-			{
-				Allocator allocator(GLSL_ProgramScratchSize(1024 * 1024));
-				ShaderProgramBuilder builder;
-				shaderProgram_t scratch = {};
-				GLSL_PermutationFilter prepare = {};
-				prepare.prepare = true;
-				prepare.variantDestination = &scratch;
-				prepare.variant = GLSLV_NO_LOCAL_LIGHTS;
-				for (int i = 0; i < family.count; ++i)
-				{
-					shaderProgram_t& base = family.programs[i];
-					if (wanted[i] && base.program && !base.variants[GLSLV_NO_LOCAL_LIGHTS] &&
-						base.uniforms[UNIFORM_LIGHTMASK] != -1)
-					{
-						prepare.variantIndex = i;
-						family.load(builder, allocator, prepare);
-					}
-				}
-				GLSL_RunHelpers();
-			}
-			for ( int i = 0; i < family.count; ++i )
-			{
-				shaderProgram_t& base = family.programs[i];
-				if ( wanted[i] && base.program && base.uniforms[UNIFORM_LIGHTMASK] != -1 )
-					GLSL_GetDrawVariant(&base, GLSLV_NO_LOCAL_LIGHTS);
-			}
-			std::unordered_map<uint64_t, glslCacheEntry_t>().swap(s_glslPrebuilt);
-		}
+		s_glslCache.fetchVariants = false;
 		R_LoadProfilePrint("renderer draw variants", variantStart);
 	}
 	if ( s_glslLazy )

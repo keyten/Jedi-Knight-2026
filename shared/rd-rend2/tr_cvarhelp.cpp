@@ -395,7 +395,9 @@ std::string R_RendererCvarSnapshot(const cvar_t *excluded)
 	std::vector<const cvar_t *> cvars;
 	for (const cvarHelp_t& entry : s_cvarHelp)
 	{
-		if (entry.cvar != excluded)
+		// Storage policy does not change the captured light. Keep existing
+		// baked cubemap keys valid with the offline material set installed.
+		if (entry.cvar != excluded && Q_stricmp(entry.cvar->name, "r_preparedMaterials"))
 			cvars.push_back(entry.cvar);
 	}
 	std::sort(cvars.begin(), cvars.end(), [](const cvar_t *a, const cvar_t *b) {

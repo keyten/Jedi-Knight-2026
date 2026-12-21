@@ -348,7 +348,6 @@ void R_ImageLoadProfileEnd( const char *phase ) {
 namespace {
 constexpr std::uint32_t MATERIAL_DDC_MAGIC = 0x434D3252; // R2MC
 constexpr std::uint32_t MATERIAL_DDC_VERSION = 1;
-constexpr std::size_t MATERIAL_DDC_MAX_BYTES = 128u * 1024u * 1024u;
 constexpr std::uint64_t FNV_PRIME = 1099511628211ull;
 struct MaterialDdcKey { std::uint64_t lo = 14695981039346656037ull, hi = 7809847782465536322ull; };
 struct MaterialDdcHeader {
@@ -357,11 +356,32 @@ struct MaterialDdcHeader {
 	std::uint32_t width, height, type, flags, pixelBytes, normalBytes;
 	float emissive[4], heightRange[2], roughness[2];
 };
+// A 4096 x 4096 RGBA diffuse and its normal use the entire 128 MiB payload.
+constexpr std::size_t MATERIAL_DDC_MAX_BYTES = 128u * 1024u * 1024u + sizeof(MaterialDdcHeader);
 enum class MaterialDdcResult { Miss, Hit, Invalid };
 bool materialDdcWorldLoad = false;
+cvar_t *preparedMaterials = nullptr;
+
+bool PreparedMaterialsEnabled() {
+	return preparedMaterials && preparedMaterials->integer != 0;
+}
 
 void MaterialDdcHash(MaterialDdcKey &key, const void *data, std::size_t size) {
 	const byte *bytes = static_cast<const byte *>(data);
+	// Separate namespace for offline sets. Keep the byte-wise hash for
+	// existing DDC files, but process full words for multi-MiB assets.
+	if (PreparedMaterialsEnabled()) {
+		while (size >= sizeof(std::uint64_t)) {
+			std::uint64_t word;
+			memcpy(&word, bytes, sizeof(word));
+			key.lo = (key.lo ^ word) * FNV_PRIME;
+			key.lo ^= key.lo >> 29;
+			key.hi = (key.hi ^ word) * (FNV_PRIME + 2);
+			key.hi ^= key.hi >> 31;
+			size -= sizeof(word);
+			bytes += sizeof(word);
+		}
+	}
 	for (std::size_t i = 0; i < size; ++i) {
 		key.lo = (key.lo ^ bytes[i]) * FNV_PRIME;
 		key.hi = (key.hi ^ bytes[i]) * (FNV_PRIME + 2);
@@ -374,7 +394,7 @@ bool MaterialDdcEnabled() {
 	static cvar_t *objects = R_CvarInt("r_materialDDCObjects", "0", CVAR_ARCHIVE, 0, 1,
 		"Cache prepared NPC, object and other non-BSP textures on disk: 0 off, 1 on");
 	const cvar_t *enabled = materialDdcWorldLoad ? world : objects;
-	return enabled && enabled->integer != 0;
+	return PreparedMaterialsEnabled() || (enabled && enabled->integer != 0);
 }
 
 void MaterialDdcHashCandidates(MaterialDdcKey &key, const char *name, bool &found) {
@@ -413,12 +433,23 @@ bool MaterialDdcBuildKey(const char *name, int flags, imgType_t type,
 	MaterialDdcHash(key, &type, sizeof(type));
 	MaterialDdcHash(key, name, strlen(name) + 1);
 	bool found = false;
-	MaterialDdcHashCandidates(key, name, found);
-	if (kind == 1 && (flags & IMGFLAG_GENNORMALMAP) && r_normalMapping->integer &&
-			type != IMGTYPE_NORMAL) {
-		char normalName[MAX_QPATH];
+	const bool checkNormal = kind == 1 && (flags & IMGFLAG_GENNORMALMAP) &&
+		r_normalMapping->integer && type != IMGTYPE_NORMAL;
+	char normalName[MAX_QPATH];
+	if (checkNormal) {
 		COM_StripExtension(name, normalName, sizeof(normalName));
 		Q_strcat(normalName, sizeof(normalName), "_n");
+		if (PreparedMaterialsEnabled()) {
+			// An authored normal precludes generating a diffuse/normal pair.
+			// Check existence before reading the (often large) diffuse source.
+			for (const char *ext : { "jpg", "png", "tga" }) {
+				if (ri.FS_ReadFile(va("%s.%s", normalName, ext), nullptr) > 0)
+					return false;
+			}
+		}
+	}
+	MaterialDdcHashCandidates(key, name, found);
+	if (checkNormal) {
 		bool normalPresent = false;
 		MaterialDdcHashCandidates(key, normalName, normalPresent);
 	}
@@ -427,7 +458,8 @@ bool MaterialDdcBuildKey(const char *name, int flags, imgType_t type,
 }
 
 void MaterialDdcPath(const MaterialDdcKey &key, char (&path)[MAX_QPATH]) {
-	Com_sprintf(path, sizeof(path), "cache/r2m/%016llx%016llx.r2c",
+	Com_sprintf(path, sizeof(path), "%s/%016llx%016llx.r2c",
+		PreparedMaterialsEnabled() ? "cache/r2prepared" : "cache/r2m",
 		(unsigned long long)key.lo, (unsigned long long)key.hi);
 }
 
@@ -482,6 +514,8 @@ MaterialDdcResult MaterialDdcRead(const MaterialDdcKey &key, std::uint32_t kind,
 
 void MaterialDdcWrite(const MaterialDdcKey &key, MaterialDdcHeader header,
 		const byte *pixels, const byte *normal) {
+	if (PreparedMaterialsEnabled() && preparedMaterials->integer == 1)
+		return;
 	const std::uint64_t total = (std::uint64_t)header.pixelBytes + header.normalBytes + sizeof(header);
 	if (total > MATERIAL_DDC_MAX_BYTES || !pixels || (header.normalBytes && !normal)) return;
 	const auto start = ImageProfileClock::now();
@@ -4648,8 +4682,9 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, int flags )
 	if (genNormal && !deferNormal)
 	{
 		const auto normalStart = ImageProfileClock::now();
+		const bool savePair = ddcSourceFound && (!PreparedMaterialsEnabled() || preparedMaterials->integer == 2);
 		R_CreateNormalMap( name, pic, width, height, flags,
-			ddcSourceFound ? &generatedNormal : nullptr, keepSource ? &uploadPic : nullptr );
+			savePair ? &generatedNormal : nullptr, keepSource ? &uploadPic : nullptr );
 		if (imageLoadProfile.active) imageLoadProfile.normalUs += ImageElapsedUs(normalStart);
 	}
 
@@ -5636,6 +5671,8 @@ R_InitImages
 ===============
 */
 void R_InitImages( void ) {
+	preparedMaterials = R_CvarInt("r_preparedMaterials", "0", 0, 0, 2,
+		"Prepared diffuse, generated normal and roughness assets (0 standard DDC, 1 read, 2 bake)");
 	R_SetMaterialDdcWorldLoad(qfalse);
 	// build brightness translation tables
 	R_SetColorMappings();

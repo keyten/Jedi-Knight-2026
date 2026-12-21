@@ -396,6 +396,9 @@ bool Enabled() {
 // surfaces, r_materialDDCObjects for the rest) are not decoded on a cache hit,
 // so decoding them ahead would be wasted: no prefetch for that category
 static bool MaterialDdcOn( bool world ) {
+	// Authored auxiliary maps still need decoding with prepared materials.
+	if (ri.Cvar_VariableIntegerValue("r_preparedMaterials"))
+		return false;
 	static cvar_t *worldCvar = R_CvarInt("r_materialDDCWorld", "0", CVAR_ARCHIVE, 0, 1,
 		"Cache prepared BSP surface textures on disk: 0 off, 1 on");
 	static cvar_t *objectsCvar = R_CvarInt("r_materialDDCObjects", "0", CVAR_ARCHIVE, 0, 1,
