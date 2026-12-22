@@ -1,0 +1,337 @@
+map,case,shape,reason,owner,gridScale,allowed,channelOff,zeroScale,eligibleAllChannels,sceneSubmittedAllChannels,frontCulled,frontDropped,volumeCandidates,flagsOrArea,outside,pendingShadow,uploaded,allVolumeRecords
+hoth2,installed,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,
+hoth2,installed,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,8,0,0,1,1,7,0,1,1,0,0,0,
+hoth2,installed,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,118,30,0,53,53,95,0,53,53,0,0,0,
+hoth2,installed,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,6,0,0,0,6,0,0,0,0,0,0,
+hoth2,clean,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,clean,spot,scene,LightScene (legacy guards),0,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,clean,rect,scene,LightScene (legacy guards),0,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,clean,tube,scene,LightScene (legacy guards),0,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,grid,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+hoth2,grid,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,8,0,0,1,1,7,0,1,1,0,0,0,
+hoth2,grid,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,118,30,0,53,53,95,0,53,53,0,0,0,
+hoth2,grid,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,6,0,0,0,6,0,0,0,0,0,0,
+hoth2,owner,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,owner,spot,scene,LightScene,1,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,owner,rect,scene,LightScene,1,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,owner,tube,scene,LightScene,1,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,ownerAA,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,ownerAA,spot,scene,LightScene,1,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,ownerAA,rect,scene,LightScene,1,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,ownerAA,tube,scene,LightScene,1,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,ShaderAnimation,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,ShaderAnimation,spot,scene,LightScene,0,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,ShaderAnimation,rect,scene,LightScene,0,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,ShaderAnimation,tube,scene,LightScene,0,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,ShaderStages,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,ShaderStages,spot,scene,LightScene,0,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,ShaderStages,rect,scene,LightScene,0,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,ShaderStages,tube,scene,LightScene,0,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,CompilerLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,CompilerLights,spot,scene,LightScene,0,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,CompilerLights,rect,scene,LightScene,0,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,CompilerLights,tube,scene,LightScene,0,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,AdditiveLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,AdditiveLights,spot,scene,LightScene,0,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,AdditiveLights,rect,scene,LightScene,0,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,AdditiveLights,tube,scene,LightScene,0,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,PatchLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,33
+hoth2,PatchLights,spot,scene,LightScene,0,8,0,0,1,1,7,0,1,0,0,0,1,33
+hoth2,PatchLights,rect,scene,LightScene,0,118,30,0,53,53,95,0,53,8,13,0,32,33
+hoth2,PatchLights,tube,scene,LightScene,0,0,6,0,0,0,6,0,0,0,0,0,0,33
+hoth2,ModelLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+hoth2,ModelLights,spot,unsplit model or brush emitters,legacy or disabled,0,8,0,0,1,1,7,0,1,1,0,0,0,
+hoth2,ModelLights,rect,unsplit model or brush emitters,legacy or disabled,0,118,30,0,53,53,95,0,53,53,0,0,0,
+hoth2,ModelLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,6,0,0,0,6,0,0,0,0,0,0,
+hoth2,BrushLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+hoth2,BrushLights,spot,unsplit model or brush emitters,legacy or disabled,0,8,0,0,1,1,7,0,1,1,0,0,0,
+hoth2,BrushLights,rect,unsplit model or brush emitters,legacy or disabled,0,118,30,0,53,53,95,0,53,53,0,0,0,
+hoth2,BrushLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,6,0,0,0,6,0,0,0,0,0,0,
+taspir1,installed,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,installed,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,12,0,0,12,12,0,0,12,12,0,0,0,36
+taspir1,installed,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,225,586,0,458,64,348,394,64,64,0,0,0,36
+taspir1,installed,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,clean,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,clean,spot,scene,LightScene (legacy guards),0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,clean,rect,scene,LightScene (legacy guards),0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,clean,tube,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,grid,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,grid,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,12,0,0,12,12,0,0,12,12,0,0,0,
+taspir1,grid,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,225,586,0,458,64,348,394,64,64,0,0,0,
+taspir1,grid,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,owner,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,owner,spot,scene,LightScene,1,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,owner,rect,scene,LightScene,1,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,owner,tube,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ownerAA,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ownerAA,spot,scene,LightScene,1,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,ownerAA,rect,scene,LightScene,1,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,ownerAA,tube,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderAnimation,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderAnimation,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,ShaderAnimation,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,ShaderAnimation,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderStages,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderStages,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,ShaderStages,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,ShaderStages,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,CompilerLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,CompilerLights,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,CompilerLights,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,CompilerLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,AdditiveLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,AdditiveLights,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,AdditiveLights,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,AdditiveLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,PatchLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,PatchLights,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,PatchLights,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,PatchLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ModelLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,ModelLights,spot,unsplit model or brush emitters,legacy or disabled,0,12,0,0,12,12,0,0,12,12,0,0,0,36
+taspir1,ModelLights,rect,unsplit model or brush emitters,legacy or disabled,0,225,586,0,458,64,348,394,64,64,0,0,0,36
+taspir1,ModelLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,BrushLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,BrushLights,spot,unsplit model or brush emitters,legacy or disabled,0,12,0,0,12,12,0,0,12,12,0,0,0,
+taspir1,BrushLights,rect,unsplit model or brush emitters,legacy or disabled,0,225,586,0,458,64,348,394,64,64,0,0,0,
+taspir1,BrushLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+t1_rail,installed,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,4
+t1_rail,installed,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,4
+t1_rail,installed,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,96,8,0,32,32,64,0,32,32,0,0,0,4
+t1_rail,installed,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,4
+t1_rail,clean,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,30
+t1_rail,clean,spot,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,30
+t1_rail,clean,rect,scene,LightScene (legacy guards),0,96,8,0,32,32,64,0,32,0,2,0,30,30
+t1_rail,clean,tube,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,30
+t1_rail,grid,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+t1_rail,grid,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+t1_rail,grid,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,96,8,0,32,32,64,0,32,32,0,0,0,
+t1_rail,grid,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+t1_rail,owner,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,29
+t1_rail,owner,spot,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,29
+t1_rail,owner,rect,scene,LightScene,1,96,8,0,32,32,64,0,32,0,3,0,29,29
+t1_rail,owner,tube,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,29
+t1_rail,ownerAA,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,28
+t1_rail,ownerAA,spot,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,28
+t1_rail,ownerAA,rect,scene,LightScene,1,96,8,0,32,32,64,0,32,0,4,0,28,28
+t1_rail,ownerAA,tube,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,28
+t1_rail,ShaderAnimation,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,15
+t1_rail,ShaderAnimation,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,15
+t1_rail,ShaderAnimation,rect,scene,LightScene,0,96,8,0,28,28,68,0,28,0,1,12,15,15
+t1_rail,ShaderAnimation,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,15
+t1_rail,ShaderStages,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,26
+t1_rail,ShaderStages,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,26
+t1_rail,ShaderStages,rect,scene,LightScene,0,96,8,0,28,28,68,0,28,0,1,1,26,26
+t1_rail,ShaderStages,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,26
+t1_rail,CompilerLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,CompilerLights,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,CompilerLights,rect,scene,LightScene,0,96,8,0,28,28,68,0,28,0,1,0,27,27
+t1_rail,CompilerLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,AdditiveLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,AdditiveLights,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,AdditiveLights,rect,scene,LightScene,0,96,8,0,28,28,68,0,28,0,1,0,27,27
+t1_rail,AdditiveLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,PatchLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,PatchLights,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,PatchLights,rect,scene,LightScene,0,96,8,0,28,28,68,0,28,0,1,0,27,27
+t1_rail,PatchLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,27
+t1_rail,ModelLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+t1_rail,ModelLights,spot,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+t1_rail,ModelLights,rect,unsplit model or brush emitters,legacy or disabled,0,96,8,0,28,28,68,0,28,28,0,0,0,2
+t1_rail,ModelLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+t1_rail,BrushLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,16
+t1_rail,BrushLights,spot,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,16
+t1_rail,BrushLights,rect,unsplit model or brush emitters,legacy or disabled,0,96,8,0,28,28,68,0,28,28,0,0,0,16
+t1_rail,BrushLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,16
+vjun3,installed,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,
+vjun3,installed,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,4,0,0,2,2,2,0,2,2,0,0,0,
+vjun3,installed,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,1100,64,0,193,64,964,129,64,64,0,0,0,
+vjun3,installed,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,11,0,0,0,11,0,0,0,0,0,0,
+vjun3,clean,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,clean,spot,scene,LightScene (legacy guards),0,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,clean,rect,scene,LightScene (legacy guards),0,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,clean,tube,scene,LightScene (legacy guards),0,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,grid,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+vjun3,grid,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,4,0,0,2,2,2,0,2,2,0,0,0,
+vjun3,grid,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,1100,64,0,193,64,964,129,64,64,0,0,0,
+vjun3,grid,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,11,0,0,0,11,0,0,0,0,0,0,
+vjun3,owner,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,owner,spot,scene,LightScene,1,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,owner,rect,scene,LightScene,1,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,owner,tube,scene,LightScene,1,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,ownerAA,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,ownerAA,spot,scene,LightScene,1,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,ownerAA,rect,scene,LightScene,1,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,ownerAA,tube,scene,LightScene,1,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,ShaderAnimation,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,ShaderAnimation,spot,scene,LightScene,0,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,ShaderAnimation,rect,scene,LightScene,0,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,ShaderAnimation,tube,scene,LightScene,0,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,ShaderStages,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,ShaderStages,spot,scene,LightScene,0,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,ShaderStages,rect,scene,LightScene,0,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,ShaderStages,tube,scene,LightScene,0,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,CompilerLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,CompilerLights,spot,scene,LightScene,0,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,CompilerLights,rect,scene,LightScene,0,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,CompilerLights,tube,scene,LightScene,0,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,AdditiveLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,AdditiveLights,spot,scene,LightScene,0,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,AdditiveLights,rect,scene,LightScene,0,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,AdditiveLights,tube,scene,LightScene,0,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,PatchLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,62
+vjun3,PatchLights,spot,scene,LightScene,0,4,0,0,2,2,2,0,2,0,0,0,2,62
+vjun3,PatchLights,rect,scene,LightScene,0,1100,64,0,193,64,964,129,64,1,3,0,60,62
+vjun3,PatchLights,tube,scene,LightScene,0,0,11,0,0,0,11,0,0,0,0,0,0,62
+vjun3,ModelLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+vjun3,ModelLights,spot,unsplit model or brush emitters,legacy or disabled,0,4,0,0,2,2,2,0,2,2,0,0,0,
+vjun3,ModelLights,rect,unsplit model or brush emitters,legacy or disabled,0,1100,64,0,193,64,964,129,64,64,0,0,0,
+vjun3,ModelLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,11,0,0,0,11,0,0,0,0,0,0,
+vjun3,BrushLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+vjun3,BrushLights,spot,unsplit model or brush emitters,legacy or disabled,0,4,0,0,2,2,2,0,2,2,0,0,0,
+vjun3,BrushLights,rect,unsplit model or brush emitters,legacy or disabled,0,1100,64,0,193,64,964,129,64,64,0,0,0,
+vjun3,BrushLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,11,0,0,0,11,0,0,0,0,0,0,
+t3_stamp,installed,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,7
+t3_stamp,installed,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,52,0,8,8,44,0,8,8,0,0,0,7
+t3_stamp,installed,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,47,93,0,19,19,104,0,19,19,0,0,0,7
+t3_stamp,installed,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,14,0,3,3,11,0,3,3,0,0,0,7
+t3_stamp,clean,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,clean,spot,scene,LightScene (legacy guards),0,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,clean,rect,scene,LightScene (legacy guards),0,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,clean,tube,scene,LightScene (legacy guards),0,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,grid,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+t3_stamp,grid,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,52,0,8,8,44,0,8,8,0,0,0,
+t3_stamp,grid,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,47,93,0,19,19,104,0,19,19,0,0,0,
+t3_stamp,grid,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,14,0,3,3,11,0,3,3,0,0,0,
+t3_stamp,owner,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,owner,spot,scene,LightScene,1,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,owner,rect,scene,LightScene,1,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,owner,tube,scene,LightScene,1,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,ownerAA,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,ownerAA,spot,scene,LightScene,1,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,ownerAA,rect,scene,LightScene,1,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,ownerAA,tube,scene,LightScene,1,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,ShaderAnimation,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,ShaderAnimation,spot,scene,LightScene,0,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,ShaderAnimation,rect,scene,LightScene,0,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,ShaderAnimation,tube,scene,LightScene,0,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,ShaderStages,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,ShaderStages,spot,scene,LightScene,0,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,ShaderStages,rect,scene,LightScene,0,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,ShaderStages,tube,scene,LightScene,0,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,CompilerLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,CompilerLights,spot,scene,LightScene,0,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,CompilerLights,rect,scene,LightScene,0,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,CompilerLights,tube,scene,LightScene,0,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,AdditiveLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,AdditiveLights,spot,scene,LightScene,0,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,AdditiveLights,rect,scene,LightScene,0,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,AdditiveLights,tube,scene,LightScene,0,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,PatchLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,14
+t3_stamp,PatchLights,spot,scene,LightScene,0,0,52,0,8,8,44,0,8,8,0,0,0,14
+t3_stamp,PatchLights,rect,scene,LightScene,0,47,93,0,19,19,104,0,19,5,0,0,14,14
+t3_stamp,PatchLights,tube,scene,LightScene,0,0,14,0,3,3,11,0,3,3,0,0,0,14
+t3_stamp,ModelLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,2
+t3_stamp,ModelLights,spot,unsplit model or brush emitters,legacy or disabled,0,0,52,0,8,8,44,0,8,8,0,0,0,2
+t3_stamp,ModelLights,rect,unsplit model or brush emitters,legacy or disabled,0,47,93,0,19,19,104,0,19,19,0,0,0,2
+t3_stamp,ModelLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,14,0,3,3,11,0,3,3,0,0,0,2
+t3_stamp,BrushLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+t3_stamp,BrushLights,spot,unsplit model or brush emitters,legacy or disabled,0,0,52,0,8,8,44,0,8,8,0,0,0,
+t3_stamp,BrushLights,rect,unsplit model or brush emitters,legacy or disabled,0,47,93,0,19,19,104,0,19,19,0,0,0,
+t3_stamp,BrushLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,14,0,3,3,11,0,3,3,0,0,0,
+kor1,installed,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,installed,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,installed,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,25,0,6,6,8,0,6,6,0,0,0,
+kor1,installed,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,clean,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,clean,spot,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,clean,rect,scene,LightScene (legacy guards),0,0,25,0,5,5,9,0,5,5,0,0,0,
+kor1,clean,tube,scene,LightScene (legacy guards),0,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,grid,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,grid,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,grid,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,25,0,3,3,11,0,3,3,0,0,0,
+kor1,grid,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,owner,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,owner,spot,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,owner,rect,scene,LightScene,1,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,owner,tube,scene,LightScene,1,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,ownerAA,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ownerAA,spot,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ownerAA,rect,scene,LightScene,1,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,ownerAA,tube,scene,LightScene,1,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,ShaderAnimation,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ShaderAnimation,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ShaderAnimation,rect,scene,LightScene,0,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,ShaderAnimation,tube,scene,LightScene,0,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,ShaderStages,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ShaderStages,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ShaderStages,rect,scene,LightScene,0,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,ShaderStages,tube,scene,LightScene,0,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,CompilerLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,CompilerLights,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,CompilerLights,rect,scene,LightScene,0,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,CompilerLights,tube,scene,LightScene,0,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,AdditiveLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,AdditiveLights,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,AdditiveLights,rect,scene,LightScene,0,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,AdditiveLights,tube,scene,LightScene,0,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,PatchLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,PatchLights,spot,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,PatchLights,rect,scene,LightScene,0,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,PatchLights,tube,scene,LightScene,0,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,ModelLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ModelLights,spot,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,ModelLights,rect,unsplit model or brush emitters,legacy or disabled,0,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,ModelLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,301,0,0,0,0,0,0,0,0,0,0,
+kor1,BrushLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,BrushLights,spot,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+kor1,BrushLights,rect,unsplit model or brush emitters,legacy or disabled,0,0,25,0,0,0,14,0,0,0,0,0,0,
+kor1,BrushLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,301,0,0,0,0,0,0,0,0,0,0,
+academy1,installed,point,no active local report,,,,,,,,,,,,,,,56
+academy1,installed,spot,no active local report,,,,,,,,,,,,,,,56
+academy1,installed,rect,no active local report,,,,,,,,,,,,,,,56
+academy1,installed,tube,no active local report,,,,,,,,,,,,,,,56
+academy1,clean,point,no active local report,,,,,,,,,,,,,,,
+academy1,clean,spot,no active local report,,,,,,,,,,,,,,,
+academy1,clean,rect,no active local report,,,,,,,,,,,,,,,
+academy1,clean,tube,no active local report,,,,,,,,,,,,,,,
+academy1,grid,point,no active local report,,,,,,,,,,,,,,,
+academy1,grid,spot,no active local report,,,,,,,,,,,,,,,
+academy1,grid,rect,no active local report,,,,,,,,,,,,,,,
+academy1,grid,tube,no active local report,,,,,,,,,,,,,,,
+academy1,owner,point,no active local report,,,,,,,,,,,,,,,
+academy1,owner,spot,no active local report,,,,,,,,,,,,,,,
+academy1,owner,rect,no active local report,,,,,,,,,,,,,,,
+academy1,owner,tube,no active local report,,,,,,,,,,,,,,,
+academy1,ownerAA,point,no active local report,,,,,,,,,,,,,,,
+academy1,ownerAA,spot,no active local report,,,,,,,,,,,,,,,
+academy1,ownerAA,rect,no active local report,,,,,,,,,,,,,,,
+academy1,ownerAA,tube,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderAnimation,point,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderAnimation,spot,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderAnimation,rect,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderAnimation,tube,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderStages,point,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderStages,spot,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderStages,rect,no active local report,,,,,,,,,,,,,,,
+academy1,ShaderStages,tube,no active local report,,,,,,,,,,,,,,,
+academy1,CompilerLights,point,no active local report,,,,,,,,,,,,,,,
+academy1,CompilerLights,spot,no active local report,,,,,,,,,,,,,,,
+academy1,CompilerLights,rect,no active local report,,,,,,,,,,,,,,,
+academy1,CompilerLights,tube,no active local report,,,,,,,,,,,,,,,
+academy1,AdditiveLights,point,no active local report,,,,,,,,,,,,,,,56
+academy1,AdditiveLights,spot,no active local report,,,,,,,,,,,,,,,56
+academy1,AdditiveLights,rect,no active local report,,,,,,,,,,,,,,,56
+academy1,AdditiveLights,tube,no active local report,,,,,,,,,,,,,,,56
+academy1,PatchLights,point,no active local report,,,,,,,,,,,,,,,
+academy1,PatchLights,spot,no active local report,,,,,,,,,,,,,,,
+academy1,PatchLights,rect,no active local report,,,,,,,,,,,,,,,
+academy1,PatchLights,tube,no active local report,,,,,,,,,,,,,,,
+academy1,ModelLights,point,no active local report,,,,,,,,,,,,,,,
+academy1,ModelLights,spot,no active local report,,,,,,,,,,,,,,,
+academy1,ModelLights,rect,no active local report,,,,,,,,,,,,,,,
+academy1,ModelLights,tube,no active local report,,,,,,,,,,,,,,,
+academy1,BrushLights,point,no active local report,,,,,,,,,,,,,,,
+academy1,BrushLights,spot,no active local report,,,,,,,,,,,,,,,
+academy1,BrushLights,rect,no active local report,,,,,,,,,,,,,,,
+academy1,BrushLights,tube,no active local report,,,,,,,,,,,,,,,

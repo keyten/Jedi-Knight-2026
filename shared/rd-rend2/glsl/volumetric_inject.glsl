@@ -1445,7 +1445,8 @@ struct FroxelStaticLight
 // Baked light is isotropic; k is shared with the per-lobe sun API.
 vec3 FroxelStaticLobe(in FroxelStaticLight l, in int k)
 {
-	return l.baseline;
+	// Particle lighting reads baseline separately; only scattering changes owner.
+	return u_FroxelCompareSplit.y > 0.5 ? vec3(0.0) : l.baseline;
 }
 
 vec3 FroxelSunLobe(in FroxelStaticLight l, in int k)
@@ -1755,13 +1756,13 @@ void main()
 		vec3 particleStatic, particleSun;
 		if (medium.extinction > 0.0 && temporal == 0.0 && debugView < 20)
 		{
-			particleStatic = FroxelStaticLobe(staticLight, 3);
+			particleStatic = staticLight.baseline;
 			particleSun = FroxelSunLobe(staticLight, 3) + msSunGlobal;
 		}
 		else
 		{
 			FroxelStaticLight l = BakedAndSunLight(pc, pc, 0.0, vec4(g), 0);
-			particleStatic = FroxelStaticLobe(l, 3);
+			particleStatic = l.baseline;
 			particleSun = FroxelSunLobe(l, 3) * mediaT + msSunGlobal;
 		}
 

@@ -20,23 +20,56 @@ const char *directReason = "awaiting view";
 
 const char *fogReason = "awaiting view";
 static bool LocalStaticFogConflict();
+static void PrintFogEmitterConflicts();
+static bool LocalEntityFogConflict();
 
-const char *LocalFogRestriction()
+// Use the same predicates for frame selection and the full diagnostic list.
+// Frame selection stops on the first blocker. Only a report formats the rest.
+const char *LocalFogRestriction(std::string *details = nullptr)
 {
-	if (!r_lightSceneFog->integer) return "disabled";
-	if (r_volumetricFog->integer != 2 || !R_VolumetricFroxelEnabled() || !r_drawfog->integer || !r_depthPrepass->integer ||
-		r_volumetricFogDlightScale->value <= 0) return "requires froxels, depth and dlight scale";
-	if (r_volumetricFogStaticScale->value != 0) return "unsplit baked grid (requires r_volumetricFogStaticScale 0)";
-	if (LocalStaticFogConflict()) return "unsplit material emitters";
-	if (localCookieFailures) return "missing cookie";
+	const char *first = nullptr;
+	auto stop = [&](const char *reason) {
+		if (!first) first = reason;
+		if (!details) return true;
+		if (!details->empty()) *details += ", ";
+		*details += reason;
+		return false;
+	};
+	if (!r_lightSceneFog->integer && stop("disabled")) return first;
+	if (r_volumetricFog->integer != 2 && stop("requires fog mode 2")) return first;
+	if (!R_VolumetricFroxelEnabled() && stop("froxel resources unavailable")) return first;
+	if (!r_drawfog->integer && stop("drawfog disabled")) return first;
+	if (!r_depthPrepass->integer && stop("depth prepass disabled")) return first;
+	if (r_volumetricFogDlightScale->value <= 0 && stop("zero dynamic scattering scale")) return first;
+	if (r_lightSceneFogOwner->integer)
+	{
+		if (r_volumetricFogStaticScale->value != 0 && (!tr.world || !tr.world->volumetricStaticGrid) &&
+			!tr.refdef.resolvedSun.canonical && stop("unsplit solar baseline")) return first;
+		if (R_CompareOff(RC_VOLUMETRICFOG) && stop("froxel comparison disabled")) return first;
+		if ((R_CompareSplit(RC_VOLUMETRICFOG) || R_CompareSplit(RC_VOLUMETRICAREALIGHTS)) &&
+			stop("split fog comparison")) return first;
+		// A valid publication excludes BSP material and automatic LTC candidates.
+		// Model and brush candidates have no authored LightScene source identity.
+		if (LocalEntityFogConflict() && stop("unsplit model or brush emitters")) return first;
+	}
+	else
+	{
+		if (r_volumetricFogStaticScale->value != 0 &&
+			stop("unsplit baked grid (requires r_volumetricFogStaticScale 0)")) return first;
+		if (LocalStaticFogConflict() && stop("unsplit material emitters")) return first;
+	}
+	if (localCookieFailures && stop("missing cookie")) return first;
 	for (const auto &p : localPoints)
 		if ((p.light.areaFlags & LS_FOG) && p.light.cookieLayer >= 0 &&
 			(!R_LightCookiesActive() || ((p.light.areaFlags & LS_RGB) && r_spotLightCookies->integer != 2)))
-			return "cookie disabled";
-	if (!r_dynamiclight->integer || r_vertexLight->integer == 1) return "dynamic lights unavailable";
+		{
+			if (stop("cookie disabled")) return first;
+			break;
+		}
+	if ((!r_dynamiclight->integer || r_vertexLight->integer == 1) && stop("dynamic lights unavailable")) return first;
 	if (localPoints.empty() && (!s_al.active || !r_volumetricAreaLights->integer ||
-		R_CompareOff(RC_VOLUMETRICAREALIGHTS))) return "area disabled";
-	return nullptr;
+		R_CompareOff(RC_VOLUMETRICAREALIGHTS))) stop("area disabled");
+	return first;
 }
 
 const char *DirectRestriction()
@@ -300,6 +333,7 @@ unsigned R_LocalFogHistory(unsigned key, const trRefdef_t *scene)
 	// Reload replaces the immutable source table, including its scales.
 	mix(unsigned(s_localScene->generation));
 	if (r_lightSceneFogScaleEnable->integer) mix(1);
+	if (scene->localFogOwner) mix(0x464f4731u);
 	mix(fogReason == nullptr);
 	mix(r_volumetricAreaLights->integer);
 	mix(R_CompareOff(RC_VOLUMETRICAREALIGHTS));
@@ -335,11 +369,31 @@ void R_LocalSceneReport()
 		directReason ? directReason : "-", s_al.active, r_spotLights->integer,
 		r_volumetricFog->integer, localCookieFailures, localMilliseconds, int(reusedLocalRanking));
 	if (!s_localScene) {
-		ri.Printf(PRINT_ALL, "LightScene fog/shadows: no active publication\n");
+		ri.Printf(PRINT_ALL, "LightScene fog/shadows: no active publication; legacy static scattering\n");
 		return;
 	}
 	ri.Printf(PRINT_ALL, "LightScene fog local=%s directional=legacy shadows=%d full bake unchanged\n",
 		fogReason ? fogReason : "scene", r_lightSceneShadows->integer);
+	ri.Printf(PRINT_ALL, "Static fog owner=%s configuredGridScale=%g fogScaleEnable=%d\n",
+		fogReason ? "legacy or disabled" : r_lightSceneFogOwner->integer ? "LightScene" : "LightScene (legacy guards)",
+		r_volumetricFogStaticScale->value, r_lightSceneFogScaleEnable->integer);
+	std::string blockers;
+	LocalFogRestriction(&blockers);
+	ri.Printf(PRINT_ALL, "Fog blockers=%s\n", blockers.empty() ? "none" : blockers.c_str());
+	PrintFogEmitterConflicts();
+	ri.Printf(PRINT_ALL, "Fog prerequisites: requested=%d mode=%d resources=%d draw=%d depth=%d dlightScale=%g dynamic=%d vertex=%d area=%d compareOff=%d\n",
+		r_lightSceneFog->integer, r_volumetricFog->integer, int(R_VolumetricFroxelEnabled()), r_drawfog->integer,
+		r_depthPrepass->integer, r_volumetricFogDlightScale->value, r_dynamiclight->integer, r_vertexLight->integer,
+		s_al.active && r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS), R_CompareOff(RC_VOLUMETRICFOG));
+	int allowed[4]{}, channelOff[4]{}, zero[4]{};
+	for (const auto &s : s_localScene->sources)
+	{
+		const int shape = s.kind == "rect" ? 0 : s.kind == "tube" ? 1 : s.kind == "spot" ? 3 : 2;
+		if (!s.channels[LightScene::Fog]) ++channelOff[shape];
+		else if (LocalFogScale(s) == 0) ++zero[shape];
+		else ++allowed[shape];
+	}
+	R_PrintLocalFogUpload();
 	if (localMilliseconds > 0 && R_LightSceneDiagnosticsAllowed() && (r_lightSceneFog->integer || r_lightSceneShadows->integer))
 		for (const auto &s : s_localScene->sources)
 		{
@@ -366,6 +420,7 @@ void R_LocalSceneReport()
 	for (int i = 0; i < 4; ++i)
 	{
 		const auto &c = localCounts[i];
+		ri.Printf(PRINT_ALL, "Fog authored %s allowed=%d channelOff=%d zeroScale=%d\n", types[i], allowed[i], channelOff[i], zero[i]);
 		ri.Printf(PRINT_ALL, "Local %s total=%d eligible=%d submitted=%d culled=%d dropped=%d unsupported=%d\n",
 			types[i], c.total, c.visible, c.submitted, c.total-c.visible-c.unsupported,
 			c.visible-c.submitted, c.unsupported);

@@ -58,6 +58,9 @@ def sphere(n):
 class Geometry:
     def __init__(self, world, materials):
         triangles, flags = [], []
+        self.faces = {}
+        self.walls = {}
+        self.world = world
         for i in range(world.world_first, world.world_first+world.world_surface_count):
             s = world.surfs[i]
             shader = s["shader"]
@@ -68,6 +71,8 @@ class Geometry:
             t = world.patch_triangles(i) if s["type"] == 2 else (
                 world.verts["xyz"][idx] if idx is not None else None)
             if t is not None:
+                if hasattr(world, "shader_names"):
+                    self.faces[i] = (len(flags), len(flags)+len(t), world.shader_names[shader])
                 triangles.append(t)
                 flags.extend([f]*len(t))
         self.tri = np.concatenate(triangles).astype("f")
@@ -76,7 +81,8 @@ class Geometry:
         a, b, c = self.tri.transpose(1, 0, 2)
         self.normal = unit(np.cross(b-a, c-a))
         self.sky = np.append((np.array(flags) & bsp.SURF_SKY) != 0, False)
-        self.rho = materials[np.array(flags) & 31]
+        self.material_ids = (np.array(flags) & 31).astype(np.uint8)
+        self.rho = materials[self.material_ids]
 
     def trace(self, p, d):
         if not len(p):
@@ -86,6 +92,12 @@ class Geometry:
         with np.errstate(divide="ignore", invalid="ignore"):
             t = dot(self.tri[hit, 0]-p, n)/dot(n, d)
         return hit, np.where(hit < 0, np.inf, t)
+
+
+def visibility(g, p, d, end=np.inf):
+    """Light transport only. Placement and connectivity use raw Geometry.trace."""
+    masks = getattr(g, "masks", None)
+    return g.trace(p, d) if masks is None else masks.trace(g, p, d, end)
 
 
 def samples(e, p, rect_steps=2):
@@ -163,6 +175,12 @@ def illuminate(g, scene, cookies, p, normals=None):
         i = np.array(tree.query_ball_point(center, radius+extra), dtype=int)
         if not len(i):
             continue
+        if e["kind"] == "tube" and getattr(g, "walls", None) and s["id"] in g.walls:
+            from .tube_surface import integrate
+            result[i] += integrate(g, g.walls[s["id"]], s, p[i], normals[i] if bounce else None)
+            continue
+        if not bounce and e["kind"] == "rect" and getattr(g, "rect_correction", None):
+            result[i] += g.rect_correction(g, s, p[i])
         for d, dist, near, value in samples(e, p[i]):
             if "luminanceNits" in e:
                 value *= np.maximum(0, 1-(near/radius)**4)**2
@@ -177,7 +195,7 @@ def illuminate(g, scene, cookies, p, normals=None):
             flux = value[mask, None]*s["colorY1"]
             if e["kind"] == "spot":
                 flux *= cone(e, -d[mask], cookies)
-            _, t = g.trace(p[j], d[mask])
+            _, t = visibility(g, p[j], d[mask], dist[mask]-.25)
             add(j, d[mask], flux*(t >= dist[mask]-.25)[:, None])
 
     env = scene["environment"]
@@ -189,7 +207,7 @@ def illuminate(g, scene, cookies, p, normals=None):
         for a in (u, -u, v, -v):
             ray = unit(axis+a*np.tan(np.radians(disk["diameterDegrees"]*.5))/np.sqrt(2))
             d = np.broadcast_to(ray, p.shape)
-            hit, _ = g.trace(p, d)
+            hit, _ = visibility(g, p, d)
             add(slice(None), d, g.sky[hit, None]*disk["colorY1"]*(disk["directNormalLux"]/(4*dot(axis, ray))))
     if dome:
         for ray in sphere(16 if bounce else RAYS):
@@ -198,7 +216,7 @@ def illuminate(g, scene, cookies, p, normals=None):
                 continue
             f = 1.4-.6*z if dome["profile"] == "sunny" else (1+2*z)*3/7
             d = np.broadcast_to(ray, p.shape)
-            hit, _ = g.trace(p, d)
+            hit, _ = visibility(g, p, d)
             add(slice(None), d, g.sky[hit, None]*dome["colorY1"]*(4*f*dome["diffuseHorizontalLux"]/(16 if bounce else RAYS)))
     return result
 
@@ -209,7 +227,7 @@ def bake(g, scene, cookies, p, *, direct_scene=None):
     rays = sphere(RAYS)
     start = np.repeat(p, RAYS, axis=0)
     d = np.tile(rays, (len(p), 1))
-    hit, t = g.trace(start, d)
+    hit, t = visibility(g, start, d)
     keep = (hit >= 0) & ~g.sky[hit] & (t > .25) & np.isfinite(t)
     if keep.any():
         h = hit[keep]
@@ -226,7 +244,12 @@ def stats(x):
     return np.round(np.percentile(x, [50, 95, 99]), 6).tolist()
 
 
-def generate(name, files, relocate=False, *, pilot_points=None, output=None):
+def generate(name, files, relocate=False, *, pilot_points=None, output=None, transport=None, alpha=None):
+    if alpha and (output is None or output.resolve() == ROOT.resolve()):
+        raise ValueError("alpha bake requires separate output")
+    dest = (output or ROOT)/name/"lighting"
+    if (dest/"grid.alpha.json").exists() or (alpha and dest.exists() and any(dest.iterdir())):
+        raise ValueError("use a fresh alpha output")
     scene_bytes = (ROOT/(name+".lightscene.json")).read_bytes()
     scene = load_scene(scene_bytes)
     check(scene)
@@ -272,6 +295,11 @@ def generate(name, files, relocate=False, *, pilot_points=None, output=None):
     rho[14] = .8
     material = rho.astype("<f4").tobytes()
     g = Geometry(w, rho)
+    if transport is not None:
+        from .tube_surface import configure
+        if output is None or not relocate:
+            raise ValueError("tube experiment requires separate v2 output")
+        configure(g, scene, transport)
     if relocate:
         from .grid_positions import POSITION, Space, place
         space = Space(lumps, w.shader_cflags)
@@ -285,6 +313,9 @@ def generate(name, files, relocate=False, *, pilot_points=None, output=None):
             raise ValueError("no reliable positions")
         xyz = xyz[keep]+placements["delta"]
         print(name, "excluded", (~keep).sum(), "moved", placements["reason"].astype(bool).sum())
+    if alpha:
+        from .alpha_visibility import Masks
+        g.masks = Masks(g, files, alpha)
     blocks = []
     for i in range(0, len(ids), 4096):
         blocks.append(bake(g, scene, cookies, xyz[i:i+4096]))
@@ -315,6 +346,14 @@ def generate(name, files, relocate=False, *, pilot_points=None, output=None):
     (out/"grid.rho").write_bytes(material)
     (out/"grid.bin").write_bytes(binary)
     (out/"grid.json").write_bytes(json.dumps(manifest, separators=(",", ":")).encode())
+    if transport is not None:
+        receipt = dict(base=sha((out/"grid.json").read_bytes()), transport=transport)
+        (out/"grid.transport.json").write_text(json.dumps(receipt))
+    if alpha:
+        receipt = dict(base=sha((out/"grid.json").read_bytes()), inputs=g.masks.inputs,
+                       signature=g.masks.signature, stats=g.masks.stats)
+        (out/"grid.alpha.json").write_text(json.dumps(receipt, sort_keys=True, indent=2))
+        print(name, g.masks.stats, "fallback", list(g.masks.inputs["fallback"]))
     ref = values[:, 9:]
     for k in [4, 9]:
         pred = np.maximum(0, basis(AXES)[:, :k]@records["sh"][:, :k])
@@ -329,10 +368,14 @@ if __name__ == "__main__":
     parser.add_argument("maps", nargs="+")
     parser.add_argument("--base", type=Path, default=bsp.BASE)
     parser.add_argument("--relocate", action="store_true", help="validate origins and emit grid v2")
+    parser.add_argument("--alpha", choices=("point", "bilinear"))
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--scenes", type=Path, default=ROOT)
     args = parser.parse_args()
+    ROOT = args.scenes
     bsp.BASE = args.base
     assets = bsp.archive_view()
     for key in args.maps:
         if not key.isidentifier() or not key.isascii():
             parser.error("invalid map name")
-        generate(key, assets, args.relocate)
+        generate(key, assets, args.relocate, output=args.output, alpha=args.alpha)

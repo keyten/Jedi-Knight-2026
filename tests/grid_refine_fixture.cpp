@@ -39,6 +39,37 @@ static std::vector<char> readFile(std::string name, int limit, bool)
 	return bytes;
 }
 #include "tr_lightscene_refine.inc"
+
+enum { LS_LSNONE = 255, MAX_LIGHT_STYLES = 64 };
+#include "tr_lightscene_style.inc"
+
+static void testEmptyStyles()
+{
+	struct Record {
+		unsigned char styles[4]{0, 1, 255, 255};
+		unsigned char ambientLight[4][3]{}, directLight[4][3]{};
+	} node;
+	node.ambientLight[0][0] = 100;
+	node.directLight[0][1] = 200;
+	if (!emptyStyleChannels(node)) throw std::runtime_error("empty flicker with lit default");
+	node.ambientLight[1][2] = 1;
+	if (emptyStyleChannels(node)) throw std::runtime_error("styled ambient");
+	node.ambientLight[1][2] = 0;
+	node.directLight[1][0] = 1;
+	if (emptyStyleChannels(node)) throw std::runtime_error("styled directed");
+	node.directLight[1][0] = 0;
+	node.styles[1] = 32;
+	if (!emptyStyleChannels(node)) throw std::runtime_error("empty switchable channel");
+	node.styles[3] = 1;
+	if (emptyStyleChannels(node)) throw std::runtime_error("style after sentinel");
+	node.styles[1] = 64;
+	node.styles[3] = 255;
+	if (emptyStyleChannels(node)) throw std::runtime_error("invalid style");
+	if (hasLitStyleReplacement(true, 0.f) || hasLitStyleReplacement(true, -1.f) ||
+		hasLitStyleReplacement(true, std::nanf("")) || hasLitStyleReplacement(true, .0005f) ||
+		!hasLitStyleReplacement(true, .001f) || !hasLitStyleReplacement(true, .01f) ||
+		!hasLitStyleReplacement(false, 0.f)) throw std::runtime_error("style replacement DC");
+}
 // The fixture runs on the supported little-endian host.
 static int32_t LittleLong(int32_t v) { return v; }
 static float LittleFloat(float v) { return v; }
@@ -522,6 +553,7 @@ static void testRecovery()
 
 int main(int argc, char **argv)
 {
+	testEmptyStyles();
 	if (argc==4 && std::string(argv[1])=="--occlusion-bench") {
 		benchOcclusion(argv[2],argv[3]);
 		return 0;
@@ -576,7 +608,8 @@ int main(int argc, char **argv)
 				catch (const std::exception &) { rejected = true; }
 				checkLayer(rejected);
 			}
-			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true, true, true);
+			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true, true, true,
+				std::string(meta.begin(), meta.end()).find(stripRule) != std::string::npos);
 			if (g.layer.scale > 1) {
 				bool rejected = false;
 				try { loadLayer(root, base, s, w, lookup, count, true, false, true, true); }

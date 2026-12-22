@@ -658,7 +658,7 @@ void R_LtcSelectionStats_f(void)
 		st.dynamicCulled, st.milliseconds);
 }
 
-void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *renderViews, int numRenderViews)
+void R_AddAreaLightsToScene(bool &localFogOwner, const refdef_t *fd, const viewParms_t *const *renderViews, int numRenderViews)
 {
 	s_selectionStats = {};
 	// A loading view can have an active Forward+ pipeline before the map
@@ -690,6 +690,7 @@ void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *render
 	if (s_localScene)
 	{
 		fogReason = LocalFogRestriction();
+		localFogOwner = !fogReason && r_lightSceneFogOwner->integer;
 		std::fill(localVisibility.begin(), localVisibility.end(), "culled or outside light budget");
 		directReason = DirectRestriction();
 		if (directActive != (directReason == nullptr)) localRanking.valid = false;

@@ -51,8 +51,9 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 
 static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
-	bool recover = false, bool first = false)
+	bool recover = false, bool first = false, const float *lattice = nullptr)
 {
+	if (!lattice) lattice = origin;
 	float selected = total >= .25f ? 0 : -1;
 	size_t sunCell = 0;
 	bool resolved = false;
@@ -88,9 +89,9 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		for (int i = 0; i < 3; ++i)
 		{
 			int last = (w.lightGridBounds[i]-1)*int(w.lightGridSize[i])*scale/ticks-1;
-			int ix = std::min(last, int((origin[i]-w.lightGridOrigin[i])/h));
+			int ix = std::min(last, int((lattice[i]-w.lightGridOrigin[i])/h));
 			lo[i] = scale*int(w.lightGridOrigin[i])+ix*ticks;
-			f[i] = (origin[i]-float(lo[i])/scale)/h;
+			f[i] = (lattice[i]-float(lo[i])/scale)/h;
 		}
 		auto cell = std::lower_bound(cells.begin(), cells.end(), lo,
 			[](const Cell &c, const Point &q) { return c.lo < q; });

@@ -792,6 +792,10 @@ extern cvar_t *r_lightSceneObjectSpotPair;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
 extern cvar_t *r_lightSceneGridSparseLevels;
+extern cvar_t *r_lightSceneGridSupportField;
+#ifdef REND2_SP
+extern cvar_t *r_lightSceneGridField;
+#endif
 extern cvar_t *r_lightSceneGridDetail;
 extern cvar_t *r_lightSceneGridHalf;
 extern cvar_t *r_lightSceneGridRect;
@@ -811,7 +815,7 @@ inline bool R_LocalSceneRequested()
 {
 	return r_lightScene && r_lightScene->integer == 2 && r_lightSceneLocal && r_lightSceneLocal->integer == 1;
 }
-extern cvar_t *r_lightSceneShadows, *r_lightSceneFog, *r_lightSceneFogScaleEnable;
+extern cvar_t *r_lightSceneShadows, *r_lightSceneFog, *r_lightSceneFogScaleEnable, *r_lightSceneFogOwner;
 uint64_t R_LocalShadowIdentity(int areaId);
 void R_LocalSceneReport();
 bool R_LocalSceneUnbaked();
@@ -3571,6 +3575,7 @@ typedef struct {
 	int objectSpotSlot[2], objectSpotIndex[2];
 	matrix_t objectSpotVP[2];
 	struct dlight_s	*dlights;
+	bool localFogOwner; // resolved once during front-end scene submission
 	struct emitterScene_s *emitterScene; // immutable per-scene sources; frame allocator lifetime
 	qboolean emitterBonesPrepared; // current posed emitters/casters before shadow view gather
 
@@ -7663,6 +7668,7 @@ int R_ForwardPlusNumShadowSlots(void);
 int R_ForwardPlusShadowSlotLight(int slot);
 int R_ForwardPlusLightShadowSlot(int light);
 int R_GetUboDlights(const trRefdef_t *refdef, int *lightIndexes, int *shadowLayers);
+void R_PrintLocalFogUpload();
 unsigned R_LocalFogHistory(unsigned key, const trRefdef_t *scene);
 int R_GetDlightList(const trRefdef_t *refdef, int *lightIndexes, int *shadowLayers, int maxLights);
 void RB_UpdateForwardPlus(struct gpuFrame_t *frame, const trRefdef_t *refdef);
@@ -7693,7 +7699,7 @@ void R_CreateLtcImages(void);
 void R_LoadAreaLights(const char *mapName);
 void R_InvalidateFogEmitterCache(void);
 void R_ClearAreaLights(void);
-void R_AddAreaLightsToScene(const refdef_t *fd, const viewParms_t *const *views, int numViews);
+void R_AddAreaLightsToScene(bool &localFogOwner, const refdef_t *fd, const viewParms_t *const *views, int numViews);
 void R_LtcSelectionStats_f(void);
 void R_AreaLightsDrawDebug(void);
 void RB_AreaLightsBindTextures(SamplerBindingsWriter& samplers);

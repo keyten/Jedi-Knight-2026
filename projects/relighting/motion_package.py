@@ -26,6 +26,7 @@ def inspect(folder, name, manifest, files):
         cpu.require(base["files"][ext] == digest(grid/("grid."+ext)))
     cpu.require(record["layer"] == digest(grid/"grid.sh1"))
     data = json.loads((grid/"grid.sh1").read_bytes())
+    ag.verify_alpha(grid,base,data)
     checksum = data.pop("sha256")
     cpu.require(checksum == cpu.sha(cpu.encode(data)) and data["inputs"] == base["inputs"]
                 and cpu.sha(cpu.encode(data["settings"])) == record["settings"]
@@ -65,6 +66,7 @@ def main(folder, root):
     target = folder/"rooms5-motion.zip"
     if target.exists():
         raise FileExistsError(target)
+    alpha_count = 0
     temp = target.with_suffix(".partial")
     with zipfile.ZipFile(temp, "w", zipfile.ZIP_DEFLATED, compresslevel=3) as archive:
         for name in sorted(manifest):
@@ -73,12 +75,16 @@ def main(folder, root):
             for ext in ("bin", "pos", "rho", "json", "sh1"):
                 rel = "maps/"+name+"/lighting/grid."+ext
                 archive.write(folder/rel, rel)
+            proof = "maps/"+name+"/lighting/grid.alpha.json"
+            if (folder/proof).is_file():
+                archive.write(folder/proof, proof)
+                alpha_count += 1
             for file in ("full.json", "full-base.json"):
                 archive.write(folder/name/file, "receipts/"+name+"/"+file)
         archive.write(root/"manifest.json", "manifest.json")
         archive.write(folder/"campaign.json", "receipts/campaign.json")
     with zipfile.ZipFile(temp) as archive:
-        cpu.require(len(archive.namelist()) == 274 and archive.testzip() is None)
+        cpu.require(len(archive.namelist()) == 274+alpha_count and archive.testzip() is None)
     temp.replace(target)
     print(target, target.stat().st_size, digest(target))
 

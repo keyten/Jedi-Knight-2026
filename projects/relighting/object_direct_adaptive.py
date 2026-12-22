@@ -72,7 +72,7 @@ def gpu_reference(oracle, layer, key, pairs):
         target = [512, 448, 1802]
     else:
         delta = oracle.scene["sources"][index]["emitter"]["center"]-positions
-        visible = oracle.g.trace(positions, ag.bg.unit(delta))[1] >= np.linalg.norm(delta, axis=1)-.25
+        visible = ag.bg.visibility(oracle.g, positions, ag.bg.unit(delta), np.linalg.norm(delta, axis=1)-.25)[1] >= np.linalg.norm(delta, axis=1)-.25
         masks = np.repeat(visible[:, None], 4, axis=1)
         target = [-4836, 1088, 560]
     for q, p, sh, mask in zip(order, positions, pairs[:,1], masks):
@@ -86,6 +86,7 @@ def prepare(name, grids, root, output, files, manifest, reference=False):
     oracle = ag.Scene(name, root, grids, files, None, manifest)
     sh1 = (src/"grid.sh1").read_bytes()
     data = json.loads(sh1)
+    ag.cpu.require(data["settings"].get("alphaVisibility") == oracle.alpha_hash)
     settings = ag.cpu.sha(ag.cpu.encode(data["settings"]))
     layer = ag.cpu.load(src/"grid.sh1", oracle.identity, oracle.layout, oracle.coarse, settings)
     if layer is None or not layer[1]:
@@ -102,6 +103,8 @@ def prepare(name, grids, root, output, files, manifest, reference=False):
     shutil.copyfile(scene, maps/scene.name)
     for suffix in ("json", "bin", "pos", "rho"):
         shutil.copyfile(src/("grid."+suffix), dest/("grid."+suffix))
+    if oracle.alpha_hash:
+        shutil.copyfile(src/"grid.alpha.json", dest/"grid.alpha.json")
     (dest/"grid.sh1").write_bytes(sh1)
     (dest/"grid.od1").write_bytes(legacy)
     (dest/"grid.od2").write_bytes(blob)

@@ -1,0 +1,77 @@
+map,case,shape,reason,owner,gridScale,allowed,channelOff,zeroScale,eligibleAllChannels,sceneSubmittedAllChannels,frontCulled,frontDropped,volumeCandidates,flagsOrArea,outside,pendingShadow,uploaded,allVolumeRecords
+taspir1,installed,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,installed,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,12,0,0,12,12,0,0,12,12,0,0,0,36
+taspir1,installed,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,225,586,0,458,64,348,394,64,64,0,0,0,36
+taspir1,installed,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,0.1,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,clean,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,clean,spot,scene,LightScene (legacy guards),0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,clean,rect,scene,LightScene (legacy guards),0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,clean,tube,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,grid,point,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,grid,spot,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,12,0,0,12,12,0,0,12,12,0,0,0,
+taspir1,grid,rect,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,225,586,0,458,64,348,394,64,64,0,0,0,
+taspir1,grid,tube,unsplit baked grid (requires r_volumetricFogStaticScale 0),legacy or disabled,1,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,owner,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,owner,spot,scene,LightScene,1,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,owner,rect,scene,LightScene,1,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,owner,tube,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ownerAA,point,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ownerAA,spot,scene,LightScene,1,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,ownerAA,rect,scene,LightScene,1,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,ownerAA,tube,scene,LightScene,1,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderAnimation,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderAnimation,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,ShaderAnimation,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,ShaderAnimation,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderStages,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ShaderStages,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,ShaderStages,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,ShaderStages,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,CompilerLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,CompilerLights,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,CompilerLights,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,CompilerLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,AdditiveLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,AdditiveLights,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,AdditiveLights,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,AdditiveLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,PatchLights,point,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,PatchLights,spot,scene,LightScene,0,12,0,0,12,12,0,0,12,0,0,0,12,43
+taspir1,PatchLights,rect,scene,LightScene,0,225,586,0,458,64,348,394,64,32,1,0,31,43
+taspir1,PatchLights,tube,scene,LightScene,0,0,0,0,0,0,0,0,0,0,0,0,0,43
+taspir1,ModelLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,ModelLights,spot,unsplit model or brush emitters,legacy or disabled,0,12,0,0,12,12,0,0,12,12,0,0,0,36
+taspir1,ModelLights,rect,unsplit model or brush emitters,legacy or disabled,0,225,586,0,458,64,348,394,64,64,0,0,0,36
+taspir1,ModelLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,36
+taspir1,BrushLights,point,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,BrushLights,spot,unsplit model or brush emitters,legacy or disabled,0,12,0,0,12,12,0,0,12,12,0,0,0,
+taspir1,BrushLights,rect,unsplit model or brush emitters,legacy or disabled,0,225,586,0,458,64,348,394,64,64,0,0,0,
+taspir1,BrushLights,tube,unsplit model or brush emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyShaderAnimation,point,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyShaderAnimation,spot,unsplit material emitters,legacy or disabled,0,12,0,0,12,12,0,0,12,12,0,0,0,
+taspir1,legacyShaderAnimation,rect,unsplit material emitters,legacy or disabled,0,225,586,0,458,64,348,394,64,64,0,0,0,
+taspir1,legacyShaderAnimation,tube,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyShaderStages,point,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyShaderStages,spot,unsplit material emitters,legacy or disabled,0,12,0,0,12,12,0,0,12,12,0,0,0,
+taspir1,legacyShaderStages,rect,unsplit material emitters,legacy or disabled,0,225,586,0,458,64,348,394,64,64,0,0,0,
+taspir1,legacyShaderStages,tube,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyCompilerLights,point,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyCompilerLights,spot,unsplit material emitters,legacy or disabled,0,12,0,0,12,12,0,0,12,12,0,0,0,
+taspir1,legacyCompilerLights,rect,unsplit material emitters,legacy or disabled,0,225,586,0,458,64,348,394,64,64,0,0,0,
+taspir1,legacyCompilerLights,tube,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyAdditiveLights,point,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyAdditiveLights,spot,unsplit material emitters,legacy or disabled,0,12,0,0,10,10,2,0,10,10,0,0,0,
+taspir1,legacyAdditiveLights,rect,unsplit material emitters,legacy or disabled,0,225,586,0,394,64,412,330,64,64,0,0,0,
+taspir1,legacyAdditiveLights,tube,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyPatchLights,point,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyPatchLights,spot,unsplit material emitters,legacy or disabled,0,12,0,0,10,10,2,0,10,10,0,0,0,
+taspir1,legacyPatchLights,rect,unsplit material emitters,legacy or disabled,0,225,586,0,392,64,414,328,64,64,0,0,0,
+taspir1,legacyPatchLights,tube,unsplit material emitters,legacy or disabled,0,0,0,0,0,0,0,0,0,0,0,0,0,
+taspir1,legacyModelLights,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,42
+taspir1,legacyModelLights,spot,scene,LightScene (legacy guards),0,12,0,0,10,10,2,0,10,0,0,0,10,42
+taspir1,legacyModelLights,rect,scene,LightScene (legacy guards),0,225,586,0,394,64,412,330,64,55,1,0,8,42
+taspir1,legacyModelLights,tube,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,42
+taspir1,legacyBrushLights,point,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,18
+taspir1,legacyBrushLights,spot,scene,LightScene (legacy guards),0,12,0,0,10,10,2,0,10,0,0,0,10,18
+taspir1,legacyBrushLights,rect,scene,LightScene (legacy guards),0,225,586,0,394,64,412,330,64,55,1,0,8,18
+taspir1,legacyBrushLights,tube,scene,LightScene (legacy guards),0,0,0,0,0,0,0,0,0,0,0,0,0,18

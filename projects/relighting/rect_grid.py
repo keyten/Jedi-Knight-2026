@@ -79,18 +79,38 @@ def build(args):
     name = args.map
     cpu.require(len(manifest)==34 and name in manifest)
     maps = args.source/"maps"
-    folder = maps/name/"lighting"
     scene = ag.Scene(name,args.root,maps,fs,None,manifest)
+    write_layer(scene, name, args.source, args.output, start)
+
+
+def write_layer(scene, name, root, output, start=None):
+    if start is None:
+        start = time.perf_counter()
+    folder = root/'maps'/name/'lighting'
     path = folder/"grid.sh1"
     data = json.loads(path.read_bytes())
     sha = data.pop("sha256")
-    receipt = json.loads((args.source/name/"full.json").read_bytes())
+    receipt = json.loads((root/name/"full.json").read_bytes())
     cpu.require(sha==cpu.sha(cpu.encode(data)) and digest(path)==receipt["layer"] and
                 data["inputs"]==scene.identity and data["settings"]["half"]==1)
+    cpu.require(data["settings"].get("alphaVisibility")==scene.alpha_hash)
+    target = output/name
+    target.mkdir(parents=True)
+    emit(scene, folder, data, sha, target, start)
+
+
+def emit(scene, folder, data, sha, target, start):
+    from .strip_policy import SIGNATURE
+    if getattr(scene, "strip_signature", None) or data["settings"].get("rectIntegral") == SIGNATURE:
+        cpu.require(getattr(scene, "strip_signature", None) == data["settings"].get("rectIntegral"))
     points = np.array(data["levels"][7][1])+.25
     i = choose(scene.scene["sources"],points)
     source = scene.scene["sources"][i]
     e = source["emitter"]
+    if getattr(scene, "strip_signature", None):
+        # RX01 evaluates area4 at runtime. Its selected lamp must use that rule.
+        from .strip_policy import RULE
+        cpu.require(max(e["size"]) <= RULE["aspectGreaterThan"]*min(e["size"]))
     _,p,_ = arrays(folder,json.loads((folder/"grid.json").read_bytes()),data)
     # Only the direct, occluded SH contribution. Bounce stays in the residual.
     ids = np.flatnonzero(distance(e,p)<12)
@@ -104,9 +124,9 @@ def build(args):
                 *source["colorY1"],*e["size"],e["luminanceNits"],source["rangeWorld"]])
     blob = encode(meta,tri,rows)
     decode(blob,scene.identity,sha,len(p))
-    target = args.output/name
-    target.mkdir(parents=True)
     write(target/"grid.rx1",blob)
+    if not start:
+        return
     meta.update(sha256=cpu.sha(blob),bytes=len(blob),seconds=round(time.perf_counter()-start,2))
     write(target/"rect.json",cpu.encode(meta))
     print(meta)

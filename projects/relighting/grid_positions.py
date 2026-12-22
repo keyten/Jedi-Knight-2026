@@ -68,7 +68,7 @@ def open_segment(brushes, delta):
     return True
 
 
-def place(space, geometry, points):
+def place(space, geometry, points, *, reasons=None):
     keep = np.zeros(len(points), bool)
     records = np.zeros(len(points), POSITION)
     # Reverse rays also catch tessellated faces without a matching brush.
@@ -79,6 +79,8 @@ def place(space, geometry, points):
     for j, point in enumerate(points):
         brushes = list(space.nearby(point, 2.01))
         if any(d.max() < -1e-6 for _, d in brushes):
+            if reasons is not None:
+                reasons[j] = "inside-solid-brush"
             continue
         normals = [n[d.argmax()] for n, d in brushes if d.max() <= .01]
         for hit in hits.reshape(-1, 6)[j, contacts[j]]:
@@ -86,6 +88,8 @@ def place(space, geometry, points):
         cluster, area = space.leaf(point)[:2]
         if not normals:
             keep[j] = cluster >= 0 and area >= 0
+            if reasons is not None:
+                reasons[j] = "free" if keep[j] else "invalid-leaf"
             continue
         # A valid direction must lead into open space for two units. Never
         # choose between opposing free sides of a sheet by light or clearance.
@@ -111,13 +115,21 @@ def place(space, geometry, points):
                     candidates.append((v, length, leaf[1]))
                     break
         if not candidates or len({c[2] for c in candidates}) != 1:
+            if reasons is not None:
+                reasons[j] = "no-connected-displacement" if not candidates else "ambiguous-area"
             continue
         if cluster >= 0 and area != candidates[0][2]:
+            if reasons is not None:
+                reasons[j] = "changed-area"
             continue
         vectors = np.array([c[0] for c in candidates])
         if (vectors @ vectors.T < -1e-5).any():
+            if reasons is not None:
+                reasons[j] = "ambiguous-side"
             continue
         v, length, _ = candidates[0]
         records[j] = (v*length, 1 if any(n @ v > .99999 for n in normals) else 2)
         keep[j] = True
+        if reasons is not None:
+            reasons[j] = "relocated"
     return keep, records

@@ -297,6 +297,8 @@ def froxel_case(prog, slices, tile, seed):
         depth = math.exp(rng.uniform(math.log(4), math.log(3600)))
         lights.append(([rng.uniform(-1.1, 1.1) * depth, rng.uniform(-.7, .7) * depth, -depth],
                        rng.choice([rng.uniform(2, 24), rng.uniform(100, 700)])))
+    # Distinct overlapping point lights exceed the production list cap.
+    lights.extend([([0.0, 0.0, -100.0], 300.0)] * 36)
     ranges = []
     for k, (eye, radius) in enumerate(lights):
         r = froxel_range(eye, radius, p, width, height, near, far, slices, tile)
@@ -304,7 +306,9 @@ def froxel_case(prog, slices, tile, seed):
             r.update(light=k, eye=eye, radius=radius)
             ranges.append(r)
 
-    records = b''.join(struct.pack('4I4f', r['x0'] | r['x1'] << 16, r['y0'] | r['y1'] << 16,
+    # std430 LightRange also carries a plane and five shape vec4s.
+    # Zero those fields for spheres, matching froxelGpuRange_t.
+    records = b''.join(struct.pack('=4I4f96x', r['x0'] | r['x1'] << 16, r['y0'] | r['y1'] << 16,
                                    r['z0'] | r['z1'] << 16, r['light'] | 1 << 16,
                                    *r['eye'], r['radius']) for r in ranges)
     capacity = num_clusters * 32
@@ -322,7 +326,7 @@ def froxel_case(prog, slices, tile, seed):
     for b in (list_buf, range_buf, counter_buf):
         gl('glDeleteBuffers', None, I, C.POINTER(U))(1, C.byref(b))
 
-    cpu_refs = gpu_refs = 0
+    cpu_refs = gpu_refs = saturated = 0
     for c in range(num_clusters):
         x, y, z = c % tiles_x, (c // tiles_x) % tiles_y, c // (tiles_x * tiles_y)
         boxed = [r for r in ranges if r['x0'] <= x <= r['x1'] and r['y0'] <= y <= r['y1'] and r['z0'] <= z <= r['z1']]
@@ -331,6 +335,8 @@ def froxel_case(prog, slices, tile, seed):
         first, count = header & 0xffffff, header >> 24
         assert count <= 32 and (count == 0 or num_clusters <= first < num_clusters + used)
         gpu = list(raw[first:first + count]) if count else []
+        saturated += count == 32 and len(boxed) > 32
+        assert len(set(gpu)) == count
         it = iter([r['light'] for r in boxed])
         assert all(any(light == candidate for candidate in it) for light in gpu), (c, gpu, cpu)
         if z == slices - 1:
@@ -350,6 +356,7 @@ def froxel_case(prog, slices, tile, seed):
             assert all(light in gpu for light in reaching), (c, reaching, gpu)
         cpu_refs += len(cpu)
         gpu_refs += count
+    assert saturated > 0, 'fixture did not exercise the per-cluster cap'
     return num_clusters, len(ranges), cpu_refs, gpu_refs
 
 

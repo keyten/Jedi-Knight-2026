@@ -98,7 +98,7 @@ layout(std140) uniform VolumetricFog
 
 	// r_<feature>Compare split screen of the media (tr_compare.cpp): x = froxel column of the split
 	// line (-1 none); mask bit RC_x: that feature is the original in the columns left of it
-	vec4 u_FroxelCompareSplit;
+	vec4 u_FroxelCompareSplit; // y = LightScene owns static medium scattering
 	ivec4 u_FroxelCompareMask;
 };
 
