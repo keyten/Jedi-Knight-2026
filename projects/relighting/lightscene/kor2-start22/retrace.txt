@@ -1,0 +1,29 @@
+0 weight 0.12525558471679688 row None maxabs(full,residual,OD02) None
+1 weight 0.056934356689453125 row None maxabs(full,residual,OD02) None
+2 weight 0.2755622863769531 row None maxabs(full,residual,OD02) None
+3 weight 0.12525558471679688 row None maxabs(full,residual,OD02) None
+4 weight 0.08958816528320312 row 49603 maxabs(full,residual,OD02) [np.float32(0.0), np.float32(0.0), np.float32(0.0)]
+5 weight 0.040721893310546875 row 49604 maxabs(full,residual,OD02) [np.float32(0.0), np.float32(0.0), np.float32(0.0)]
+6 weight 0.19709396362304688 row 49653 maxabs(full,residual,OD02) [np.float32(0.0), np.float32(0.0), np.float32(0.0)]
+7 weight 0.08958816528320312 row 49654 maxabs(full,residual,OD02) [np.float32(0.0), np.float32(0.0), np.float32(0.0)]
+legacy GPU-format DC RGB [0.07209028 0.05751244 0.03970057] Y 0.05932567256424518 L2 support 0.4169921875
+full retrace [[0. 0. 0.]
+ [0. 0. 0.]
+ [0. 0. 0.]
+ [0. 0. 0.]
+ [0. 0. 0.]
+ [0. 0. 0.]
+ [0. 0. 0.]
+ [0. 0. 0.]
+ [0. 0. 0.]]
+bounce-vault [14112, -848, -2172] direct SH0 [0. 0. 0.]
+fire-472 [ 3837.  2755. -2300.] direct SH0 [0. 0. 0.]
+fire-473 [ 3837.  3325. -2300.] direct SH0 [0. 0. 0.]
+fire-474 [ 3709.  2627. -2284.] direct SH0 [0. 0. 0.]
+fire-475 [ 3709.  3453. -2284.] direct SH0 [0. 0. 0.]
+fire-476 [ 2911.  3580. -2260.] direct SH0 [0. 0. 0.]
+fire-477 [ 2911.  2500. -2260.] direct SH0 [0. 0. 0.]
+fire-478 [ 3136.  2872. -2368.] direct SH0 [0. 0. 0.]
+fire-479 [ 3424.  2872. -2368.] direct SH0 [0. 0. 0.]
+fire-480 [ 3136.  3208. -2368.] direct SH0 [0. 0. 0.]
+fire-481 [ 3424.  3208. -2368.] direct SH0 [0. 0. 0.]
