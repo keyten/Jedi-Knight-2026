@@ -59,7 +59,7 @@ def verify(root, files):
 
 
 class Scene:
-    def __init__(self, name, root, out, files, targets, manifest):
+    def __init__(self, name, root, out, files, targets, manifest, *, include_empty_styles=False):
         src = root/"maps"
         transport = manifest[name].get("tubeTransport")
         if targets is not None:
@@ -67,7 +67,8 @@ class Scene:
             offsets = np.array(list(product(range(-160, 161, 32), repeat=3)))
             pts = (np.array(targets)[:, None]+offsets).reshape(-1, 3)
             with patch.object(bg, "ROOT", src):
-                bg.generate(name, files, relocate=True, pilot_points=pts, output=out, transport=transport)
+                bg.generate(name, files, relocate=True, pilot_points=pts, output=out,
+                            transport=transport, include_empty_styles=include_empty_styles)
         folder = out/name/"lighting"
         raw = bg.bsp.read_member(files, "maps/"+name+".bsp")
         self.layout, self.coarse, self.identity = cpu.base(
@@ -102,9 +103,10 @@ class Scene:
                 raise ValueError("tube transport mismatch")
             configure(self.g, self.scene, transport)
             self.transport_hash = cpu.sha(cpu.encode(transport))
-        styles = np.frombuffer(lumps[15], "u1").reshape(-1, 30)[np.frombuffer(lumps[17], "<u2"), 24:28]
-        self.styles = np.where(styles[:, 0] == 255, 0,
-                               np.where((styles == [0, 255, 255, 255]).all(1), 1, -1))
+        records = np.frombuffer(lumps[15], "u1").reshape(-1, 30)[np.frombuffer(lumps[17], "<u2")]
+        styles = records[:, 24:28]
+        compatible = bg.empty_style_nodes(records) if include_empty_styles else (styles == [0, 255, 255, 255]).all(1)
+        self.styles = np.where(styles[:, 0] == 255, 0, np.where(compatible, 1, -1))
         self.clear = lru_cache(16384)(self._clear)
         self.region = lru_cache(4096)(self._region)
         self.line = lru_cache(65536)(self._line)

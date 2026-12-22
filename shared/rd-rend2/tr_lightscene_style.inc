@@ -1,9 +1,11 @@
 // The default channel may contain baked light. Every additional named
 // channel must be empty at full modulation, independently of the live curve.
+enum class StyleChannels { Empty, Live, Invalid };
+
 template <typename Record>
-static bool emptyStyleChannels(const Record &node)
+static StyleChannels classifyStyleChannels(const Record &node)
 {
-	bool ended = false;
+	bool ended = false, live = false;
 	for (unsigned slot = 0; slot < sizeof(node.styles); ++slot)
 	{
 		const unsigned style = node.styles[slot];
@@ -12,12 +14,18 @@ static bool emptyStyleChannels(const Record &node)
 			ended = true;
 			continue;
 		}
-		if (ended || style >= MAX_LIGHT_STYLES) return false;
+		if (ended || style >= MAX_LIGHT_STYLES) return StyleChannels::Invalid;
 		if (style == 0) continue;
 		for (int c = 0; c < 3; ++c)
-			if (node.ambientLight[slot][c] || node.directLight[slot][c]) return false;
+			live |= node.ambientLight[slot][c] || node.directLight[slot][c];
 	}
-	return true;
+	return live ? StyleChannels::Live : StyleChannels::Empty;
+}
+
+template <typename Record>
+static bool emptyStyleChannels(const Record &node)
+{
+	return classifyStyleChannels(node) == StyleChannels::Empty;
 }
 
 static bool hasLitStyleReplacement(bool emptyStyles, float dc)

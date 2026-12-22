@@ -458,6 +458,13 @@ void report()
 			g.confidence, int(g.accepted), g.rejected, g.insufficient, g.queries-g.characters-g.models);
 }
 
+static float guardConfidence(float ratio)
+{
+	if (!(ratio > 0) || !std::isfinite(ratio)) return 0;
+	const float t = Com_Clamp(0.f, 1.f, 2.f - fabsf(log2f(ratio)));
+	return t*t*(3-2*t);
+}
+
 bool guard(Grid &g, const trRefEntity_t &ent, uintptr_t key, const float *origin,
 	float legacy, float energy, float support)
 {
@@ -466,12 +473,7 @@ bool guard(Grid &g, const trRefEntity_t &ent, uintptr_t key, const float *origin
 	g.legacy = legacy;
 	g.reconstructed = energy;
 	g.ratio = legacy >= .001f ? energy/legacy : -1.f;
-	g.confidence = 0;
-	if (g.ratio > 0 && std::isfinite(g.ratio))
-	{
-		float t = Com_Clamp(0.f, 1.f, 2.f - fabsf(log2f(g.ratio)));
-		g.confidence = t*t*(3-2*t);
-	}
+	g.confidence = guardConfidence(g.ratio);
 	// A partial replacement cannot reproduce multipoint lighting and diffuse IBL.
 	// Keep the previous whole-receiver choice in the transition band.
 	if (g.history.size() >= 2*MAX_REFENTITIES)
@@ -520,15 +522,43 @@ static trace_t visibility(const float *origin, const float *end, bool first = fa
 #include "tr_lightscene_refine_sample.inc"
 #include "tr_lightscene_lower_sample.inc"
 
-bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split, SparseObjectSample *pair = nullptr)
+static bool authoritativePolicy()
+{
+#ifdef REND2_SP
+	return r_lightSceneGridAuthoritative->integer != 0;
+#else
+	return false;
+#endif
+}
+
+struct SampleTrace {
+	const char *status = "accepted";
+	float base = 0, refined = 0, support = 0;
+	float step = -1, minSupport = .25f;
+	float dc = -1, legacy = -1, legacyWeight = 0;
+	bool recovery = false, boundary = false, liveStyle = false;
+};
+
+bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split,
+	SparseObjectSample *pair, SampleTrace &result)
 {
 	auto &g = current;
 	const world_t &w = *tr.world;
 	const float *origin = ent.e.renderfx & RF_LIGHTING_ORIGIN ? ent.e.lightingOrigin : ent.e.origin;
 	const vec3_t y709 = {.2126f, .7152f, .0722f};
 	const bool log = r_lightSceneGridTrace->integer && (ent.e.ghoul2 || key == ~uintptr_t(0));
-	if (log) ri.Printf(PRINT_ALL, "GridStart %d %p %d %g %g %g\n", tr.frameCount, ent.e.ghoul2,
+	if (log) ri.Printf(PRINT_ALL, "GridStart %d %p %d %.9g %.9g %.9g\n", tr.frameCount, ent.e.ghoul2,
 		ent.e.hModel, origin[0], origin[1], origin[2]);
+	const bool authoritative = authoritativePolicy();
+	const bool guardRequested = r_lightSceneGridGuard->integer != 0;
+	const bool guarded = guardRequested && !authoritative;
+	const bool audit = (R_SceneGridAuditEnabled() || (authoritative && guardRequested)) &&
+		(log || key == ~uintptr_t(0));
+	result.minSupport = guarded || authoritative || !g.positions.empty() ? .25f : .05f;
+	const auto stop = [&](const char *reason) {
+		result.status = reason;
+		return false;
+	};
 	vec3_t face, exterior[9]{}, exteriorResidual[9]{};
 	float exteriorSupport = 0;
 	float blend = 0;
@@ -538,7 +568,8 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		VectorCopy(origin,face);
 		face[2] = w.lightGridOrigin[2];
 		if (!sampleLowerBoundary(g.lowerBoundary,w,origin,face,exterior,split ? exteriorResidual : nullptr,
-			exteriorSupport)) return false;
+			exteriorSupport)) return stop("lower-boundary-unavailable");
+		result.boundary = true;
 		lattice = face;
 		blend = ramp((face[2]-origin[2])/LowerBoundary::Step);
 	}
@@ -547,11 +578,11 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	for (int i = 0; i < 3; ++i)
 	{
 		float x = (lattice[i]-w.lightGridOrigin[i])*w.lightGridInverseSize[i];
-		if (!(x >= 0 && x <= w.lightGridBounds[i]-1)) return false;
+		if (!std::isfinite(x)) return stop("nonfinite-origin");
+		if (x < 0 || x > w.lightGridBounds[i]-1) return stop("outside-grid");
 		cell[i] = std::min(int(x), w.lightGridBounds[i]-2);
 		fraction[i] = x-cell[i];
 	}
-	const bool guarded = r_lightSceneGridGuard->integer != 0;
 	const bool probes = w.entityGridL1 && w.entityGridAmbient && R_EntityLightProbesWanted() && !R_CompareOff(RC_ENTITYLIGHTGRID);
 	float residual[9][3]{}, sum[9][3]{}, total = 0, legacy = 0, valid = 0;
 	bool emptyStyles = false;
@@ -574,19 +605,29 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		if (style[0] == LS_LSNONE) continue;
 		if (style[0] || style[1] != LS_LSNONE || style[2] != LS_LSNONE || style[3] != LS_LSNONE)
 		{
-			if (!r_lightSceneGridEmptyStyles->integer || !emptyStyleChannels(legacyNode))
+			const auto channels = classifyStyleChannels(legacyNode);
+			if (channels != StyleChannels::Empty || (!authoritative && !r_lightSceneGridEmptyStyles->integer))
 			{
 				++g.styles;
-				return false;
+				result.liveStyle = channels == StyleChannels::Live;
+				if (log) ri.Printf(PRINT_ALL, "GridStyle %d %d %.9g %u %u %u %u\n", mask, index, weight,
+					style[0], style[1], style[2], style[3]);
+				return stop(channels == StyleChannels::Live ? "live-style" :
+					channels == StyleChannels::Invalid ? "invalid-style" : "empty-style-disabled");
 			}
 			emptyStyles = true;
 		}
-		if (guarded && probes && w.entityGridEnergy)
+		if ((guarded || audit) && probes && w.entityGridEnergy)
 		{
 			legacy += weight*w.entityGridEnergy[index];
 			valid += weight;
 		}
-		if (blend==1 || g.lookup[index] < 0) continue;
+		if (blend==1 || g.lookup[index] < 0) {
+			if (log && blend < 1)
+				ri.Printf(PRINT_ALL, "GridMissing %d %d %.9g emptyStyle=%d\n", mask, index, weight,
+					int(style[0] || style[1] != LS_LSNONE));
+			continue;
+		}
 		if (!g.positions.empty())
 			VectorAdd(end, g.positions[g.lookup[index]].delta, end);
 		const bool fast = rayCache();
@@ -617,11 +658,18 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 					residual[k][c] += weight*g.split[g.lookup[index]].sh[k][c];
 		if (pair) pair->add(g.lookup[index], weight, pair->direct);
 		total += weight;
+		result.base = total;
 	}
-	if (blend<1 && !g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr,
-		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice);
+	result.step = total >= result.minSupport ? 0 : -1;
+	if (blend<1 && !g.layer.nodes.empty()) result.step = refine(g, w, origin, sum, total, log, split ? residual : nullptr,
+		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice, &result.recovery);
+	result.refined = result.support = total;
+	if (audit) {
+		result.legacyWeight = valid;
+		result.legacy = valid > 0 ? legacy/valid : R_StaticGridEnergy(ent);
+	}
 	if (lattice != origin) {
-		if (blend<1 && total<.25f) return false;
+		if (blend<1 && total<.25f) return stop("lower-boundary-inner-support");
 		total = (1-blend)*total+blend*exteriorSupport;
 		for (int j=0; j<9; ++j) {
 			VectorScale(sum[j],1-blend,sum[j]);
@@ -632,17 +680,18 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 			}
 		}
 	}
+	result.support = total;
+	const float sceneScale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
+	result.dc = total >= result.minSupport ? .282094792f * (sceneScale/total) * DotProduct(sum[0], y709) : -1.f;
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
-		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
-	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
-	{ ++g.insufficient; if (key == ~uintptr_t(0)) g.support = total; return false; }
+		total > 0 ? .282094792 * sceneScale*DotProduct(sum[0], y709)/total : 0.);
+	if (total < result.minSupport)
+	{ ++g.insufficient; if (key == ~uintptr_t(0)) g.support = total; return stop("insufficient-visible-support"); }
 	// Convert the positive Cartesian basis into ReflectedEntityLight's
 	// signed m=-l..l order. E/pi is already convolved.
-	const float scale = (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)/total;
-	// Check full SH before OD02 can select a residual. Missing or dark
-	// authored light keeps the original whole-receiver fallback.
-	const float reconstructed = .282094792f * scale * DotProduct(sum[0], y709);
-	if (!hasLitStyleReplacement(emptyStyles, reconstructed))
+	const float scale = sceneScale/total;
+	const float reconstructed = result.dc;
+	if (!authoritative && !hasLitStyleReplacement(emptyStyles, reconstructed))
 	{
 		++g.styleDark;
 		if (key == ~uintptr_t(0))
@@ -650,7 +699,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 			g.support = total;
 			g.reconstructed = reconstructed;
 		}
-		return false;
+		return stop("style-dark");
 	}
 	if (log && key == ~uintptr_t(0))
 	{
@@ -670,7 +719,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	{
 		if (probes) legacy = valid > 0 ? legacy/valid : 0;
 		else legacy = R_StaticGridEnergy(ent);
-		if (!guard(g, ent, key, origin, legacy, reconstructed, total)) return false;
+		if (!guard(g, ent, key, origin, legacy, reconstructed, total)) return stop("energy-guard");
 	}
 	static constexpr int order[] = {0,-2,3,-1,4,-5,6,-7,8};
 	for (int k = 0; k < 9; ++k)
@@ -703,12 +752,26 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	if (ent.e.ghoul2) ++g.characters; else ++g.models;
 	return true;
 }
+static void reportSample(const SampleTrace &result, const trRefEntity_t &ent, const char *path, bool audit)
+{
+	ri.Printf(PRINT_ALL, "GridResult %s path=%s base=%.9g refined=%.9g support=%.9g min=%.9g step=%g recovery=%d boundary=%d dc=%.9g\n",
+		result.status, path, result.base, result.refined, result.support, result.minSupport, result.step,
+		int(result.recovery), int(result.boundary), result.dc);
+	if (audit) {
+		const float legacy = result.legacy < 0 ? R_StaticGridEnergy(ent) : result.legacy;
+		const float ratio = legacy >= .001f && result.dc >= 0 ? result.dc/legacy : -1.f;
+		ri.Printf(PRINT_ALL, "GridAudit legacy=%.9g sh=%.9g ratio=%.9g confidence=%.9g legacyWeight=%.9g source=%s\n",
+			legacy, result.dc, ratio, guardConfidence(ratio), result.legacyWeight,
+			result.legacyWeight > 0 ? "L1-DC" : "BSP-entity-proxy");
+	}
+}
+
 // Coordinate diagnostics use the same visibility and calibration as a real
 // receiver, without contributing to frame counters or inheriting model history.
 void probe()
 {
-	if ((!r_lightSceneGridGuard->integer && !r_lightSceneGridTrace->integer) ||
-		!tr.world || ri.Cmd_Argc() != 4) return;
+	const bool audit = R_SceneGridAuditEnabled() || r_lightSceneGridGuard->integer;
+	if ((!audit && !r_lightSceneGridTrace->integer) || !tr.world || ri.Cmd_Argc() != 4) return;
 	trRefEntity_t ent{};
 	for (int i = 0; i < 3; ++i)
 	{
@@ -738,13 +801,19 @@ void probe()
 			int(floor.startsolid || floor.allsolid), floor.fraction);
 #endif
 	}
-	if (!R_SceneGridRequested() || current.nodes.empty()) return;
+	SampleTrace result;
+	if (!R_SceneGridRequested() || current.nodes.empty()) {
+		result.status = R_SceneGridRequested() ? "grid-unavailable" : "grid-disabled";
+		reportSample(result, ent, "legacy", audit);
+		return;
+	}
 	EntityBlock block{};
 	auto &stats = static_cast<Stats &>(current);
 	const Stats saved = stats;
 	stats = {};
 	const uintptr_t key = ~uintptr_t(0);
-	const bool ok = sample(block, ent, key, !current.split.empty());
+	const bool ok = sample(block, ent, key, !current.split.empty(), nullptr, result);
+	reportSample(result, ent, ok ? "full-sh-probe" : "legacy", audit);
 	ri.Printf(PRINT_ALL, "Grid probe (%g %g %g) legacy=%g L2=%g ratio=%g support=%g minSupport=0.25 confidence=%g weight=%d status=%s\n",
 		ent.e.origin[0], ent.e.origin[1], ent.e.origin[2], stats.legacy, stats.reconstructed,
 		stats.ratio, stats.support, stats.confidence, int(ok),
@@ -792,7 +861,7 @@ static void packObjectSpot(vec4_t params, vec4_t (&sh)[9], const LightScene::Sna
 }
 
 bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const trRefEntity_t &ent,
-	const trRefdef_t &scene)
+	const trRefdef_t &scene, bool &liveStyleFallback)
 {
 	auto &g = SceneGrid::current;
 	if (g.nodes.empty() || !tr.world || scene.rdflags & RDF_NOWORLDMODEL || scene.doLAGoggles ||
@@ -831,7 +900,9 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 				pairSample = &pair;
 			}
 	}
-	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect, pairSample);
+	SceneGrid::SampleTrace result;
+	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect, pairSample, result);
+	liveStyleFallback = result.liveStyle && SceneGrid::authoritativePolicy();
 	if (ok && pairSample) {
 		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
 		const int order[] = {0,-2,3,-1,4,-5,6,-7,8};
@@ -883,9 +954,13 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 	}
 	if (log)
 	{
+		SceneGrid::reportSample(result, ent, liveStyleFallback ? "bsp-live-style" : !ok ? "legacy" : pairSample ? "od03" :
+			sun ? "od-sun" : rect ? "od-rect" : spot ? "od-spot" : "full-sh",
+			R_SceneGridAuditEnabled() || r_lightSceneGridGuard->integer);
 		if (g.layer.field && ok)
 			ri.Printf(PRINT_ALL, "GridField receiver %s\n", sun ? "sun" : rect ? "rect" : spot ? "spot" : "full");
-		bool evaluated = r_lightSceneGridGuard->integer && (ok || g.rejected != rejected);
+		bool evaluated = r_lightSceneGridGuard->integer && !SceneGrid::authoritativePolicy() &&
+			(ok || g.rejected != rejected);
 		ri.Printf(PRINT_ALL, "GridEnd %d %u %u %u %g %g %g %d\n", tr.frameCount, g.styles-styles,
 			g.insufficient-insufficient, g.blocked-blocked, evaluated ? g.legacy : -1.f,
 			evaluated ? g.reconstructed : -1.f, evaluated ? g.confidence : -1.f, int(ok));

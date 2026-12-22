@@ -791,6 +791,17 @@ extern cvar_t *r_lightSceneObjectDirectAdaptive;
 extern cvar_t *r_lightSceneObjectDirectCampaign;
 extern cvar_t *r_lightSceneObjectSpotPair;
 extern cvar_t *r_lightSceneGridGuard;
+#ifdef REND2_SP
+extern cvar_t *r_lightSceneGridAuthoritative, *r_lightSceneGridAudit;
+#endif
+inline bool R_SceneGridAuditEnabled()
+{
+#ifdef REND2_SP
+	return r_lightSceneGridAudit && r_lightSceneGridAudit->integer;
+#else
+	return false;
+#endif
+}
 extern cvar_t *r_lightSceneGridRefine;
 extern cvar_t *r_lightSceneGridSparseLevels;
 extern cvar_t *r_lightSceneGridSupportField;
@@ -6125,7 +6136,7 @@ void R_UpdateEntityLightGridTextures(world_t *world);
 float R_StaticGridEnergy(const trRefEntity_t &ent);
 bool R_ObjectSpotPairActive();
 int R_ObjectSpotIndex(const trRefdef_t &scene, int which);
-bool R_SceneGridSample(EntityBlock &, ObjectSpotPairBlock *, const trRefEntity_t &, const trRefdef_t &);
+bool R_SceneGridSample(EntityBlock &, ObjectSpotPairBlock *, const trRefEntity_t &, const trRefdef_t &, bool &);
 void RB_EntityIrradianceInfo(void);
 void R_BuildLightGridColorTexture(world_t *world);
 void R_TransformDlights( int count, dlight_t *dl, orientationr_t *ori );

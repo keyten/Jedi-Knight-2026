@@ -1,0 +1,779 @@
+[
+  {
+    "map": "kor1",
+    "probe": 0,
+    "point": [
+      -2016,
+      2848,
+      -2728
+    ],
+    "rebakeTraceDC": 0.0,
+    "styles": {},
+    "switches": [],
+    "nearest": [
+      [
+        71.66589146867567,
+        "fire-343",
+        {
+          "effect": "env/small_fire",
+          "entity": 500,
+          "fxEntity": 343,
+          "kind": "model",
+          "model": "models/map_objects/korriban/brazier.md3"
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        349.83424646537964,
+        "fire-346",
+        {
+          "effect": "env/small_fire",
+          "entity": 491,
+          "fxEntity": 346,
+          "kind": "model",
+          "model": "models/map_objects/korriban/torch_top.md3"
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        373.1005226477176,
+        "passage-0",
+        {
+          "kind": "manual",
+          "surface": 4867
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        513.0146196747223,
+        "fire-342",
+        {
+          "effect": "env/small_fire",
+          "entity": 501,
+          "fxEntity": 342,
+          "kind": "model",
+          "model": "models/map_objects/korriban/brazier.md3"
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ]
+    ]
+  },
+  {
+    "map": "kor1",
+    "probe": 1,
+    "point": [
+      -3052.75,
+      2451.25,
+      -2760
+    ],
+    "rebakeTraceDC": 1.3195761611958916e-05,
+    "styles": {},
+    "switches": [],
+    "nearest": [
+      [
+        243.3210327941257,
+        "fire-345",
+        {
+          "effect": "env/small_fire",
+          "entity": 498,
+          "fxEntity": 345,
+          "kind": "model",
+          "model": "models/map_objects/korriban/brazier.md3"
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        253.15830027869913,
+        "passage-1",
+        {
+          "kind": "manual",
+          "surface": 5784
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        434.4618798007485,
+        "fire-348",
+        {
+          "effect": "env/small_fire",
+          "entity": 493,
+          "fxEntity": 348,
+          "kind": "model",
+          "model": "models/map_objects/korriban/torch_top.md3"
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        435.19573168711395,
+        "passage-2",
+        {
+          "kind": "manual",
+          "surface": 7847
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": false
+        }
+      ]
+    ]
+  },
+  {
+    "map": "kor2",
+    "probe": 0,
+    "point": [
+      14035.25,
+      1363.25,
+      -3128
+    ],
+    "rebakeTraceDC": 0.0009102869074026569,
+    "styles": {},
+    "switches": [],
+    "nearest": [
+      [
+        441.02395059679014,
+        "fire-490",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 490,
+          "kind": "manual",
+          "shader": "models/map_objects/korriban/torch_hang",
+          "surface": 288
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        561.4179592781121,
+        "fire-489",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 489,
+          "kind": "manual",
+          "shader": "models/map_objects/korriban/torch_hang",
+          "surface": 287
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        799.0883086367865,
+        "fire-491",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 491,
+          "kind": "manual",
+          "shader": "models/map_objects/korriban/torch_hang",
+          "surface": 289
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        1096.5646925740405,
+        "model-323-0",
+        {
+          "entity": 323,
+          "kind": "model",
+          "model": "models/map_objects/hoth/bacta_tank.md3"
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ]
+    ]
+  },
+  {
+    "map": "kor2",
+    "probe": 1,
+    "point": [
+      14483.25,
+      -492.75,
+      -3108.75
+    ],
+    "rebakeTraceDC": 0.037814429102812096,
+    "styles": {
+      "1": 0.904296875
+    },
+    "switches": [],
+    "nearest": [
+      [
+        50.35561041234631,
+        "fire-486",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 486,
+          "kind": "manual",
+          "shader": "models/map_objects/korriban/brazier",
+          "surface": 283
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        324.0735834652371,
+        "fire-484",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 484,
+          "kind": "manual",
+          "shader": "models/map_objects/korriban/brazier",
+          "surface": 281
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        691.6355163668217,
+        "fire-488",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 488,
+          "kind": "manual",
+          "shader": "models/map_objects/korriban/brazier",
+          "surface": 285
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        724.7452569696472,
+        "fire-487",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 487,
+          "kind": "manual",
+          "shader": "models/map_objects/korriban/brazier",
+          "surface": 284
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ]
+    ]
+  },
+  {
+    "map": "t2_dpred",
+    "probe": 0,
+    "point": [
+      -1728,
+      -2880,
+      312
+    ],
+    "rebakeTraceDC": 0.01964508978544885,
+    "styles": {},
+    "switches": [],
+    "nearest": [
+      [
+        108.10370021419254,
+        "model-2098-0",
+        {
+          "entity": 2098,
+          "kind": "model",
+          "model": "models/map_objects/imperial/utilitylight.md3"
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        108.10370021419254,
+        "model-2099-0",
+        {
+          "entity": 2099,
+          "kind": "model",
+          "model": "models/map_objects/imperial/utilitylight.md3"
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        183.82600468921692,
+        "return-service",
+        {
+          "kind": "manual"
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": false
+        }
+      ],
+      [
+        505.9683784585752,
+        "fixture-9251",
+        {
+          "kind": "shader",
+          "shader": "textures/imperial/dpred_striplight",
+          "surface": 9251
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ]
+    ]
+  },
+  {
+    "map": "t3_bounty",
+    "probe": 3,
+    "point": [
+      -2720.0,
+      -680.0,
+      96.0
+    ],
+    "rebakeTraceDC": null,
+    "styles": {
+      "38": 0.75,
+      "39": 0.75,
+      "40": 0.75
+    },
+    "switches": [
+      [
+        218,
+        {
+          "spawnflags": "4",
+          "targetname": "first_light",
+          "_color": "1.000000 0.499649 0.248591",
+          "light": "300",
+          "origin": "-3092 -1172 64",
+          "classname": "light",
+          "style": "38"
+        }
+      ],
+      [
+        219,
+        {
+          "spawnflags": "4",
+          "targetname": "first_light",
+          "_color": "1.000000 0.499649 0.248591",
+          "light": "300",
+          "origin": "-3424 -1140 64",
+          "classname": "light",
+          "style": "38"
+        }
+      ],
+      [
+        315,
+        {
+          "targetname": "intro_light",
+          "_color": "1.000000 0.921990 0.797861",
+          "light": "110",
+          "origin": "-3216 -998 262",
+          "classname": "light",
+          "style": "39"
+        }
+      ],
+      [
+        316,
+        {
+          "targetname": "intro_light",
+          "_color": "1.000000 0.921990 0.797861",
+          "light": "110",
+          "origin": "-3216 -956 122",
+          "classname": "light",
+          "style": "39"
+        }
+      ],
+      [
+        317,
+        {
+          "targetname": "intro_light",
+          "_color": "1.000000 0.921990 0.797861",
+          "light": "110",
+          "origin": "-3216 -954 246",
+          "classname": "light",
+          "style": "39"
+        }
+      ],
+      [
+        318,
+        {
+          "targetname": "intro_light",
+          "_color": "1.000000 0.921990 0.797861",
+          "light": "110",
+          "origin": "-3216 -932 182",
+          "classname": "light",
+          "style": "39"
+        }
+      ],
+      [
+        1167,
+        {
+          "targetname": "upper_bluelights",
+          "target": "t43131138",
+          "_color": "0.880543 0.939301 1.000000",
+          "light": "1000",
+          "origin": "-3376 -1032 266",
+          "classname": "light",
+          "style": "40"
+        }
+      ],
+      [
+        1168,
+        {
+          "targetname": "upper_bluelights",
+          "_color": "0.880543 0.939301 1.000000",
+          "light": "265",
+          "origin": "-3376 -1032 268",
+          "classname": "light",
+          "style": "40"
+        }
+      ],
+      [
+        1170,
+        {
+          "targetname": "upper_bluelights",
+          "target": "t43131137",
+          "_color": "0.880543 0.939301 1.000000",
+          "light": "1000",
+          "origin": "-3056 -1032 266",
+          "classname": "light",
+          "style": "40"
+        }
+      ],
+      [
+        1171,
+        {
+          "targetname": "upper_bluelights",
+          "_color": "0.880543 0.939301 1.000000",
+          "light": "265",
+          "origin": "-3056 -1032 268",
+          "classname": "light",
+          "style": "40"
+        }
+      ]
+    ],
+    "nearest": [
+      [
+        119.9499895789908,
+        "fixture-14047",
+        {
+          "kind": "shader",
+          "shader": "textures/impdetention/light_white",
+          "surface": 14047
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        236.5101813587285,
+        "fixture-17743",
+        {
+          "kind": "shader",
+          "shader": "textures/bounty/new_wall1_light",
+          "surface": 17743
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        255.85151944047547,
+        "fixture-14046",
+        {
+          "kind": "shader",
+          "shader": "textures/impdetention/light_white",
+          "surface": 14046
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        260.7757657452088,
+        "fire-1333",
+        {
+          "effect": "env/small_fire",
+          "fxEntity": 1333,
+          "kind": "manual"
+        },
+        {
+          "direct": false,
+          "fog": false,
+          "indirect": false,
+          "objects": false,
+          "shadows": false,
+          "specular": false
+        }
+      ]
+    ]
+  },
+  {
+    "map": "t3_bounty",
+    "probe": 4,
+    "point": [
+      512.0,
+      888.0,
+      416.0
+    ],
+    "rebakeTraceDC": null,
+    "styles": {
+      "32": 0.75,
+      "44": 0.75
+    },
+    "switches": [
+      [
+        104,
+        {
+          "spawnflags": "4",
+          "targetname": "bomb2_Lightson",
+          "_color": "1.000000 0.588650 0.305202",
+          "light": "370",
+          "origin": "635 1958 352",
+          "classname": "light",
+          "style": "32"
+        }
+      ],
+      [
+        107,
+        {
+          "spawnflags": "4",
+          "targetname": "bomb2_Lightson",
+          "_color": "1.000000 0.588650 0.305202",
+          "light": "370",
+          "origin": "475 1974 352",
+          "classname": "light",
+          "style": "32"
+        }
+      ],
+      [
+        111,
+        {
+          "spawnflags": "4",
+          "targetname": "bomb2_Lightson",
+          "_color": "1.000000 0.588650 0.305202",
+          "light": "370",
+          "origin": "387 1974 352",
+          "classname": "light",
+          "style": "32"
+        }
+      ],
+      [
+        1608,
+        {
+          "targetname": "bomb2_Lightsoff",
+          "_color": "0.693144 0.795770 1.000000",
+          "light": "200",
+          "origin": "340 1888 476",
+          "classname": "light",
+          "style": "44"
+        }
+      ],
+      [
+        1609,
+        {
+          "targetname": "bomb2_Lightsoff",
+          "classname": "light",
+          "origin": "360 1888 476",
+          "light": "800",
+          "_color": "0.913555 0.954294 1.000000",
+          "target": "t183",
+          "style": "44"
+        }
+      ]
+    ],
+    "nearest": [
+      [
+        63.6158461098673,
+        "fixture-17713",
+        {
+          "kind": "shader",
+          "shader": "textures/bounty/new_wall1_light",
+          "surface": 17713
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        114.00193976144914,
+        "fixture-17715",
+        {
+          "kind": "shader",
+          "shader": "textures/bounty/new_wall1_light",
+          "surface": 17715
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        263.0361191927831,
+        "fixture-14490",
+        {
+          "kind": "shader",
+          "shader": "textures/rocky_ruins/grate_light",
+          "surface": 14490
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ],
+      [
+        269.08309953828325,
+        "model-1202-0",
+        {
+          "entity": 1202,
+          "kind": "model",
+          "model": "models/map_objects/hoth/light_floor.md3"
+        },
+        {
+          "direct": true,
+          "fog": false,
+          "indirect": true,
+          "objects": true,
+          "shadows": false,
+          "specular": true
+        }
+      ]
+    ]
+  }
+]

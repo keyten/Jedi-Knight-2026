@@ -1,0 +1,75 @@
+run,label,receiver,reviewFlag,linearValue
+settled-reference,kor2_spawn,hero,dark,0.0
+settled-reference,kor2_spawn,hero,different from BSP,-0.0593348891
+settled-policy,kor1_1,coordinate,dark,0.000220456917
+settled-policy,kor1_1,coordinate,different from BSP,-0.13065924308299998
+settled-policy,kor1_1,hero,dark,0.000220456917
+settled-policy,kor1_1,hero,different from BSP,-0.13065924308299998
+settled-policy,kor2_spawn,hero,dark,0.0
+settled-policy,kor2_spawn,hero,different from BSP,-0.0593348891
+settled-policy,kor2_0,coordinate,dark,0.000417020608
+settled-policy,kor2_0,hero,dark,0.000417020608
+settled-policy,kor2_route_0,coordinate,dark,0.000417020608
+settled-policy,kor2_route_0,coordinate,different from BSP,-0.059732116291999995
+settled-policy,kor2_route_0,hero,dark,0.000417020608
+settled-policy,kor2_route_0,hero,different from BSP,-0.059732116291999995
+settled-policy,kor2_route_1,coordinate,dark,0.000417020608
+settled-policy,kor2_route_1,coordinate,different from BSP,-0.061599220691999995
+settled-policy,kor2_route_1,hero,dark,0.000417020608
+settled-policy,kor2_route_1,hero,different from BSP,-0.061599220691999995
+settled-policy,kor2_route_2,coordinate,dark,0.00041702055
+settled-policy,kor2_route_2,coordinate,different from BSP,-0.062182683149999994
+settled-policy,kor2_route_2,hero,dark,0.00041702055
+settled-policy,kor2_route_2,hero,different from BSP,-0.062182683149999994
+settled-policy,kor2_route_3,coordinate,dark,0.000417020667
+settled-policy,kor2_route_3,coordinate,different from BSP,-0.06222157503299999
+settled-policy,kor2_route_3,hero,dark,0.000417020667
+settled-policy,kor2_route_3,hero,different from BSP,-0.06222157503299999
+settled-policy,kor2_route_4,coordinate,dark,0.00041702055
+settled-policy,kor2_route_4,coordinate,different from BSP,-0.06220320945
+settled-policy,kor2_route_4,hero,dark,0.00041702055
+settled-policy,kor2_route_4,hero,different from BSP,-0.06220320945
+settled-policy,kor2_route_5,coordinate,dark,0.000417020608
+settled-policy,kor2_route_5,coordinate,different from BSP,-0.061927642192
+settled-policy,kor2_route_5,hero,dark,0.000417020608
+settled-policy,kor2_route_5,hero,different from BSP,-0.061927642192
+settled-policy,kor2_route_6,coordinate,dark,0.000417020608
+settled-policy,kor2_route_6,coordinate,different from BSP,-0.061045813892
+settled-policy,kor2_route_6,hero,dark,0.000417020608
+settled-policy,kor2_route_6,hero,different from BSP,-0.061045813892
+settled-policy,kor2_turn,coordinate,dark,0.000417020608
+settled-policy,kor2_turn,hero,dark,0.000417020608
+settled-nofx,kor2_spawn,hero,dark,0.0
+settled-nofx,kor2_spawn,hero,different from BSP,-0.0593348891
+settled-nofx,kor2_0,coordinate,dark,0.000417020608
+settled-nofx,kor2_0,hero,dark,0.000417020608
+settled-nofx,kor2_route_0,coordinate,dark,0.000417020608
+settled-nofx,kor2_route_0,coordinate,different from BSP,-0.059732116291999995
+settled-nofx,kor2_route_0,hero,dark,0.000417020608
+settled-nofx,kor2_route_0,hero,different from BSP,-0.059732116291999995
+settled-nofx,kor2_route_1,coordinate,dark,0.000417020608
+settled-nofx,kor2_route_1,coordinate,different from BSP,-0.061599220691999995
+settled-nofx,kor2_route_1,hero,dark,0.000417020608
+settled-nofx,kor2_route_1,hero,different from BSP,-0.061599220691999995
+settled-nofx,kor2_route_2,coordinate,dark,0.00041702055
+settled-nofx,kor2_route_2,coordinate,different from BSP,-0.062182683149999994
+settled-nofx,kor2_route_2,hero,dark,0.00041702055
+settled-nofx,kor2_route_2,hero,different from BSP,-0.062182683149999994
+settled-nofx,kor2_route_3,coordinate,dark,0.000417020667
+settled-nofx,kor2_route_3,coordinate,different from BSP,-0.06222157503299999
+settled-nofx,kor2_route_3,hero,dark,0.000417020667
+settled-nofx,kor2_route_3,hero,different from BSP,-0.06222157503299999
+settled-nofx,kor2_route_4,coordinate,dark,0.00041702055
+settled-nofx,kor2_route_4,coordinate,different from BSP,-0.06220320945
+settled-nofx,kor2_route_4,hero,dark,0.00041702055
+settled-nofx,kor2_route_4,hero,different from BSP,-0.06220320945
+settled-nofx,kor2_route_5,coordinate,dark,0.000417020608
+settled-nofx,kor2_route_5,coordinate,different from BSP,-0.061927642192
+settled-nofx,kor2_route_5,hero,dark,0.000417020608
+settled-nofx,kor2_route_5,hero,different from BSP,-0.061927642192
+settled-nofx,kor2_route_6,coordinate,dark,0.000417020608
+settled-nofx,kor2_route_6,coordinate,different from BSP,-0.061045813892
+settled-nofx,kor2_route_6,hero,dark,0.000417020608
+settled-nofx,kor2_route_6,hero,different from BSP,-0.061045813892
+settled-nofx,kor2_turn,coordinate,dark,0.000417020608
+settled-nofx,kor2_turn,hero,dark,0.000417020608
