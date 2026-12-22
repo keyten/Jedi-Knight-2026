@@ -3110,7 +3110,7 @@ float SpotShadow(in sampler2DArrayShadow depthMap, in vec3 position, in int slot
 	return shadow / 9.0;
 }
 
-#if defined(USE_OBJECT_DIRECT) && !defined(USE_MD3_INSTANCING)
+#if defined(USE_OBJECT_DIRECT) && defined(USE_DSHADOWS) && !defined(USE_MD3_INSTANCING)
 // A failed slot or projection is handled by retaining its full baked share.
 bool ProjectObjectSpot(vec3 P, vec3 N, vec3 normal, float viewDistance, mat4 vp, int slot,
 	vec3 origin, vec4 cookieRangeOuter, vec2 innerRadius, inout vec3 rgb, out vec3 dir)
