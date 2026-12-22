@@ -55,6 +55,8 @@ def load_scene(data):
 def source(light):
     if light["mode"]!="static" or light["channels"]["liveDiffuse"] or light["group"] is not None:
         raise ValueError("Not a constant static source: "+light["id"])
+    if {"fxEntity","effect"} & light["owner"].keys():
+        raise ValueError("FX-owned emitter in static input: "+light["id"])
     phot,_=photometry(light)
     g=light["geometry"].copy()
     shape=g.pop("type")

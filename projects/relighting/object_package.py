@@ -29,6 +29,7 @@ def verify(name, root, layers, split, manifest):
     path = folder/"grid.sh1"
     cpu.require(digest(path)==record["layer"]==receipt["layer"])
     data = json.loads(path.read_bytes())
+    ag.verify_alpha(folder,base,data)
     sha = data.pop("sha256")
     cpu.require(data["inputs"]==base["inputs"] and cpu.sha(cpu.encode(data))==sha
                 and cpu.sha(cpu.encode(data["settings"]))==record["settings"])
@@ -91,6 +92,7 @@ def package(root,layers,split,output,previous=None,map_name=None,patch_maps=None
         map_name = "interiors"
     cpu.require(set(names).issubset(manifest))
     output.mkdir(exist_ok=False,parents=True)
+    alpha_count = 0
     table = []
     with zipfile.ZipFile(output/"data.partial","x",compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         for name in names:
@@ -105,6 +107,10 @@ def package(root,layers,split,output,previous=None,map_name=None,patch_maps=None
             for ext in ("json","bin","rho","pos","sh1","od2"):
                 rel = "maps/"+name+"/lighting/grid."+ext
                 z.write(split/name/"grid.od2" if ext=="od2" else layers/rel,rel)
+            proof = "maps/"+name+"/lighting/grid.alpha.json"
+            if (layers/proof).is_file():
+                z.write(layers/proof,proof)
+                alpha_count += 1
             for file in ("full-base.json","full.json","od.json"):
                 z.write((split if file=="od.json" else layers)/name/file,"receipts/"+name+"/"+file)
         with (output/"campaign.csv").open("w",newline="") as f:
@@ -117,7 +123,7 @@ def package(root,layers,split,output,previous=None,map_name=None,patch_maps=None
         z.write(output/"campaign.json","receipts/campaign.json")
         z.write(output/"campaign.csv","receipts/campaign.csv")
     with zipfile.ZipFile(output/"data.partial") as z:
-        cpu.require(len(z.namelist())==10*len(names)+3 and z.testzip() is None)
+        cpu.require(len(z.namelist())==10*len(names)+3+alpha_count and z.testzip() is None)
     target = output/("rooms5-object-direct.zip" if map_name is None else map_name+"-object-direct.zip")
     (output/"data.partial").replace(target)
     print(target,target.stat().st_size,digest(target))

@@ -145,15 +145,15 @@ class GridTests(unittest.TestCase):
             self.skipTest("optional moderngl not installed")
         ctx = moderngl.create_standalone_context(require=430)
         text = Path("shared/rd-rend2/glsl/lightall.glsl").read_text(encoding="utf8")
-        fn = text.split("vec3 ReflectedEntityLight(", 1)[1].split("\n}", 1)[0]
+        fn = text[text.index("vec3 ReflectedEntityLightRaw("):
+                  text.index("\n}", text.index("vec3 ReflectedEntityLight("))+2]
         shader = ctx.compute_shader("""#version 430
 layout(local_size_x=1) in;
 layout(std430,binding=0) buffer Inputs { vec4 inputData[]; };
 layout(std430,binding=1) buffer Outputs { vec4 result[]; };
 vec4 u_GridAmbient[3],u_GridDirected[3],u_GridDirection[3],u_GridParams;
 vec4 u_GridMinimum=vec4(-0.5);
-vec3 ReflectedEntityLight("""+fn+"""
-}
+"""+fn+"""
 void main(){
     uint i=gl_GlobalInvocationID.x;
     for(int j=0;j<3;++j){
