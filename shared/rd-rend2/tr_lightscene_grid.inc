@@ -177,8 +177,11 @@ Grid load(const LightScene::Snapshot &s, const world_t &w, bool pilots)
 	// rejects duplicate keys, path overrides, BOMs and trailing bytes.
 	const std::string header(json.begin(), json.end());
 	const bool relocated = header.find(R"({"version":2,)") == 0;
+	const std::string stripGenerator = std::string("offline-rect-strip-v1-") + stripRule;
+	const bool strips = relocated && header.find(stripGenerator) != std::string::npos;
+	const std::string generator = strips ? stripGenerator : "rbsp-fibonacci32-area4-disk4-dome32bounce16-lambert1";
 	std::string expected = std::string(relocated ? R"({"version":2,)" : R"({"version":1,)") +
-		R"("generator":"rbsp-fibonacci32-area4-disk4-dome32bounce16-lambert1",)"
+		R"("generator":")" + generator + R"(",)" +
 		R"("basis":"real-orthonormal:+1,x,y,z,xy,yz,3zz-1,xz,xx-yy","units":"linearRec709 E/pi nit","scale":1,"axes":"JA_world Z up","origin":)" +
 		triple(w.lightGridOrigin) + ",\"step\":" + triple(w.lightGridSize) +
 		",\"dimensions\":" + triple(w.lightGridBounds) +
@@ -234,7 +237,7 @@ Grid load(const LightScene::Snapshot &s, const world_t &w, bool pilots)
 			return loadLayer(directory, base, s, w, result.lookup, result.nodes.size(),
 				r_lightSceneGridSunEdge->integer != 0, r_lightSceneGridSunArea->integer != 0,
 				r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0,
-				r_lightSceneGridHalf->integer != 0);
+				r_lightSceneGridHalf->integer != 0, strips);
 		};
 		const bool support = pilots && r_lightSceneGridSupportField->integer;
 #ifdef REND2_SP

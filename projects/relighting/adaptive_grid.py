@@ -87,6 +87,10 @@ class Scene:
         self.space = Space(lumps, world.shader_cflags)
         rho = np.fromfile(folder/"grid.rho", "<f4").reshape(32, 3).astype(float)
         self.g = bg.Geometry(world, rho)
+        from . import strip_policy
+        self.strip_signature = strip_policy.signature(json.loads((folder/"grid.json").read_bytes()))
+        if self.strip_signature:
+            self.g.rect_correction = strip_policy.correction
         from .alpha_visibility import restore
         restore(self.g, files, folder)
         self.alpha_hash = self.g.masks.signature if hasattr(self.g, "masks") else None
@@ -227,6 +231,8 @@ def build(scene, path, cfg, *, allow_shadow_children=True):
     end = origin+step*(dims-1)
     if getattr(scene, "transport_hash", None):
         cfg["tubeTransport"] = scene.transport_hash
+    if getattr(scene, "strip_signature", None):
+        cfg["rectIntegral"] = scene.strip_signature
     if getattr(scene, "alpha_hash", None):
         cfg["alphaVisibility"] = scene.alpha_hash
     data = dict(version=1, inputs=scene.identity, settings=cfg, levels=[], nodes=[], disk=scene.masks)

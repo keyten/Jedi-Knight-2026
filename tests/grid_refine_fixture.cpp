@@ -608,7 +608,8 @@ int main(int argc, char **argv)
 				catch (const std::exception &) { rejected = true; }
 				checkLayer(rejected);
 			}
-			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true, true, true);
+			g.layer = loadLayer(root, base, s, w, lookup, count, true, false, true, true, true,
+				std::string(meta.begin(), meta.end()).find(stripRule) != std::string::npos);
 			if (g.layer.scale > 1) {
 				bool rejected = false;
 				try { loadLayer(root, base, s, w, lookup, count, true, false, true, true); }

@@ -1,4 +1,4 @@
-"""One isolated rooms15 build. Never mount an installed lighting archive."""
+"""Isolated SH build from a pinned scene profile. Never mount an installed lighting archive."""
 import argparse
 import copy
 import hashlib
@@ -17,11 +17,15 @@ from PIL import Image
 from . import adaptive_grid as ag, tube_surface, alpha_review, alpha_visibility
 from .campaign_points import bg, cpu, digest
 from . import campaign_points as cp, grid_boundary_bake as lower, grid_occlusion, object_campaign as od
-from . import rect_grid, support_refine, object_spot_pair
+from . import strip_policy, rect_grid, support_refine, object_spot_pair
 from .motion_repair import bake_vertices
 
 
 SOURCE = "97fbf5f1fa86707f89be8f0e5c6c7f83514a3c40f45d5693a86ef083dd046b3b"
+
+
+PROFILES = {"rooms15": SOURCE, "rooms17": "373488dae6a6427af4b41497feb5ed08dce3a5a5f40c6598ef0ae3b540f6cb1c"}
+KOR1 = "6f70c0e44ed63ab8f73a4739e2697d4ed500b1d75bc46697a2e797a05e918223"
 
 
 class Resources(dict):
@@ -45,10 +49,22 @@ class Resources(dict):
         return self.archives[path].read(key)
 
 
-def prepare(source, root, files):
-    cpu.require(digest(source/"manifest.json") == SOURCE)
+def prepare(source, root, files, profile="rooms15"):
+    cpu.require(digest(source/"manifest.json") == PROFILES[profile])
     manifest = ag.verify(source, files)
     cpu.require(len(manifest) == 34)
+    if profile == "rooms17":
+        cpu.require(files["maps/kor1.bsp"][0].name == "assets0.pk3" and
+                    bg.sha(files.read("maps/kor1.bsp")) == KOR1)
+        for name, item in manifest.items():
+            scene = bg.load_scene((source/"maps"/(name+".lightscene.json")).read_bytes())
+            bg.check(scene)
+            cpu.require(len(scene["sources"]) == item["sources"])
+            for source_light in scene["sources"]:
+                cookie = source_light["emitter"].get("cookie")
+                if cookie:
+                    with Image.open(io.BytesIO(files.read(cookie["path"].lower()))) as image:
+                        image.verify()
     row = manifest["t1_fatal"]
     old = row["tubeTransport"]
     settings = tube_surface.settings(old["ids"], old["glass"])
@@ -65,6 +81,8 @@ def prepare(source, root, files):
     tube_surface.configure(g, bg.load_scene((source/"maps/t1_fatal.lightscene.json").read_bytes()), settings)
     cpu.require(len(g.walls) == 35)
     row["tubeTransport"] = settings
+    if (root/"manifest.json").exists():
+        cpu.require((root/"manifest.json").read_bytes() == cpu.encode(manifest))
     (root/"maps").mkdir(parents=True, exist_ok=True)
     for name in manifest:
         path = Path("maps")/(name+".lightscene.json")
@@ -115,7 +133,7 @@ def excluded(world, g, points):
     return dict(rays=len(hits), crossings=len(ids), materials=counts)
 
 
-def measure(name, root, out, files, manifest):
+def measure(name, root, out, files, manifest, strip_direct=False):
     import csv
     w = bg.bsp.Bsp(name, files)
     space = alpha_review.Space(bg.bsp.bsp_lumps(files.read("maps/"+name+".bsp")), w.shader_cflags)
@@ -132,9 +150,13 @@ def measure(name, root, out, files, manifest):
     for mode in ["opaque", "point"] + (["bilinear"] if name == "t2_rancor" else []):
         maps = folder/mode/"maps"
         with patch.object(bg, "ROOT", root/"maps"):
-            bg.generate(name, files, True, output=maps, pilot_points=p, alpha=None if mode=="opaque" else mode)
+            generate = strip_policy.generate if strip_direct else bg.generate
+            generate(name, files, relocate=True, output=maps, pilot_points=p,
+                     alpha=None if mode=="opaque" else mode, transport=manifest[name].get("tubeTransport"))
         scene = ag.Scene(name, root, maps, files, None, manifest)
         values, stats = alpha_review.evaluate(scene.g, doc, scene.cookies, p, mode)
+        if strip_direct:
+            stats["rectIntegral"] = scene.strip_signature
         with (folder/(mode+".csv")).open("w", newline="") as f:
             writer = csv.writer(f)
             writer.writerow(["receiver","x","y","z","direct","bounce","DC"])
@@ -241,6 +263,8 @@ def build(name, root, out, files, manifest, args):
     space = alpha_review.Space(bg.bsp.bsp_lumps(raw),w.shader_cflags)
     doc = bg.load_scene((root/"maps"/(name+".lightscene.json")).read_bytes())
     probes = targets(w,space,doc)
+    if args.profile == "rooms17" and name == "t2_rogue":
+        probes = [[-1260.75,3347.25,772.75], *probes]
     cpu.require(len(probes)>0)
     out = out/("campaign" if args.full else "local")
     out.mkdir(exist_ok=True)
@@ -254,6 +278,13 @@ def build(name, root, out, files, manifest, args):
                       "adaptive_sun","full_grid","export_lightscene")},
                   shaderParser=digest(Path(bg.bsp.__file__).parents[1]/"stock_lights/extract.py"),
                   bspReader=digest(Path(bg.bsp.__file__)))
+    if args.profile == "rooms17":
+        inputs["source"] = PROFILES[args.profile]
+        inputs["scene"] = manifest[name]["sha256"]
+    if args.strip_direct:
+        inputs["code"]["rect_integral"] = digest(Path(strip_policy.ri.__file__))
+        inputs["rectIntegral"] = strip_policy.SIGNATURE
+        inputs["code"]["strip_policy"] = digest(Path(strip_policy.__file__))
     if args.alpha:
         masks = alpha_visibility.Masks(bg.Geometry(w,np.ones((32,3))),files,args.alpha)
         inputs["mask"] = masks.signature
@@ -270,6 +301,14 @@ def build(name, root, out, files, manifest, args):
             stage.mkdir()
             cpu.require(archive.read("manifest.json") == (root/"manifest.json").read_bytes())
             receipt = archive.read("receipts/"+name+".json")
+            # The published rooms15 ZIP attests the older producer's exact code.
+            # Keep its original receipts when restoring it. Compare every other
+            # input (including active masks, resource winners and run options).
+            if (args.profile == "rooms15" and args.sha256 ==
+                    "c0fc7dcefb23afe1b207a91d211b50b4ff1fb9ec064d751234f365db7c32a5f1"):
+                old_code = json.loads(receipt)["inputs"]["code"]
+                for module in ("sh17","adaptive_grid","object_campaign","rect_grid"):
+                    inputs["code"][module] = old_code[module]
             (stage/"receipt.json").write_bytes(receipt)
             for rel in [name+".lightscene.json", *[name+"/lighting/"+k for k in json.loads(receipt)["files"]]]:
                 target = (stage/"maps"/rel).resolve()
@@ -291,13 +330,16 @@ def build(name, root, out, files, manifest, args):
         offsets = np.indices((3,3,3)).reshape(3,-1).T-1
         points = (np.array(probes)[:,None]+offsets*[64,64,128]).reshape(-1,3)
         with patch.object(bg,"ROOT",root/"maps"):
-            bg.generate(name,files,True,output=maps,alpha=args.alpha,
+            generate = strip_policy.generate if args.strip_direct else bg.generate
+            generate(name,files,relocate=True,output=maps,alpha=args.alpha,
                         transport=manifest[name].get("tubeTransport"),pilot_points=None if args.full else points)
         scene = ag.Scene(name,root,maps,files,None,manifest)
         cpu.require(scene.alpha_hash == inputs.get("mask"))
         (folder/"grid.oc1").write_bytes(grid_occlusion.pack(scene.identity["bsp"],scene.g.tri))
         cfg = dict(depth=4,nodes=50000,memory=64<<20,sparseLevels=True,generator="rooms4-adaptive-1",
                    targets=np.floor(probes).astype(int).tolist(),radius=0,error=.025,disk=.25)
+        if args.strip_direct:
+            cfg["rectIntegral"] = strip_policy.SIGNATURE
         if args.full:
             from . import full_grid
             cfg["targets"], _, _ = full_grid.survey(name,scene,w,argparse.Namespace(samples=4096,targets=256))
@@ -358,9 +400,14 @@ def verify(stage,name,inputs):
         proof = json.loads((folder/"grid.alpha.json").read_bytes())
         cpu.require(proof["base"] == digest(folder/"grid.json") and
                     proof["signature"] == inputs["mask"] == alpha_visibility.digest(proof["inputs"]))
+    if "scene" in inputs:
+        cpu.require(receipt["scene"] == inputs["scene"])
+    policy = strip_policy.signature(json.loads((folder/"grid.json").read_bytes()))
+    cpu.require(policy == inputs.get("rectIntegral"))
     for layer in folder.rglob("grid.sh1"):
         data = json.loads(layer.read_bytes())
         sha = data.pop("sha256")
+        cpu.require(data["settings"].get("rectIntegral") == policy)
         cpu.require(sha == bg.sha(cpu.encode(data)) and data["settings"].get("alphaVisibility")==inputs.get("mask"))
         cpu.require(data["inputs"]["base"] == digest(folder/"grid.json"))
         for ext, magic in ((".od2",b"OD02"),(".od3",b"OD03")):
@@ -414,6 +461,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--strip-direct", action="store_true", help="10B near direct for aspect ratio >100")
+    parser.add_argument("--profile", choices=PROFILES, default="rooms15")
     parser.add_argument("--game-base", type=Path)
     parser.add_argument("--measure", action="store_true")
     parser.add_argument("--alpha", choices=["point","bilinear"])
@@ -425,6 +474,8 @@ def main():
     parser.add_argument("--sha256")
     parser.add_argument("--spot-pair",action="store_true")
     args = parser.parse_args()
+    if args.strip_direct and args.profile != "rooms17":
+        parser.error("--strip-direct requires --profile rooms17")
     if args.restore:
         cpu.require(not args.measure and file_hash(args.restore)==args.sha256)
     out = args.output.resolve()
@@ -433,14 +484,16 @@ def main():
         cpu.require(args.game_base.resolve() not in [out,*out.parents])
     with ExitStack() as stack:
         files = Resources(args.game_base, stack)
+        if args.profile != "rooms15":
+            out = out/args.profile/("strip-v1" if args.strip_direct else "area4")
         root = out/"input"
-        manifest = prepare(args.source, root, files)
+        manifest = prepare(args.source, root, files, args.profile)
         stages = []
         cpu.require(len(set(args.maps))==len(args.maps) and not (args.measure and args.package))
         for name in args.maps:
             cpu.require(name in manifest)
             if args.measure:
-                measure(name, root, out/"measure", files, manifest)
+                measure(name, root, out/"measure", files, manifest, args.strip_direct)
             else:
                 stages.append(build(name, root, out, files, manifest, args))
         if args.package:
