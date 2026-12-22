@@ -4870,6 +4870,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 		R_MarkLeaves();
 	}
 
+	refdef->localFogOwner = false;
 	if (!(refdef->rdflags & RDF_NOWORLDMODEL) && r_dynamiclight->integer && r_vertexLight->integer != 1)
 	{
 		const viewParms_t *views[] = {
@@ -4877,7 +4878,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 			skyView,
 			hasPortal ? &portalView : nullptr,
 		};
-		R_AddAreaLightsToScene(fd, views, ARRAY_LEN(views));
+		R_AddAreaLightsToScene(refdef->localFogOwner, fd, views, ARRAY_LEN(views));
 		extern int r_numdlights, r_firstSceneDlight, r_numpolys, r_firstScenePoly;
 		refdef->num_dlights = r_numdlights - r_firstSceneDlight;
 		refdef->numPolys = r_numpolys - r_firstScenePoly;

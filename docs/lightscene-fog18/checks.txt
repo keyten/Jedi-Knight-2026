@@ -1,0 +1,95 @@
+[installed03]
+2026-12-22 10:54:19 execing mapcfg/hoth2.cfg
+2026-12-22 10:52:02 FOG18_POST_EXEC
+2026-12-22 10:54:20 FOG18_MAP_hoth2
+2026-12-22 10:54:20 LightScene fog local=unsplit baked grid (requires r_volumetricFogStaticScale 0) directional=legacy shadows=1 full bake unchanged
+2026-12-22 10:54:20 FOG18_DONE
+
+[paths03]
+2026-12-22 11:05:02 Fog blockers=unsplit baked grid (requires r_volumetricFogStaticScale 0), unsplit material emitters
+2026-12-22 11:05:55 Fog blockers=unsplit model or brush emitters
+2026-12-22 11:05:14 Fog emitters: 323 candidates, 64 selected, 5962 triangle-stages
+2026-12-22 11:06:04   models/map_objects/imperial/antenna_new_glow: xyz -1915.1 -2625.7 2612.1, normal 0.38 0.92 0.00, area 141.8, radiance 0.1215 0.1221 0.1021, range 41.6
+2026-12-22 11:05:14   models/map_objects/taspir/lava_ring: xyz -1648.4 1858.8 1278.8, normal 0.87 0.50 0.00, area 1750.9, radiance 0.4054 0.1432 0.0010, range 266.4
+2026-12-22 11:06:05   textures/imperial/mapd1: xyz -1792.4 -2754.2 2004.9, normal 0.00 -1.00 0.00, area 6675.2, radiance 0.3660 0.0594 0.0074, range 494.3
+2026-12-22 11:06:06 FOG18_DONE
+
+[material03]
+2026-12-22 11:08:32 r_ltcAutoAreaLights 1: 1537 area lights from 3149 emissive surfaces (1612 skipped)
+2026-12-22 11:10:14 Fog emitters: 572 candidates, 64 selected, 6569 triangle-stages
+2026-12-22 11:10:54 FOG18_DONE
+
+[stress01]
+2026-12-22 10:56:39 Local rect total=148 eligible=53 submitted=1 culled=95 dropped=52 unsupported=0
+2026-12-22 10:57:11 FOG18_SWITCH_r_lightSceneFogScaleEnable
+2026-12-22 10:57:41 FOG18_SWITCH_r_lightSceneFog
+2026-12-22 11:02:12 FOG18_SWITCH_r_lightSceneLocal
+2026-12-22 11:05:34 r_volumetricFog 2 needs r_depthPrepass 1, the legacy volumetric fog is used
+2026-12-22 11:06:16 FOG18_DONE
+
+[badzip03]
+2026-12-22 11:06:08 LightScene mode=2 map=hoth2 status=missing reason=no scene file active=no ownership=see local and sky plans
+2026-12-22 11:06:54 FOG18_DONE
+
+[bad01]
+2026-12-22 11:06:41 LightScene mode=2 map=hoth2 status=error reason=JSON: unexpected end of data at byte 1 active=no ownership=see local and sky plans
+2026-12-22 11:07:21 FOG18_DONE
+
+[efx01]
+2026-12-22 10:59:05 Volumetric emitter tests: 40 checks, 0 failures
+2026-12-22 10:59:05 FOG18_FX_OFF
+2026-12-22 10:59:05 fxplay: atst/side_alt_explosion at distance 96
+2026-12-22 10:59:05 FOG18_FX_ON
+2026-12-22 10:59:05   lights: 1 in the volume, tile 4 froxels, 4992 clusters
+2026-12-22 10:59:05 FOG18_DONE
+
+[perf03]
+2026-12-22 11:11:00 GL_RENDERER: NVIDIA GeForce RTX 2060/PCIe/SSE2
+2026-12-22 11:11:05 GL_VERSION: 4.3.0 NVIDIA 616.92
+2026-12-22 11:11:40 Froxel light verify: CPU 116743 -> GPU 36605 light references, 0 violations (13x8x48)
+2026-12-22 11:13:36 Froxel light verify: CPU 126552 -> GPU 98648 light references, 0 violations (13x8x48)
+2026-12-22 11:14:10 FOG18_DONE
+
+[gpu-area.log]
+PASS: static owner and linear source scale, four shapes
+PASS: wall, moving door overlay, asymmetric cookie, tube range, four local shader variants
+PASS: GPU rectangle scattering matches analytic solid angle, near/far, backface/two-sided, coplanar, cutoff, compare
+
+[gpu-compute.log]
+PASS: scalar local cluster culling, bits 31/63, soft shapes, appearance history break, palette decoding, pure emission, legacy bits=False
+PASS: scalar local cluster culling, bits 31/63, soft shapes, appearance history break, palette decoding, pure emission, legacy bits=True
+PASS: scalar noise void/clump fractions, height cutoff, pure noisy medium, off-axis LOD, explicit RG8 mips
+PASS: scalar integration, zero extinction, partial workgroups, all 17 slices, far=128
+PASS: scalar integration, zero extinction, partial workgroups, all 16 slices, far=32
+PASS: scalar integration, zero extinction, partial workgroups, all 32 slices, far=4096
+PASS: scalar integration, zero extinction, partial workgroups, all 48 slices, far=4096
+PASS: scalar integration, zero extinction, partial workgroups, all 64 slices, far=4096
+PASS: scalar integration, zero extinction, partial workgroups, all 128 slices, far=65536
+PASS: scalar idle particle field preserves fog/tail and leaves its target untouched
+PASS: scalar injection, media kernel, tail, particle lighting, partial workgroups
+PASS: scalar raster and compute injection match (history, jitter, reprojection)
+PASS: scalar raster and compute injection match (history, jitter, reprojection) specialized normal vs general raster
+PASS: scalar raster and compute injection match (history, jitter, reprojection) specialized compute vs specialized raster
+PASS: scalar height means, cap, thin top, fade boundary, descending/horizontal rays, culling, Z jitter, raster/compute
+PASS: RGB local cluster culling, bits 31/63, soft shapes, appearance history break, palette decoding, pure emission, legacy bits=False
+PASS: RGB local cluster culling, bits 31/63, soft shapes, appearance history break, palette decoding, pure emission, legacy bits=True
+PASS: RGB noise void/clump fractions, height cutoff, pure noisy medium, off-axis LOD, explicit RG8 mips
+PASS: RGB integration, zero extinction, partial workgroups, all 17 slices, far=128
+PASS: RGB integration, zero extinction, partial workgroups, all 16 slices, far=32
+PASS: RGB integration, zero extinction, partial workgroups, all 32 slices, far=4096
+PASS: RGB integration, zero extinction, partial workgroups, all 48 slices, far=4096
+PASS: RGB integration, zero extinction, partial workgroups, all 64 slices, far=4096
+PASS: RGB integration, zero extinction, partial workgroups, all 128 slices, far=65536
+PASS: RGB idle particle field preserves fog/tail and leaves its target untouched
+PASS: RGB injection, media kernel, tail, particle lighting, partial workgroups
+PASS: RGB raster and compute injection match (history, jitter, reprojection)
+PASS: RGB raster and compute injection match (history, jitter, reprojection) specialized normal vs general raster
+PASS: RGB raster and compute injection match (history, jitter, reprojection) specialized compute vs specialized raster
+PASS: RGB height means, cap, thin top, fade boundary, descending/horizontal rays, culling, Z jitter, raster/compute
+PASS: 28 raster/compute/media shader permutations compiled and linked
+
+[gpu-clusters.log]
+froxel_cluster 64 slices tile 4: 21504 clusters, 59 lights in view, light refs CPU 450914 -> GPU 432141
+froxel_cluster 64 slices tile 8: 5376 clusters, 59 lights in view, light refs CPU 113118 -> GPU 108707
+froxel_cluster 128 slices tile 16: 3072 clusters, 60 lights in view, light refs CPU 65646 -> GPU 62822
+PASS

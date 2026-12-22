@@ -214,6 +214,33 @@ static struct
 	} stats;
 } s_vfl;
 
+namespace {
+struct FogUploadCounts {
+	int selected, filtered, outside, waitingShadow, uploaded;
+};
+FogUploadCounts localFogUploads[4];
+int localFogFrame = -1;
+}
+
+void R_PrintLocalFogUpload()
+{
+	if (!backEndData || localFogFrame < 0 || !s_vf.frameUsable ||
+		backEndData->realFrameNumber - localFogFrame > 1 ||
+		r_volumetricFog->integer != 2 || !r_depthPrepass->integer ||
+		!r_drawfog->integer || R_CompareOff(RC_VOLUMETRICFOG))
+	{
+		ri.Printf(PRINT_ALL, "Fog upload: no current froxel light list\n");
+		return;
+	}
+	const char *shapes[] = {"point", "spot", "rect", "tube"};
+	for (int i = 0; i < 4; ++i)
+	{
+		const auto &n = localFogUploads[i];
+		ri.Printf(PRINT_ALL, "Fog upload frame=%d %s candidates=%d flagsOrArea=%d outside=%d shadowPending=%d records=%d\n",
+			localFogFrame, shapes[i], n.selected, n.filtered, n.outside, n.waitingShadow, n.uploaded);
+	}
+}
+
 qboolean R_VolumetricFroxelEnabled( void )
 {
 	return s_vf.resources;
@@ -1533,6 +1560,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	block->lightTilesY = 0;
 	VectorSet4(block->selfShadowLights, -1.0f, -1.0f, -1.0f, -1.0f);
 	s_vfl.hasLights = qfalse;
+	localFogFrame = backEndData->realFrameNumber;
+	for (auto &counts : localFogUploads) counts = {};
 	if (R_LocalSceneRequested() && r_lightSceneFog->integer) s_vfl.stats = {};
 
 	if ( !s_vfl.lightBuffers[0] || r_volumetricFogDlightScale->value <= 0.0f )
@@ -1628,14 +1657,25 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	for ( int i = 0; i < numSceneLights; i++ )
 	{
 		const dlight_t *dl = sceneLights + candidates[i].light;
+		const int shape = dl->areaType == DLIGHT_RECT ? 2 : dl->areaType == DLIGHT_LINE ? 3 :
+			dl->spot ? 1 : 0;
+		auto *counts = (dl->areaFlags & LS_LOCAL) ? &localFogUploads[shape] : nullptr;
+		if (counts) ++counts->selected;
 		if ((dl->areaFlags & LS_LOCAL) && (!(dl->areaFlags & LS_FOG) ||
 			(dl->areaType != DLIGHT_POINT && (!r_volumetricAreaLights->integer ||
-				R_CompareOff(RC_VOLUMETRICAREALIGHTS))))) continue;
+				R_CompareOff(RC_VOLUMETRICAREALIGHTS)))))
+		{
+			++counts->filtered;
+			continue;
+		}
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
 			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
 		froxelLightRange_t *range = &ranges[numLights];
 		if ( !R_VolumetricLightRange(view, froxelProjection, dl, lineFog, tileSize, tilesX, tilesY, range) )
+		{
+			if (counts) ++counts->outside;
 			continue;
+		}
 		range->light = numLights;
 		if (scaleFog) fogScale[numLights] = (dl->areaFlags & LS_LOCAL) ? dl->localFogScale : 1.f;
 		// spot lights without shadow (SPOTLIGHT_NOSHADOW, r_spotLightShadows 0) and
@@ -1652,7 +1692,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			if ((dl->areaFlags & LS_LOCAL) && !dl->noShadow && dl->areaShadowSlot < 0 &&
 				r_ltcStaticShadows->integer && r_volumetricFogDlightShadows->integer &&
 				r_dlightMode->integer >= 2 && tr.pointShadowArrayImage && tr.ltcShadowArrayImage &&
-				(!r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS))) continue;
+				(!r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS)))
+			{
+				++counts->waitingShadow;
+				continue;
+			}
 			const int emitterCube = (dl->areaFlags & LS_LOCAL) ? -1 : R_EmitterShadowCube(refdef, dl, &emitterFar);
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
@@ -1704,6 +1748,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				cookiesActive ? (float)dl->cookieLayer : -1.0f, dl->cookieRoll);
 			VectorSet4(t + 16, dl->emitterRadius, 0.0f, 0.0f, 0.0f);
 		}
+		if (counts) ++counts->uploaded;
 		numLights++;
 	}
 
@@ -2700,6 +2745,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// r_<feature>Compare split screens of the media: the froxel columns left
 	// of the split line of this scene are injected as the original
 	R_CompareSceneParams(block.compareSplit, block.compareMask);
+	block.compareSplit[1] = refdef->localFogOwner ? 1.0f : 0.0f;
 	block.compareSplit[0] = refdef->compareSplitX < 0.0f ? -1.0f :
 		(refdef->compareSplitX - (float)view->viewportX) / (float)MAX(1, view->viewportWidth) * (float)s_vf.width;
 

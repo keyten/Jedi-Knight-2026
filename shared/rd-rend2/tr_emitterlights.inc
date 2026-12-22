@@ -1145,6 +1145,19 @@ void R_VolumetricEmitterMesh(const shader_t *shader,const srfVert_t *vertices,in
     }
 }
 namespace {
+bool LocalEntityFogConflict()
+{
+	return FogEmitterFlag(r_volumetricModelLights, RC_VOLEMIT_MODELLIGHTS) ||
+		FogEmitterFlag(r_volumetricBrushLights, RC_VOLEMIT_BRUSHLIGHTS);
+}
+void PrintFogEmitterConflicts()
+{
+	ri.Printf(PRINT_ALL, "Fog material paths: animation=%d stages=%d compiler=%d additive=%d patches=%d models=%d brushes=%d\n",
+		FogAnimate(), FogStages(), FogCompiler(), FogAdditive(),
+		FogEmitterFlag(r_volumetricPatchLights, RC_VOLEMIT_PATCHLIGHTS),
+		FogEmitterFlag(r_volumetricModelLights, RC_VOLEMIT_MODELLIGHTS),
+		FogEmitterFlag(r_volumetricBrushLights, RC_VOLEMIT_BRUSHLIGHTS));
+}
 bool LocalStaticFogConflict()
 {
 	return FogAnimate() || FogStages() || FogCompiler() || FogAdditive() ||

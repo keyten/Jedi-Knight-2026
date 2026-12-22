@@ -15,7 +15,8 @@ void main()
         g_froxelCompare[RC_VOLUMETRICAREALIGHTS >> 5] = 1 << (RC_VOLUMETRICAREALIGHTS & 31);
     vec3 a, b, c, d;
     DynamicLights(1u << 24, u_TestPoint.xyz, vec3(0, 0, 1), vec4(0), 0.0, vec2(0), a, b, c, d);
-    results[0] = vec4(a, 1);
+    FroxelStaticLight lamp = FroxelStaticLight(vec3(2.0), vec3(0), vec3(0), vec4(1));
+    results[0] = vec4(a, FroxelStaticLobe(lamp, 3).r);
 }
 """
 
@@ -126,6 +127,25 @@ def main():
         expected = (12 + math.pi) / (400 * math.pi) * (1 - .1**4)**2
         assert abs(sample(tube, 0, 10) - expected) < 1e-5
         assert sample(tube, 0, 101) == 0
+        # Probe private GPU records after compaction: scaling their colour must
+        # change linear scatter once, with the same cone, cookie and support.
+        point = [0, 0, 0, 100, 1, 1, 1, -1, 0, 0, 0, -2, -1, 0, -1, 0, 1, 0, 0, 0]
+        spot_x = max((-5, 5), key=lambda x: sample(spot, x, 10))
+        for light, x in [(rect, 0), (spot, spot_x), (tube, 0), (point, 0)]:
+            full = sample(light, x, 10)
+            assert full > 0
+            for strength in (0, .05, .15, .3, 1):
+                scaled = list(light)
+                scaled[4:7] = [v * strength for v in light[4:7]]
+                assert math.isclose(sample(scaled, x, 10), full * strength, rel_tol=2e-5, abs_tol=1e-8)
+        # Owner switch removes only the static medium lobe. The private RGB
+        # record, including a moving light using the same shape, stays live.
+        assert result[3] == 2
+        buffers.append(uniform_buffer(shader, 'VolumetricFog',
+                                      {'u_FroxelCompareSplit': (0, 1, 0, 0)}, 0))
+        assert math.isclose(sample(point, 0, 10), full, rel_tol=2e-5)
+        assert result[3] == 0
+        print('PASS: static owner and linear source scale, four shapes')
         print('PASS: wall, moving door overlay, asymmetric cookie, tube range, four local shader variants')
         assert gl('glGetError', U)() == 0
         gl('glDeleteBuffers', None, I, C.POINTER(U))(len(buffers), (U * len(buffers))(*[b.value for b in buffers]))

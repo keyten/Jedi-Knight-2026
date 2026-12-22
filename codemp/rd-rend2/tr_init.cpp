@@ -671,7 +671,7 @@ cvar_t *r_lightSceneGridTrace;
 cvar_t *r_lightSceneLocalSelection, *r_lightSceneLocalTrace, *r_lightSceneLocalHDR;
 cvar_t *r_lightSceneMeter;
 cvar_t *r_lightSceneIsolate;
-cvar_t *r_lightSceneShadows, *r_lightSceneFog, *r_lightSceneFogScaleEnable;
+cvar_t *r_lightSceneShadows, *r_lightSceneFog, *r_lightSceneFogScaleEnable, *r_lightSceneFogOwner;
 cvar_t *r_lightScene, *r_lightSceneLocal, *r_lightSceneCookies;
 cvar_t *r_lightSceneDome, *r_lightSceneDirectional;
 cvar_t *r_lightSceneBackground, *r_lightSceneBackgroundEV;
@@ -3050,6 +3050,7 @@ void R_Register( void )
 	r_lightSceneGridGuard = R_CvarInt("r_lightSceneGridGuard", "0", CVAR_LATCH, 0, 1, "Protect object diffuse against grid DC mismatch (LightScene 2/grid 1)");
 	r_lightSceneGrid = R_CvarInt("r_lightSceneGrid", "0", CVAR_LATCH, 0, 2, "LightScene 2 object diffuse: 0 legacy, 1 experimental L2, 2 reserved (vid_restart)");
 	r_lightSceneShadows = R_CvarInt("r_lightSceneShadows", "0", CVAR_LATCH, 0, 1, "LightScene local rectangle visibility (vid_restart)");
+	r_lightSceneFogOwner = R_CvarInt("r_lightSceneFogOwner", "0", 0, 0, 1, "Prefer LightScene to the baked static fog baseline when emitter ownership is unambiguous");
 	r_lightSceneFogScaleEnable = R_CvarInt("r_lightSceneFogScaleEnable", "0", CVAR_LATCH, 0, 1, "Apply LightScene source fogScale to local scattering (vid_restart)");
 	r_lightSceneFog = R_CvarInt("r_lightSceneFog", "0", CVAR_LATCH, 0, 1, "LightScene local froxel lighting (vid_restart)");
 	r_lightSceneLocal = R_CvarInt("r_lightSceneLocal", "0", CVAR_LATCH, 0, 1, "LightScene 2 static local emitter adapter (vid_restart)");
