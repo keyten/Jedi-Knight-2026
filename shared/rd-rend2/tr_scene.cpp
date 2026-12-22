@@ -1101,6 +1101,8 @@ void RE_BeginScene(const refdef_t *fd, int warmupFlags)
 	}
 
 	R_ResolveSceneSun(fd);
+	if ((fd->rdflags & RDF_NOWORLDMODEL) || !R_ObjectDiskProjection(tr.refdef.objectDiskDirection))
+		VectorClear(tr.refdef.objectDiskDirection);
 
 	// derived info
 

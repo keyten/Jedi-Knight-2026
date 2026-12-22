@@ -782,7 +782,10 @@ extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
 extern cvar_t *r_lightSceneGrid;
+extern cvar_t *r_lightSceneObjectSunProjection;
+extern cvar_t *r_lightSceneObjectSunDebug;
 extern cvar_t *r_lightSceneObjectSunDisk;
+bool R_ObjectDiskProjection(vec3_t direction);
 extern cvar_t *r_lightSceneObjectSpotPCSS;
 extern cvar_t *r_lightSceneObjectShadowStabilize;
 extern cvar_t *r_lightSceneDirectLayers;
@@ -1731,7 +1734,7 @@ struct LightsBlock
 	vec4_t shadowDebug;			// debug mode, dlight shadow bias mode, unused
 
 	int numLights;
-	float pad0[3];
+	vec3_t objectDiskDirection; // std140: three scalar floats after numLights
 
 	Light lights[MAX_DLIGHTS];
 	// spot light shadows (tr_spotlight.cpp): world to clip of the one
@@ -3606,6 +3609,7 @@ typedef struct {
 	int         num_pshadows;
 	struct pshadow_s *pshadows;
 
+	vec3_t      objectDiskDirection; // nonzero only for object-only cascades of this scene
 	float       sunShadowMvp[3][16];
 	float       sunShadowSplits[3];
 	float       sunShadowBlendWidths[2];
@@ -3692,6 +3696,7 @@ enum viewParmFlag_t {
 	VPF_EMITTER_SHADOW = 0x4000000, // live material source: world and model casters
 	VPF_FOLIAGE_OPAQUE_SHADOW = 0x8000000, // reduced-resolution solid occluders only
 	VPF_SUN_HARD_SHADOW = 0x2000000, // r_sunShadowModelLayer: models (characters, md3) into layer 3 + cascade
+	VPF_OBJECT_DISK = 0x40000000, // main receiver view of object-only cascades
 	VPF_SHADER_WARMUP = 0x10000000,
 	VPF_SHADER_WARMUP_SPECIALIZED = 0x20000000,
 };
