@@ -94,8 +94,10 @@ static void field(yyjson_val *obj, const char *name, const std::string &expected
 		!memcmp(yyjson_get_str(v), expected.data(), expected.size()), "grid.sh1 dependency or policy mismatch");
 }
 
+static constexpr const char *stripRule = "0a3c671b618e22c74bc62ddcf39f08fb0b3246b20fbef15e470601892947595f";
+
 static Layer loadLayer(const std::string &root, const std::string &base, const LightScene::Snapshot &s,
-	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false, bool sparseLevels = false, bool detail = false, bool half = false)
+	const world_t &w, const std::vector<int> &lookup, size_t baseCount, bool sunEdge = false, bool sunArea = false, bool sparseLevels = false, bool detail = false, bool half = false, bool strips = false)
 {
 	auto bytes = readFile(root+"grid.sh1", 64*1024*1024, true);
 	Layer layer;
@@ -123,6 +125,8 @@ static Layer loadLayer(const std::string &root, const std::string &base, const L
 	field(inputs, "scene", s.sha256);
 	field(inputs, "bsp", s.world.bspSha256);
 	auto cfg = yyjson_obj_get(obj, "settings");
+	if (strips) field(cfg, "rectIntegral", stripRule);
+	else checkLayer(!yyjson_equals_str(yyjson_obj_get(cfg, "rectIntegral"), stripRule));
 	// The minimal 08A conformance fixture has no generator tag.
 	if (yyjson_obj_get(cfg, "generator")) field(cfg, "generator", "rooms4-adaptive-1");
 	const int depth = whole(yyjson_obj_get(cfg, "depth"), 1, detail ? (half ? 9 : 7) : 4);

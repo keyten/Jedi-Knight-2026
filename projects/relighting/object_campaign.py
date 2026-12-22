@@ -71,8 +71,13 @@ def build(payload):
     restore(g, files, folder, data["settings"].get("alphaVisibility"))
     cpu.require(getattr(getattr(g, "masks", None), "signature", None)==data["settings"].get("alphaVisibility"))
     if "rectIntegral" in data["settings"] or meta["generator"].startswith("offline-rect-"):
-        from .rect_integral import configure
-        configure(g,meta,data)
+        from . import rect_integral, strip_policy
+        policy = strip_policy.signature(meta)
+        if policy:
+            cpu.require(data["settings"].get("rectIntegral") == policy)
+            g.rect_correction = strip_policy.correction
+        else:
+            rect_integral.configure(g,meta,data)
     count, p, full = arrays(folder,meta,data)
     pairs = np.empty((len(p),2,9,3),dtype="<f4")
     for index, key, direct in candidates(name, scene):

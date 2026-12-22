@@ -100,10 +100,17 @@ def write_layer(scene, name, root, output, start=None):
 
 
 def emit(scene, folder, data, sha, target, start):
+    from .strip_policy import SIGNATURE
+    if getattr(scene, "strip_signature", None) or data["settings"].get("rectIntegral") == SIGNATURE:
+        cpu.require(getattr(scene, "strip_signature", None) == data["settings"].get("rectIntegral"))
     points = np.array(data["levels"][7][1])+.25
     i = choose(scene.scene["sources"],points)
     source = scene.scene["sources"][i]
     e = source["emitter"]
+    if getattr(scene, "strip_signature", None):
+        # RX01 evaluates area4 at runtime. Its selected lamp must use that rule.
+        from .strip_policy import RULE
+        cpu.require(max(e["size"]) <= RULE["aspectGreaterThan"]*min(e["size"]))
     _,p,_ = arrays(folder,json.loads((folder/"grid.json").read_bytes()),data)
     # Only the direct, occluded SH contribution. Bounce stays in the residual.
     ids = np.flatnonzero(distance(e,p)<12)
