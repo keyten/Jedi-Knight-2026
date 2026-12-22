@@ -244,7 +244,22 @@ def stats(x):
     return np.round(np.percentile(x, [50, 95, 99]), 6).tolist()
 
 
-def generate(name, files, relocate=False, *, pilot_points=None, output=None, transport=None, alpha=None):
+def empty_style_nodes(records):
+    """Admit only well-formed style-0 records with zero extra-channel RGB."""
+    styles = records[:, 24:28]
+    named = styles != 255
+    malformed = (named & np.maximum.accumulate(~named, axis=1)).any(1)
+    extra = named & (styles != 0)
+    rgb = records[:, :24].reshape(-1, 2, 4, 3)
+    lit = rgb.any(axis=(1, 3))
+    return ((styles[:, 0] == 0) & ~malformed & (~named | (styles < 64)).all(1)
+            & ~(extra & lit).any(1))
+
+
+def generate(name, files, relocate=False, *, pilot_points=None, output=None, transport=None,
+             alpha=None, include_empty_styles=False):
+    if include_empty_styles and (not relocate or output is None or output.resolve() == ROOT.resolve()):
+        raise ValueError("empty style bake requires separate v2 output")
     if alpha and (output is None or output.resolve() == ROOT.resolve()):
         raise ValueError("alpha bake requires separate output")
     dest = (output or ROOT)/name/"lighting"
@@ -275,6 +290,10 @@ def generate(name, files, relocate=False, *, pilot_points=None, output=None, tra
         raise ValueError("unexpected BSP grid layout")
     # Some RBSPs use style 0 with all-black values for cells in solid.
     styled = (old[:, 24:28] == [0, 255, 255, 255]).all(1)
+    if include_empty_styles:
+        candidates = empty_style_nodes(old) & ~styled
+        print(name, "empty style candidates", candidates.sum(), flush=True)
+        styled |= candidates
     ids = np.flatnonzero(styled if relocate else styled & old[:, :24].any(1))
     if pilot_points is not None:
         if output is None:
@@ -369,6 +388,7 @@ if __name__ == "__main__":
     parser.add_argument("--base", type=Path, default=bsp.BASE)
     parser.add_argument("--relocate", action="store_true", help="validate origins and emit grid v2")
     parser.add_argument("--alpha", choices=("point", "bilinear"))
+    parser.add_argument("--include-empty-styles", action="store_true")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--scenes", type=Path, default=ROOT)
     args = parser.parse_args()
@@ -378,4 +398,5 @@ if __name__ == "__main__":
     for key in args.maps:
         if not key.isidentifier() or not key.isascii():
             parser.error("invalid map name")
-        generate(key, assets, args.relocate, output=args.output, alpha=args.alpha)
+        generate(key, assets, args.relocate, output=args.output, alpha=args.alpha,
+                 include_empty_styles=args.include_empty_styles)

@@ -278,6 +278,9 @@ def build(name, root, out, files, manifest, args):
                       "adaptive_sun","full_grid","export_lightscene")},
                   shaderParser=digest(Path(bg.bsp.__file__).parents[1]/"stock_lights/extract.py"),
                   bspReader=digest(Path(bg.bsp.__file__)))
+    include_empty_styles = getattr(args, "include_empty_styles", False)
+    if include_empty_styles:
+        inputs["includeEmptyStyles"] = True
     if args.profile == "rooms17":
         inputs["source"] = PROFILES[args.profile]
         inputs["scene"] = manifest[name]["sha256"]
@@ -319,7 +322,8 @@ def build(name, root, out, files, manifest, args):
             stage.rename(final)
     if final.exists():
         verify(final, name, inputs)
-        cached = ag.Scene(name,root,final/"maps",files,None,manifest)
+        cached = ag.Scene(name, root, final/"maps", files, None, manifest,
+                          include_empty_styles=include_empty_styles)
         cpu.require(cached.alpha_hash == inputs.get("mask"))
         print("verified cache", name)
         return final
@@ -332,8 +336,9 @@ def build(name, root, out, files, manifest, args):
         with patch.object(bg,"ROOT",root/"maps"):
             generate = strip_policy.generate if args.strip_direct else bg.generate
             generate(name,files,relocate=True,output=maps,alpha=args.alpha,
-                        transport=manifest[name].get("tubeTransport"),pilot_points=None if args.full else points)
-        scene = ag.Scene(name,root,maps,files,None,manifest)
+                        transport=manifest[name].get("tubeTransport"), pilot_points=None if args.full else points,
+                        include_empty_styles=include_empty_styles)
+        scene = ag.Scene(name, root, maps, files, None, manifest, include_empty_styles=include_empty_styles)
         cpu.require(scene.alpha_hash == inputs.get("mask"))
         (folder/"grid.oc1").write_bytes(grid_occlusion.pack(scene.identity["bsp"],scene.g.tri))
         cfg = dict(depth=4,nodes=50000,memory=64<<20,sparseLevels=True,generator="rooms4-adaptive-1",
@@ -473,9 +478,12 @@ def main():
     parser.add_argument("--restore",type=Path)
     parser.add_argument("--sha256")
     parser.add_argument("--spot-pair",action="store_true")
+    parser.add_argument("--include-empty-styles", action="store_true")
     args = parser.parse_args()
     if args.strip_direct and args.profile != "rooms17":
         parser.error("--strip-direct requires --profile rooms17")
+    if args.include_empty_styles and (args.measure or args.restore):
+        parser.error("--include-empty-styles requires a new bake")
     if args.restore:
         cpu.require(not args.measure and file_hash(args.restore)==args.sha256)
     out = args.output.resolve()
@@ -486,6 +494,8 @@ def main():
         files = Resources(args.game_base, stack)
         if args.profile != "rooms15":
             out = out/args.profile/("strip-v1" if args.strip_direct else "area4")
+        if args.include_empty_styles:
+            out /= "empty-styles"
         root = out/"input"
         manifest = prepare(args.source, root, files, args.profile)
         stages = []
