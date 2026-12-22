@@ -18,8 +18,7 @@ COMPOSITION = re.compile(r'Fog composition isolation=(\d+) baselineSuppressed=(\
 RECORDS = re.compile(r'Fog records (\w+): (\d+) (\d+) (\d+) (\d+)')
 TIMER = re.compile(r'([A-Za-z][A-Za-z0-9 +()/_-]*?): ([\d.]+)ms')
 CPU = re.compile(r'fr:(\d+)\s+all:\s*(\d+)\s+sv:\s*(-?\d+).*?\brf:\s*(\d+)\s+bk:\s*(\d+)')
-GPU_KEYS = ('Froxel fog light lists', 'Froxel fog media', 'Froxel fog inject',
-            'Froxel fog integrate', 'Froxel fog composite', 'Main view', 'Depth prepass')
+VIEWPOS = re.compile(r'^maps/([^ ]+) \((-?\d+) (-?\d+) (-?\d+)\) : (-?\d+)')
 CVAR = re.compile(r'Cvar (\w+) = "([^"]*)"')
 
 
@@ -79,6 +78,9 @@ def read_log(run):
         if time_map and ('[map load]' in line or 'driver warmup' in line or 'GLSL:' in line):
             shader_stages[time_map].append(line)
         if shot:
+            pose = VIEWPOS.search(line)
+            if pose:
+                stats[shot]['viewpos'] = ' '.join(pose.groups()[1:])
             comp = COMPOSITION.search(line)
             if comp:
                 stats[shot].update(froxel=1, isolation=int(comp[1]), baseline_suppressed=int(comp[2]))
@@ -125,34 +127,52 @@ def mae(first, second):
     return round(statistics.mean(ImageStat.Stat(ImageChops.difference(first, second)).mean), 5)
 
 
+def camera_matches(stamp, expected):
+    actual = stamp.get('viewpos')
+    if not actual or expected is None:
+        return True
+    xyz = list(map(int, actual.split()))
+    yaw_error = abs((xyz[3] - expected[3] + 180) % 360 - 180)
+    return all(abs(a - b) < 2 for a, b in zip(xyz[:3], expected[:3])) and yaw_error < 2
+
+
 def visual(run, out, manifest, stats):
     metrics = []
-    for name in manifest['poses']:
+    for name, expected in manifest['poses'].items():
+        def valid(label):
+            return camera_matches(stats.get((name, label), {}), expected)
+
+        def shot(label):
+            return read_shot(run, name, label) if valid(label) else None
+
         tile_w, step = 280, 182
         canvas = Image.new('RGB', (tile_w * len(CASES), step * 6), '#141c23')
         for column, case in enumerate(CASES):
             for index, (tag, suffix) in enumerate(SHOTS):
                 label = 'fixed-' + case + suffix
-                image = read_shot(run, name, label)
+                image = shot(label)
                 inactive = suffix and not stats.get((name, label), {}).get('froxel')
+                gain = {'-list': 32, '-baked': 8}.get(suffix, 1)
+                caption = f'{case} | {tag}' + (f' | {gain}x' if gain > 1 else '')
                 label_tile(canvas, None if inactive else image,
-                           (tile_w * column, step * index), f'{case} | {tag}',
-                           missing='Froxel pass unavailable' if inactive else 'Capture unavailable')
-            label_tile(canvas, read_shot(run, name, 'game-' + case), (tile_w * column, step * 4),
+                           (tile_w * column, step * index), caption, gain,
+                           missing=('Froxel pass unavailable' if inactive else
+                                    'Capture unavailable' if valid(label) else 'Camera moved'))
+            label_tile(canvas, shot('game-' + case), (tile_w * column, step * 4),
                        f'{case} | gameplay exposure')
-        for col, (layer, gain) in enumerate((('authored', 8), ('gameplay', 8))):
+        for col, (layer, gain) in enumerate((('authored', 32), ('gameplay', 32))):
             label = 'fixed-owner-' + layer
-            image = read_shot(run, name, label) if stats.get((name, label), {}).get('froxel') else None
-            label_tile(canvas, image, (tile_w * col, step * 5), f'{layer} only | 8x')
+            image = shot(label) if stats.get((name, label), {}).get('froxel') else None
+            label_tile(canvas, image, (tile_w * col, step * 5), f'{layer} only | {gain}x')
         canvas.save(out / (name + '.jpg'), quality=90)
         for mode in ('fixed', 'game'):
             for label, suffix in (SHOTS if mode == 'fixed' else SHOTS[:1]):
-                baseline = read_shot(run, name, f'{mode}-baseline{suffix}')
+                baseline = shot(f'{mode}-baseline{suffix}')
                 if suffix and not stats.get((name, f'{mode}-baseline{suffix}'), {}).get('froxel'):
                     continue
                 row = dict(map=name, exposure=mode, view=label)
                 for case in CASES[1:]:
-                    row[case] = mae(baseline, read_shot(run, name, f'{mode}-{case}{suffix}'))
+                    row[case] = mae(baseline, shot(f'{mode}-{case}{suffix}'))
                 metrics.append(row)
     write_csv(out / 'images.csv', metrics)
 
@@ -196,4 +216,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-

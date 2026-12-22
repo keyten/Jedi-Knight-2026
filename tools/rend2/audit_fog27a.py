@@ -21,10 +21,10 @@ POSES = {
     'taspir1': (-1456, 1960, 1336, 270, -12),
     't1_rail': (5792, 0, 200, 0, -12),
     'vjun3': (-9516.75, 723.25, 2232, 31.79, 19.01),
-    't3_stamp': (-4836, 1088, 560, 155, 9),
+    't3_stamp': (-4836, 1088, 600, 335, 5),
     'kor2': (3240, 3032, -2527.875, 0, 0),
     't3_hevil': (-640, -448, -72, 0, -12),
-    'academy2': (-1408, 272, 752, 270, 0),
+    'academy2': (-1408, -1620, 800, 90, 10),
     'academy1': None,
     'kor1': (-480, -32, -3024, 0, 0),
 }
@@ -64,15 +64,17 @@ def shot(map_name, label, debug=0, isolation=None, wait=16):
         commands.append(f'r_volumetricFogLightIsolation {isolation}')
     # Reassert fxcam without toggling noclip or producing a new exposure cut.
     pose = POSES[map_name]
-    if pose:
-        commands.append('fxcam ' + ' '.join(map(str, pose)))
-    return commands + [f'wait {wait}', f'echo FOG27_SHOT {map_name} {label}',
-                       'r_vfogLightStats', f'screenshot_tga {map_name}-{label}', 'wait 2']
+    move = ['fxcam ' + ' '.join(map(str, pose))] if pose else []
+    return commands + move + [f'wait {wait}'] + move + [
+        'wait 2', f'echo FOG27_SHOT {map_name} {label}', 'viewpos',
+        'r_vfogLightStats', f'screenshot_tga {map_name}-{label}', 'wait 2',
+    ]
 
 
-def start_map(name, grid_cvars, force, warmup):
+def start_map(name, grid_cvars, force, warmup, static_scale):
     return [
-        'r_volumetricFogDebug 0', 'fx_freeze 0', *apply_case('baseline'),
+        'r_volumetricFogDebug 0', 'set fx_freeze 0', *apply_case('baseline'),
+        f'r_volumetricFogStaticScale {static_scale}', 'r_volumetricFogHeight 0',
         'echo FOG27_LOAD ' + name, 'devmap ' + name, 'wait 85', 'set helpUsObi 1', 'developer 1',
         'echo FOG27_MAPCFG ' + name,
         *['which ' + x for x in (f'maps/{name}.bsp', f'maps/{name}.lightscene.json',
@@ -115,7 +117,7 @@ def fx_sequence(name):
     for isolation in (0, 1, 2, 3):
         cmds += [f'r_volumetricFogLightIsolation {isolation}', 'wait 40',
                  'fxplay atst/side_alt_explosion 96 18', 'wait 3',
-                 f'echo FOG27_SHOT {name} fx-{isolation}', 'r_vfogLightStats',
+                 f'echo FOG27_SHOT {name} fx-{isolation}', 'viewpos', 'r_vfogLightStats',
                  f'screenshot_tga {name}-fx-{isolation}', 'wait 4']
     return cmds + ['r_volumetricFogDebug 0', 'r_volumetricFogLightIsolation 0']
 
@@ -204,7 +206,8 @@ def run(args):
     for index, name in enumerate(args.maps):
         cmds = []
         if args.mode == 'perf':
-            cmds += settings(game_exp) + start_map(name, grid_cvars, args.force_height, args.warmup)
+            cmds += settings(game_exp) + start_map(
+                name, grid_cvars, args.force_height, args.warmup, seed['r_volumetricFogStaticScale'])
             cmds += settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
             cmds += ['com_maxfps', 'com_maxfpsUnfocused', 'com_maxfpsMinimized', 'wait 24']
             order = ('baseline', 'owner', 'owner', 'baseline', 'baseline', 'owner') if args.paired else (
@@ -214,12 +217,13 @@ def run(args):
                 sample = f'{name} {label}-{index_in_map}'
                 cmds += apply_case(label) + [f'wait {args.warmup}', 'r_lightSceneInfo',
                                              'r_vfogLightStats', 'r_ltcShadowStats', 'r_forwardPlusStats']
-                cmds += ['developer 0', f'echo FOG27_CPU {sample}', 'com_speeds 1',
-                         f'wait {args.frames}', 'com_speeds 0', f'echo FOG27_GPU {sample}',
-                         'r_speeds 100', f'wait {2 * args.frames}', 'r_speeds 0', f'echo FOG27_END {sample}']
+                cmds += ['developer 0', f'echo FOG27_CPU {sample}', 'viewpos', 'com_speeds 1',
+                         f'wait {args.frames}', 'com_speeds 0', 'viewpos', f'echo FOG27_GPU {sample}', 'viewpos',
+                         'r_speeds 100', f'wait {2 * args.frames}', 'r_speeds 0', 'viewpos', f'echo FOG27_END {sample}']
             cmds += settings(dict(com_maxfps=125, com_maxfpsUnfocused=125, com_maxfpsMinimized=125))
         else:
-            cmds += settings(fixed_exp) + start_map(name, grid_cvars, args.force_height, args.warmup)
+            cmds += settings(fixed_exp) + start_map(
+                name, grid_cvars, args.force_height, args.warmup, seed['r_volumetricFogStaticScale'])
             if args.mode == 'scout':
                 cmds += shot(name, 'scout')
             else:
@@ -231,7 +235,9 @@ def run(args):
         if args.fx:
             cmds += fx_sequence(name)
         cfg = f'fog27a_{index}_{name}.cfg'
-        (home / cfg).write_text('\n'.join(cmds) + '\n', encoding='ascii')
+        # Screenshot readback is asynchronous across frames. Let it finish before the
+        # next devmap tears down renderer resources, or quit closes the file system.
+        (home / cfg).write_text('\n'.join(cmds + ['wait 16']) + '\n', encoding='ascii')
         startup.extend([f'exec {cfg}', 'wait 3'])
     startup += ['echo FOG27_COMPLETE', 'quit']
     (home / 'autoexec_sp.cfg').write_text('\n'.join(startup) + '\n', encoding='ascii')
@@ -271,6 +277,11 @@ def run(args):
                     raise RuntimeError(f'RC publication not confirmed for {name}')
     elif re.search(r'generation=\d+ bsp=[a-f0-9]+ scene=[a-f0-9]+', log):
         raise RuntimeError('Legacy comparison unexpectedly opened a LightScene')
+    shots = re.findall(r'FOG27_SHOT (\w+) ([\w-]+)', log)
+    missing = [f'{name}-{label}' for name, label in shots
+               if not (home / 'screenshots' / f'{name}-{label}.tga').is_file()]
+    if missing:
+        raise RuntimeError('Missing screenshots: ' + ', '.join(missing))
 
 
 def digest_bytes(data):
@@ -303,6 +314,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-
-
-
