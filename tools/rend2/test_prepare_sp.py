@@ -4,7 +4,7 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
-from prepare_sp import command, identity, observations, resume_index, validate, write_json
+from prepare_sp import CAMPAIGN, install_recipes, offline_rows, command, identity, observations, resume_index, validate, write_json
 
 
 LOG = """GLSL cache: 171 from glslcache/rend2_sp.bin, 0 compiled and stored, 0 rejected, 177.0 MB
@@ -63,6 +63,39 @@ class InstallerTests(unittest.TestCase):
             args.config.write_text("changed")
             self.assertNotEqual(state, identity(args))
 
+    def test_offline_evidence(self):
+        data = """DRIVER_BEGIN yavin1b
+OFFLINE_ASSETS yavin1b 10 pairs 2 batches 6 workers 122 ms
+GLSL: driver warmup submitted 322 surfaces in 2 views (147 ms)
+OFFLINE_READY yavin1b 1234 ms
+DRIVER_DONE yavin1b
+"""
+        self.assertEqual(offline_rows(data, ["yavin1b"])[0]["pairs"], 10)
+        for invalid in (data.replace("OFFLINE_READY", ""), data + "Server Initialization",
+                        data.replace("322 surfaces", "0 surfaces"), data.replace("DRIVER_DONE", "")):
+            with self.assertRaises(ValueError):
+                offline_rows(invalid, ["yavin1b"])
+
+    def test_campaign_manifest(self):
+        with tempfile.TemporaryDirectory() as folder:
+            mod = Path(folder)
+            source = Path(__file__).with_name("sp_assets.txt")
+            expected = install_recipes(mod, CAMPAIGN, source)
+            self.assertEqual(expected, source.read_text().count("\nM "))
+            directory = mod / "prepare"
+            self.assertIn("lightall ", (directory / "usage.txt").read_text())
+            def lines(name):
+                return (directory / (name + ".txt")).read_text().splitlines()
+            for name in CAMPAIGN:
+                self.assertTrue(any(s.startswith("S ") for s in lines(name)))
+            first, second = CAMPAIGN[:2]
+            shared = [s for s in lines(first) if s.startswith("M ")]
+            self.assertTrue(shared)
+            self.assertTrue(set(shared).isdisjoint(lines(second)))
+            original = lines(second)
+            install_recipes(mod, [second], source)
+            self.assertEqual(lines(second), shared + original)
+
     def test_paths_and_mode(self):
         args = SimpleNamespace(exe="sp.exe", basepath="game data")
         for bake in [True, False]:
@@ -71,3 +104,6 @@ class InstallerTests(unittest.TestCase):
             self.assertEqual(cmd[cmd.index("fs_basepath")+1], "game data")
             self.assertEqual(cmd[cmd.index("r_preparedMaterials")+1], "2" if bake else "1")
             self.assertNotIn("fs_cdpath", cmd)
+            self.assertEqual("cl_prepareSP" in cmd, bake)
+        args.full = True
+        self.assertNotIn("cl_prepareSP", command(args, "work home", True))

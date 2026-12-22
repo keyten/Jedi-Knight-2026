@@ -7086,8 +7086,17 @@ static void GLSL_ReadProfile( void )
 	s_glslProfileDirty = false;
 
 	char *text = nullptr;
-	if ( ri.FS_ReadFile(GLSL_PROFILE_FILE, (void **)&text) <= 0 || !text )
+	// The offline installer knows the SP usage indices before the first
+	// game frame. Compile for this GPU and persist the profile for play.
+#ifdef REND2_SP
+	const bool offline = ri.Cvar_VariableIntegerValue("cl_prepareSP") != 0;
+#else
+	const bool offline = false;
+#endif
+	const char *profile = offline ? "prepare/usage.txt" : GLSL_PROFILE_FILE;
+	if ( ri.FS_ReadFile(profile, (void **)&text) <= 0 || !text )
 		return;
+	s_glslProfileDirty = offline;
 	const char *line = text;
 	while ( *line )
 	{
@@ -7756,6 +7765,10 @@ void GLSL_EndRegistration( void )
 			const shaderStage_t *stage = shader->stages[st];
 			if ( !stage || !stage->active )
 				continue;
+#ifdef REND2_CAPTURE_SP_ASSETS
+			if (shader->lightmapIndex[0] < 0 && !shader->defaultShader && stage->glslShaderGroup == tr.lightallShader)
+				ri.Printf(PRINT_ALL, "RECIPE S lightall %d %d %d %d %s\n", stage->glslShaderIndex, shader->lightmapIndex[0], shader->bspSnow, shader->noMipMaps, shader->name);
+#endif
 			if (s_glslLazy)
 				GLSL_WantLevelStage(levelPrograms, *shader, *stage);
 			if ( stage->glslShaderGroup != tr.lightallShader )

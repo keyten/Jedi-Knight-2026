@@ -37,6 +37,58 @@ def resume_index(names, completed):
     return len(completed)
 
 
+def install_recipes(mod, maps, source):
+    # Index-only profile, plus names and image flags. Never copy program
+    # binaries, GPU state or derived texture data from a developer machine.
+    sections = {}
+    for line in source.read_text(encoding="ascii").splitlines():
+        if line.startswith("[") and line.endswith("]"):
+            key = line[1:-1]
+            sections[key] = []
+        elif line:
+            sections[key].append(line)
+
+    target = mod / "prepare"
+    target.mkdir(exist_ok=True)
+    (target / "usage.txt").write_text("\n".join(sections["usage"]) + "\n", encoding="ascii")
+    # The first campaign level using a generated image owns its record.
+    # Include earlier shared images when starting mid-campaign or resuming.
+    covered = set()
+    expected = 0
+    for name in maps:
+        records = []
+        for owner in ["common"] + CAMPAIGN[:CAMPAIGN.index(name)+1]:
+            if owner not in covered:
+                records.extend(s for s in sections[owner] if s.startswith("M "))
+                covered.add(owner)
+        expected += len(records)
+        records.extend(s for s in sections[name] if not s.startswith("M "))
+        (target / (name + ".txt")).write_text("\n".join(records) + "\n", encoding="ascii")
+    return expected
+
+
+def offline_rows(text, maps):
+    if re.search(r"ERROR:|GLSL shader (compile|link) error|Server Initialization|client CG_INIT call", text):
+        raise ValueError("Unexpected error or gameplay initialization during offline preparation")
+    parts = text.split("DRIVER_BEGIN ")[1:]
+    if [s.splitlines()[0].strip() for s in parts] != maps:
+        raise ValueError("Incomplete offline level list")
+    rows = []
+    for name, part in zip(maps, parts):
+        ready = re.findall(r"OFFLINE_READY (\w+) (\d+) ms", part)
+        work = re.findall(r"OFFLINE_ASSETS (\w+) (\d+) pairs (\d+) batches (\d+) workers (\d+) ms", part)
+        warm = re.findall(r"driver warmup submitted (\d+) surfaces in (\d+) views \((\d+) ms\)", part)
+        if (len(ready) != 1 or ready[0][0] != name or len(work) != 1 or work[0][0].lower() != name.lower()
+                or len(warm) != 1 or not all(map(int, warm[0][:2])) or "DRIVER_DONE " + name not in part):
+            raise ValueError("Missing offline renderer data for " + name)
+        _, pairs, batches, workers, ms = work[0]
+        surfaces, views, warm_ms = warm[0]
+        rows.append(dict(map=name, load_ms=int(ready[0][1]), pairs=int(pairs), batches=int(batches),
+                         workers=int(workers), assets_ms=int(ms), surfaces=int(surfaces),
+                         views=int(views), warm_ms=int(warm_ms)))
+    return rows
+
+
 def command(args, home, bake):
     settings = dict(fs_basepath=args.basepath, fs_homepath=home, fs_game="improv",
                     cl_renderer="rdsp-rend2", r_hiddenWindow=1, r_offscreenPresent=1,
@@ -44,6 +96,8 @@ def command(args, home, bake):
                     com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0,
                     r_swapInterval=0, r_shaderProgramCache=1, r_shaderDrawPrewarm=1,
                     r_genNormalMapsLazy=0, r_preparedMaterials=2 if bake else 1)
+    if bake and not getattr(args, "full", False):
+        settings["cl_prepareSP"] = 1
     cmd = [str(args.exe)]
     for key, value in settings.items():
         cmd.extend(["+set", key, str(value)])
@@ -84,8 +138,14 @@ def run(args, state, phase):
     cfg = mod / "openjk_sp.cfg"
     mod.mkdir(parents=True, exist_ok=True)
     ensure_idle(args.exe)
+    offline = bake and not args.full
+    if offline:
+        expected = install_recipes(mod, names[offset:], args.recipe)
     commands = ["fixedtime 16"]
     for name in names[offset:]:
+        if offline:
+            commands.extend([f"echo DRIVER_BEGIN {name}", f"prepareWorld {name}", f"echo DRIVER_DONE {name}"])
+            continue
         commands.extend([f"echo DRIVER_BEGIN {name}", f"devmap {name}", "com_speeds 1",
                          "wait 48", "com_speeds 0", f"echo DRIVER_DONE {name}"])
     (mod / "prepare-sp.cfg").write_text("\n".join(commands + ["quit", ""]), encoding="ascii")
@@ -114,7 +174,8 @@ def run(args, state, phase):
             while True:
                 code = child.poll()
                 text = log.read_text(errors="replace")
-                found = re.findall(r"DRIVER_DONE (\w+)\r?\n", text)
+                marker = r"OFFLINE_READY (\w+) \d+ ms\r?\n" if offline else r"DRIVER_DONE (\w+)\r?\n"
+                found = re.findall(marker, text)
                 if len(found) > len(completed):
                     resume_index(names[offset:], found)
                     completed = found
@@ -151,7 +212,7 @@ def run(args, state, phase):
             shutil.copyfile(log, attempt.with_suffix(".log"))
             shutil.copyfile(args.config, cfg)
             write_json(path, state)
-    rows = observations(text, names[offset:])
+    rows = (offline_rows if offline else observations)(text, names[offset:])
     with attempt.with_suffix(".csv").open("w", newline="") as out:
         writer = csv.DictWriter(out, fieldnames=list(rows[0]))
         writer.writeheader()
@@ -160,6 +221,10 @@ def run(args, state, phase):
         raise ValueError("Empty program cache")
     if not any((mod / "cache/r2prepared").glob("*.r2c")):
         raise ValueError("Missing materials")
+    if offline:
+        count = sum(1 for _ in (mod / "cache/r2prepared").glob("*.r2c"))
+        if count < expected:
+            raise ValueError(f"Only {count} of {expected} expected materials. Check assets or run --full in a new output")
     if bake:
         state["done"] = names
     else:
@@ -176,6 +241,8 @@ def main():
     parser.add_argument("--maps", nargs="+", choices=CAMPAIGN, default=CAMPAIGN)
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("--full", action="store_true", help="Use full gameplay loads for unlisted mod assets")
+    parser.add_argument("--verify", action="store_true", help="Also benchmark real SP loads after the offline bake")
     args = parser.parse_args()
     if os.name != "nt" or not (args.basepath / "base").is_dir():
         parser.error("Expected Windows and a basepath containing base")
@@ -184,6 +251,9 @@ def main():
     if len(set(args.maps)) != len(args.maps):
         parser.error("Duplicate maps")
     inputs = identity(args)
+    args.recipe = Path(__file__).with_name("sp_assets.txt")
+    if not args.full:
+        inputs["recipe"] = hashlib.sha256(args.recipe.read_bytes()).hexdigest()
     path = args.output / "state.json"
     if args.resume or args.verify_only:
         state = json.loads(path.read_text(encoding="utf-8"))
@@ -197,7 +267,8 @@ def main():
         if args.verify_only:
             parser.error("Preparation incomplete")
         run(args, state, "prepare")
-    run(args, state, "verify")
+    if args.verify or args.verify_only or args.full:
+        run(args, state, "verify")
     print("Ready:", args.output / "home")
     print(subprocess.list2cmdline([str(args.exe), "+set", "fs_basepath", str(args.basepath),
                                    "+set", "fs_homepath", str(args.output / "home"),

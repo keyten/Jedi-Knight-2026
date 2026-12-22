@@ -3494,6 +3494,9 @@ static void R_AddShaderWarmupModels(const vec3_t origin)
 		VectorCopy(origin, entity.origin);
 		entity.origin[0] += 128.0f;
 		VectorCopy(entity.origin, entity.oldorigin);
+#ifdef REND2_CAPTURE_SP_ASSETS
+		ri.Printf(PRINT_ALL, "RECIPE D %s\n", model->name);
+#endif
 		RE_AddRefEntityToScene(&entity);
 		++submitted;
 	}

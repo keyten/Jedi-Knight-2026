@@ -1,0 +1,3992 @@
+[usage]
+lightall 0
+lightall 1
+lightall 2
+lightall 3
+lightall 4
+lightall 5
+lightall 6
+lightall 7
+lightall 9
+lightall 10
+lightall 11
+lightall 13
+lightall 14
+lightall 15
+lightall 16
+lightall 18
+lightall 20
+lightall 67
+lightall 69
+generic 0
+generic 1
+generic 2
+generic 3
+generic 4
+generic 5
+generic 6
+generic 8
+generic 10
+generic 12
+generic 16
+generic 23
+generic 24
+generic 28
+generic 64
+generic 68
+fogpass 0
+fogpass 2
+fogpass 4
+velocity 0
+velocity 2
+velocity 4
+velocity 5
+velocity 16
+velocity 20
+refraction 24
+sprites 64
+sprites 72
+sprites 192
+sprites 256
+sprites 384
+[common]
+M 1 259 gfx/misc/flare
+M 1 259 gfx/misc/sun
+M 1 259 models/weapons2/saber_1/saber_1_spec
+M 1 259 models/weapons2/saber_1/saber_1_glow
+M 1 259 gfx/effects/sabers/red_glow2
+M 1 259 gfx/effects/sabers/red_line
+M 1 259 gfx/effects/sabers/orange_glow2
+M 1 259 gfx/effects/sabers/orange_line
+M 1 259 gfx/effects/sabers/yellow_glow2
+M 1 259 gfx/effects/sabers/yellow_line
+M 1 259 gfx/effects/sabers/green_glow2
+M 1 259 gfx/effects/sabers/green_line
+M 1 259 gfx/effects/sabers/blue_glow2
+M 1 259 gfx/effects/sabers/blue_line
+M 1 259 gfx/effects/sabers/purple_glow2
+M 1 259 gfx/effects/sabers/purple_line
+[yavin1b]
+M 1 259 models/items/datapad_screen
+M 1 259 models/items/medpacglow
+M 1 259 textures/common/caps_glow
+M 1 259 models/players/jedi_hm/teeth
+M 1 259 models/players/luke/mouth_eyes
+M 1 259 models/players/kyle/mouth_eyes
+M 1 259 gfx/effects/chr_inv
+M 1 259 models/players/protocol/c3po_arm_torso_s
+M 1 259 models/players/protocol/c3po_face_glow
+M 1 259 models/players/protocol/c3po_face_s
+M 1 259 models/players/protocol/c3po_leg_s
+M 1 259 gfx/effects/chr_white_add_mild
+M 1 259 models/players/protocol/imp_head_s
+M 1 259 models/players/protocol/c3po_hand_s
+M 1 259 models/players/rebel_pilot/teeth
+M 1 259 models/arm2/m077_coat
+M 1 259 models/players/rebel/mouth_eyes
+M 1 259 gfx/menus/scanlines
+M 1 323 gfx/rend2/stock_smoke/soot_still.tga
+M 1 259 gfx/effects/alpha_smoke2
+M 1 259 gfx/misc/exp02_2
+M 1 259 gfx/misc/exp02_3
+M 1 259 gfx/misc/spark
+M 1 323 gfx/damage/burnmark1
+M 1 259 gfx/exp/exp1_1.tga
+M 1 259 gfx/exp/exp1_2.tga
+M 1 259 gfx/exp/exp1_3.tga
+M 1 259 gfx/exp/exp1_4.tga
+M 1 259 gfx/exp/exp1_5.tga
+M 1 259 gfx/exp/exp1_6.tga
+M 1 259 gfx/exp/exp1_7.tga
+M 1 259 gfx/colors/black.tga
+M 1 259 gfx/exp/rocket_1.tga
+M 1 259 gfx/exp/rocket_2.tga
+M 1 259 gfx/exp/rocket_3.tga
+M 1 259 gfx/exp/rocket_4.tga
+M 1 259 gfx/exp/rocket_5.tga
+M 1 259 gfx/exp/rocket_6.tga
+M 1 259 gfx/exp/rocket_7.tga
+M 1 259 gfx/misc/spark2
+M 1 259 gfx/misc/steam
+M 1 259 gfx/misc/spark3
+M 1 259 gfx/effects/bryarsideflash
+M 1 259 gfx/effects/bryarfrontflash
+M 1 259 gfx/effects/blastersideflash
+M 1 259 gfx/effects/blasterfrontflash
+M 1 259 gfx/effects/flare1
+M 1 259 gfx/effects/greensideflash
+M 1 259 gfx/effects/greenfrontflash
+M 1 259 gfx/effects/shock_ball
+M 1 259 gfx/effects/black_smoke
+M 1 259 gfx/effects/whiteflare
+M 1 259 gfx/misc/lightningflash
+M 1 259 gfx/effects/whiteglow
+M 1 259 gfx/effects/rocket_muz
+M 1 259 gfx/effects/rocket_muz2
+M 1 259 gfx/misc/flaretailup
+M 1 259 gfx/effects/gcircle
+M 1 259 textures/flares/flare_ring2
+M 2 35 textures/flares/flare_ring2
+M 1 259 gfx/effects/force_push
+M 1 323 gfx/rend2/stock_fx/fire.tga
+M 1 323 gfx/rend2/stock_fx/wake.tga
+M 1 259 gfx/effects/bp_blob
+M 1 259 gfx/effects/specs
+M 1 259 gfx/effects/jk_mist
+M 1 259 gfx/effects/bp_smoke01
+M 1 259 gfx/effects/bp_smoke02
+M 1 259 gfx/effects/jk_dirt_grey
+M 1 259 gfx/effects/jk_smoke5
+M 1 259 gfx/effects/jk_terra_chunk2
+M 1 323 gfx/rend2/stock_fx/droplet.tga
+M 2 99 gfx/rend2/stock_fx/droplet.tga
+M 1 323 gfx/rend2/stock_smoke/vapor_still.tga
+M 1 259 gfx/effects/bubble
+M 1 387 textures/h_evil/wf3
+M 1 387 textures/h_evil/wfn2
+M 1 387 textures/h_evil/waterf1
+M 1 451 textures/common/gradient2
+M 1 403 textures/skies/cloudlayer2
+M 1 403 textures/skies/alphasquare
+M 1 387 textures/common/detail8
+M 1 387 models/map_objects/yavin/fern3_spec
+M 1 387 models/map_objects/yavin/fern3b
+M 1 387 models/map_objects/ships/academy_cockpit_glow
+M 1 387 models/map_objects/ships/academy_body_glow
+M 1 387 models/map_objects/ships/academy_door_glow
+M 1 387 models/map_objects/ships/academy_frame
+M 1 387 models/map_objects/ships/academy_frame_glow
+M 1 387 models/map_objects/ships/academy_engine
+M 1 387 models/map_objects/ships/academy_engine_glow
+M 1 387 models/map_objects/ships/academy_beam
+M 1 387 models/map_objects/ships/academy_pods
+M 1 387 models/map_objects/yavin/plant_spec
+M 1 387 textures/yavin/stonewall2
+M 1 387 textures/wedge/tank_trim
+M 1 387 textures/wedge/w_tanksteps
+M 1 387 textures/wedge/trim1
+M 1 387 textures/yavin/gardenwall3
+M 1 387 textures/yavin/temple_interiorsmallwb
+M 1 387 textures/yavin/dugdirt
+M 1 387 textures/byss/env_large_floor2
+M 1 451 gfx/sprites/y_grass_tall
+M 2 99 gfx/sprites/y_grass_tall
+M 1 387 textures/wedge/pillar_light_glw
+M 1 387 textures/wedge/w_door
+M 1 387 textures/wedge/w_door_glw
+M 1 387 textures/decals/slashmark1
+M 1 387 textures/common/water3
+M 1 387 textures/common/stars
+M 1 387 textures/colors/black
+M 1 387 textures/common/environ9a
+M 2 35 textures/colors/black
+M 1 387 textures/yavin/door_stone01
+M 2 35 models/weaphits/boom01_1
+M 2 35 models/weaphits/boom01_2
+M 2 35 models/weaphits/boom01_3
+M 1 259 gfx/misc/exp02_1.tga
+M 2 35 models/weaphits/blackhole
+M 1 259 gfx/effects/p_shield
+M 1 259 gfx/effects/chrome2
+M 1 259 gfx/misc/blueline
+M 1 259 gfx/2d/backtile
+M 1 323 gfx/hud/background
+M 1 259 gfx/hud/static_gold
+M 1 323 gfx/hud/background_f
+M 1 259 gfx/hud/static4
+M 1 323 gfx/hud/background_i
+M 1 259 gfx/hud/static_green
+M 1 323 gfx/damage/saberburnmark2
+M 1 323 gfx/damage/saberglowmark
+M 1 259 gfx/misc/borgeyeflare.tga
+M 1 259 gfx/2d/battery
+M 1 259 gfx/hud/useablehint_circle
+M 1 259 gfx/hud/useablehint
+M 1 387 models/weapons2/saber/saber
+M 1 387 models/weapons2/saber/saber_spec
+M 1 387 models/weapons2/saber/saber_glow
+M 1 259 gfx/misc/exp01_2
+M 1 259 gfx/effects/alpha_smoke
+M 1 259 gfx/effects/white_fire1
+M 1 259 gfx/effects/white_fire2
+M 1 259 gfx/effects/snowpuff2
+M 1 323 gfx/rend2/stock_fx/arc_flash.tga
+M 1 259 gfx/effects/caustic1
+M 1 259 gfx/mp/sightshell
+M 1 259 gfx/effects/caustic2
+M 1 259 gfx/effects/darkpuff
+M 1 259 gfx/misc/chunk
+M 1 323 gfx/effects/sabers/blurglow
+M 1 323 gfx/effects/sabers/blurcore
+M 1 259 gfx/effects/sabers/yellow_glow
+M 1 259 gfx/effects/saberdamageglow
+M 1 259 gfx/misc/redLine
+M 1 259 gfx/misc/dr1
+M 1 387 models/weapons2/blaster_pistol/w_blaster_pistol_inview_spec
+M 1 387 models/weapons2/blaster_pistol/blaster_pistol_inview_alpha
+M 1 387 models/items/energy_cell
+M 1 259 gfx/effects/bryar_blob
+M 1 323 gfx/damage/burnmark3
+M 2 32 gfx/2d/zoomWindow.tga
+M 1 259 gfx/mp/f_icon_ragerec
+M 1 259 textures/rend2/sglass5
+M 1 323 gfx/damage/rivetmark
+M 1 259 gfx/misc/lightning3
+M 1 323 gfx/damage/shadow
+M 1 323 gfx/misc/splash
+M 1 323 gfx/decals/steps/footstep_r
+M 1 323 gfx/decals/steps/footstep_heavy_r
+M 1 387 models/map_objects/rocky_ruins/switch_r
+M 1 387 models/map_objects/rocky_ruins/switch_g
+M 1 387 textures/yavin/jung8
+M 1 387 models/map_objects/yavin/ypboxill
+M 1 387 textures/skies/cloudlayer4
+M 1 387 models/st_armor/torso_legs_coat
+M 1 387 models/st_armor/helmet_coat
+M 1 387 models/st_armor/armor_coat
+M 1 387 models/weapons2/golan_arms/golan_arms_spec
+M 1 387 models/weapons2/golan_arms/canister2_spec
+M 1 387 models/weapons2/golan_arms/projectile
+M 2 35 models/weapons2/golan_arms/projectile
+M 1 259 gfx/misc/dotfill_a
+M 1 387 models/weapons2/blaster_r/blaster_r_spec
+M 1 387 models/weapons2/blaster_r/scope_spec
+M 1 259 gfx/effects/blaster_blob
+M 1 387 models/players/alora2/alora2_teeth
+M 1 387 models/players/howler/howler_spec
+M 1 387 models/players/jedi_tf/mouth_eyes
+M 1 387 models/players/jedi_hf/teeth
+M 1 387 models/map_objects/rail/view_panel_effect_glow1
+M 1 387 models/map_objects/rail/view_panel_effect_glow2
+M 1 387 models/map_objects/factory/view_panel_screen_fact_glow1
+M 1 387 models/map_objects/factory/view_panel_screen_fact_glow2
+M 1 387 models/map_objects/factory/view_panel_screen_fact_glow3
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/datapad
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/skies/cloudlayer_yavin
+S -3 0 0 models/map_objects/yavin/ymix
+S -3 0 0 textures/desert/t_rockwall1
+S -3 0 0 models/map_objects/yavin/grass_b
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/rocky_ruins/switch
+S -1 0 0 textures/desert/t_rockwall1
+D models/items/psd_sm.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/items/energy_cell.md3
+D models/items/power_cell.md3
+D models/items/binoculars.md3
+D models/map_objects/desert/rock.md3
+D models/map_objects/yavin/yportal.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/map_objects/yavin/rock_b.md3
+D models/map_objects/yavin/tree09_b.md3
+D models/map_objects/factory/view_panel_fact.md3
+D models/map_objects/yavin/tree_sidehill_b.md3
+D models/map_objects/roof_top/office_chair.md3
+D models/map_objects/yavin/tree02_b.md3
+D models/map_objects/yavin/tree06_b.md3
+D models/map_objects/yavin/tree08_b.md3
+M 1 387 models/weapons2/saber_4/saber_4_spec
+M 1 387 models/weapons2/saber_5/saber_5_spec
+M 1 387 models/weapons2/saber_5/saber_5_glow
+M 1 259 gfx/effects/spikeb
+M 1 387 models/weapons2/saber_2/saber_2_spec
+M 1 259 gfx/effects/shock_ripple
+M 1 259 gfx/misc/steam2
+M 1 259 gfx/misc/steam3
+M 1 259 gfx/effects/meltmark
+[academy1]
+M 1 259 models/players/jedi/mouth_eyes
+M 1 259 models/players/jedi_hf/teeth
+M 1 259 models/players/jedi_tf/mouth_eyes
+M 1 259 models/players/jeditrainer/mouth_eyes
+M 1 259 models/weapons2/saber/saber
+M 1 259 models/weapons2/saber/saber_spec
+M 1 259 models/weapons2/saber/saber_glow
+M 1 259 models/weapons2/saber_5/saber_5_spec
+M 1 259 models/weapons2/saber_5/saber_5_glow
+M 1 259 models/weapons2/saber_2/saber_2_spec
+M 1 259 models/weapons2/saber_9/saber_9_spec
+M 1 259 models/weapons2/saber_9/saber_9_glow
+M 1 259 models/weapons2/saber_7/saber_7_spec
+M 1 387 models/map_objects/cinematics/imp_wall
+M 1 387 models/map_objects/cinematics/imp_wallglow
+M 1 387 textures/skies/space_dn
+M 2 35 textures/skies/space_dn
+M 1 387 textures/rift/floor1b
+M 1 451 textures/common/gradient
+M 1 387 models/items/datapad_screen
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/stormtrooper/caps
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 models/map_objects/cinematics/imp_frame
+S -3 0 0 models/map_objects/cinematics/imp_wall
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/items/datapad.md3
+D models/map_objects/nar_shader/cup.md3
+D models/map_objects/nar_shader/coffee_pot.md3
+[academy2]
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/luke/boots_hips
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/items/datapad.md3
+D models/map_objects/nar_shader/cup.md3
+D models/map_objects/nar_shader/coffee_pot.md3
+[academy3]
+S -1 0 0 internal_distortion
+S -1 0 0 models/arm2/m129
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/items/datapad.md3
+D models/map_objects/nar_shader/cup.md3
+D models/map_objects/nar_shader/coffee_pot.md3
+[academy4]
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/jedi/j2_legs
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/items/datapad.md3
+D models/map_objects/nar_shader/cup.md3
+D models/map_objects/nar_shader/coffee_pot.md3
+[academy5]
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/luke/boots_hips
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/items/datapad.md3
+D models/map_objects/nar_shader/cup.md3
+D models/map_objects/nar_shader/coffee_pot.md3
+[academy6]
+M 1 387 textures/impdetention/metal
+M 1 387 textures/yavin/met_wall02
+M 1 387 textures/yavin/crate03
+M 1 387 textures/yavin/crate03_glow
+M 1 387 models/map_objects/kejim/ravenbody_spec
+M 1 387 models/map_objects/kejim/ravenbodyglow
+M 1 387 models/map_objects/kejim/raven_cap
+M 1 387 models/map_objects/kejim/engine_cap_spec
+M 1 387 models/map_objects/kejim/raven_cap_glow
+M 1 387 models/map_objects/kejim/ravenengine_spec
+M 1 387 models/map_objects/kejim/raven_gear_spec
+M 1 387 models/map_objects/cairn/lightfacesglow
+M 1 387 models/map_objects/imp_mine/minelamp_on
+M 1 387 models/map_objects/hoth/light_floor_bulbs
+M 1 387 models/map_objects/hoth/light_floor_bulbs_glow
+M 2 35 models/map_objects/hoth/light_floor_bulbs
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/stormtrooper/caps
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 models/map_objects/imp_mine/xwbody
+S -3 0 0 models/map_objects/ships/z95_body
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/hoth/light_floor_bulbs
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/map_objects/kejim/ravensclaw.md3
+D models/map_objects/imperial/floorlight.md3
+D models/map_objects/hoth/light_floor.md3
+D models/items/datapad.md3
+D models/map_objects/nar_shader/cup.md3
+D models/map_objects/nar_shader/coffee_pot.md3
+[hoth2]
+M 1 259 models/map_objects/hoth/e_webcannon_spec
+M 1 259 models/players/tauntaun/tauntaun_teeth_strap
+M 1 259 models/items/energy_cell
+M 1 259 models/weapons2/laser_trap/laser_trap
+M 1 259 models/weapons2/laser_trap/trip_mine_spec
+M 1 259 models/arm2/m007_coat
+M 1 259 gfx/exp/exp3_1.tga
+M 1 259 gfx/exp/exp3_2.tga
+M 1 259 gfx/exp/exp3_3.tga
+M 1 259 gfx/exp/exp3_4.tga
+M 1 259 gfx/exp/exp3_5.tga
+M 1 259 gfx/exp/exp3_6.tga
+M 1 259 gfx/exp/exp3_7.tga
+M 1 259 gfx/misc/small_glass1
+M 1 259 gfx/misc/small_glass2
+M 1 259 gfx/effects/fire2
+M 1 259 gfx/effects/fire3
+M 1 259 gfx/effects/fire4
+M 1 387 textures/factory/grating
+M 1 387 gfx/misc/bolt1_rotated
+M 1 387 textures/hoth/ion_feedtube_spec
+M 1 387 textures/danger/guts
+M 1 387 textures/danger/guts_glow03
+M 1 387 textures/danger/guts_glow02
+M 1 387 textures/danger/guts_glow
+M 1 387 textures/hoth/ion_screen_03_wipe
+M 1 387 textures/hoth/ion_screen_03_glw
+M 1 387 gfx/effects/stunpass_rotated
+M 1 387 gfx/effects/stunpass_rotated2
+M 1 387 models/map_objects/factory/f_con2_screen
+M 1 387 textures/hoth/h_door_neutral
+M 1 387 textures/hoth/door_04_a
+M 1 387 textures/hoth/walker_grill
+M 1 387 textures/imperial/beam
+M 1 387 textures/factory/pillerc
+M 1 387 textures/hoth/walker
+M 1 387 textures/imperial/wall_6
+M 1 387 textures/factory/outside_wall
+M 1 387 textures/hoth/crate1b
+M 1 387 textures/hoth/crate1
+M 1 387 textures/imperial/grate02_masked
+M 1 387 textures/imperial/light_prison_glw
+M 1 387 textures/impdetention/screen1
+M 1 387 textures/hoth/h_floor_01
+M 1 387 textures/hoth/ion_screen_02
+M 1 387 textures/hoth/ion_screen_02_glw
+M 1 387 textures/hoth/ion_screen_02_pls
+M 1 387 textures/hoth/ion_screen_02_ret
+M 1 387 textures/hoth/ion_screen_02_pls2
+M 1 387 textures/hoth/ion_screen_01
+M 1 451 textures/hoth/ion_screen_01_ring
+M 1 387 textures/hoth/ion_screen_01_glw
+M 1 387 textures/hoth/ion_screen_01_glw2
+M 1 387 textures/hoth/ion_screen_01_glw3
+M 1 387 textures/imperial/etest3
+M 2 35 textures/imperial/etest3
+M 1 387 textures/hoth/exit_trim
+M 1 387 textures/hoth/exit_plate
+M 1 387 textures/hoth/exit_center_piece
+M 1 387 textures/hoth/lights_tube
+M 1 387 textures/hoth/lights_tube_glow
+M 1 387 textures/hoth/light_01b
+M 1 387 textures/hoth/light_01b_glow
+M 1 387 textures/hoth/floor_grate_new3
+M 1 387 textures/hoth/h_wall_02
+M 1 387 textures/hoth/h_wall_01
+M 1 387 textures/hoth/h_wall_03
+M 1 387 textures/hoth/h_floor_02
+M 1 387 textures/hoth/trim_01
+M 1 387 textures/common/environ1
+M 1 387 textures/hoth/door_02
+M 2 35 textures/common/environ1
+M 1 387 textures/hoth/h_control_04
+M 1 387 textures/hoth/h_control_01
+M 1 387 textures/hoth/h_floor_03
+M 1 387 textures/hoth/h_wall_04b
+M 1 387 textures/hoth/snow_01
+M 1 387 textures/flares/solid_blue
+M 1 387 textures/common/etest4
+M 1 387 textures/flares/flare_blue
+M 1 387 textures/hoth/door_02_onoff
+M 1 387 textures/hoth/door_02_onoffr
+M 1 387 textures/hoth/door_02_onoffg
+M 1 387 textures/hoth/h_door_onoffr
+M 1 387 textures/hoth/h_door_onoffg
+M 1 387 textures/byss/static_field
+M 1 387 textures/byss/static_field2
+M 1 387 textures/byss/static_field3
+M 1 387 textures/kejim/grate02_broke2
+M 1 387 textures/vjun/grate2_alpha
+M 1 387 textures/hoth/ion_panel_03_glw
+M 1 387 textures/hoth/h_door2_onoff
+M 1 387 textures/hoth/h_door2_onoffr
+M 1 387 textures/hoth/h_door2_onoffg
+M 1 387 models/weapons2/heavy_repeater/heavy_repeater_spec
+M 1 387 models/weapons2/thermal/thermal_spec
+M 1 387 models/weapons2/thermal/hand_spec
+M 1 387 models/weapons2/thermal/thermal_glow
+M 1 323 gfx/rend2/stock_fx/blast.tga
+M 1 259 gfx/misc/shockwave
+M 1 387 models/weapons2/laser_trap/hand_spec
+M 1 387 models/items/a_shield_glow
+M 1 387 models/items/a_shield_glow2
+M 1 387 models/items/a_pwr_converter_glow
+M 1 387 models/items/a_pwr_converter_glow2
+M 1 387 models/map_objects/imperial/switch_glw
+M 1 451 models/map_objects/imperial/switch_red
+M 1 451 models/map_objects/imperial/switch_grn
+M 1 387 models/map_objects/imperial/switch_handle_glw
+M 1 387 models/players/r2d2/imp_body_r2d2
+M 1 387 models/players/r2d2/imp_legs_r2d2
+M 1 387 models/weapons2/merr_sonn/projectile
+M 2 35 models/weapons2/merr_sonn/projectile
+M 1 259 gfx/effects/flamejet
+M 1 259 gfx/effects/rorange_shot
+M 1 259 gfx/effects/jet4
+M 1 259 gfx/effects/fire
+M 1 387 models/players/imperial/mouth_eyes
+M 1 387 textures/hoth/at_at_frost
+M 1 387 models/map_objects/hoth/light_wall_bulb
+M 1 387 models/map_objects/hoth/light_wall_bulb_glow
+M 1 387 models/map_objects/hoth/heater_coil_glow
+M 1 387 models/map_objects/hoth/turret_bottom_spec
+M 1 387 models/map_objects/hoth/turret_top_spec
+M 1 387 models/map_objects/hoth/ion_bigfin_glow
+M 1 387 models/map_objects/hoth/ion_bigfin_spec
+M 1 387 models/map_objects/factory/s_crate_03_glass
+M 1 387 models/map_objects/h_evil/wal_mech2_bulbs_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/probe/probe_droid
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/hoth/metal_lg_lt_vertex
+S -3 0 0 textures/hoth/ion_screen_03
+S -3 1 0 textures/hoth/h_outground_phong
+S -3 0 0 models/map_objects/hoth/ion_nut
+S -3 0 0 textures/hoth/outside_wall_vertex
+S -3 0 0 textures/hoth/floor_grate_new
+S -3 1 0 textures/hoth/snow_01_clip
+S -3 0 0 textures/common/env_glass
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 0 models/map_objects/imp_mine/turret_chair_dmg
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 textures/hoth/h_outground_3_b
+S -1 0 0 models/map_objects/danger/pipe_large
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/items/psd_sm.md3
+D models/items/psd.md3
+D models/chunks/generic/chunks_1.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/items/power_cell.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/items/binoculars.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/map_objects/imp_mine/ion_cannon_damage.md3
+D models/map_objects/imperial/field_post.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/players/mouse/lower.mdr
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/map_objects/hoth/rock_b.md3
+D models/map_objects/hoth/generator_b.md3
+D models/map_objects/danger/ship_part05.md3
+D models/map_objects/danger/ship_part01.md3
+D models/map_objects/hoth/stalagmite_small.md3
+D models/map_objects/imperial/r5destroyed.md3
+D models/map_objects/hoth/half_eaten_tautaun.md3
+D models/map_objects/imperial/locker.md3
+D models/map_objects/hoth/light_wall.md3
+D models/map_objects/hoth/heater_coil.md3
+D models/map_objects/hoth/cliff_b.md3
+M 1 259 gfx/exp/exp1a_3.tga
+M 1 259 gfx/exp/exp1a_4.tga
+M 1 259 gfx/exp/exp1a_5.tga
+M 1 259 gfx/exp/exp1a_6.tga
+M 1 259 gfx/exp/rocketa_8.tga
+M 1 259 gfx/misc/probechunk01
+M 1 259 gfx/misc/probechunk02
+M 1 259 gfx/misc/probechunk03
+M 1 387 models/weapons2/bowcaster/bow_caster_spec
+M 1 259 gfx/effects/green_shot
+M 1 259 gfx/effects/jet3
+M 1 259 gfx/exp/kwookie1.tga
+M 1 259 gfx/exp/kwookie2.tga
+M 1 259 gfx/exp/kwookie3.tga
+M 1 259 gfx/exp/kwookie4.tga
+M 1 259 gfx/exp/kwookie5.tga
+M 1 259 gfx/exp/kwookie6.tga
+M 1 387 models/weapons2/merr_sonn/merr_sonn_inview_spec
+M 1 323 gfx/rend2/stock_fx/jet.tga
+M 1 259 gfx/2d/lock
+[hoth3]
+M 1 259 models/players/r5d2/body_r5d2_spec
+M 1 259 models/players/r5d2/legs_r5d2_spec
+M 1 259 models/weapons2/detpack/detpack_spec
+M 1 387 models/map_objects/hoth/control_panel_broken_glass
+M 1 387 textures/hoth/hothsky
+M 2 35 textures/hoth/hothsky
+M 1 387 textures/hoth/switch_lift_red
+M 1 387 textures/hoth/light_ceiling
+M 1 387 textures/hoth/light_ceiling_glow
+M 1 387 textures/hoth/h_wall_04b_shelf
+M 1 387 textures/hoth/newwall_mask
+M 1 387 textures/hoth/h_door2
+M 1 387 textures/decals/burnmark3
+M 1 387 textures/decals/burnmark2
+M 1 387 textures/decals/burnmark1
+M 1 387 textures/flares/standard_flare.jpg
+M 1 387 textures/hoth/elevator_floor1
+M 1 387 models/weapons2/detpack/detpak_light_spec
+M 1 259 gfx/effects/plume1
+M 1 259 gfx/effects/plume2
+M 1 387 models/map_objects/hoth/bed_lamp_glass_glw
+M 1 387 models/players/saber_droid/saber_droid_head_spec
+M 1 387 models/players/saber_droid/saber_droid_legs_spec
+M 1 387 models/map_objects/hoth/infirmary_table_2_glasstube
+M 1 387 textures/common/env_chrome
+M 1 387 textures/factory/crate_trim2
+M 1 387 textures/factory/basemetal5
+M 1 387 textures/factory/crate_trim4
+M 1 387 models/map_objects/hoth/light_wallbeam_glw
+M 1 387 models/map_objects/hoth/light_wallbeam_lens_glw
+M 1 387 models/map_objects/hoth/bacta_tank_light_glow
+M 1 387 models/map_objects/hoth/bacta_tank_glass
+M 1 387 models/map_objects/hoth/bacta_tank_liquid
+M 1 387 models/map_objects/hoth/bac_small
+M 1 387 models/map_objects/hoth/bac_medium
+M 1 387 models/map_objects/hoth/bac_large
+S -1 0 0 internal_distortion
+S -1 0 0 models/map_objects/hoth/e_web_cannon
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/hoth/ice
+S -3 0 0 models/map_objects/hoth/control_panel_broken_keyboards
+S -3 0 0 textures/jnegretetest/rock_huge_snow
+S -3 0 0 textures/impdetention/light_blue
+S -3 0 0 textures/hoth/rock_huge_snow
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 0 models/map_objects/imp_mine/turret_chair_dmg
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/hoth/bed_lamp_glass
+S -1 0 0 textures/factory/crate_trim2
+S -1 0 0 models/map_objects/hoth/bacta_tank_light
+D models/items/energy_cell.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/items/psd_sm.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/chunks/generic/chunks_1.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/detpack/det_pack.md3
+D models/items/binoculars.md3
+D models/items/a_pwr_converter.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/map_objects/hoth/crate_stackable.md3
+D models/map_objects/hoth/bed_lamp.md3
+D models/map_objects/hoth/crate_snow.md3
+D models/map_objects/hoth/crate_snow3.md3
+D models/map_objects/hoth/light_wall.md3
+D models/map_objects/desert/crawler_junk3.md3
+D models/map_objects/hoth/infirmary_table.md3
+D models/map_objects/hoth/heater_coil.md3
+D models/map_objects/hoth/bed.md3
+D models/map_objects/hoth/console.md3
+D models/map_objects/hoth/stalagtite_small.md3
+D models/map_objects/hoth/infirmary_table2.md3
+D models/map_objects/factory/s_crate_06.md3
+D models/map_objects/hoth/light_wallbeam.md3
+D models/map_objects/hoth/bacta_tank.md3
+D models/map_objects/hoth/console_on.md3
+D models/map_objects/hoth/crate_snow2.md3
+D models/map_objects/hoth/crate_snow_outside.md3
+D models/map_objects/hoth/chair.md3
+D models/map_objects/hoth/light_floor.md3
+D models/map_objects/cairn/floorlight.md3
+D models/map_objects/hoth/pipes.md3
+D models/map_objects/hoth/hall.md3
+M 1 387 models/players/jedi_hm/teeth
+M 1 259 gfx/menus/menu_side_text_b
+M 1 259 gfx/menus/menu_side_text
+M 1 259 gfx/menus/menu_side_text_right
+M 1 275 gfx/menus/main_background
+M 2 32 gfx/menus/jediacademy
+M 1 259 gfx/menus/mission_bottomleft_galax2
+M 1 259 gfx/menus/mission_bottomleft_galax1
+M 1 259 gfx/menus/mission_bottomleft_grid
+M 1 259 gfx/menus/static
+M 1 259 gfx/menus/static2
+M 1 259 gfx/menus/hex_pattern_1
+M 1 259 gfx/menus/hex_pattern_2
+M 1 259 gfx/menus/hex_pattern_3
+M 1 259 gfx/menus/hex_pattern_1_gold
+M 1 259 gfx/menus/hex_pattern_2_gold
+M 1 259 gfx/menus/hex_pattern_3_gold
+M 1 259 gfx/menus/hex_pattern_0
+M 1 259 gfx/hud/vehicle_grid2
+M 1 259 gfx/hud/vehicle_grid
+[kor1]
+M 1 259 gfx/chunks/chain1
+M 1 259 gfx/chunks/chain2
+M 1 259 gfx/effects/lava
+M 1 259 gfx/effects/lava2
+M 1 387 textures/korriban/os_outsidebasee
+M 1 387 textures/korriban/k_ceiling
+M 1 387 textures/korriban/k_wall3
+M 1 387 textures/korriban/k_trim3
+M 1 387 textures/korriban/k_wall11
+M 1 387 textures/korriban/k_trim5
+M 1 387 textures/korriban/k_wall10
+M 1 387 textures/korriban/k_trim8
+M 1 387 textures/korriban/env_crystal
+M 1 387 textures/korriban/k_wall6
+M 1 387 textures/korriban/k_wall8
+M 1 387 textures/korriban/os_basic_walkway
+M 1 387 textures/korriban/entrance_side
+M 1 387 textures/korriban/trim
+M 1 387 textures/korriban/os_outsidebase
+M 1 387 textures/korriban/k_trim6
+M 1 387 textures/korriban/k_trim2
+M 1 387 textures/korriban/k_wall2
+M 1 387 textures/korriban/k_wall9
+M 1 387 textures/korriban/k_wall
+M 1 387 textures/korriban/k_wall2plain
+M 1 387 textures/korriban/sarc_small
+M 1 387 textures/korriban/k_trim4
+M 1 387 textures/korriban/os_outsidebasec
+M 1 387 textures/korriban/k_ceiling2
+M 1 387 textures/korriban/k_trim7
+M 1 387 textures/korriban/os_outsidebase_trim
+M 1 387 textures/korriban/stairs
+M 1 387 textures/korriban/os_basewalk
+M 1 387 textures/korriban/k_basicfloor2
+M 1 387 textures/korriban/k_basicfloor
+M 1 387 textures/korriban/k_basic
+M 1 387 textures/korriban/entrance_top
+M 2 35 textures/common/etest4
+M 1 387 textures/korriban/os_basic_pillarb
+M 1 387 textures/korriban/k_wall9b
+M 1 387 textures/korriban/os_outsidebased
+M 1 387 textures/korriban/rockdetail
+M 1 387 textures/korriban/os_outsidebaseb
+M 1 387 textures/imp_mine/lava2
+M 1 451 textures/rift/symbol9_fx1
+M 1 387 textures/rift/symbol9_fx2
+M 1 387 textures/rift/symbol9
+M 1 451 textures/rift/symbol7_fx1
+M 1 387 textures/rift/symbol7_fx2
+M 1 387 textures/rift/symbol7
+M 1 451 textures/rift/symbol2_fx1
+M 1 387 textures/rift/symbol2_fx2
+M 1 387 textures/rift/symbol2
+M 1 451 textures/rift/symbol8_fx1
+M 1 387 textures/rift/symbol8_fx2
+M 1 387 textures/rift/symbol8
+M 1 451 textures/rift/symbol1_fx1
+M 1 387 textures/rift/symbol1_fx2
+M 1 387 textures/rift/symbol1
+M 1 451 textures/rift/symbol3_fx1
+M 1 387 textures/rift/symbol3_fx2
+M 1 387 textures/rift/symbol3
+M 1 451 textures/rift/symbol4_fx1
+M 1 387 textures/rift/symbol4_fx2
+M 1 387 textures/rift/symbol4
+M 1 451 textures/rift/symbol5_fx1
+M 1 387 textures/rift/symbol5_fx2
+M 1 387 textures/rift/symbol5
+M 1 451 textures/rift/symbol6_fx1
+M 1 387 textures/rift/symbol6_fx2
+M 1 387 textures/rift/symbol6
+M 1 387 models/players/jeditrainer/mouth_eyes
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/rockets
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 models/map_objects/korriban/beam_statue
+S -3 0 0 textures/korriban/kor1_lava
+S -3 0 0 textures/colors/white
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/rockets.md3
+D models/items/psd_sm.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/items/binoculars.md3
+D models/map_objects/korriban/beam_statue.md3
+D models/map_objects/korriban/coffin_slab.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/items/energy_cell.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/map_objects/korriban/brazier.md3
+D models/map_objects/korriban/torch_hang.md3
+D models/map_objects/korriban/beam_statue_top.md3
+D models/map_objects/korriban/torch_top.md3
+D models/map_objects/ships/z_95.md3
+M 1 387 models/weapons2/saber_9/saber_9_spec
+M 1 387 models/weapons2/saber_9/saber_9_glow
+M 1 387 models/weapons2/saber_6/saber_6_spec
+[kor2]
+M 1 259 models/st_armor/torso_legs_coat
+M 1 259 models/st_armor/helmet_coat
+M 1 259 models/st_armor/armor_coat
+M 1 259 models/weapons2/saber_8/saber_8_spec
+M 1 259 models/weapons2/saber_8/saber_8_glow
+M 1 259 gfx/misc/exp01_1
+M 1 387 textures/yavin/crackfloor
+M 1 387 textures/yavin/screen01
+M 1 387 textures/doomgiver/wallpanel08d
+M 1 387 textures/yavin/met_trim02
+M 1 387 textures/korriban/k_trim
+M 1 387 textures/korriban/os_rockb
+M 1 387 models/map_objects/korriban/korportal
+M 1 387 textures/korriban/rockdetail2
+M 1 387 models/map_objects/korriban/ragnos_statue
+M 1 387 textures/yavin/control01
+M 1 387 textures/yavin/light_blue
+M 1 387 textures/doomgiver/deathcon1
+M 1 387 textures/doomgiver/deathcon1glow
+M 1 387 textures/doomgiver/energything2
+M 1 387 textures/doomgiver/deathcon2glow
+M 1 387 textures/kejim/metal
+M 1 387 textures/impdetention/control4_back
+M 1 387 textures/impdetention/control4_backglow
+M 1 387 textures/impdetention/control4
+M 1 387 textures/impdetention/control4_glow
+M 1 387 textures/doomgiver/new5d
+M 1 387 textures/doomgiver/basic
+M 1 387 textures/doomgiver/light_whited
+M 1 387 textures/doomgiver/light_whited_glow
+M 1 387 textures/doomgiver/doortrim01d
+M 1 387 textures/doomgiver/doortrim01dglow
+M 1 387 textures/doomgiver/screen03
+M 1 387 textures/tests/energything2
+M 1 387 textures/doomgiver/screen09
+M 1 387 textures/doomgiver/screen01
+M 1 387 textures/doomgiver/screen05
+M 1 387 textures/doomgiver/doom_display1
+M 1 387 models/players/jedi/mouth_eyes
+M 1 387 models/players/tavion_new/legs_blue_glow2
+M 1 387 models/players/tavion_new/torso_blue_glow2
+M 1 387 models/players/tavion_new/feathers_glow2
+M 1 387 models/players/tavion_new/arm_blue_glow2
+M 1 387 models/players/marka_ragnos/marka_torso
+M 1 387 models/players/marka_ragnos/marka_torso_glow2
+M 1 387 models/players/marka_ragnos/marka_arms
+M 1 387 models/players/marka_ragnos/marka_arms_glow2
+M 1 387 models/players/marka_ragnos/marka_robe
+M 1 387 models/players/marka_ragnos/marka_robe_glow2
+M 1 387 models/players/marka_ragnos/marka_head
+M 1 387 models/players/marka_ragnos/marka_head_glow2
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/sith_scepter/sith_scepter
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 models/map_objects/korriban/statue_guard01
+S -3 0 0 models/map_objects/korriban/korportal
+S -3 0 0 textures/kejim/stars_scroll
+S -3 0 0 textures/common/env_glass
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 textures/korriban/os_basic_pillar
+S -1 0 0 models/map_objects/hoth/bed_lamp_glass
+S -1 0 0 models/map_objects/hoth/bacta_tank_light
+D models/items/rockets.md3
+D models/items/energy_cell.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/items/psd_sm.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/sith_scepter/sith_scepter.md3
+D models/items/power_cell.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/items/binoculars.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/map_objects/bounty/weapons_cache_new.md3
+D models/map_objects/imperial/chair.md3
+D models/map_objects/hoth/bed_lamp.md3
+D models/map_objects/hoth/bed.md3
+D models/map_objects/hoth/infirmary_table.md3
+D models/map_objects/hoth/infirmary_table2.md3
+D models/map_objects/hoth/bacta_tank.md3
+M 1 387 models/weapons2/saber_7/saber_7_spec
+M 2 35 gfx/effects/whiteflare
+[t1_danger]
+M 1 259 models/players/sand_creature/worm_spec
+M 1 259 models/players/prisoner/mouth_eyes
+M 1 259 gfx/effects/wclouda
+M 1 259 gfx/effects/black_smoke2
+M 1 387 textures/imperial/floorgrate2
+M 1 387 textures/danger/engine_end_rotated_glow
+M 1 387 textures/danger/engine_end_rotated
+M 1 387 textures/desert/crate1
+M 1 387 textures/desert/crate1_lid
+M 1 387 textures/danger/wall1_danger
+M 1 387 textures/factory/crate_trim11
+M 1 387 textures/imperial/edge
+M 1 387 textures/danger/panel2
+M 1 387 textures/desert/crate2a
+M 1 387 textures/desert/crate2_lid
+M 1 387 textures/desert/crate2
+M 1 387 textures/imperial/beam_plain
+M 1 387 textures/danger/monitor06
+M 1 387 textures/imperial/trim_4
+M 1 387 textures/taspir/smalltrim_glow
+M 1 387 textures/taspir/control6_glw
+M 1 387 textures/danger/floor
+M 1 387 textures/danger/floor_danger
+M 1 387 textures/danger/numbers
+M 1 387 textures/danger/light_navigation_glow
+M 1 387 textures/danger/monitor02_glow
+M 1 387 textures/danger/color_blend
+M 1 387 textures/danger/holes
+M 1 387 textures/danger/monitor
+M 1 387 textures/danger/monitor_glow
+M 1 387 textures/danger/scorch
+M 1 387 textures/bespin/u_floor04
+M 1 387 textures/flares/standard_flare
+M 1 387 models/map_objects/danger/red_placement
+M 1 387 models/map_objects/danger/ship_item03_glow
+M 1 387 models/map_objects/danger/ship_item03_anim
+M 1 387 models/map_objects/danger/ship_item01_glow
+M 1 387 models/map_objects/danger/ship_item02_glow
+M 1 387 models/map_objects/danger/ship_item04_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/sand_creature/worm
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/danger/black_nodynamiclight
+S -3 0 0 textures/factory/basic4_railing
+S -3 0 0 models/map_objects/ships/academy_engine
+S -3 0 0 textures/danger/monitor
+S -3 0 0 textures/common/env_glass
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 textures/desert/t_rockwall1
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/psd.md3
+D models/items/medpac.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/items/binoculars.md3
+D models/map_objects/desert/rock.md3
+D models/map_objects/danger/ship_item02_placement.md3
+D models/map_objects/danger/ship_item03.md3
+D models/map_objects/danger/ship_item01_placement.md3
+D models/map_objects/danger/ship_item01.md3
+D models/map_objects/danger/ship_item02.md3
+D models/map_objects/danger/ship_item04_placed.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/map_objects/danger/shuttle_chair_x5.md3
+[t1_fatal]
+M 1 259 models/arm2/m090_coat
+M 1 259 gfx/misc/spark_group
+M 1 387 textures/factory/opipe_r
+M 1 387 textures/common/sglass2r2
+M 1 387 textures/rend2/sglass5
+M 2 35 textures/common/sglass2r2
+M 1 387 textures/factory/opipe_b
+M 1 387 textures/factory/opipe_p
+M 1 387 textures/imperial/edge_2
+M 1 387 textures/factory/cat_floor2
+M 1 387 textures/imperial/floorgrate
+M 1 387 textures/wedge/wedge_pipe2
+M 1 387 models/map_objects/factory/glass
+M 1 387 models/map_objects/factory/glass_reflect
+M 1 387 textures/wedge/w_bigtrim2
+M 1 387 textures/vjun/wall4
+M 1 387 textures/vjun/edgetech
+M 1 387 textures/wedge/w_tanklock
+M 1 387 textures/vjun/darktrim_gray
+M 1 387 textures/factory/newcrate4_side_old
+M 1 387 textures/factory/pillerb
+M 1 387 textures/factory/trim2
+M 1 387 textures/factory/newcrate4
+M 1 387 textures/imperial/pipes
+M 1 387 textures/vjun/vjun_ceilingbrace
+M 1 387 textures/factory/crate_trim8
+M 1 387 textures/vjun/basemetal3
+M 1 387 textures/factory/cul_door
+M 1 387 textures/vjun/hangar_ceiling
+M 1 387 textures/vjun/vader_floor3
+M 1 387 textures/factory/siding2
+M 1 387 textures/factory/outerwall_pipes
+M 1 387 textures/factory/s_wall2
+M 1 387 textures/vjun/largewall
+M 1 387 textures/factory/ceilingbase1
+M 1 387 textures/vjun/grate1
+M 1 387 textures/vjun/floor3
+M 1 387 textures/vjun/floor3_glow
+M 1 387 textures/vjun/lights3
+M 1 387 textures/vjun/lights3_glw
+M 1 387 textures/vjun/grate
+M 1 387 textures/wedge/w_con3_glw
+M 1 387 textures/wedge/w_con3_glw1
+M 1 387 textures/wedge/w_con3_glw2
+M 1 387 textures/wedge/ggoo1
+M 1 387 textures/wedge/powerpipe_glw
+M 1 387 textures/doomgiver/lightnewdglow
+M 1 387 textures/kejim/floor_green
+M 1 387 textures/h_evil/frameblue_floor
+M 1 387 textures/h_evil/light2
+M 1 387 textures/h_evil/light2_glow
+M 1 387 textures/factory/basic6
+M 1 387 textures/factory/basicmetal2_2
+M 1 387 textures/factory/basemetal4
+M 1 387 textures/factory/newcrate4_side
+M 1 387 textures/factory/newcrate4_side_glow1
+M 1 387 textures/factory/newcrate4_side_glow2
+M 1 387 textures/factory/newcrate3_trim
+M 1 387 textures/factory/newcrate3_trim_glow1
+M 1 387 textures/factory/newcrate3_trim_glow2
+M 1 387 textures/factory/piller_base
+M 1 387 textures/factory/piller_base_glow
+M 1 387 textures/factory/newcrate1
+M 1 387 textures/factory/newcrate1_glow
+M 1 387 textures/factory/etest3
+M 2 35 textures/factory/etest3
+M 1 387 textures/factory/trimlight_glow
+M 1 387 textures/factory/tracklight_glow
+M 1 387 textures/factory/wall10
+M 1 387 textures/kejim/kej_control3_glow
+M 1 387 textures/desert/walkway_section2
+M 1 387 textures/decals/arrow_decal
+M 1 387 textures/decals/sign_decal3
+M 1 387 textures/decals/sign_decal1
+M 1 387 textures/decals/scratch1
+M 1 387 textures/common/sglass3
+M 1 387 textures/bespin/basic
+M 1 387 textures/bespin/u_light02
+M 1 387 textures/bespin/u_light02glow
+M 1 387 textures/flares/standard_flare_bigger
+M 1 387 textures/factory/door_onoff
+M 1 387 textures/factory/door_onoffr
+M 1 387 textures/factory/door_onoffg
+M 1 387 textures/decals/burnmark5
+M 1 387 textures/imp_mine/lightmap4
+M 1 387 textures/imp_mine/lightmap3
+M 1 387 textures/cairn/c_cameraswitchglow
+M 1 387 models/map_objects/factory/bomb_new_lights
+M 1 387 models/map_objects/factory/bomb_new_glow
+M 1 387 textures/factory/ggoo3
+M 1 387 models/map_objects/kejim/doorpad_glow
+M 1 387 models/map_objects/kejim/doorpad1_glow
+M 1 387 models/map_objects/imperial/antenna_new_glow
+M 1 387 textures/factory/cat_floor_masked
+M 1 387 models/map_objects/factory/f_con1_screen_glow
+M 1 387 models/map_objects/factory/f_con1_screen_glowr
+M 1 387 models/map_objects/factory/llinep
+M 1 387 models/map_objects/factory/rmask
+M 2 35 models/map_objects/factory/power18a
+M 1 387 models/map_objects/factory/f_door_glow
+M 1 387 models/map_objects/h_evil/control_station_panel4_glow
+M 1 387 models/map_objects/h_evil/control_station_panel2_glow1
+M 1 387 models/map_objects/h_evil/control_station_panel2_glow2
+M 1 387 models/map_objects/h_evil/control_station_panel2_glow3
+M 1 387 models/map_objects/h_evil/control_station_panel2_glow4
+M 1 387 models/map_objects/vjun/control_station_panel3_glow1
+M 1 387 models/map_objects/vjun/control_station_panel3_glow2
+M 1 387 models/map_objects/vjun/control_station_panel3_glow3
+M 1 387 models/map_objects/vjun/control_station_panel3_glow4
+M 1 387 models/map_objects/vjun/control_station_panel5_glow1
+M 1 387 models/map_objects/vjun/control_station_panel5_glow2
+M 1 387 models/map_objects/vjun/control_station_panel5_glow3
+M 1 387 models/map_objects/vjun/control_station_panel5_glow4
+M 1 387 textures/imperial/ceiling
+M 1 387 textures/rocky_ruins/halfwall
+M 1 387 textures/factory/walllinerb
+M 1 387 textures/rocky_ruins/ciclox04
+M 1 387 textures/rocky_ruins/grate3_effect3
+M 1 387 textures/rocky_ruins/halfwall_top
+M 1 387 textures/rocky_ruins/grate3_effect2
+M 1 387 models/map_objects/factory/ceiling_light_new_glow
+M 1 387 models/map_objects/imperial/crate_02
+M 1 387 models/map_objects/imperial/airpure_glw
+M 1 387 models/map_objects/imperial/mbay_monitor_screen
+M 1 387 models/map_objects/imperial/monitor_screen_02
+M 1 387 models/map_objects/imperial/monitor_screen_02_glw
+M 1 387 models/map_objects/imperial/monitor_screen_03
+M 1 387 models/map_objects/imperial/monitor_screen_03_wipe
+M 1 387 models/map_objects/imperial/monitor_screen_03_glw
+M 1 387 models/map_objects/imperial/monitor_screen_01
+M 1 387 models/map_objects/imperial/monitor_screen_01_glw
+M 1 387 models/map_objects/imperial/monitor_buttons_glw
+M 1 387 models/map_objects/imperial/dish_glow
+M 1 387 models/map_objects/factory/fgen_top
+M 1 387 gfx/effects/stunpass
+M 1 387 gfx/effects/blueline
+M 1 387 models/map_objects/factory/fgen_center_spec
+M 1 387 models/map_objects/factory/fgen_bottom
+M 1 387 models/map_objects/factory/fgen_beam2
+M 1 387 models/map_objects/factory/fgen_beam_spec
+M 1 387 models/map_objects/factory/brace_new_light_glow
+M 1 387 models/map_objects/cairn/bcpanelglow
+M 1 387 models/map_objects/factory/monitor_screen_02
+M 1 387 models/map_objects/factory/monitor_screen_03
+M 1 387 models/map_objects/factory/monitor_screen_01
+M 1 387 models/map_objects/factory/monitor
+M 1 387 models/map_objects/factory/monitor_buttons
+M 1 387 models/map_objects/taspir/lamp_bulb_glw
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/laser_trap/laser_trap
+S -1 0 0 models/items/psgun
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/factory/coolant_test_red
+S -3 0 0 textures/common/glass_security_chain
+S -3 0 0 textures/vjun/walk_ceiling
+S -3 0 0 textures/factory/cat_floor2
+S -3 0 0 textures/vjun/vader_floor
+S -3 0 0 textures/colors/black_nomarks
+S -3 0 0 models/map_objects/factory/terrain
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 0 models/map_objects/imp_mine/turret_chair_dmg
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/factory/f_con1_screen
+S -1 0 0 models/map_objects/factory/power18a
+S -1 0 0 textures/imperial/ceiling
+S -1 0 0 textures/factory/walllinerb
+S -1 0 0 textures/rocky_ruins/grate3_effect
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/psd_sm.md3
+D models/items/psd.md3
+D models/chunks/generic/chunks_1.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/items/binoculars.md3
+D models/items/key.md3
+D models/map_objects/kejim/impcam_base.md3
+D models/map_objects/kejim/impcam.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/map_objects/kejim/sec_panel.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/players/mouse/lower.mdr
+D models/map_objects/imperial/antenna_b.md3
+D models/map_objects/factory/catw2_b.md3
+D models/map_objects/factory/coolant_cap_rotated.md3
+D models/map_objects/factory/s_crate_01.md3
+D models/map_objects/factory/view_panel_fact.md3
+D models/map_objects/imperial/crate.md3
+D models/map_objects/factory/f_con1.md3
+D models/map_objects/factory/e_mod.md3
+D models/map_objects/factory/e_mod_blue.md3
+D models/map_objects/factory/dynamo.md3
+[t1_inter]
+M 1 387 textures/yavin/main_display04
+M 1 387 textures/yavin/main_display02
+M 1 387 models/map_objects/imperial/bunk_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/jedi/j2_legs
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/imperial/bunk
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/map_objects/imperial/bunk_new.md3
+D models/map_objects/nar_shaddar/table01.md3
+D models/map_objects/imperial/chair.md3
+D models/map_objects/nar_shaddar/coffee_pot.md3
+D models/map_objects/nar_shaddar/cup.md3
+D models/map_objects/nar_shaddar/book.md3
+D models/map_objects/imperial/bunk.md3
+[t1_rail]
+M 1 259 gfx/misc/bline
+M 1 259 gfx/misc/flaretailside_c
+M 1 387 textures/factory/darkmetal
+M 1 387 textures/rail/roundplate2
+M 1 387 textures/rail/railtrim4_glow
+M 1 387 textures/factory/enviro
+M 1 387 textures/rail/rail_light_inside
+M 1 387 textures/rail/rail_light_inside_glow
+M 1 387 textures/rail/tanksymbol1
+M 1 387 textures/rail/tanksymbol2
+M 1 387 textures/rail/tanksymbol3
+M 1 387 textures/rail/pipe
+M 1 387 textures/impdetention/bpipe2
+M 1 387 textures/rail/hull2
+M 1 387 textures/rail/hull
+M 1 387 textures/imp_mine/grating_inv
+M 1 387 textures/rail/hull3
+M 1 387 textures/factory/newcrate1_side
+M 1 387 textures/rail/floor
+M 1 387 textures/colors/blue
+M 2 35 textures/colors/blue
+M 1 387 textures/rail/rail_grate
+M 1 387 textures/rail/rail_runner
+M 1 387 textures/rail/rail_crate2_top
+M 1 387 textures/rail/rail_crate
+M 1 387 textures/rail/rail_crate2
+M 1 387 textures/rail/freezer_door
+M 1 387 textures/rail/railtrim3
+M 1 387 textures/rail/grail_frosted
+M 1 387 textures/rail/bracers
+M 1 387 textures/rail/grail
+M 1 387 textures/rail/rail_console5_glow1
+M 1 387 textures/rail/rail_console5_glow2
+M 1 387 textures/rail/rail_console5_glow3
+M 1 387 textures/rail/railtrim4_glow_old
+M 1 387 textures/rail/roundplate3
+M 1 387 textures/rail/rail_floor2
+M 1 387 textures/rail/base_bronze
+M 1 387 textures/rail/railing3_glow
+M 1 387 textures/rail/brasspanel_glow
+M 1 387 textures/rail/rail_console4_glow1
+M 1 387 textures/rail/rail_console4_glow2
+M 1 387 textures/rail/vent_panel_glow
+M 1 387 textures/rail/runner1_glow
+M 1 387 textures/rail/thinlight_glow1
+M 1 387 textures/rail/thinlight_glow2
+M 1 387 textures/rail/rail_console_large_glow
+M 1 387 textures/rail/rail_console2_glow
+M 1 387 textures/rail/rail_console_glow
+M 1 387 textures/rail/rail_console_glow2
+M 1 387 textures/rail/gripper_glow
+M 1 387 textures/rail/rail_tracklight
+M 1 387 textures/rail/rail_tracklight_glow
+M 1 387 textures/rail/gripper_exhaust_glow
+M 1 387 textures/impdetention/lightnewglow
+M 1 387 textures/common/sglass5
+M 1 387 textures/rail/fusebox2_dam
+M 1 387 textures/rail/fusebox2_dam_glow
+M 1 387 textures/rail/fusebox2
+M 1 387 textures/rail/fusebox2_glow
+M 1 387 textures/byss/power222
+M 1 387 textures/rooftop/building_ext6_new
+M 1 387 textures/rooftop/building_ext6_glw_new
+M 1 387 textures/rooftop/building_ext6_glw2_new
+M 1 387 textures/rail/frosted_glass
+M 1 387 textures/common/glass2
+M 1 387 textures/rail/neon_ad_1
+M 1 387 textures/rail/neon_ad_2
+M 1 387 textures/rail/neon_ad_3
+M 1 387 textures/rail/neon_ad_4
+M 1 387 textures/rail/neon_ad_5
+M 1 387 textures/rail/neon_ad_6
+M 1 387 textures/rooftop/window_building_new
+M 1 387 textures/rooftop/window_building_glow_new
+M 1 387 textures/rooftop/building_ext2test_new
+M 1 387 textures/rooftop/building_ext2test_glw_new
+M 1 387 textures/rooftop/building_ext2test_glw2_new
+M 1 387 textures/rail/tunnel_lights
+M 1 387 textures/rail/tunnel_lights_glow
+M 1 387 textures/rooftop/building_ext3_new
+M 1 387 textures/rooftop/building_ext3_glw_new
+M 1 387 textures/rail/windows4
+M 1 387 textures/rail/windows4_glowb
+M 1 387 textures/rail/windows_glow
+M 1 387 textures/rooftop/building_ext4_new
+M 1 387 textures/rooftop/building_ext4_glw_new
+M 1 387 textures/rail/windows2_glow
+M 1 387 textures/rail/windows3_glow
+M 1 387 models/weapons2/disruptor/disprutor_spec
+M 1 259 gfx/effects/smoketrail
+M 1 259 gfx/effects/burn
+M 1 387 models/map_objects/cinematics/rave_screen_copilot2
+M 1 387 models/map_objects/cinematics/rave_screen_pilot4
+M 1 387 models/map_objects/cinematics/rave_screen_pilot
+M 1 387 models/map_objects/cinematics/rave_screen_pilot1
+M 1 387 models/map_objects/cinematics/rave_screen_pilot2
+M 1 387 models/map_objects/cinematics/rave_screen_pilot3
+M 1 387 models/players/weequay/mouth_eyes
+M 1 387 models/players/protocol/imp_arm_torso_s
+M 1 387 models/players/protocol/imp_leg_s
+M 1 387 models/players/protocol/imp_hand_s
+M 1 387 models/map_objects/rail/view_panel_glow6
+M 1 387 models/map_objects/rail/view_panel_glow8
+M 1 387 models/map_objects/rail/view_panel_glow9
+M 1 387 models/map_objects/rail/view_panel_glow5
+M 1 387 models/map_objects/rail/view_panel_screen
+M 1 387 models/map_objects/rail/view_panel_glow1
+M 1 387 models/map_objects/rail/view_panel_glow2
+M 1 387 models/map_objects/rail/view_panel_glow3
+M 1 387 models/map_objects/imperial/pipe_cap
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/protocol/c3po_arm_torso
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/rail/roundplate2_noclip
+S -3 0 0 textures/factory/env_pipe_noclip
+S -3 0 0 textures/impdetention/bpipe2_noclip
+S -3 0 0 textures/imp_mine/grating_noclip
+S -3 0 0 textures/impdetention/light_blue
+S -3 0 0 textures/common/glass_security_opaque
+S -3 0 0 textures/rooftop/building_ext6_new
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/cropCircle2
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/power_cell.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/items/psd_sm.md3
+D models/items/psd.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/weapons2/detpack/det_pack.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/items/binoculars.md3
+D models/map_objects/nar_shaddar/crate_xplode.md3
+D models/map_objects/imp_detention/transport.md3
+D models/map_objects/cinematics/ravensclaw.md3
+D models/map_objects/cinematics/raven_cockpit.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/map_objects/imperial/cargo_big.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/weapons2/bowcaster/bowcaster.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/items/rockets.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/map_objects/rail/view_panel.md3
+D models/map_objects/bounty/weapons_cache_new.md3
+D models/map_objects/rail/coupling.md3
+D models/map_objects/imperial/pipe_cap.md3
+D models/map_objects/imperial/barrels.md3
+[t1_sour]
+M 1 259 models/players/jawa/jawa_eyes
+M 1 323 textures/common/gradient
+M 1 387 textures/desert/stucco_ceiling_512_seamless
+M 1 387 textures/bespin/u_metalgreen
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen4
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen5
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen6
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen7
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen1
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen2
+M 1 387 models/map_objects/imp_mine/mbay_monitor_screen3
+M 1 387 models/map_objects/imp_mine/mbay_control_panelglow
+M 1 387 models/map_objects/imp_mine/mbay_control_panelblink
+M 1 387 models/map_objects/ships/raven_cap
+M 1 387 textures/desert/door_walkway
+M 1 387 textures/impdetention/crate7
+M 1 387 textures/desert/mos_eisley_door
+M 1 387 textures/factory/trainside_side
+M 1 387 textures/factory/trainside
+M 1 387 textures/imp_mine/kplate2
+M 1 387 textures/desert/mos_eisley_door_jamb
+M 1 387 gfx/effects/decoystatic2
+M 1 387 textures/imperial/camera_switch_glw
+M 1 387 textures/kejim/kej_control_glow
+M 1 387 textures/desert/turbolift_int
+M 1 387 textures/desert/turbolift_int_glw
+M 1 387 textures/desert/panel_dbay_glow
+M 1 387 textures/desert/panel_dbaycontrol_glow
+M 1 387 textures/desert/dbay_hud
+M 1 387 textures/desert/dbay_hud_ur
+M 1 387 textures/desert/dbay_hud_ul
+M 1 387 textures/desert/dbay_hud_lr
+M 1 387 textures/desert/dbay_hud_ll
+M 2 35 textures/desert/decal_psky_vent
+M 2 35 textures/desert/decal_psky_vent2
+M 2 35 textures/desert/decal_psky_groove
+M 2 35 textures/desert/decal_psky_detail1
+M 1 387 textures/desert/turbolift_glw
+M 1 387 textures/desert/turbolift_base_glw
+M 1 387 textures/desert/stucco_rim_2
+M 1 387 textures/desert/stucco_rim
+M 1 387 textures/desert/stucco
+M 1 387 textures/desert/panel_monitor_glw
+M 1 387 textures/desert/light_yellow_glw
+M 1 387 textures/bespin/floor3
+M 1 387 models/map_objects/imp_mine/tanklight
+M 1 387 models/map_objects/roof_top/podcar_glw
+M 1 387 models/map_objects/roof_top/podcar_glw2
+M 1 387 models/map_objects/roof_top/podcar2_glw
+M 1 387 models/map_objects/roof_top/podcar2_glw2
+M 1 387 models/map_objects/h_evil/blue_effect
+M 1 387 models/map_objects/desert/wall_light_glow
+M 1 387 models/map_objects/mp/emitter_glow
+M 1 387 models/map_objects/mp/emitter_dish_glow
+M 1 387 models/map_objects/desert/view_panel_frame_desert_glow1
+M 1 387 models/map_objects/desert/view_panel_frame_desert_glow2
+M 1 387 models/map_objects/desert/view_panel_frame_desert_glow3
+M 1 387 models/map_objects/desert/view_panel_effect_glow1
+M 1 387 models/map_objects/desert/view_panel_effect_glow2
+M 1 387 models/map_objects/desert/view_panel_screen_desert
+M 1 387 models/map_objects/desert/view_panel_screen_desert_glow1
+M 1 387 models/map_objects/desert/view_panel_screen_desert_glow2
+M 1 387 models/map_objects/desert/view_panel_screen_desert_glow
+M 1 387 models/map_objects/desert/view_panel_screen_desert_glow3
+M 1 387 models/map_objects/hoth/e_webcannon_spec
+M 1 387 models/map_objects/bounty/cache_panel
+M 1 387 models/map_objects/bounty/cache_panel_glw
+M 1 387 models/map_objects/bounty/cache_panel_anim
+M 1 387 models/map_objects/desert/switch_locked
+M 1 387 models/map_objects/desert/vent_grime
+M 1 387 models/map_objects/imp_mine/consoleface_03glow
+M 1 387 models/map_objects/imp_mine/consoleface_03glow2
+M 1 387 models/map_objects/imp_mine/consoleface_04glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/protocol/c3po_arm_torso
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/desert/stucco_ceiling_512_seamless
+S -3 0 0 textures/desert/concrete_floor_dark
+S -3 0 0 textures/imp_mine/grating
+S -3 0 0 textures/desert/stucco_grime_top_bottom
+S -3 0 0 models/map_objects/imp_mine/mbay_monitor_screen
+S -3 0 0 textures/imperial/camera_switch
+S -3 0 0 textures/common/glass_security_thex
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/roof_top/podcar
+S -4 0 1 gfx/2d/cropCircle2
+S -1 0 0 models/map_objects/h_evil/wal_mech
+S -1 0 0 models/map_objects/imperial/crate_02
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/psd_sm.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/players/droids/r5d2_head.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/weapons2/bowcaster/bowcaster.md3
+D models/items/power_cell.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/items/rockets.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/items/binoculars.md3
+D models/map_objects/nar_shaddar/crate_xplode.md3
+D models/map_objects/imp_mine/tank.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/map_objects/kejim/impcam_base.md3
+D models/map_objects/kejim/impcam.md3
+D models/map_objects/roof_top/podcar.md3
+D models/map_objects/roof_top/podcar2.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/map_objects/h_evil/wall_mech.md3
+D models/map_objects/desert/wall_light.md3
+D models/map_objects/desert/emitter.md3
+D models/map_objects/desert/view_panel_desert.md3
+D models/map_objects/cairn/cargo_sm.md3
+[t1_surprise]
+M 1 259 models/players/protocol/imp_arm_torso_s
+M 1 259 models/players/protocol/imp_leg_s
+M 1 259 models/players/protocol/imp_hand_s
+M 1 387 textures/desert/fuel1
+M 1 387 textures/desert/fuel2
+M 1 387 textures/common/detail9
+M 1 387 textures/bespin/u_wall03
+M 1 387 textures/desert/s_wall3
+M 1 387 textures/bespin/u_wall06
+M 1 387 textures/bespin/u_wall08
+M 1 387 textures/desert/wheeltread
+M 1 387 textures/factory/crate_trim10
+M 1 387 textures/factory/crate_trim9
+M 1 387 textures/desert/walkway_section1
+M 1 387 textures/desert/s_gratefloor
+M 1 387 textures/desert/s_conbelt
+M 1 387 textures/desert/s_basic_1
+M 1 387 textures/desert/sandfloor2old_tread2
+M 2 35 textures/desert/decal_s_detail1
+M 2 35 textures/desert/decal_stucco_groove
+M 2 35 textures/desert/decal_stucco_vent2
+M 2 35 textures/desert/decal_stucco_detail1
+M 1 387 textures/desert/s_light
+M 1 387 textures/desert/s_light_glw
+M 1 387 textures/desert/s_windowside_decal
+M 1 387 textures/desert/s_windowfront_decal
+M 1 387 textures/desert/s_console_glw
+M 1 387 textures/desert/s_console_anim
+M 1 387 textures/desert/s_console_anim2
+M 1 387 textures/desert/s_door_3_onoff
+M 1 387 textures/desert/s_door_3_onoffr
+M 1 387 textures/desert/s_door_3_onoffg
+M 1 387 textures/desert/s_switch_unlocked
+M 1 387 textures/desert/s_switch_unlocked_glw
+M 1 387 textures/desert/sandfloor2b
+M 1 387 textures/byss/byss_crate_top
+M 1 387 textures/byss/byss_crate_top_glw
+M 1 387 textures/byss/byss_crate_side
+M 1 387 textures/byss/byss_crate_side_glw
+M 1 387 textures/bespin/u_metalorange02
+M 1 387 textures/desert/m2
+M 1 387 textures/desert/m3
+M 1 387 textures/desert/m4
+M 1 387 textures/desert/m5
+M 1 387 textures/desert/m6
+M 1 387 textures/desert/m7
+M 1 387 textures/desert/m8
+M 1 387 textures/desert/s_door_2_onoff
+M 1 387 textures/desert/s_door_2_onoffr
+M 1 387 textures/desert/s_door_2_onoffg
+M 1 387 textures/bespin/n_floor02
+M 1 387 textures/desert/s_door_1_onoff
+M 1 387 textures/desert/s_door_1_onoffr
+M 1 387 textures/desert/s_door_1_onoffg
+M 1 387 textures/desert/s_floor_elevator
+M 1 387 models/map_objects/desert/switch3
+M 1 387 models/map_objects/desert/switch3_locked
+M 1 387 models/map_objects/desert/switch3_unlocked
+M 1 387 models/map_objects/desert/handle3
+M 1 387 models/map_objects/desert/handle3_glw
+M 1 387 models/map_objects/wedge/tank_lamp_glw
+M 1 387 models/map_objects/wedge/minelamp_on2
+M 1 387 models/map_objects/desert/cave_lamp_bulbs
+M 1 387 models/map_objects/desert/cave_lamp_bulbs_glw
+M 1 387 models/map_objects/desert/support_light_glw
+M 1 387 models/map_objects/desert/support_light_glw2
+M 1 387 models/map_objects/desert/support_light_glw3
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/protocol/c3po_arm_torso
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/desert/concrete_floor_light
+S -3 0 0 textures/desert/stucco_grime
+S -3 0 0 textures/bespin/u_floor04
+S -3 0 0 textures/korriban/korriban1_phong
+S -3 0 0 textures/desert/s_switch_unlocked
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/cropCircle2
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 textures/desert/t_rockwall1
+S -1 0 0 models/map_objects/desert/switch3
+D models/items/psd.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/medpac.md3
+D models/items/power_cell.md3
+D models/items/energy_cell.md3
+D models/items/psd_sm.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/items/binoculars.md3
+D models/map_objects/desert/t_swall_new_50.md3
+D models/map_objects/desert/crane.md3
+D models/map_objects/nar_shaddar/crate_xplode.md3
+D models/map_objects/cinematics/ravensclaw.md3
+D models/players/mouse/lower.mdr
+D models/map_objects/desert/evaporator.md3
+D models/map_objects/desert/cave_pillar.md3
+D models/map_objects/desert/crawler_junk1.md3
+D models/map_objects/wedge/tank_lamp.md3
+D models/map_objects/desert/t_cave2_new_50.md3
+D models/map_objects/desert/3po_leg.md3
+D models/map_objects/desert/3po_head.md3
+D models/map_objects/desert/crawler_junk2.md3
+D models/map_objects/desert/crawler_junk3.md3
+D models/map_objects/desert/3po_arm.md3
+D models/map_objects/desert/crawler_junk5.md3
+D models/map_objects/desert/cave_lamp.md3
+D models/map_objects/danger/ship_part01.md3
+D models/map_objects/danger/ship_part03.md3
+D models/map_objects/danger/ship_part05.md3
+D models/map_objects/imperial/probedestroyed.md3
+D models/map_objects/rocky_ruins/water_pump.md3
+D models/map_objects/factory/wall_tank_tall.md3
+[t2_CoT]
+M 1 259 models/players/swoop/swoop_glow
+M 1 259 models/players/swoop/swoop_black_spec
+M 1 259 models/players/swoop/swoop_spec
+M 1 259 models/players/weequay/mouth_eyes
+M 1 259 gfx/effects/fl_blue2orange
+M 1 259 gfx/effects/metal_shard
+M 1 259 gfx/effects/metal_shard_spec
+M 1 259 gfx/effects/burst
+M 1 259 gfx/misc/grayring
+M 1 259 gfx/effects/water_splash
+M 1 387 textures/rooftop/building_ext1_bg_diff
+M 1 387 textures/rooftop/building_ext1_.tga
+M 1 387 textures/bespin/n_floor01
+M 1 387 textures/desert/door_switch_red
+M 1 387 models/items/medpacglow
+M 1 387 models/map_objects/ships/xwing_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/swoop/swoop_black
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 models/map_objects/desert/evaporator2
+S -3 0 0 textures/desert/wheeltread
+S -3 0 0 textures/rooftop/building_ext1
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/imp_mine/xwglass_shd
+S -1 0 0 models/map_objects/ships/academy_cockpit
+S -1 0 0 models/map_objects/ships/academy_engine
+D models/items/energy_cell.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/bowcaster/bowcaster.md3
+D models/items/power_cell.md3
+D models/weapons2/tusken_rifle/tusken_rifle.md3
+D models/weapons2/tusken_staff/tusken_staff.md3
+D models/items/datapad.md3
+D models/items/binoculars.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/map_objects/ships/x_wing_nogear.md3
+D models/map_objects/kejim/ravensclaw.md3
+D models/map_objects/ships/academy_small.md3
+D models/map_objects/imp_mine/shuttle.md3
+[t2_dpred]
+M 1 259 textures/colors/black
+M 1 259 textures/common/env_chrome
+M 1 387 textures/kejim/redfield1
+M 1 387 textures/kejim/redfield2
+M 1 387 models/map_objects/imperial/archway_lights_glw
+M 1 387 textures/imperial/elevat_floor
+M 1 387 textures/imperial/grid
+M 1 387 textures/vjun/wall18.jpg
+M 1 387 textures/imperial/e_door1
+M 1 387 textures/kejim/trim05
+M 1 387 textures/imperial/wall_set2_a
+M 1 387 textures/imperial/trim
+M 1 387 textures/imperial/wallnew2
+M 1 387 textures/imperial/e_concretefloor_2
+M 1 387 textures/imperial/wall_vent
+M 1 387 textures/imperial/wallnew1
+M 1 387 textures/imperial/siding1
+M 1 387 textures/imperial/siding2
+M 1 387 textures/byss/bay_trim1
+M 1 387 textures/factory/blastshield
+M 1 387 textures/imperial/wall_3
+M 1 387 textures/imperial/trim_2
+M 1 387 textures/imperial/trim_3
+M 1 387 textures/imperial/grid_2
+M 1 387 textures/byss/bay_beam
+M 1 387 textures/byss/bay_trim_bumper
+M 1 387 textures/byss/bay_ceiling
+M 1 387 textures/imperial/e_concretefloor
+M 1 387 textures/wedge/largescreen2_glw
+M 1 387 textures/wedge/w_con2_glw
+M 1 387 textures/impdetention/deathcon1
+M 1 387 textures/imp_mine/grating
+M 1 387 textures/rocky_ruins/grate_light_glw
+M 1 387 textures/imperial/door_2new_onoff
+M 1 387 textures/impgarrison/metal1
+M 1 387 textures/impgarrison/metal1glow
+M 1 387 textures/impdetention/metalpanel1f1darkglow
+M 1 387 textures/imperial/switch_elevator_red
+M 1 387 textures/imperial/light_hanger_glw
+M 1 387 textures/imperial/light_tie_glw
+M 1 387 textures/imperial/wall_2
+M 2 35 textures/factory/enviro
+M 1 387 textures/imperial/wall_1
+M 1 387 textures/imperial/grass
+M 2 35 textures/imperial/grass
+M 1 387 textures/kejim/kej_control2
+M 1 387 textures/kejim/kej_control2_glow
+M 1 387 textures/danger/map_display_base
+M 1 387 textures/danger/map_display_glow5
+M 1 387 textures/danger/map_display_glow4
+M 1 387 textures/danger/map_display_glow3
+M 1 387 textures/danger/map_display_glow2
+M 1 387 textures/common/sglass1r2
+M 2 35 textures/common/sglass1r2
+M 1 387 textures/common/security_glass
+M 1 387 textures/byss/byss_basic2
+M 1 387 textures/byss/env_large_floor
+M 1 387 textures/byss/byss_basicwall
+M 1 387 textures/byss/byss_basicwall_glow
+M 1 387 textures/byss/large_floor
+M 1 387 textures/byss/byss_piller_glow
+M 1 387 textures/flares/flare_white
+M 1 387 textures/imperial/door_1_onoffr
+M 1 387 textures/imperial/switch_elevator_red_glw
+M 1 387 textures/imperial/switch_elevator_grn
+M 1 387 textures/imperial/switch_elevator_grn_glw
+M 1 387 textures/imp_mine/lightmap5
+M 1 387 textures/imp_mine/lightmap2
+M 1 387 textures/imperial/door_1_onoffg
+M 1 387 textures/imperial/door_2_onoffr
+M 1 387 textures/imperial/door_2_onoffg
+M 1 387 textures/doomgiver/mapd
+M 1 387 textures/imperial/switch_hangar_locked
+M 1 387 textures/imperial/switch_hangar_locked_glw
+M 1 387 textures/imperial/switch_hangar_locked_anim
+M 1 387 textures/imperial/switch_hangar_unlocked
+M 1 387 textures/imperial/switch_hangar_unlocked_glw
+M 1 387 textures/imperial/mapd2
+M 1 387 textures/imperial/holotarget1
+M 1 387 textures/imperial/holotarget2
+M 1 387 textures/imperial/holotarget3
+M 2 35 textures/imperial/holotarget2
+M 1 387 models/weapons2/demp2/demp2_spec
+M 1 259 gfx/exp/xelecimpact1.tga
+M 1 259 gfx/exp/xelecimpact2.tga
+M 1 259 gfx/exp/xelecimpact3.tga
+M 1 259 gfx/exp/xelecimpact4.tga
+M 1 259 gfx/exp/xelecimpact5.tga
+M 1 259 gfx/exp/xelecimpact6.tga
+M 1 259 gfx/effects/plasma
+M 1 387 models/weapons2/concussion/concussion_rifle_spec
+M 1 387 models/weapons2/concussion/power32
+M 1 387 models/weapons2/concussion/power38
+M 1 259 gfx/effects/mring1
+M 1 259 gfx/effects/cmuzzle
+M 1 259 gfx/effects/blueline
+M 1 387 models/players/imperial/bl_mouth_eyes
+M 1 387 models/arm2/m023_coat
+M 1 387 models/arm2/m022_coat
+M 1 387 models/arm2/m090_coat
+M 1 387 models/map_objects/imperial/cell_door_light_glow
+M 1 387 models/map_objects/imperial/implight2_glow
+M 1 387 models/map_objects/imperial/consoleface_01_glw
+M 1 387 models/map_objects/imperial/gen_body_glow
+M 1 387 models/map_objects/cairn/controlpn_faceglow
+M 1 387 models/map_objects/imperial/cell_door_pad_screen
+M 1 387 models/map_objects/imperial/cell_door_pad_screen01
+M 1 387 models/map_objects/imperial/cell_door_pad_screen02
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/laser_trap/laser_trap
+S -1 0 0 models/items/psgun
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 models/map_objects/imperial/archway_pipe2
+S -3 0 0 models/map_objects/imperial/archway_lights
+S -3 0 0 textures/impdetention/light_blue
+S -3 0 0 textures/rocky_ruins/grate_light
+S -3 0 0 textures/imperial/dp_ground_nosprites
+S -3 0 0 textures/common/glass_security_hex
+S -3 0 0 textures/imperial/camera_switch
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/cropCircle2
+S -4 0 0 models/map_objects/imp_mine/turret_chair_dmg
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/imperial/crate_02
+S -1 0 0 models/map_objects/imperial/gen_body
+D models/items/energy_cell.md3
+D models/items/metallic_bolts.md3
+D models/items/power_cell.md3
+D models/items/medpac.md3
+D models/items/psd_sm.md3
+D models/items/psd.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/chunks/generic/chunks_1.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/weapons2/bowcaster/bowcaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/weapons2/demp2/demp2.md3
+D models/items/sphere.md3
+D models/weapons2/concussion/c_rifle.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/items/rockets.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/weapons2/detpack/det_pack.md3
+D models/items/binoculars.md3
+D models/items/key.md3
+D models/map_objects/nar_shaddar/crate_xplode.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/kejim/impcam_base.md3
+D models/map_objects/kejim/impcam.md3
+D models/map_objects/imperial/field_post.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/map_objects/kejim/sec_panel.md3
+D models/map_objects/ships/z_95.md3
+D models/items/a_pwr_converter.md3
+[t2_Port]
+M 1 387 textures/bespin/water1
+M 1 387 textures/taspir/siding2
+M 1 387 textures/vjun/light_strip
+M 1 387 textures/vjun/light_strip_glw
+M 1 387 textures/rooftop/light_vert
+M 1 387 textures/rooftop/light_vert_glw
+M 1 387 textures/taspir/ceilingbase1
+M 1 387 textures/vjun/redlight_strip
+M 1 387 textures/vjun/redlight_strip_glw
+M 1 387 textures/vjun/grateamber_light_glow
+M 1 387 textures/vjun/light_vjun_glw
+M 1 387 textures/vjun/redlight_vjun_glow
+M 1 387 textures/taspir/256_128rustv_glow
+M 1 387 textures/rooftop/neon_circle
+M 1 387 textures/taspir/siding1
+M 1 387 textures/tests/glass2
+M 1 387 textures/kejim/security_glass
+M 1 387 textures/vjun/o_trim4
+M 1 387 textures/vjun/redlights3
+M 1 387 textures/vjun/redlights3_glw
+M 1 387 textures/vjun/redgrate_light
+M 1 387 textures/vjun/redgrate_light_glow
+M 1 387 textures/taspir/panellong
+M 1 387 textures/taspir/panellong_glow
+M 1 387 textures/kejim/lightpanel02
+M 1 387 textures/kejim/lightpanel02glow
+M 2 35 textures/cairn/vdoor
+M 1 387 textures/vjun/door1
+M 1 387 textures/taspir/elevator_platform
+M 1 387 textures/vjun/vjun_wall6
+M 1 387 textures/vjun/wall11
+M 1 387 textures/vjun/o_trim3
+M 1 387 textures/cairn/c_crate2
+M 1 387 textures/cairn/c_crate
+M 1 387 textures/vjun/circle_light
+M 1 387 textures/vjun/circle_light_glw
+M 1 387 textures/vjun/lightground
+M 1 387 textures/vjun/lightground_glw
+M 1 387 textures/vjun/screen1
+M 1 387 textures/vjun/light_vjunamber_glow
+M 1 387 textures/vjun/vader_trim3
+M 1 387 textures/vjun/hangar_console2_glw
+M 1 387 textures/vjun/hangar_console_glw
+M 1 387 textures/taspir/display_controls4
+M 1 387 textures/taspir/display_controls4_glow1
+M 1 387 textures/taspir/display_controls4_glow2
+M 1 387 textures/taspir/display_controls4_glow3
+M 1 387 textures/taspir/display_controls3_glw
+M 1 387 textures/taspir/display_controls3_glw2
+M 1 387 textures/taspir/display_controls2_glw
+M 1 387 textures/taspir/display_controls2_glwa
+M 1 387 textures/taspir/display_controls2_glwb
+M 1 387 textures/taspir/display_controls2_glwc
+M 1 387 textures/taspir/landingplat_glw
+M 1 387 textures/taspir/landing_wipeh
+M 1 387 textures/taspir/landing_wipev
+M 1 387 textures/rooftop/rooftop_light_glow
+M 1 387 textures/rooftop/screen2
+M 1 387 textures/rooftop/screen2_glw
+M 1 451 textures/rooftop/screen2_ring
+M 1 387 textures/rooftop/screen1
+M 1 387 textures/rooftop/screen1_txt
+M 1 451 textures/rooftop/screen1_ring
+M 1 387 textures/rooftop/building_ext6_bg_diff
+M 1 387 textures/rooftop/building_ext6_.tga
+M 2 35 textures/rooftop/building_ext6_bg_diff
+M 1 387 textures/rocky_ruins/screen3
+M 1 387 textures/rocky_ruins/screen3_glw
+M 1 451 textures/rocky_ruins/screen3_anim
+M 1 387 textures/rocky_ruins/screen4
+M 1 387 textures/rocky_ruins/screen4_glw
+M 1 451 textures/rocky_ruins/screen4_anim
+M 1 387 textures/kejim/flatwhite
+M 1 387 textures/imperial/switch_door_locked
+M 1 387 textures/imperial/switch_door_locked_glw
+M 1 387 textures/h_evil/light1
+M 1 387 textures/h_evil/light1glow
+M 1 387 textures/factory/conveyor_belt
+M 1 387 textures/imperial/switch_door_unlocked
+M 1 387 textures/imperial/switch_door_unlocked_glw
+M 1 387 textures/vjun/door2
+M 1 387 textures/vjun/tech
+M 1 387 models/players/chiss/mouth_eyes
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/protocol/c3po_arm_torso
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -1 0 0 textures/bespin/water2
+S -3 0 0 textures/factory/ggoo1
+S -3 0 0 models/map_objects/taspir/wall_pipe
+S -3 0 0 models/map_objects/bounty/cache_panel
+S -3 0 0 models/map_objects/ships/academy_engine
+S -3 0 0 models/map_objects/ships/z95_body
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/psd_sm.md3
+D models/items/metallic_bolts.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/concussion/c_rifle.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/items/binoculars.md3
+D models/map_objects/nar_shaddar/crate_xplode.md3
+D models/map_objects/imp_mine/tank.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/power_cell.md3
+D models/weapons2/bowcaster/bowcaster.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/items/rockets.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+[t2_rancor]
+M 1 259 models/players/rancor/rancor_body_spec
+M 1 259 models/players/rancor/rancor_head_spec
+M 1 259 gfx/chunks/grate_bit1
+M 1 259 gfx/chunks/grate_bit2
+M 1 387 textures/rocky_ruins/pillar_front
+M 1 387 textures/rocky_ruins/pipes
+M 1 387 textures/rocky_ruins/port_trim3
+M 1 387 textures/rocky_ruins/leatherpading
+M 1 387 textures/rocky_ruins/arrow2
+M 1 387 textures/rocky_ruins/arrow2_b
+M 1 387 textures/rocky_ruins/arrow3
+M 1 387 textures/rocky_ruins/arrow3_b
+M 1 387 textures/rocky_ruins/rocky_light_glow
+M 1 387 textures/rocky_ruins/pipes_wall
+M 1 387 textures/decals/floor_scrapes
+M 1 387 textures/decals/dirt1
+M 1 387 textures/decals/scratch2
+M 1 387 textures/rocky_ruins/barsign_paint
+M 1 387 textures/rocky_ruins/arrow1_b
+M 1 451 textures/rocky_ruins/arrow1
+M 1 387 textures/rocky_ruins/arrow4
+M 1 387 textures/rocky_ruins/arrow4_b
+M 1 387 textures/nar_streets/bartop2
+M 1 387 textures/common/gradient3
+M 1 387 textures/common/gradient2
+M 1 387 textures/common/blue_dot
+M 1 387 textures/rocky_ruins/pipe
+M 1 387 textures/colors/orange
+M 2 35 textures/colors/orange
+M 1 387 textures/flares/solid_orange
+M 1 387 textures/rocky_ruins/bar_pillar
+M 1 387 textures/rocky_ruins/screen1
+M 1 387 textures/rocky_ruins/port_trim2
+M 1 387 textures/rocky_ruins/ridge_pipe
+M 1 387 textures/rocky_ruins/port_trim
+M 1 387 textures/rocky_ruins/r_floor2
+M 1 387 textures/rocky_ruins/r_floor
+M 1 387 textures/rocky_ruins/metal1
+M 1 387 textures/rocky_ruins/metal1_top
+M 1 387 textures/rocky_ruins/metal1_bottom
+M 1 387 textures/rocky_ruins/newgrate_depth
+M 1 387 textures/rocky_ruins/palor_map_base
+M 1 387 textures/rocky_ruins/parlor_4switch_1
+M 1 387 textures/rocky_ruins/parlor_4switch_2
+M 1 387 textures/rocky_ruins/parlor_4switch_3
+M 1 387 textures/rocky_ruins/parlor_4switch_4
+M 1 387 textures/rocky_ruins/palor_map_frame
+M 1 387 textures/rocky_ruins/parlor_3switch_1
+M 1 387 textures/rocky_ruins/parlor_3switch_2
+M 1 387 textures/rocky_ruins/parlor_3switch_3
+M 1 387 textures/rocky_ruins/parlor_3switch_4
+M 1 387 textures/rocky_ruins/parlor_2switch_1
+M 1 387 textures/rocky_ruins/parlor_2switch_2
+M 1 387 textures/rocky_ruins/parlor_2switch_3
+M 1 387 textures/rocky_ruins/parlor_2switch_4
+M 1 387 textures/rocky_ruins/parlor_1switch_1
+M 1 387 textures/rocky_ruins/parlor_1switch_2
+M 1 387 textures/rocky_ruins/parlor_1switch_3
+M 1 387 textures/rocky_ruins/parlor_1switch_4
+M 1 387 textures/rocky_ruins/screen5
+M 1 387 textures/rocky_ruins/screen5_glw
+M 1 387 textures/rocky_ruins/screen5_anim
+M 1 387 textures/rocky_ruins/screen2
+M 1 387 textures/rocky_ruins/screen2_glw
+M 1 387 textures/rocky_ruins/grate2masked
+M 1 451 textures/quicktrip/shrubbery2
+M 1 451 textures/quicktrip/shrubbery1
+M 1 451 textures/quicktrip/shrubbery3
+M 2 99 textures/quicktrip/shrubbery2
+M 2 99 textures/quicktrip/shrubbery1
+M 2 99 textures/quicktrip/shrubbery3
+M 1 387 textures/factory/tickertape
+M 1 387 textures/factory/tickertape2
+M 1 387 textures/factory/tickertape3
+M 1 387 textures/common/water_1
+M 1 387 textures/rocky_ruins/palor_door_closed
+M 1 387 textures/rocky_ruins/palor_door_open
+M 1 387 textures/rocky_ruins/palor_frame
+M 1 387 textures/imp_mine/blastshield
+M 1 387 textures/nar_streets/eleswitch
+M 1 387 textures/nar_streets/eleswitcha
+M 1 387 textures/nar_streets/eleswitchb
+M 1 387 textures/rocky_ruins/r_diwall
+M 1 387 models/players/prisoner/mouth_eyes
+M 1 387 models/map_objects/rocky_ruins/monitor_screen_02
+M 1 387 models/map_objects/rocky_ruins/monitor_screen_02_glw
+M 1 387 models/map_objects/rocky_ruins/monitor_screen_03
+M 1 387 models/map_objects/rocky_ruins/monitor_screen_03_glw
+M 1 387 models/map_objects/rocky_ruins/monitor_screen_03_wipe
+M 1 387 models/map_objects/rocky_ruins/monitor_screen_01
+M 1 387 models/map_objects/rocky_ruins/monitor_screen_01_glw
+M 1 387 models/map_objects/rocky_ruins/monitor
+M 1 387 models/map_objects/rocky_ruins/monitor_buttons
+M 1 387 models/map_objects/rocky_ruins/monitor_buttons_glw
+M 1 387 models/map_objects/rocky_ruins/pipe_cap
+M 1 387 models/map_objects/rocky_ruins/floorlight_glow
+M 1 387 models/map_objects/rocky_ruins/light_rancor_bulb
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/laser_trap/laser_trap
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -1 0 0 models/chunks/rock/rock
+S -1 0 0 models/chunks/metal/metal
+S -3 0 0 textures/rocky_ruins/pillar_front
+S -3 0 0 textures/factory/basic3
+S -3 0 0 textures/common/env_glass
+S -3 0 0 textures/rocky_ruins/newgrate
+S -3 0 0 textures/imperial/camera_switch
+S -4 0 1 gfx/2d/workingCamera
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/rocky_ruins/switch
+S -4 0 1 gfx/2d/cropCircle2
+S -1 0 0 textures/imperial/ceiling
+S -1 0 0 textures/factory/walllinerb
+S -1 0 0 textures/rocky_ruins/grate3_effect
+D models/items/psd.md3
+D models/items/medpac.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/power_cell.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/metal/metal1_1.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/detpack/det_pack.md3
+D models/items/binoculars.md3
+D models/items/key.md3
+D models/map_objects/nar_shaddar/table01.md3
+D models/map_objects/nar_shaddar/beerglass.md3
+D models/map_objects/kejim/sec_panel.md3
+D models/map_objects/kejim/impcam_base.md3
+D models/map_objects/kejim/impcam.md3
+D models/map_objects/cinematics/ravensclaw.md3
+D models/map_objects/rocky_ruins/portcullis.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/bowcaster/bowcaster.md3
+D models/map_objects/yavin/rock_b.md3
+D models/map_objects/rocky_ruins/utilty_light.md3
+D models/map_objects/cairn/utilitylight.md3
+D models/map_objects/roof_top/junkpile1.md3
+D models/map_objects/roof_top/junkpile3.md3
+D models/map_objects/rocky_ruins/light_ceiling.md3
+D models/map_objects/rocky_ruins/vent_slats.md3
+D models/map_objects/nar_shader/wine.md3
+D models/map_objects/nar_shader/cup.md3
+[t2_rogue]
+M 1 259 models/players/human_merc/mouth_eyes
+M 1 387 models/map_objects/mp/holo
+M 1 387 models/map_objects/roof_top/skiff_glw
+M 1 387 models/map_objects/roof_top/skiff_glw2
+M 1 387 models/map_objects/roof_top/bryar_blob
+M 2 35 gfx/colors/black
+M 1 387 textures/rooftop/wall10
+M 1 387 textures/rooftop/trim2
+M 1 387 textures/nar_streets/wall09
+M 1 387 textures/rooftop/window_building_bg
+M 1 387 textures/rooftop/window_building_.tga
+M 2 35 textures/rooftop/window_building_bg
+M 1 387 textures/nar_streets/wall05a
+M 1 387 textures/rooftop/office_ceiling
+M 1 387 textures/rooftop/office_trim1
+M 1 387 textures/rooftop/office_supports
+M 1 387 textures/rooftop/office_wall2
+M 1 387 textures/nar_hideout/walltop01
+M 1 387 textures/rooftop/window_building_ground3
+M 1 387 textures/rooftop/walkway_civilian
+M 1 387 textures/rooftop/walkway
+M 1 387 textures/rooftop/office_floor2
+M 1 387 textures/rooftop/landing_pad
+M 1 387 textures/rooftop/windowplate_b
+M 1 387 textures/rooftop/windowplate_b_glow
+M 1 387 textures/rooftop/roof_basewall
+M 1 387 textures/rooftop/roof_basewall_glow
+M 1 387 textures/rooftop/windowplate_bg
+M 1 387 textures/rooftop/windowplate_.tga
+M 2 35 textures/rooftop/windowplate_bg
+M 1 387 textures/rooftop/building_ext5b
+M 1 387 textures/rooftop/building_ext5b_glw
+M 1 387 textures/rooftop/trafficd
+M 1 387 textures/rooftop/trafficd_glw
+M 1 387 textures/rooftop/traffice
+M 1 387 textures/rooftop/traffice_glw
+M 1 387 textures/rooftop/trafficf
+M 1 387 textures/rooftop/trafficf_glw
+M 1 387 textures/rooftop/traffica
+M 1 387 textures/rooftop/traffica_glw
+M 1 387 textures/rooftop/trafficb
+M 1 387 textures/rooftop/trafficb_glw
+M 1 387 textures/rooftop/trafficc
+M 1 387 textures/rooftop/trafficc_glw
+M 1 387 textures/rooftop/building_ext5
+M 1 387 textures/rooftop/building_ext5_glw
+M 1 387 textures/rooftop/building_ext5trim_glw
+M 1 387 textures/rooftop/roundplate1
+M 1 387 textures/rooftop/roundplate1_glw
+M 1 387 textures/rooftop/groundlight_glw
+M 1 387 textures/rooftop/light2
+M 1 387 textures/rooftop/light2_glw
+M 1 387 textures/rooftop/window2
+M 1 387 textures/rooftop/window2_glw
+M 1 387 textures/rooftop/window_building_trim
+M 1 387 textures/rooftop/window_building_trim_glow
+M 1 387 textures/rooftop/building_ext4_glw
+M 1 387 textures/rooftop/building_ext2test_glw
+M 1 387 textures/rooftop/building_ext2test_glw2
+M 1 387 textures/rooftop/building_ext3_bg_diff
+M 1 387 textures/rooftop/building_ext3_.tga
+M 1 387 textures/rooftop/building_ext3_glwr
+M 1 387 textures/rooftop/light
+M 1 387 textures/rooftop/light_glw
+M 1 387 textures/rooftop/light_trim2
+M 1 387 textures/rooftop/light_trim2_glw
+M 1 387 textures/rooftop/light_trim_glw
+M 1 387 textures/rooftop/lightpost
+M 1 387 textures/rooftop/lightpost_glow
+M 1 387 textures/bespin/u_shaftwall02
+M 1 387 textures/bespin/u_shaft_glow02
+M 1 387 textures/rooftop/office_door_interior
+M 1 387 textures/rooftop/office_door_exterior
+M 1 387 gfx/effects/shield
+M 1 387 gfx/misc/redring
+M 1 387 models/map_objects/nar_shaddar/podfinglow
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/datapad
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/rooftop/wall4b
+S -3 0 0 models/map_objects/roof_top/skiffaces
+S -3 0 0 models/map_objects/imperial/antenna_new_glow
+S -3 0 0 textures/rooftop/wall10
+S -3 0 0 textures/rooftop/window_building
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -4 0 1 gfx/2d/cropCircle2
+S -1 0 0 models/map_objects/nar_shaddar/podcar
+D models/items/psd.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/medpac.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/concussion/c_rifle.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/items/binoculars.md3
+D models/map_objects/imperial/field_post.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/items/power_cell.md3
+D models/weapons2/bowcaster/bowcaster.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/map_objects/taspir/lamp_rotated.md3
+D models/map_objects/roof_top/lamp_ground.md3
+D models/map_objects/roof_top/office_post.md3
+D models/map_objects/roof_top/podbod.md3
+D models/items/datapad.md3
+D models/map_objects/nar_shaddar/reelosdesk.md3
+D models/map_objects/ships/z_95.md3
+[t2_trip]
+M 1 387 textures/quicktrip/modern_qt_trim_bottom
+M 1 387 textures/quicktrip/modern_qt_trim_top
+M 1 387 textures/bounty/hexfloor
+M 1 387 textures/quicktrip/qt_door_rough
+M 1 387 textures/bounty/floor1
+M 1 387 textures/korriban/cracktext2
+M 2 35 textures/common/water3
+M 1 387 textures/quicktrip/qt_door_clean
+M 1 387 models/players/r5d2/legs_r5d2_spec
+M 1 387 models/players/r5d2/body_r5d2_spec
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/swoop/swoop_black
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/korriban/cracktext2
+S -3 0 0 textures/quicktrip/qt_uncut_phong
+S -3 0 0 textures/common/water_quicktrip
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -4 0 1 gfx/2d/cropCircle2
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/items/power_cell.md3
+D models/map_objects/desert/wall_generator.md3
+D models/map_objects/desert/evaporator.md3
+D models/map_objects/quicktrip/rib_single_new.md3
+D models/map_objects/roof_top/crate3.md3
+D models/map_objects/hoth/bed.md3
+D models/map_objects/desert/crawler_junk2.md3
+D models/map_objects/desert/crawler_junk3.md3
+[t2_wedge]
+M 1 259 models/players/rockettrooper/rockettrooper_torso_spec
+M 1 259 models/players/rockettrooper/rockettrooper_legs_spec
+M 1 259 models/players/rockettrooper/rockettrooper_arms_spec
+M 1 259 models/players/rockettrooper/rockettrooper_rocket_spec
+M 1 259 models/map_objects/wedge/laser_cannon_glow
+M 1 259 models/map_objects/wedge/laser_cannon_glow2
+M 1 259 models/map_objects/imp_mine/turret_glow
+M 1 259 gfx/colors/black
+M 1 259 gfx/effects/blaster_blob_gs
+M 1 259 gfx/effects/wcloud
+M 1 387 models/map_objects/wedge/w_door_glow2
+M 1 387 textures/wedge/wecrate_2
+M 1 387 textures/wedge/wecrate
+M 1 387 textures/vjun/wall13
+M 1 387 textures/wedge/trim2
+M 1 387 textures/wedge/w_bigtrim
+M 1 387 textures/wedge/w_pipejoint
+M 1 387 textures/wedge/tank5
+M 1 387 textures/wedge/wall_tankcon_plain
+M 1 387 textures/wedge/hatch4
+M 1 387 textures/factory/s_trim2
+M 1 387 textures/wedge/wedge_towerwall
+M 1 387 textures/wedge/w_wingate2
+M 1 387 textures/wedge/w_wingate
+M 1 387 textures/wedge/w_windowtrim
+M 1 387 textures/wedge/w_catwalkside_trim
+M 1 387 textures/wedge/w_btrim
+M 1 387 textures/wedge/w_btrim_glow
+M 1 387 textures/wedge/w_catwalk_r
+M 1 387 textures/wedge/wall_tankcon
+M 1 387 textures/wedge/wall_tankcon_glw
+M 1 387 textures/wedge/w_con1_glw
+M 1 387 textures/kejim/kej_lights
+M 1 387 textures/kejim/kej_lights_glow
+M 1 387 textures/system/etest4
+M 1 387 textures/factory/piller
+M 1 387 textures/factory/siding1
+M 1 387 textures/decals/burnmark4
+M 1 387 textures/flares/flare_wedge
+M 1 387 textures/wedge/w_door_onoff
+M 1 387 textures/wedge/w_door_onoffr
+M 1 387 textures/wedge/w_door_onoffg
+M 1 387 gfx/effects/fl_blue2orange
+M 1 387 textures/factory/wall2_alpha
+M 1 387 textures/wedge/w_door2_onoff
+M 1 387 textures/wedge/trim_clamp
+M 1 387 models/map_objects/ships/tie_fighter_wing_spec
+M 1 387 models/map_objects/ships/tie_fighter_spec
+M 1 387 models/map_objects/ships/tie_fighter_glow
+M 1 387 models/map_objects/wedge/blue
+M 1 387 models/map_objects/wedge/power38
+M 1 387 models/map_objects/wedge/w_light_floor_bulbs_glow
+M 1 387 models/map_objects/wedge/clamp
+M 1 387 models/map_objects/wedge/clamp_glw
+M 1 387 models/arm2/m006_coat
+M 1 387 models/arm2/m004_coat
+M 1 387 models/arm2/m003_coat
+M 1 387 models/map_objects/imperial/projector_glow
+M 1 387 models/map_objects/factory/light_post_sm2
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/rockettrooper/rockettrooper_torso
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/imperial/square
+S -3 0 0 textures/vjun/vader_floor
+S -3 0 0 textures/common/glass_security_chain
+S -3 0 0 models/map_objects/wedge/tank_lamp
+S -3 0 0 textures/vjun/grate
+S -3 0 0 textures/wedge/w_con3
+S -3 0 0 textures/factory/piller
+S -3 0 0 textures/factory/cat_floor2
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/factory/f_con1_screen
+S -1 0 0 models/map_objects/imp_mine/xwglass_shd
+S -1 0 0 textures/wedge/tank_trim
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/rockets.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/items/binoculars.md3
+D models/map_objects/factory/f_con2.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/map_objects/factory/f_con1.md3
+D models/map_objects/ships/tie_fighter_broke3.md3
+D models/map_objects/ships/tie_fighter_broke1.md3
+D models/map_objects/wedge/beacon_placement.md3
+D models/map_objects/ships/x_wing_nogear.md3
+D models/map_objects/ships/z_95.md3
+D models/map_objects/imp_mine/turret_damage.md3
+D models/items/a_pwr_converter.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/wedge/w_light_floor.md3
+D models/map_objects/factory/ceiling_light.md3
+D models/map_objects/factory/barrel.md3
+D models/map_objects/ships/tie_fighter.md3
+D models/map_objects/wedge/w_door.md3
+D models/map_objects/imperial/dish.md3
+D models/map_objects/wedge/clamp.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+M 1 259 gfx/effects/ftail
+M 1 259 gfx/effects/ftail1
+M 1 259 gfx/effects/light_cone
+[t3_bounty]
+M 1 259 models/weapons2/golan_arms/golan_arms_spec
+M 1 259 models/arm2/m026_coat
+M 1 259 models/arm2/m028_coat
+M 1 259 models/arm2/m029_coat
+M 1 387 textures/bounty/new_wall1
+M 1 387 textures/bounty/wall4
+M 1 387 textures/bounty/basic1
+M 1 387 textures/bounty/basic1_dark_b
+M 1 387 textures/bounty/wall3
+M 1 387 textures/bounty/sand
+M 1 387 textures/bounty/trim1
+M 1 387 textures/bounty/wall1b
+M 1 387 textures/doomgiver/energything
+M 1 387 textures/bounty/floor3
+M 1 387 textures/bounty/trim3
+M 1 387 textures/bounty/floor2
+M 1 387 textures/bounty/wall2
+M 1 387 textures/bounty/column1
+M 1 387 textures/yavin/stone_walk
+M 1 387 textures/bounty/walkway
+M 2 32 textures/system/viewscreen1
+M 1 387 textures/bounty/new_wall1_light
+M 1 387 textures/bounty/new_wall1_light_glow
+M 1 387 textures/vjun/explosive_decal
+M 1 387 textures/vjun/explosive_decal_glow
+M 1 387 textures/bounty/door
+M 1 387 models/map_objects/vjun/globe_grid
+M 1 387 models/map_objects/vjun/globe_continents
+M 1 387 models/map_objects/vjun/globe_blink1
+M 1 387 models/map_objects/vjun/globe_blink2
+M 1 387 models/map_objects/bounty/light_ledge_inner_glw
+M 1 387 models/map_objects/bounty/light_glw
+M 1 387 models/map_objects/vjun/block_light_glw
+M 1 387 models/map_objects/bounty/sconce_light_glw
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/medpac
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/bounty/hexfloor
+S -3 0 0 textures/jnegretetest/canvas2_desert
+S -3 0 0 textures/korriban/os_outsidebasef
+S -3 0 0 textures/impdetention/light_white_flare
+S -3 0 1 textures/system/viewscreen1
+S -3 0 0 textures/factory/cat_floor
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/cropCircle2
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/bounty/light_ledge_inner
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/items/metallic_bolts.md3
+D models/items/power_cell.md3
+D models/items/rockets.md3
+D models/items/psd_sm.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/items/energy_cell.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/disruptor/disruptor.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/weapons2/concussion/c_rifle.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/weapons2/detpack/det_pack.md3
+D models/items/binoculars.md3
+D models/map_objects/factory/bomb_new_placement.md3
+D models/map_objects/bounty/weapons_cache_new.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/map_objects/bounty/light_ledge.md3
+D models/map_objects/factory/bomb_new.md3
+D models/map_objects/hoth/light_floor.md3
+D models/map_objects/bounty/light_base.md3
+D models/map_objects/imperial/barrels.md3
+D models/map_objects/imperial/projector.md3
+D models/map_objects/imperial/crate1.md3
+[t3_byss]
+M 1 387 textures/kejim/lightpanelglow
+M 1 387 textures/byss/piper5
+M 1 387 textures/byss/piper5_glow
+M 1 387 models/map_objects/byss/brace_glow
+M 1 387 models/map_objects/byss/brace_light_glow
+M 1 387 textures/byss/byss_gate
+M 1 387 textures/byss/bay_vent
+M 1 387 textures/byss/tracpanel
+M 1 387 textures/byss/byss_doorlining2
+M 1 387 textures/byss/byss_doorlining
+M 1 387 textures/byss/byss_ocpanel
+M 1 387 textures/byss/byss_pillartech
+M 1 387 textures/byss/bysscon_1
+M 1 387 textures/byss/byss_ocpanel3
+M 1 387 textures/byss/byss_basicwall3
+M 1 387 textures/byss/byss_ocpanel2
+M 1 387 textures/byss/byss_ghall_wall
+M 1 387 textures/byss/trim2
+M 1 387 textures/imp_mine/control2
+M 1 387 textures/kejim/floor01
+M 1 387 textures/byss/byss_ghall_trim
+M 1 387 textures/byss/byss_ghall_trim_glow
+M 1 387 textures/byss/stairs_front
+M 1 387 textures/byss/stairs_front_glow
+M 1 387 textures/byss/trim6
+M 1 387 textures/byss/trim6_glow
+M 1 387 textures/byss/byss_light2_glow
+M 1 387 textures/byss/biglight_2
+M 1 387 textures/byss/biglight_2_glow
+M 1 387 textures/byss/biglight
+M 1 387 textures/byss/biglight_glow
+M 1 387 textures/byss/basicred
+M 1 387 textures/byss/floor_byss
+M 1 387 textures/byss/byss_switch
+M 1 387 textures/byss/byss_switch_glow
+M 1 387 textures/byss/byss_switch_locked
+M 1 387 textures/byss/byss_switch_open
+M 1 387 textures/byss/byss_gatedoor_onoff
+M 1 387 textures/byss/byss_gatedoor_onoffr
+M 1 387 textures/byss/byss_gatedoor_onoffg
+M 1 387 textures/byss/byss_light_glw
+M 1 387 textures/byss/lights
+M 1 387 textures/byss/lights_glw
+M 1 387 textures/byss/door1
+M 1 387 textures/byss/door1_red
+M 1 387 textures/byss/door1_grn
+M 1 387 textures/byss/byss_gate_onoff
+M 1 387 textures/byss/byss_gate_onoffr
+M 1 387 textures/byss/byss_gate_onoffg
+M 1 387 models/arm2/m001_coat
+M 1 387 models/arm2/m002_coat
+M 1 387 models/arm2/m000_coat
+M 1 387 models/map_objects/byss/firing_station_glow
+M 1 387 models/map_objects/byss/firing_station_consoles_glow
+M 1 387 models/map_objects/byss/tractor_top_glw
+M 1 387 models/map_objects/byss/tractor_top_panel_glw
+M 1 387 models/map_objects/byss/tractor_base_glw
+M 1 387 models/map_objects/byss/tractor_base_panel_glw
+M 1 387 models/map_objects/byss/control_panel_glow
+M 1 387 models/map_objects/byss/control_panel_lights_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/blaster_r/blaster_w
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/byss/byss_tracpipe2
+S -3 0 0 textures/byss/piper5
+S -3 0 0 models/map_objects/byss/brace_light
+S -3 0 0 models/map_objects/imperial/crate_02
+S -3 0 0 textures/common/glass_security_chain
+S -3 0 0 textures/byss/floor_byss
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 0 models/map_objects/imp_mine/turret_chair_dmg
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+D models/items/psd.md3
+D models/items/medpac.md3
+D models/items/rockets.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/binoculars.md3
+D models/items/key.md3
+D models/map_objects/imp_mine/ladyluck_gun.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/items/a_pwr_converter.md3
+D models/map_objects/cinematics/ravensclaw.md3
+D models/map_objects/cinematics/dread.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/imperial/field_post.md3
+D models/map_objects/ships/tie_fighter.md3
+D models/map_objects/kejim/ravensclaw.md3
+D models/map_objects/cairn/cargo_sm.md3
+D models/map_objects/kejim/sec_panel.md3
+D models/players/mouse/lower.mdr
+D models/weapons2/golan_arms/golan_arms.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/map_objects/byss/firing_station.md3
+D models/map_objects/cinematics/raven_cockpit.md3
+D models/map_objects/byss/tractor_top.md3
+D models/map_objects/byss/tractor_base.md3
+D models/map_objects/byss/control_panel.md3
+[t3_hevil]
+M 1 259 gfx/misc/bolt1
+M 1 259 gfx/misc/blueline1
+M 1 259 gfx/misc/dust
+M 1 387 textures/h_evil/framedoor_trim_horizontal
+M 1 387 textures/h_evil/framedoor_trim
+M 1 387 textures/h_evil/evil_basicwall2
+M 1 387 textures/h_evil/evil_basicwall4
+M 1 387 textures/h_evil/energypipe1_glow1
+M 1 387 textures/h_evil/energypipe1_glow2
+M 1 387 textures/h_evil/trim_g2
+M 1 387 textures/h_evil/trim_g
+M 1 387 textures/h_evil/evil_basicwall13
+M 1 387 textures/h_evil/evil_basicwall10
+M 1 387 textures/h_evil/newstone
+M 1 387 models/map_objects/h_evil/bridge_glow
+M 1 387 models/map_objects/h_evil/beam_glow
+M 1 387 models/map_objects/h_evil/ring_glow
+M 1 387 models/map_objects/h_evil/ring_e_glow
+M 1 387 models/map_objects/h_evil/p1a
+M 1 387 models/map_objects/h_evil/rg1
+M 1 387 models/map_objects/h_evil/crawl_frame_lights_glow
+M 1 387 textures/h_evil/framedoor_trim2
+M 1 387 textures/h_evil/framedoor_trim3
+M 1 387 textures/h_evil/evil_trim3
+M 1 387 textures/h_evil/evil_basicwall11
+M 1 387 textures/h_evil/evil_basicwall15
+M 1 387 textures/h_evil/evil_basicwall7
+M 1 387 textures/h_evil/floorlarge2
+M 1 387 textures/taspir/lamp2_bulb
+M 1 387 textures/h_evil/light3
+M 1 387 textures/h_evil/light3_glow
+M 1 387 textures/h_evil/fan_display
+M 1 387 textures/h_evil/fan_display_blade
+M 1 387 textures/h_evil/fan_display_on
+M 1 387 textures/h_evil/light4
+M 1 387 textures/h_evil/light4_glow
+M 1 387 textures/h_evil/blue_grate
+M 1 387 textures/h_evil/crossbeam2
+M 1 387 textures/h_evil/elecgrid_glow1
+M 1 387 textures/h_evil/elecgrid_glow2
+M 1 387 textures/h_evil/elecgrid_glow3
+M 1 387 textures/h_evil/switch_off
+M 1 387 textures/h_evil/switch_on
+M 1 387 textures/imp_mine/compacter_treads
+M 1 387 textures/h_evil/evil_door_basic_onoff
+M 1 387 textures/h_evil/evil_door_basic_onoffr
+M 1 387 textures/h_evil/evil_door_basic_onoffg
+M 1 387 textures/h_evil/fan_display_off
+M 1 387 models/map_objects/roof_top/mech1_glow
+M 1 387 models/map_objects/h_evil/alcove_mech1
+M 2 35 models/map_objects/h_evil/alcove_mech1
+M 1 387 models/map_objects/h_evil/cutbodyglow
+M 1 387 models/map_objects/h_evil/cutstrutglow
+M 1 387 textures/wedge/tankeffect
+M 1 387 textures/wedge/large_tank_cap_glow
+M 1 387 textures/wedge/large_tank_fins_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/energy_cell
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/skies/cloudlayer_test
+S -3 0 0 models/map_objects/imperial/pipe_cap
+S -3 0 0 models/map_objects/h_evil/beam
+S -3 0 0 models/map_objects/h_evil/crawl_frame_lights
+S -3 0 0 textures/h_evil/light3
+S -3 0 0 textures/common/glass_security_thex
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/rocky_ruins/switch
+S -1 0 0 textures/wedge/wedge_towerwall
+D models/items/energy_cell.md3
+D models/items/rockets.md3
+D models/items/psd_sm.md3
+D models/items/medpac.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/items/power_cell.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/noghri_stick/noghri_stick.md3
+D models/weapons2/detpack/det_pack.md3
+D models/items/binoculars.md3
+D models/map_objects/factory/bomb_new.md3
+D models/map_objects/factory/bomb_new_placement.md3
+D models/items/a_pwr_converter.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/h_evil/alcove_mech.md3
+D models/map_objects/ships/z_95.md3
+D models/map_objects/kejim/impcam_base.md3
+D models/map_objects/kejim/impcam.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/map_objects/h_evil/wall_mech2.md3
+D models/map_objects/h_evil/generator.md3
+D models/map_objects/factory/s_tank_large.md3
+D models/map_objects/h_evil/mechcrawler.md3
+D models/map_objects/h_evil/control_station.md3
+D models/map_objects/h_evil/wall_mech.md3
+D models/map_objects/desert/landing_light_b.md3
+[t3_rift]
+M 1 387 textures/rift/newcolumn
+M 1 387 textures/rift/newcolumn_glow
+M 1 387 textures/rift/cobweb2
+M 1 387 textures/rift/cobweb
+M 1 387 textures/rift/ceiling_formal
+M 1 387 textures/rift/floor1
+M 1 387 textures/rift/floor1_formal
+M 1 387 textures/rift/rockdoor_b
+M 1 387 textures/rift/newwall1
+M 1 387 textures/rift/thick_trim_a
+M 1 387 textures/rift/thin_trim1
+M 1 387 textures/rift/piller
+M 1 387 textures/rift/rockdoor_b_ruined
+M 1 387 textures/rift/rockdoor
+M 1 387 textures/rift/basewall_formal
+M 1 387 textures/rift/flag2
+M 1 387 textures/rift/crypt_floor
+M 1 387 textures/rift/newcolumn_top
+M 1 387 textures/rift/flag1
+M 1 387 textures/rift/base_ornate
+M 1 387 textures/rift/stone_rim
+M 1 387 textures/rift/stone_rim_glow
+M 1 387 textures/rift/env_crystal_2
+M 1 387 models/weapons2/detpack/detpack_spec
+M 1 387 textures/cfoster/etest4
+M 1 387 models/map_objects/rift/crystal_floor
+M 1 387 models/map_objects/rift/crystal_floor_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/psd
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -1 0 0 models/chunks/rock/rock
+S -1 0 0 textures/rift/rock3
+S -3 0 0 textures/stu/black_noimpact
+S -3 0 0 textures/decals/floor_scrapes
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/rift/crystal_floor
+D models/items/psd.md3
+D models/items/rockets.md3
+D models/items/medpac.md3
+D models/chunks/rock/rock1_3.md3
+D models/chunks/rock/rock4.md3
+D models/chunks/rock/rock5.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/weapons2/concussion/c_rifle.md3
+D models/items/metallic_bolts.md3
+D models/items/power_cell.md3
+D models/items/binoculars.md3
+D models/weapons2/detpack/detpack_ns.md3
+D models/map_objects/rift/crystal_pilar_b.md3
+D models/map_objects/rift/crystal_wall_lamp.md3
+D models/map_objects/rift/crystal_pilar.md3
+D models/map_objects/rift/crystal_floor.md3
+D models/map_objects/rift/statue.md3
+D models/map_objects/rift/crystal_lamp.md3
+[t3_stamp]
+M 1 259 models/players/mutant_rancor/body2_spec
+M 1 259 models/players/mutant_rancor/head2_spec
+M 1 259 models/players/mutant_rancor/pistons2_glow
+M 1 259 models/players/mutant_rancor/pistons2_spec
+M 1 387 textures/factory/electrical2
+M 1 387 textures/factory/crateside2
+M 1 387 textures/factory/crateside
+M 1 387 textures/factory/s_basic
+M 1 387 textures/factory/base
+M 1 387 textures/factory/basefloor1
+M 1 387 textures/factory/trim_01
+M 1 387 textures/factory/env4
+M 1 387 textures/factory/wallliner_energya
+M 1 387 textures/factory/wallliner_energyb
+M 1 387 textures/factory/wallliner
+M 1 387 textures/factory/newcrate3
+M 1 387 textures/factory/cul_door_onoff
+M 1 387 textures/factory/cul_door_onoffr
+M 1 387 textures/factory/cul_door_onoffg
+M 1 387 models/map_objects/factory/s_crane_motor
+M 1 387 models/map_objects/factory/s_crane_pipes
+M 1 387 models/map_objects/factory/s_crane_cables
+M 1 387 models/map_objects/factory/s_crane_parts
+M 1 387 models/map_objects/factory/s_crane_body
+M 1 387 models/map_objects/factory/emod_broken_glow
+M 1 387 models/map_objects/factory/emod_broken2_glow
+M 1 387 models/map_objects/factory/s_light_bulbs_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/energy_cell
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/factory/basic4
+S -3 0 0 textures/factory/outerwall_pipes
+S -3 0 0 textures/factory/pipe_current
+S -3 0 0 textures/factory/piller
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/imperial/crate_02
+S -1 0 0 models/map_objects/factory/f_con1_screen
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/items/psd_sm.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/items/power_cell.md3
+D models/items/binoculars.md3
+D models/map_objects/factory/s_crane02.md3
+D models/map_objects/imperial/crate.md3
+D models/map_objects/imperial/crate_02.md3
+D models/map_objects/imperial/container.md3
+D models/map_objects/h_evil/control_station.md3
+D models/map_objects/imperial/crate1.md3
+D models/map_objects/imperial/crate_01.md3
+D models/map_objects/imperial/cargo_big.md3
+D models/map_objects/factory/s_crate_05_2x.md3
+D models/map_objects/imperial/light.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/imperial/crate_banded.md3
+D models/map_objects/factory/f_con2.md3
+D models/map_objects/factory/s_crate_01_2x.md3
+D models/map_objects/factory/emod_big.md3
+D models/map_objects/factory/emod_big_d1.md3
+D models/map_objects/imperial/barrels.md3
+D models/map_objects/imperial/crate_04.md3
+D models/map_objects/imperial/cargo_sm.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/map_objects/imperial/tank.md3
+D models/map_objects/factory/s_light_b.md3
+D models/map_objects/factory/f_con1.md3
+[taspir1]
+M 1 259 models/arm2/m006_coat
+M 1 259 models/arm2/m004_coat
+M 1 259 models/arm2/m003_coat
+M 2 35 textures/taspir/taspir1_mapglow1
+M 1 387 textures/taspir/tower2
+M 1 387 textures/factory/pipe
+M 1 387 textures/taspir/wallnew1
+M 1 387 textures/taspir/t_wall4
+M 1 387 textures/colors/green
+M 2 35 textures/colors/green
+M 1 387 textures/taspir/t_wall3
+M 1 387 textures/taspir/wallnew2
+M 1 387 textures/taspir/512_512rust
+M 1 387 textures/taspir/t_wall2
+M 1 387 textures/taspir/t_wall
+M 1 387 textures/taspir/doortrim
+M 1 387 textures/taspir/door
+M 1 387 textures/taspir/door_glow
+M 1 387 textures/taspir/display_controls_glw
+M 1 387 textures/taspir/display_controls_wp
+M 1 387 textures/taspir/display_controls_up
+M 1 387 textures/taspir/t_wall5_glow
+M 1 387 textures/taspir/light_glow
+M 1 387 textures/taspir/512_512rust_glow_b
+M 1 387 textures/taspir/512_512rust_glow_r
+M 1 387 textures/taspir/512_512rust_glow_y
+M 1 387 textures/imperial/mapd1
+M 1 387 textures/taspir/door_b
+M 1 387 textures/taspir/door_r
+M 1 387 textures/taspir/door_g
+M 1 387 textures/taspir/door_y
+M 1 387 models/map_objects/taspir/strut_glow
+M 1 387 models/map_objects/taspir/airpure_frame4
+M 1 387 models/map_objects/taspir/airpure_frame3
+M 1 387 models/map_objects/taspir/airpure_frame2
+M 1 387 models/map_objects/taspir/airpure_frame1
+M 1 387 models/map_objects/taspir/control_station_screen2_glow
+M 1 387 models/map_objects/taspir/control_station_screen2_glow2
+M 1 387 models/map_objects/taspir/control_station_screen
+M 1 387 models/map_objects/taspir/lava_ring_glow
+M 1 387 models/map_objects/imperial/antenna_base_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/merr_sonn/merr_w
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/common/glass_security_hex
+S -3 0 0 models/map_objects/taspir/lamp_bulb
+S -3 0 0 textures/taspir/taspir1_mapbase_all
+S -3 0 0 textures/taspir/landing_pad
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/imperial/gen_body
+S -1 0 0 models/map_objects/taspir/control_station_screen2
+D models/items/power_cell.md3
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/items/rockets.md3
+D models/items/psd_sm.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/items/binoculars.md3
+D models/items/key.md3
+D models/items/a_pwr_converter.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/map_objects/kejim/sec_panel.md3
+D models/map_objects/kejim/impcam_base.md3
+D models/map_objects/kejim/impcam.md3
+D models/map_objects/kejim/ravensclaw.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/players/mouse/lower.mdr
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/map_objects/taspir/lamp_rotated.md3
+D models/map_objects/factory/coolant_cap.md3
+D models/map_objects/imperial/generator_big.md3
+D models/map_objects/imperial/mbay.md3
+D models/map_objects/taspir/airpurifier.md3
+D models/map_objects/taspir/wall_pipe.md3
+D models/map_objects/taspir/control_station.md3
+D models/map_objects/taspir/lava_ring.md3
+D models/map_objects/imperial/dish.md3
+[taspir2]
+M 1 259 models/players/alora2/alora2_teeth
+M 1 259 models/weapons2/saber_4/saber_4_spec
+M 1 387 textures/bespin/newfloor
+M 1 387 textures/taspir/bigpipe2
+M 1 387 textures/taspir/ggoo_blue
+M 1 387 textures/taspir/power_tube
+M 2 35 textures/taspir/ggoo_blue
+M 1 387 textures/taspir/floor2
+M 1 387 textures/colors/red
+M 2 35 textures/colors/red
+M 1 387 textures/taspir/bigpipe
+M 1 387 textures/taspir/trim3
+M 1 387 textures/taspir/vator
+M 1 387 textures/colors/gray
+M 2 35 textures/colors/gray
+M 1 387 textures/taspir/t_pillar2
+M 1 387 textures/taspir/wallnew3
+M 1 387 textures/cairn/c_gfoor
+M 1 387 textures/rbettenbergtest/glass2
+M 1 387 textures/taspir/t_trim2
+M 1 387 textures/taspir/t_trim2_glow
+M 1 387 textures/mp/t_floor_sides
+M 1 387 textures/common/environ11
+M 1 387 textures/impdetention/lightnew
+M 1 387 textures/bespin/floor
+M 1 387 textures/taspir/lift_switch
+M 1 387 textures/taspir/lift_switch_off_wp
+M 1 387 textures/taspir/lift_switch_off_blb
+M 1 387 models/map_objects/kejim/cargo_small_02_glow
+M 1 387 models/map_objects/taspir/jetside_frame1
+M 1 387 models/map_objects/taspir/jetside_frame2
+M 1 387 models/map_objects/taspir/jetside_frame3
+M 1 387 models/map_objects/taspir/jetside_frame4
+M 1 387 models/map_objects/taspir/steam_jet_lightmap
+M 1 387 models/map_objects/taspir/jet_frame1
+M 1 387 models/map_objects/taspir/jet_frame2
+M 1 387 models/map_objects/taspir/jet_frame3
+M 1 387 models/map_objects/taspir/jet_frame4
+M 1 387 models/map_objects/taspir/jet_frame5
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/blaster_r/blaster_w
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -1 0 0 textures/bespin/water2
+S -3 0 0 textures/bespin/n_floor01
+S -3 0 0 textures/taspir/power_tube
+S -3 0 0 textures/imp_mine/grating
+S -3 0 0 textures/taspir/taspir_phongrock
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/taspir/control_station
+S -1 0 0 models/map_objects/taspir/control_station_screen2
+S -1 0 0 textures/taspir/doortrim
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/power_cell.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/psd.md3
+D models/items/psd_sm.md3
+D models/items/rockets.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/items/binoculars.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/items/a_pwr_converter.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/kejim/cargo_small.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/map_objects/taspir/lamp_rotated.md3
+D models/map_objects/imperial/dish.md3
+D models/map_objects/vjun/vrock_tall.md3
+D models/map_objects/imperial/wall_pipes.md3
+D models/map_objects/taspir/control_station.md3
+D models/map_objects/taspir/airpurifier.md3
+D models/map_objects/imperial/mbay.md3
+D models/map_objects/taspir/steam_jet.md3
+D models/map_objects/taspir/nozzle.md3
+D models/map_objects/taspir/tank_top.md3
+D models/map_objects/taspir/lava_tube.md3
+D models/map_objects/taspir/ragnos_bust.md3
+D models/map_objects/taspir/floor_joist.md3
+[vjun1]
+M 1 259 models/players/imperial/mouth_eyes
+M 1 259 models/arm2/m001_coat
+M 1 259 models/arm2/m002_coat
+M 1 259 models/arm2/m000_coat
+M 1 387 textures/vjun/wall7dent
+M 1 387 textures/vjun/slantwall
+M 1 387 textures/vjun/core_texture
+M 1 387 textures/impdetention/512_128
+M 1 387 textures/vjun/vjun_wall5
+M 1 387 textures/vjun/light_vjunamber2.jpg
+M 1 387 textures/vjun/wall15
+M 1 387 textures/vjun/wall16
+M 1 387 textures/vjun/vader_switch
+M 1 387 textures/vjun/vader_switch_on
+M 1 387 textures/vjun/vader_trim2
+M 1 387 textures/vjun/o_door_onoff
+M 1 387 textures/vjun/o_door_onoffr
+M 1 387 textures/vjun/o_door_onoffg
+M 1 387 textures/vjun/wall14_glw
+M 1 387 textures/impdetention/mp_b_trimlight
+M 1 387 textures/impdetention/mp_b_trimlight_glow
+M 1 387 textures/impdetention/control5
+M 1 387 textures/impdetention/control5_glow
+M 1 387 textures/impdetention/doortrim01
+M 1 387 textures/yavin/lshadow
+M 1 387 textures/common/water3_green
+M 1 387 textures/common/dust3
+M 1 387 textures/vjun/door1_onoff
+M 1 387 textures/vjun/door1_onoffr
+M 1 387 textures/vjun/door1_onoffg
+M 1 387 models/map_objects/ships/tie_bomber_spec
+M 1 387 models/map_objects/ships/tie_bomber_glow
+M 1 387 models/map_objects/ships/tie_bomber_wing_spec
+M 1 387 models/map_objects/ships/tie_bomber_window
+M 1 387 models/map_objects/ships/tie_bomber_glass_spec
+M 1 387 models/map_objects/vjun/door_frame_glow
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/protocol/c3po_arm_torso
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/vjun/walk_ceiling
+S -3 0 0 textures/vjun/vader_trim2
+S -3 0 0 textures/vjun/vader_floor
+S -3 0 0 textures/impdetention/light_blue
+S -3 0 0 textures/common/glass_security_square
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 0 models/map_objects/imp_mine/turret_chair_dmg
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/imperial/crate_02
+S -1 0 0 models/map_objects/vjun/block_light
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/items/power_cell.md3
+D models/items/psd_sm.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/players/droids/probe_droid_bigleg.md3
+D models/chunks/generic/chunks_1.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/concussion/c_rifle.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/detpack/det_pack.md3
+D models/items/binoculars.md3
+D models/map_objects/ships/tie_bomber.md3
+D models/items/a_shield_converter.md3
+D models/items/a_pwr_converter.md3
+D models/map_objects/cinematics/raven_cockpit.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/map_objects/imperial/barrels.md3
+D models/map_objects/vjun/vrock3.md3
+D models/map_objects/bounty/light_wall.md3
+D models/map_objects/imperial/cell_door_frame.md3
+D models/map_objects/imperial/crate1.md3
+D models/map_objects/imperial/crate_01.md3
+D models/map_objects/vjun/door_frame.md3
+D models/map_objects/imperial/crate_04.md3
+[vjun2]
+M 1 259 models/players/sentry/red_light
+M 1 259 textures/common/environ1
+M 1 259 gfx/misc/bolt1_green
+M 1 259 gfx/misc/blueline1_green
+M 1 387 textures/impdetention/interference2
+M 1 387 textures/vjun/frametech
+M 1 387 textures/vjun/frametech_glw
+M 1 387 textures/doomgiver/centerpipes2a
+M 1 387 textures/imp_mine/ramp
+M 1 387 textures/vjun/wall_clean1
+M 1 387 textures/vjun/light2
+M 1 387 textures/vjun/light2_glw
+M 1 387 textures/vjun/vader_walkway
+M 1 387 textures/vjun/hangardoor_glw
+M 1 387 textures/impdetention/light_red_glw
+M 1 387 textures/imperial/holotarget2_small
+M 1 387 textures/vjun/vader_switch_off
+M 1 387 textures/vjun/door2_onoff
+M 1 387 textures/vjun/door2_onoff_glowr
+M 1 387 textures/vjun/door2_onoff_glowg
+M 1 387 textures/vjun/lift_floor_vjun
+M 1 387 models/map_objects/vjun/reflector_glow
+M 1 387 models/map_objects/vjun/prong_glw
+M 1 387 models/map_objects/vjun/pipe_effect2
+M 1 387 models/map_objects/vjun/pipe_effect3
+M 1 387 models/map_objects/roof_top/mech2_glw
+S -1 0 0 internal_distortion
+S -1 0 0 models/weapons2/heavy_repeater/heavy_repeater_w
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/vjun/walk_ceiling
+S -3 0 0 textures/imperial/grate02
+S -3 0 0 textures/vjun/vader_floor
+S -3 0 0 textures/impdetention/light_blue
+S -3 0 0 textures/factory/cat_floor2
+S -3 0 0 textures/common/glass_security_thex
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/vjun/prong
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/psd.md3
+D models/weapons2/laser_trap/laser_trap_pu.md3
+D models/weapons2/thermal/thermal_pu.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_pistol/blaster_pistol.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/items/metallic_bolts.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/weapons2/thermal/thermal.md3
+D models/weapons2/thermal/thermal_proj.md3
+D models/weapons2/laser_trap/laser_trap.md3
+D models/items/binoculars.md3
+D models/map_objects/nar_shaddar/crate_xplode.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/items/a_pwr_converter.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/cairn/receptor.md3
+D models/map_objects/cairn/emitter.md3
+D models/map_objects/vjun/prong.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/weapons2/merr_sonn/merr_sonn.md3
+D models/items/rockets.md3
+D models/weapons2/merr_sonn/projectile.md3
+D models/map_objects/vjun/window.md3
+D models/map_objects/factory/window_brace.md3
+D models/map_objects/imperial/pipe_cap.md3
+D models/map_objects/desert/crawler_junk4.md3
+D models/map_objects/vjun/wall_pipe.md3
+D models/map_objects/factory/coolant_cap.md3
+D models/map_objects/hoth/chair.md3
+D models/map_objects/wedge/control_panel.md3
+[vjun3]
+M 1 259 models/players/r2d2/imp_body_r2d2
+M 1 259 models/players/r2d2/imp_legs_r2d2
+M 1 387 textures/impdetention/lpanel6tuwglow
+M 1 387 textures/vjun/vader_basewall
+M 1 387 textures/vjun/vader_floor2
+M 1 387 textures/vjun/vader_floor2_glow
+M 1 387 models/map_objects/vjun/egg_console_glw
+M 1 387 textures/impdetention/metalpanel1h
+M 1 387 textures/vjun/wall9
+M 1 387 textures/vjun/wall9_glow
+M 1 387 textures/vjun/wall8
+M 1 387 textures/vjun/wall_saberroom
+M 1 387 textures/vjun/wall_saberroom_glw
+M 1 387 textures/vjun/hangar_console3_glw
+M 2 35 textures/desert/blotch_rust
+M 1 387 models/map_objects/vjun/rubble_glow
+M 1 387 models/map_objects/vjun/ceiling_light_glass
+M 1 387 models/map_objects/vjun/ceiling_light_glass_glw
+M 1 387 models/map_objects/vjun/lamp_glw
+S -1 0 0 internal_distortion
+S -1 0 0 models/players/protocol/c3po_arm_torso
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/vjun/walk_ceiling
+S -3 0 0 textures/vjun/vader_trim2
+S -3 0 0 models/map_objects/vjun/electric_pipe_shdr
+S -3 0 0 textures/impdetention/light_blue
+S -3 0 0 textures/common/glass_security_square
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/vjun/statue_rock
+S -1 0 0 models/map_objects/imperial/crate_02
+D models/items/metallic_bolts.md3
+D models/items/energy_cell.md3
+D models/items/medpac.md3
+D models/items/psd_sm.md3
+D models/weapons2/detpack/det_pack_pu.md3
+D models/items/psd.md3
+D models/items/power_cell.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/weapons2/heavy_repeater/heavy_repeater.md3
+D models/weapons2/demp2/demp2.md3
+D models/items/sphere.md3
+D models/weapons2/sith_scepter/sith_scepter.md3
+D models/weapons2/detpack/det_pack.md3
+D models/items/binoculars.md3
+D models/items/a_pwr_converter.md3
+D models/items/a_shield_converter.md3
+D models/map_objects/imp_mine/tank.md3
+D models/map_objects/vjun/rubble.md3
+D models/map_objects/nar_shaddar/crate_xplode.md3
+D models/map_objects/kejim/weaponsrack.md3
+D models/map_objects/imp_mine/turret_damage.md3
+D models/map_objects/kejim/weaponsrung.md3
+D models/weapons2/golan_arms/golan_arms.md3
+D models/weapons2/golan_arms/projectileMain.md3
+D models/weapons2/golan_arms/projectile.md3
+D models/players/mouse/lower.mdr
+D models/map_objects/imperial/crate_02.md3
+D models/map_objects/vjun/block_light_ceiling.md3
+D models/map_objects/vjun/electric_pipe_horizontal.md3
+D models/map_objects/wedge/clamp.md3
+D models/map_objects/desert/ravenclaw_part03.md3
+D models/map_objects/ships/tie_fighter_vader_wing.md3
+D models/map_objects/ships/tie_fighter_vader_sans_wing.md3
+D models/map_objects/vjun/window_frame_new.md3
+D models/map_objects/vjun/ceiling_light.md3
+M 1 259 gfx/misc/flaretail
+[yavin1]
+M 1 387 textures/yavin/stone_tile2
+M 1 387 gfx/sprites/ss_hangvine
+M 1 387 gfx/sprites/ss_hangvine2
+M 2 35 gfx/sprites/ss_hangvine
+M 2 35 gfx/sprites/ss_hangvine2
+M 1 387 models/map_objects/yavin/light
+M 1 387 models/map_objects/yavin/light_glow
+M 1 387 models/map_objects/yavin/light_glow2
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/datapad
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/skies/cloudlayer_yavin
+S -3 0 0 models/map_objects/yavin/ymix
+S -3 0 0 models/map_objects/danger/ship_item02_glow
+S -3 0 0 models/map_objects/danger/ship_item01
+S -3 0 0 models/map_objects/ships/academy_engine
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 textures/desert/t_rockwall1
+S -1 0 0 models/map_objects/ships/academy_cockpit
+S -1 0 0 models/map_objects/ships/academy_engine
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/items/energy_cell.md3
+D models/weapons2/sith_scepter/sith_scepter.md3
+D models/items/power_cell.md3
+D models/items/binoculars.md3
+D models/map_objects/desert/rock.md3
+D models/map_objects/ships/academy_small.md3
+D models/map_objects/yavin/yportal.md3
+D models/map_objects/yavin/tree09_b.md3
+D models/map_objects/yavin/rock_b.md3
+D models/map_objects/yavin/glowlight.md3
+D models/map_objects/danger/shuttle_chair.md3
+D models/map_objects/yavin/tree02_b.md3
+D models/map_objects/yavin/tree06_b.md3
+D models/map_objects/yavin/tree08_b.md3
+[yavin2]
+M 1 387 textures/yavin/supports
+M 1 387 textures/yavin/trim_stone02
+M 1 387 textures/yavin/paved
+M 1 387 gfx/sprites/grass_cattail
+M 2 35 gfx/sprites/grass_cattail
+M 1 387 gfx/sprites/y_grass_tall
+M 2 35 gfx/sprites/y_grass_tall
+S -1 0 0 internal_distortion
+S -1 0 0 models/items/medpac
+S -4 0 1 menu/art/unknownmap
+S -4 0 0 gfx/menus/scanlines_noscroll
+S -1 0 0 models/items/psgun
+S -4 0 0 gfx/damage/burnmark1
+S -4 0 0 gfx/effects/shock_ball
+S -3 0 0 textures/skies/cloudlayer_yavin
+S -3 0 0 textures/bounty/floor1_vertex
+S -3 0 0 textures/bounty/basic1_dark_vertex
+S -3 0 0 textures/colors/black_nomarks
+S -4 0 1 gfx/2d/workingCamera
+S -1 0 0 models/chunks/metal/metal
+S -1 0 0 models/chunks/rock/rock
+S -4 0 1 gfx/2d/binocularWindow
+S -4 0 0 gfx/misc/test_crackle
+S -4 0 0 footstep_l
+S -1 0 0 models/map_objects/rocky_ruins/switch
+S -1 0 0 models/map_objects/yavin/tree09
+D models/items/medpac.md3
+D models/items/psd_sm.md3
+D models/items/psd.md3
+D models/items/remote.md3
+D models/weaphits/testboom.md3
+D models/chunks/metal/metal1_1.md3
+D models/chunks/metal/metal2_1.md3
+D models/chunks/rock/rock1_1.md3
+D models/chunks/rock/rock2_1.md3
+D models/chunks/rock/rock3_1.md3
+D models/chunks/crate/crate1_1.md3
+D models/chunks/crate/crate2_1.md3
+D models/chunks/crate/crate1_2.md3
+D models/chunks/crate/crate2_2.md3
+D models/weapons2/saber/saber_w.md3
+D models/items/forcegem.md3
+D models/weapons2/briar_pistol/briar_pistol.md3
+D models/items/energy_cell.md3
+D models/items/binoculars.md3
+D models/map_objects/yavin/yportal.md3
+D models/weapons2/blaster_r/blaster.md3
+D models/map_objects/yavin/tree09_b.md3
+D models/map_objects/desert/rock.md3
+D models/map_objects/yavin/tree02_b.md3
+D models/map_objects/yavin/tree_sidehill_b.md3
+D models/map_objects/yavin/glowlight.md3
+D models/map_objects/yavin/rock_b.md3
+D models/map_objects/yavin/tree05_b.md3

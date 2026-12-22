@@ -939,6 +939,18 @@ inline int NormalEdgeIndex( int i, int n, qboolean clampToEdge )
 }
 }
 
+// A material batch already runs on the load pool. Never enter the pool
+// recursively from a worker. Large single images still split across rows.
+template<bool inBatch, typename F>
+static void NormalRows(int count, int grain, const F& fn)
+{
+	if (inBatch)
+		fn(0, count);
+	else
+		R_ParallelForEach(count, grain, fn);
+}
+
+template<bool inBatch>
 static void RGBAtoNormal(const byte *in, byte *out, int width, int height, qboolean clampToEdge)
 {
 	NormalKernel k = { in, out, width, height, clampToEdge };
@@ -947,7 +959,7 @@ static void RGBAtoNormal(const byte *in, byte *out, int width, int height, qbool
 	// convert to heightmap, storing in alpha
 	// same as converting to Y in YCoCg
 	std::vector<int> rowMax(height, 1);
-	R_ParallelForEach(height, grain, [&k, &rowMax](int y0, int y1) {
+	NormalRows<inBatch>(height, grain, [&k, &rowMax](int y0, int y1) {
 		for (int y = y0; y < y1; y++)
 		{
 			const byte *inbyte  = k.in  + y * k.width * 4;
@@ -974,7 +986,7 @@ static void RGBAtoNormal(const byte *in, byte *out, int width, int height, qbool
 	if (max < 255)
 	{
 		const int add = 255 - max;
-		R_ParallelForEach(height, grain, [&k, add](int y0, int y1) {
+		NormalRows<inBatch>(height, grain, [&k, add](int y0, int y1) {
 			for (int y = y0; y < y1; y++)
 			{
 				byte *outbyte = k.out + y * k.width * 4 + 3;
@@ -990,7 +1002,7 @@ static void RGBAtoNormal(const byte *in, byte *out, int width, int height, qbool
 
 	// now run sobel filter over height values to generate X and Y
 	// then normalize. Reads only alpha, writes only RGB.
-	R_ParallelForEach(height, grain, [&k](int y0, int y1) {
+	NormalRows<inBatch>(height, grain, [&k](int y0, int y1) {
 		const int w = k.width;
 		for (int y = y0; y < y1; y++)
 		{
@@ -4348,6 +4360,9 @@ image_t *R_BuildAutoRoughnessORMSImage( const char *diffuseName, int flags )
 		record.roughness[0] = mean;
 		record.roughness[1] = sigma;
 		MaterialDdcWrite(ddcKey, record, orms, nullptr);
+#ifdef REND2_CAPTURE_SP_ASSETS
+		ri.Printf(PRINT_ALL, "RECIPE M 2 %d %s\n", flags, diffuseName);
+#endif
 	}
 	image = R_CreateImage( ormsName, orms, w, h, IMGTYPE_COLORALPHA, flags, 0 );
 	Z_Free( orms );
@@ -4369,6 +4384,31 @@ image_t *R_BuildAutoRoughnessORMSImage( const char *diffuseName, int flags )
 	}
 
 	return image;
+}
+
+template<bool inBatch>
+static void PrepareNormalPixels(byte *pic, byte *brightened, byte *normalPic, int width, int height, int flags)
+{
+	RGBAtoNormal<inBatch>(pic, normalPic, width, height, (qboolean)(flags & IMGFLAG_CLAMPTOEDGE));
+	// rows are independent: each runs the three passes on its own pixels
+	NormalRows<inBatch>(height, MAX(1, 16384 / MAX(width, 1)),
+		[pic, brightened, normalPic, width](int y0, int y1) {
+		const int offset = y0 * width * 4;
+		RGBAtoYCoCgA(pic + offset, brightened + offset, width, y1 - y0);
+		for (int y = y0; y < y1; y++)
+		{
+			byte *picbyte  = brightened + y * width * 4;
+			const byte *normbyte = normalPic + y * width * 4;
+			for (int x = 0; x < width; x++)
+			{
+				int div = MAX(normbyte[2] - 127, 16);
+				picbyte[0] = CLAMP(picbyte[0] * 128 / div, 0, 255);
+				picbyte  += 4;
+				normbyte += 4;
+			}
+		}
+		YCoCgAtoRGBA(brightened + offset, brightened + offset, width, y1 - y0);
+	});
 }
 
 // brightenedPic NULL: the brightening for a generated normal map is applied to
@@ -4399,14 +4439,10 @@ static void R_CreateNormalMap ( const char *name, byte *pic, int width, int heig
 		const auto buildStart = ImageProfileClock::now();
 		if (imageLoadProfile.active) ++imageLoadProfile.normalGenerated;
 		byte *normalPic;
-		int x, y;
 
 		normalWidth = width;
 		normalHeight = height;
 		normalPic = (byte *)R_Malloc(width * height * 4, TAG_TEMP_WORKSPACE);
-		RGBAtoNormal(pic, normalPic, width, height, (qboolean)(flags & IMGFLAG_CLAMPTOEDGE));
-
-#if 1
 		// Brighten up the original image to work with the normal map
 		byte *brightened = pic;
 		if (brightenedPic)
@@ -4414,80 +4450,7 @@ static void R_CreateNormalMap ( const char *name, byte *pic, int width, int heig
 			brightened = (byte *)R_Malloc(width * height * 4, TAG_TEMP_WORKSPACE, qfalse);
 			*brightenedPic = brightened;
 		}
-		// rows are independent: each runs the three passes on its own pixels
-		R_ParallelForEach(height, MAX(1, 16384 / MAX(width, 1)),
-			[pic, brightened, normalPic, width](int y0, int y1) {
-			const int offset = y0 * width * 4;
-			RGBAtoYCoCgA(pic + offset, brightened + offset, width, y1 - y0);
-			for (int y = y0; y < y1; y++)
-			{
-				byte *picbyte  = brightened + y * width * 4;
-				const byte *normbyte = normalPic + y * width * 4;
-				for (int x = 0; x < width; x++)
-				{
-					int div = MAX(normbyte[2] - 127, 16);
-					picbyte[0] = CLAMP(picbyte[0] * 128 / div, 0, 255);
-					picbyte  += 4;
-					normbyte += 4;
-				}
-			}
-			YCoCgAtoRGBA(brightened + offset, brightened + offset, width, y1 - y0);
-		});
-#else
-		// Blur original image's luma to work with the normal map
-		{
-			byte *blurPic;
-
-			RGBAtoYCoCgA(pic, pic, width, height);
-			blurPic = ri.Malloc(width * height);
-
-			for (y = 1; y < height - 1; y++)
-			{
-				byte *picbyte  = pic     + y * width * 4;
-				byte *blurbyte = blurPic + y * width;
-
-				picbyte += 4;
-				blurbyte += 1;
-
-				for (x = 1; x < width - 1; x++)
-				{
-					int result;
-
-					result = *(picbyte - (width + 1) * 4) + *(picbyte - width * 4) + *(picbyte - (width - 1) * 4) +
-					*(picbyte -          1  * 4) + *(picbyte            ) + *(picbyte +          1  * 4) +
-					*(picbyte + (width - 1) * 4) + *(picbyte + width * 4) + *(picbyte + (width + 1) * 4);
-
-					result /= 9;
-
-					*blurbyte = result;
-					picbyte += 4;
-					blurbyte += 1;
-				}
-			}
-
-			// FIXME: do borders
-
-			for (y = 1; y < height - 1; y++)
-			{
-				byte *picbyte  = pic     + y * width * 4;
-				byte *blurbyte = blurPic + y * width;
-
-				picbyte += 4;
-				blurbyte += 1;
-
-				for (x = 1; x < width - 1; x++)
-				{
-					picbyte[0] = *blurbyte;
-					picbyte += 4;
-					blurbyte += 1;
-				}
-			}
-
-			ri.Free(blurPic);
-
-			YCoCgAtoRGBA(pic, pic, width, height);
-		}
-#endif
+		PrepareNormalPixels<false>(pic, brightened, normalPic, width, height, flags);
 
 		if (generatedPixels)
 			generatedPixels->assign(normalPic, normalPic + (std::size_t)normalWidth * normalHeight * 4);
@@ -4562,6 +4525,171 @@ static void R_ComputeEmissiveColor( const byte *pic, int width, int height, int 
 		(float)(sum[2] / weightSum),
 		1.0f);
 }
+
+#ifdef REND2_SP
+namespace {
+struct OfflinePair {
+	MaterialDdcKey key;
+	MaterialDdcHeader header = {};
+	byte *diffuse = nullptr;
+	std::vector<byte> normal;
+};
+
+// Only workers writing their own pixel arrays run here. All engine file I/O,
+// allocations from the zone and OpenGL registrations stay on the main thread.
+static void BakeBatch(std::vector<OfflinePair>& pairs)
+{
+	if (pairs.empty())
+		return;
+	for (auto& p : pairs)
+		p.normal.resize(p.header.pixelBytes);
+
+	const bool batch = pairs.size() > 1;
+	R_ParallelForEach((int)pairs.size(), 1, [&](int first, int last) {
+		for (int i = first; i < last; ++i) {
+			OfflinePair& p = pairs[i];
+			auto& h = p.header;
+			if (batch)
+				PrepareNormalPixels<true>(p.diffuse, p.diffuse, p.normal.data(), h.width, h.height, h.flags);
+			else
+				PrepareNormalPixels<false>(p.diffuse, p.diffuse, p.normal.data(), h.width, h.height, h.flags);
+			R_ComputeEmissiveColor(p.diffuse, h.width, h.height, h.flags, h.emissive);
+		}
+	});
+	for (auto& p : pairs) {
+		MaterialDdcWrite(p.key, p.header, p.diffuse, p.normal.data());
+		Z_Free(p.diffuse);
+	}
+	pairs.clear();
+}
+}
+
+static void PreparePairs(const std::vector<std::string>& lines, const char *map)
+{
+	const int start = ri.Milliseconds();
+	const int workers = R_JobWorkers();
+	std::vector<OfflinePair> pairs;
+	size_t bytes = 0;
+	int built = 0, batches = 0;
+	const int required = IMGFLAG_GENNORMALMAP | IMGFLAG_MIPMAP | IMGFLAG_PICMIP;
+	const int allowed = required | IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE | IMGFLAG_SRGB;
+	struct Source { const char *name; int flags; MaterialDdcKey key; };
+	std::vector<Source> sources;
+	for (const auto& line : lines) {
+		int flags, offset = 0;
+		if (sscanf(line.c_str(), "M 1 %d %n", &flags, &offset) != 1 || !offset)
+			continue;
+		const char *name = line.c_str() + offset;
+		if (strlen(name) >= MAX_QPATH || !*name || (flags & required) != required || (flags & ~allowed))
+			continue;
+		MaterialDdcKey key;
+		if (!MaterialDdcBuildKey(name, flags, IMGTYPE_COLORALPHA, 1, key))
+			continue;
+		MaterialDdcHeader cached = {};
+		std::vector<byte> pixels;
+		if (MaterialDdcRead(key, 1, IMGTYPE_COLORALPHA, flags, cached, pixels) == MaterialDdcResult::Hit)
+			continue;
+		sources.push_back({name, flags, key});
+		R_PrefetchImage(name);
+	}
+	// Let the existing bounded decoder queue overlap the pixel batches.
+	R_PrefetchPump();
+	for (const auto& source : sources) {
+		byte *pic = nullptr;
+		int width = 0, height = 0;
+		R_LoadImageProbe(source.name, &pic, &width, &height);
+		if (!pic)
+			continue;
+		const uint64_t size = uint64_t(width) * height * 4;
+		if (width <= 0 || height <= 0 || 2 * size + sizeof(MaterialDdcHeader) > MATERIAL_DDC_MAX_BYTES) {
+			Z_Free(pic);
+			continue;
+		}
+		if (!pairs.empty() && (bytes + size > 32 * 1024 * 1024 || pairs.size() >= 32)) {
+			if (pairs.size() > 1) ++batches;
+			BakeBatch(pairs);
+			bytes = 0;
+		}
+		pairs.emplace_back();
+		OfflinePair& p = pairs.back();
+		p.key = source.key;
+		p.diffuse = pic;
+		p.header.kind = 1;
+		p.header.width = width;
+		p.header.height = height;
+		p.header.type = IMGTYPE_COLORALPHA;
+		p.header.flags = source.flags;
+		p.header.pixelBytes = p.header.normalBytes = (uint32_t)size;
+		bytes += size;
+		++built;
+	}
+	if (pairs.size() > 1) ++batches;
+	BakeBatch(pairs);
+	R_PrefetchFlush();
+
+	ri.Printf(PRINT_ALL, "OFFLINE_ASSETS %s %d pairs %d batches %d workers %d ms\n",
+		map, built, batches, workers, ri.Milliseconds() - start);
+}
+
+static void R_PrepareAssets_f()
+{
+	if (!preparedMaterials || preparedMaterials->integer != 2 ||
+		!ri.Cvar_VariableIntegerValue("r_hiddenWindow") || ri.Cvar_VariableIntegerValue("sv_running"))
+		return;
+	// The first call prepares texture pairs before BSP registration. The
+	// second adds models and representative stages to the warmup view.
+	const bool textures = ri.Cmd_Argc() == 2;
+	if (!textures && !tr.world)
+		return;
+	const std::string map = textures ? ri.Cmd_Argv(1) : tr.world->baseName;
+	if (map.empty() || map.size() >= MAX_QPATH - 10 ||
+		map.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != std::string::npos)
+		return;
+	void *buffer = nullptr;
+	const long length = ri.FS_ReadFile(va("prepare/%s.txt", map.c_str()), &buffer);
+	if (length <= 0 || length > 1024 * 1024) {
+		if (buffer) ri.FS_FreeFile(buffer);
+		ri.Error(ERR_DROP, "Missing or invalid installer recipe for %s", map.c_str());
+		return;
+	}
+	const std::string source((const char *)buffer, length);
+	ri.FS_FreeFile(buffer);
+	std::vector<std::string> lines;
+	for (size_t pos = 0; pos < source.size();) {
+		const size_t end = source.find_first_of("\r\n", pos);
+		const std::string line = source.substr(pos, end - pos);
+		if (!line.empty()) {
+			if (line.size() >= MAX_QPATH + 32 || line.find("..") != std::string::npos)
+				ri.Error(ERR_DROP, "Bad offline asset record");
+			lines.push_back(line);
+		}
+		if (end == std::string::npos) break;
+		pos = end + 1;
+	}
+
+	if (textures) {
+		PreparePairs(lines, map.c_str());
+		return;
+	}
+	for (const auto& line : lines) {
+		int flags, light, snow, noMip, offset = 0;
+		const char *str = line.c_str();
+		if (sscanf(str, "M 2 %d %n", &flags, &offset) == 1 && offset &&
+			!(flags & ~(IMGFLAG_NOLIGHTSCALE | IMGFLAG_CLAMPTOEDGE | IMGFLAG_NO_COMPRESSION | IMGFLAG_MIPMAP | IMGFLAG_PICMIP)) &&
+			strlen(str + offset) < MAX_QPATH)
+			R_BuildAutoRoughnessORMSImage(str + offset, flags);
+		else if (sscanf(str, "S %d %d %d %n", &light, &snow, &noMip, &offset) == 3 &&
+			offset && light >= LIGHTMAP_2D && light < 0 && strlen(str + offset) < MAX_QPATH) {
+			int indices[MAXLIGHTMAPS];
+			std::fill_n(indices, MAXLIGHTMAPS, light);
+			R_FindShader(str + offset, indices, stylesDefault, noMip ? qfalse : qtrue, snow ? qtrue : qfalse);
+		}
+		else if (line.compare(0, 2, "D ") == 0 && line.size() < MAX_QPATH + 2)
+			RE_RegisterModel(str + 2);
+	}
+}
+#endif
+
 
 /*
 ===============
@@ -4740,6 +4868,9 @@ image_t	*R_FindImageFile( const char *name, imgType_t type, int flags )
 		record.heightRange[0] = heightRange[0];
 		record.heightRange[1] = heightRange[1];
 		MaterialDdcWrite(ddcKey, record, uploadPic, generatedNormal.data());
+#ifdef REND2_CAPTURE_SP_ASSETS
+		ri.Printf(PRINT_ALL, "RECIPE M 1 %d %s\n", flags, name);
+#endif
 	}
 
 	// Upload32 shrinks (picmip, maximum texture size) and greys the picture in place
@@ -5673,6 +5804,10 @@ R_InitImages
 void R_InitImages( void ) {
 	preparedMaterials = R_CvarInt("r_preparedMaterials", "0", 0, 0, 2,
 		"Prepared diffuse, generated normal and roughness assets (0 standard DDC, 1 read, 2 bake)");
+#ifdef REND2_SP
+	if (ri.Cvar_VariableIntegerValue("cl_prepareSP"))
+		ri.Cmd_AddCommand("r_prepareAssets", R_PrepareAssets_f);
+#endif
 	R_SetMaterialDdcWorldLoad(qfalse);
 	// build brightness translation tables
 	R_SetColorMappings();
@@ -5694,6 +5829,15 @@ R_DeleteTextures
 ===============
 */
 void R_DeleteTextures( void ) {
+#ifdef REND2_SP
+	if (ri.Cvar_VariableIntegerValue("cl_prepareSP"))
+	{
+		// The global VAO survives a world change, but glState is cleared.
+		// Release warmup attribute bindings before deleting the old buffers.
+		GL_VertexAttribPointers(0, nullptr);
+		ri.Cmd_RemoveCommand("r_prepareAssets");
+	}
+#endif
 	tr.detailTextureArray = nullptr;
 	s_decodedSources.clear();
 	s_missingImages.clear();

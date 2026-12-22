@@ -1239,6 +1239,17 @@ void CL_InitRef( void ) {
 	rit.com_frameTime = get_com_frameTime;
 
 	rit.SV_PointContents = SV_PointContents;
+	// Water bathymetry, flow and lighting query collision while registering
+	// the BSP. No server entity tree exists in the isolated installer.
+	if (Cvar_VariableIntegerValue("cl_prepareSP") && Cvar_VariableIntegerValue("r_hiddenWindow"))
+	{
+		rit.SV_Trace = [](trace_t *out, const vec3_t start, const vec3_t mins, const vec3_t maxs,
+			const vec3_t end, int, int mask, EG2_Collision, int) {
+			CM_BoxTrace(out, start, end, mins ? mins : vec3_origin, maxs ? maxs : vec3_origin, 0, mask);
+			out->entityNum = out->fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
+		};
+		rit.SV_PointContents = [](const vec3_t point, clipHandle_t) { return CM_PointContents(point, 0); };
+	}
 
 	rit.saved_game = &ojk::SavedGame::get_instance();
 
@@ -1312,6 +1323,42 @@ void CL_InitRef( void ) {
 //===========================================================================================
 
 void CL_CompleteCinematic( char *args, int argNum );
+
+// Installer-only path. Keep the GL context and loaded programs across BSPs,
+// without starting a server, client game, game VM, NPCs or simulation.
+static void CL_PrepareWorld_f()
+{
+	if (Cmd_Argc() != 2 || cls.state != CA_DISCONNECTED ||
+		Cvar_VariableIntegerValue("sv_running") || !Cvar_VariableIntegerValue("r_hiddenWindow") ||
+		Cvar_VariableIntegerValue("r_preparedMaterials") != 2)
+	{
+		Com_Printf("prepareWorld requires a disconnected hidden bake process\n");
+		return;
+	}
+	const char *arg = Cmd_Argv(1);
+	if (!*arg || strlen(arg) >= MAX_QPATH - 10 || strspn(arg,
+		"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") != strlen(arg))
+		return;
+
+	char name[MAX_QPATH], bsp[MAX_QPATH];
+	Q_strncpyz(name, arg, sizeof(name));
+	Com_sprintf(bsp, sizeof(bsp), "maps/%s.bsp", name);
+	const int start = Sys_Milliseconds();
+	CL_FlushMemory();
+	CM_ClearMap();
+	Hunk_Clear();
+	Cvar_Set("mapname", name);
+	re.SVModelInit();
+	int checksum;
+	CM_LoadMap(bsp, qfalse, &checksum, qfalse);
+	cls.rendererStarted = qtrue;
+	CL_InitRenderer();
+	Cmd_ExecuteString(va("r_prepareAssets %s", name));
+	re.LoadWorld(bsp);
+	Cmd_ExecuteString("r_prepareAssets");
+	re.EndRegistration();
+	Com_Printf("OFFLINE_READY %s %d ms\n", name, Sys_Milliseconds() - start);
+}
 
 /*
 ====================
@@ -1417,6 +1464,8 @@ void CL_Init( void ) {
 	Cmd_AddCommand ("fxsources", CL_FxCommand_f);
 	Cmd_AddCommand ("snd_restart", CL_Snd_Restart_f);
 	Cmd_AddCommand ("vid_restart", CL_Vid_Restart_f);
+	if (Cvar_VariableIntegerValue("cl_prepareSP"))
+		Cmd_AddCommand ("prepareWorld", CL_PrepareWorld_f);
 	Cmd_AddCommand ("disconnect", CL_Disconnect_f);
 	Cmd_AddCommand ("cinematic", CL_PlayCinematic_f);
 	Cmd_SetCommandCompletionFunc( "cinematic", CL_CompleteCinematic );
@@ -1474,6 +1523,8 @@ void CL_Shutdown( void ) {
 	Cmd_RemoveCommand ("fxsources");
 	Cmd_RemoveCommand ("snd_restart");
 	Cmd_RemoveCommand ("vid_restart");
+	if (Cvar_VariableIntegerValue("cl_prepareSP"))
+		Cmd_RemoveCommand ("prepareWorld");
 	Cmd_RemoveCommand ("disconnect");
 	Cmd_RemoveCommand ("cinematic");
 	Cmd_RemoveCommand ("ingamecinematic");
