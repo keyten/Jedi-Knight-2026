@@ -792,6 +792,7 @@ extern cvar_t *r_lightSceneObjectSpotPair;
 extern cvar_t *r_lightSceneGridGuard;
 extern cvar_t *r_lightSceneGridRefine;
 extern cvar_t *r_lightSceneGridSparseLevels;
+extern cvar_t *r_lightSceneGridSupportField;
 #ifdef REND2_SP
 extern cvar_t *r_lightSceneGridField;
 #endif

@@ -13,7 +13,10 @@
 
 extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridRayCache, *r_lightSceneGridSearchCache, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
 
+extern cvar_t *r_lightSceneGridEmptyStyles;
+
 namespace SceneGrid {
+#include "tr_lightscene_style.inc"
 #include "tr_lightscene_refine.inc"
 struct Node {
 	uint32_t index;
@@ -35,7 +38,7 @@ struct Decision {
 };
 
 struct Stats {
-	unsigned rejected = 0, insufficient = 0;
+	unsigned rejected = 0, insufficient = 0, styleDark = 0;
 	float legacy = 0, reconstructed = 0, ratio = -1, confidence = 0, support = 0;
 	bool accepted = false;
 	vec3_t receiver{};
@@ -48,8 +51,12 @@ struct Stats {
 #include "tr_lightscene_rect.inc"
 #include "tr_lightscene_occlusion.inc"
 
+#include "tr_lightscene_lower_boundary.inc"
+
 struct Grid : Stats {
+	LowerBoundary lowerBoundary;
 	Layer layer;
+	bool supportField = false;
 	RectGrid::Data rectangle;
 	GridOcclusion::Mesh occluders;
 	std::vector<ObjectResidual> split;
@@ -142,7 +149,7 @@ std::string digest(const std::vector<char> &data)
 	return LightScene::Hash(data.data(), data.size());
 }
 
-Grid load(const LightScene::Snapshot &s, const world_t &w)
+Grid load(const LightScene::Snapshot &s, const world_t &w, bool pilots)
 {
 	if (!w.lightGridArray || !w.lightGridData || w.numGridArrayElements <= 0 ||
 		w.numGridArrayElements > 4*1024*1024) throw std::runtime_error("missing or oversized BSP grid");
@@ -222,25 +229,38 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	}
 	if (relocated && r_lightSceneGridRefine->integer)
 	{
-		auto readLayer = [&](const std::string &folder) {
-			return loadLayer(folder, digest(json), s, w, result.lookup, result.nodes.size(), r_lightSceneGridSunEdge->integer != 0,
-				r_lightSceneGridSunArea->integer != 0, r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0, r_lightSceneGridHalf->integer != 0);
+		const auto base = digest(json);
+		const auto readLayer = [&](const std::string &directory) {
+			return loadLayer(directory, base, s, w, result.lookup, result.nodes.size(),
+				r_lightSceneGridSunEdge->integer != 0, r_lightSceneGridSunArea->integer != 0,
+				r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0,
+				r_lightSceneGridHalf->integer != 0);
 		};
+		const bool support = pilots && r_lightSceneGridSupportField->integer;
 #ifdef REND2_SP
-		if (r_lightSceneGridField->integer) {
-			try {
-				result.layer = readLayer(root+"field/");
-				result.layer.field = !result.layer.nodes.empty();
-			}
-			catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "GridField fallback: %s\n", e.what()); }
-		}
+		const bool field = pilots && r_lightSceneGridField->integer;
+#else
+		const bool field = false;
 #endif
-		if (!result.layer.field) {
+		if (support && field)
+			ri.Printf(PRINT_WARNING,"GridSupportField and GridField both enabled, using main set\n");
+		if (support != field) {
+			result.layer = readLayer(root+(support ? "support/" : "field/"));
+			checkLayer(!result.layer.nodes.empty(), "missing pilot SH1");
+			result.supportField = support;
+			result.layer.field = field;
+		}
+		else {
 			try { result.layer = readLayer(root); }
 			catch (const std::exception &e) { result.layer.status = e.what(); }
 		}
 	}
 	return result;
+}
+
+static std::string pilotPath(const Grid &g)
+{
+	return g.supportField ? "support/" : g.layer.field ? "field/" : "";
 }
 
 // Optional, independently validated sidecar. Never reject the base grid.
@@ -251,7 +271,7 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 	const size_t size = header + sizeof(SplitRecord)*(g.nodes.size()+(adaptive ? g.layer.nodes.size() : 0));
 	const bool campaign = adaptive && r_lightSceneObjectDirectCampaign->integer;
 	checkLayer(size <= (campaign ? CampaignSplitBudget : ObjectSplitBudget), "object split exceeds budget");
-	auto raw = readFile(root+(g.layer.field ? "field/grid.od2" : adaptive ? "grid.od2" : "grid.od1"), int(size), true);
+	auto raw = readFile(root+pilotPath(g)+(adaptive ? "grid.od2" : "grid.od1"), int(size), true);
 	if (raw.empty()) {
 		if (adaptive) ri.Printf(PRINT_ALL, "ObjectDirect fallback: missing OD02\n");
 		return;
@@ -278,7 +298,7 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 		index, int(g.split.size()), adaptive ? "OD02" : "OD01", unsigned(g.split.size()*sizeof(ObjectResidual)));
 }
 
-void publish(const LightScene::View &view)
+static void publishSet(const LightScene::View &view, bool pilots)
 {
 	captured = 0;
 	current = {};
@@ -290,8 +310,9 @@ void publish(const LightScene::View &view)
 	{ current.reason = "conflicting sky/local diffuse"; return; }
 	if (r_lightReconUse->integer || r_characterLighting->integer || r_emitterLightProbes->integer)
 	{ current.reason = "conflicting recon, independent character or live emitter probes"; return; }
-	try { current = load(*view, *tr.world); }
-	catch (const std::exception &e) { current.reason = std::string("grid: ")+e.what(); return; }
+	try { current = load(*view, *tr.world, pilots); }
+	catch (const std::exception &e) { if (pilots) throw; current.reason = std::string("grid: ")+e.what(); return; }
+	const bool pilot = !pilotPath(current).empty();
 	if (r_lightSceneGridOcclusion->integer && !current.layer.nodes.empty()) {
 		try {
 			auto raw = readFile("maps/"+view->world.map+"/lighting/grid.oc1",32*1024*1024,true);
@@ -299,20 +320,39 @@ void publish(const LightScene::View &view)
 			ri.Printf(PRINT_ALL,"GridOcclusion ready triangles=%d boxes=%d\n",
 				int(current.occluders.triangles.size()),int(current.occluders.boxes.size()));
 		}
-		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridOcclusion fallback: %s\n",e.what()); }
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridOcclusion fallback: %s\n",e.what()); }
 	}
 	if (r_lightSceneGridRect->integer && current.layer.scale > 1) {
 		try {
 			const auto root = "maps/"+view->world.map+"/lighting/";
-			auto raw = readFile(root+(current.layer.field ? "field/grid.rx1" : "grid.rx1"),16*1024*1024,true);
+			auto raw = readFile(root+pilotPath(current)+"grid.rx1",16*1024*1024,true);
 			current.rectangle = RectGrid::parse(raw,*view,digest(readFile(root+"grid.json",4096)),
 				current.layer,current.nodes.size()+current.layer.nodes.size());
 			ri.Printf(PRINT_ALL,"GridRect ready source=%d nodes=%d triangles=%d\n",current.rectangle.source,
 				int(current.rectangle.nodes.size()),int(current.rectangle.triangles.size()));
 		}
-		catch (const std::exception &e) { ri.Printf(PRINT_WARNING,"GridRect fallback: %s\n",e.what()); }
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridRect fallback: %s\n",e.what()); }
 	}
-	if (!r_lightSceneObjectDirect->integer) return;
+
+#ifdef REND2_SP
+	lowerBoundaryEnabled = ri.Cvar_Get("r_lightSceneGridLowerBoundary", "0", 0);
+#else
+	lowerBoundaryEnabled = ri.Cvar_Get("r_lightSceneGridLowerBoundary", "0", 0, "Use baked lower boundary cells");
+#endif
+	const auto loadBoundary = [&] {
+		if (!lowerBoundaryEnabled->integer || current.layer.nodes.empty() ||
+			current.occluders.boxes.empty() || current.rectangle.source >= 0) return;
+		try {
+			const auto root = "maps/"+view->world.map+"/lighting/";
+			current.lowerBoundary = loadLowerBoundary(root,*tr.world,!current.split.empty(),pilotPath(current));
+			checkLayer(!pilot || !current.lowerBoundary.cells.empty(), "missing pilot LB01");
+			if (!current.lowerBoundary.cells.empty())
+				ri.Printf(PRINT_ALL,"GridLowerBoundary ready cells=%u nodes=%u\n",
+					unsigned(current.lowerBoundary.cells.size()),unsigned(current.lowerBoundary.nodes.size()));
+		}
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridLowerBoundary fallback: %s\n",e.what()); }
+	};
+	if (!r_lightSceneObjectDirect->integer) { loadBoundary(); return; }
 	const bool adaptive = !current.layer.nodes.empty();
 	if (adaptive && !r_lightSceneObjectDirectAdaptive->integer)
 	{
@@ -322,7 +362,7 @@ void publish(const LightScene::View &view)
 	if (adaptive && !current.layer.field && r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16) {
 		const auto root = "maps/" + view->world.map + "/lighting/";
 		try {
-			const auto raw = readFile(root+"grid.od3", int(SparseObjectBudget), true);
+			const auto raw = readFile(root+pilotPath(current)+"grid.od3", int(SparseObjectBudget), true);
 			if (!raw.empty()) {
 				current.pair = parseSparseObjectPair(raw, digest(readFile(root+"grid.json", 4096)),
 					current.layer, *view, current.nodes.size());
@@ -333,12 +373,29 @@ void publish(const LightScene::View &view)
 					unsigned((a.nodes.capacity()+b.nodes.capacity())*sizeof(SparseObjectNode)), unsigned(raw.size()));
 				return;
 			}
+			checkLayer(!pilot, "missing pilot OD03");
 			ri.Printf(PRINT_ALL, "ObjectSpotPair fallback: missing OD03\n");
 		}
-		catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectSpotPair fallback: %s\n", e.what()); }
+		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING, "ObjectSpotPair fallback: %s\n", e.what()); }
 	}
-	try { loadSplit(current, view, adaptive); }
-	catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
+	try { loadSplit(current, view, adaptive); checkLayer(!pilot || !current.split.empty(), "missing pilot OD02"); }
+	catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING, "ObjectDirect fallback: %s\n", e.what()); }
+	loadBoundary();
+}
+
+void publish(const LightScene::View &view)
+{
+	try {
+		publishSet(view,true);
+		if (current.layer.field)
+			ri.Printf(PRINT_ALL,"GridField loaded, sparse spot pair disabled\n");
+		if (current.supportField)
+			ri.Printf(PRINT_ALL,"GridSupportField loaded\n");
+	}
+	catch (const std::exception &e) {
+		ri.Printf(PRINT_WARNING,"Grid pilot rejected (%s), reloading main set\n",e.what());
+		publishSet(view,false);
+	}
 }
 
 void report()
@@ -439,6 +496,7 @@ static trace_t visibility(const float *origin, const float *end, bool first = fa
 }
 
 #include "tr_lightscene_refine_sample.inc"
+#include "tr_lightscene_lower_sample.inc"
 
 bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split, SparseObjectSample *pair = nullptr)
 {
@@ -449,11 +507,24 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	const bool log = r_lightSceneGridTrace->integer && (ent.e.ghoul2 || key == ~uintptr_t(0));
 	if (log) ri.Printf(PRINT_ALL, "GridStart %d %p %d %g %g %g\n", tr.frameCount, ent.e.ghoul2,
 		ent.e.hModel, origin[0], origin[1], origin[2]);
+	vec3_t face, exterior[9]{}, exteriorResidual[9]{};
+	float exteriorSupport = 0;
+	float blend = 0;
+	const bool below = origin[2]<w.lightGridOrigin[2];
+	const float *lattice = origin;
+	if (below && lowerBoundaryEnabled && lowerBoundaryEnabled->integer && !g.lowerBoundary.cells.empty()) {
+		VectorCopy(origin,face);
+		face[2] = w.lightGridOrigin[2];
+		if (!sampleLowerBoundary(g.lowerBoundary,w,origin,face,exterior,split ? exteriorResidual : nullptr,
+			exteriorSupport)) return false;
+		lattice = face;
+		blend = ramp((face[2]-origin[2])/LowerBoundary::Step);
+	}
 	int cell[3];
 	vec3_t fraction;
 	for (int i = 0; i < 3; ++i)
 	{
-		float x = (origin[i]-w.lightGridOrigin[i])*w.lightGridInverseSize[i];
+		float x = (lattice[i]-w.lightGridOrigin[i])*w.lightGridInverseSize[i];
 		if (!(x >= 0 && x <= w.lightGridBounds[i]-1)) return false;
 		cell[i] = std::min(int(x), w.lightGridBounds[i]-2);
 		fraction[i] = x-cell[i];
@@ -461,6 +532,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	const bool guarded = r_lightSceneGridGuard->integer != 0;
 	const bool probes = w.entityGridL1 && w.entityGridAmbient && R_EntityLightProbesWanted() && !R_CompareOff(RC_ENTITYLIGHTGRID);
 	float residual[9][3]{}, sum[9][3]{}, total = 0, legacy = 0, valid = 0;
+	bool emptyStyles = false;
 	for (int mask = 0; mask < 8; ++mask)
 	{
 		vec3_t end;
@@ -475,16 +547,24 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 			weight *= upper ? fraction[i] : 1-fraction[i];
 		}
 		if (weight <= 0) continue;
-		const auto &style = w.lightGridData[w.lightGridArray[index]].styles;
+		const auto &legacyNode = w.lightGridData[w.lightGridArray[index]];
+		const auto &style = legacyNode.styles;
 		if (style[0] == LS_LSNONE) continue;
 		if (style[0] || style[1] != LS_LSNONE || style[2] != LS_LSNONE || style[3] != LS_LSNONE)
-		{ ++g.styles; return false; }
+		{
+			if (!r_lightSceneGridEmptyStyles->integer || !emptyStyleChannels(legacyNode))
+			{
+				++g.styles;
+				return false;
+			}
+			emptyStyles = true;
+		}
 		if (guarded && probes && w.entityGridEnergy)
 		{
 			legacy += weight*w.entityGridEnergy[index];
 			valid += weight;
 		}
-		if (g.lookup[index] < 0) continue;
+		if (blend==1 || g.lookup[index] < 0) continue;
 		if (!g.positions.empty())
 			VectorAdd(end, g.positions[g.lookup[index]].delta, end);
 		const bool fast = rayCache();
@@ -516,8 +596,20 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		if (pair) pair->add(g.lookup[index], weight, pair->direct);
 		total += weight;
 	}
-	if (!g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr, g.source < 0, pair,
-		recoveryEnabled(), visibilityFirst());
+	if (blend<1 && !g.layer.nodes.empty()) refine(g, w, origin, sum, total, log, split ? residual : nullptr,
+		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice);
+	if (lattice != origin) {
+		if (blend<1 && total<.25f) return false;
+		total = (1-blend)*total+blend*exteriorSupport;
+		for (int j=0; j<9; ++j) {
+			VectorScale(sum[j],1-blend,sum[j]);
+			VectorMA(sum[j],blend,exterior[j],sum[j]);
+			if (split) {
+				VectorScale(residual[j],1-blend,residual[j]);
+				VectorMA(residual[j],blend,exteriorResidual[j],residual[j]);
+			}
+		}
+	}
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)*DotProduct(sum[0], y709)/total : 0.);
 	if (total < (guarded || !g.positions.empty() ? .25f : .05f))
@@ -525,6 +617,19 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	// Convert the positive Cartesian basis into ReflectedEntityLight's
 	// signed m=-l..l order. E/pi is already convolved.
 	const float scale = (r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f)/total;
+	// Check full SH before OD02 can select a residual. Missing or dark
+	// authored light keeps the original whole-receiver fallback.
+	const float reconstructed = .282094792f * scale * DotProduct(sum[0], y709);
+	if (!hasLitStyleReplacement(emptyStyles, reconstructed))
+	{
+		++g.styleDark;
+		if (key == ~uintptr_t(0))
+		{
+			g.support = total;
+			g.reconstructed = reconstructed;
+		}
+		return false;
+	}
 	if (log && key == ~uintptr_t(0))
 	{
 		for (int j = 0; j < 9; ++j)
@@ -537,14 +642,13 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	if (!guarded && key == ~uintptr_t(0))
 	{
 		g.support = total;
-		g.reconstructed = .282094792f * scale * DotProduct(sum[0], y709);
+		g.reconstructed = reconstructed;
 	}
 	if (guarded)
 	{
 		if (probes) legacy = valid > 0 ? legacy/valid : 0;
 		else legacy = R_StaticGridEnergy(ent);
-		float energy = .282094792f * scale * (.2126f*sum[0][0]+.7152f*sum[0][1]+.0722f*sum[0][2]);
-		if (!guard(g, ent, key, origin, legacy, energy, total)) return false;
+		if (!guard(g, ent, key, origin, legacy, reconstructed, total)) return false;
 	}
 	static constexpr int order[] = {0,-2,3,-1,4,-5,6,-7,8};
 	for (int k = 0; k < 9; ++k)
@@ -579,14 +683,38 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 // receiver, without contributing to frame counters or inheriting model history.
 void probe()
 {
-	if (!R_SceneGridRequested() || (!r_lightSceneGridGuard->integer && !r_lightSceneGridTrace->integer) ||
-		!tr.world || current.nodes.empty() || ri.Cmd_Argc() != 4) return;
+	if ((!r_lightSceneGridGuard->integer && !r_lightSceneGridTrace->integer) ||
+		!tr.world || ri.Cmd_Argc() != 4) return;
 	trRefEntity_t ent{};
 	for (int i = 0; i < 3; ++i)
 	{
 		ent.e.origin[i] = float(atof(ri.Cmd_Argv(i+1)));
 		if (!std::isfinite(ent.e.origin[i])) return;
 	}
+	if (r_lightSceneGridTrace->integer)
+	{
+		vec3_t ambient, direct, direction;
+		if (R_LightForPoint(ent.e.origin, ambient, direct, direction))
+			ri.Printf(PRINT_ALL, "GridLegacy %.9g %.9g %.9g %.9g %.9g %.9g\n",
+				ambient[0], ambient[1], ambient[2], direct[0], direct[1], direct[2]);
+#ifdef REND2_SP
+		// Standing SP player bounds, raised by one unit to avoid floor contact.
+		vec3_t standing;
+		VectorCopy(ent.e.origin, standing);
+		standing[2] += 1.f;
+		const vec3_t mins{-16,-16,-24}, maxs{16,16,40};
+		trace_t fit, floor;
+		constexpr int playerMask = CONTENTS_SOLID | CONTENTS_PLAYERCLIP | CONTENTS_BODY | CONTENTS_TERRAIN;
+		ri.SV_Trace(&fit, standing, mins, maxs, standing, 0, playerMask, G2_NOCOLLIDE, 0);
+		vec3_t below;
+		VectorCopy(standing, below);
+		below[2] -= 68.f;
+		ri.SV_Trace(&floor, standing, mins, maxs, below, 0, playerMask, G2_NOCOLLIDE, 0);
+		ri.Printf(PRINT_ALL, "GridPlayerFit %d %d %.9g\n", int(fit.startsolid || fit.allsolid),
+			int(floor.startsolid || floor.allsolid), floor.fraction);
+#endif
+	}
+	if (!R_SceneGridRequested() || current.nodes.empty()) return;
 	EntityBlock block{};
 	auto &stats = static_cast<Stats &>(current);
 	const Stats saved = stats;
@@ -596,7 +724,7 @@ void probe()
 	ri.Printf(PRINT_ALL, "Grid probe (%g %g %g) legacy=%g L2=%g ratio=%g support=%g minSupport=0.25 confidence=%g weight=%d status=%s\n",
 		ent.e.origin[0], ent.e.origin[1], ent.e.origin[2], stats.legacy, stats.reconstructed,
 		stats.ratio, stats.support, stats.confidence, int(ok),
-		ok ? "accepted" : stats.rejected ? "energy" : stats.styles ? "style" : "support/bounds");
+		ok ? "accepted" : stats.rejected ? "energy" : stats.styles ? "style" : stats.styleDark ? "style-dark" : "support/bounds");
 	current.history.erase(key);
 	stats = saved;
 }

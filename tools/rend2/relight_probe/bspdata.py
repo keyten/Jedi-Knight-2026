@@ -38,6 +38,8 @@ def archive_view():
 
 
 def read_member(files, name):
+    if hasattr(files, 'read'):
+        return files.read(name)
     path, member = files[name]
     with zipfile.ZipFile(path) as z:
         return z.read(member)
@@ -45,14 +47,20 @@ def read_member(files, name):
 
 def shaders(files):
     global _shader_cache
-    if _shader_cache is None:
+    scoped = hasattr(files, "shader_cache")
+    cached = files.shader_cache if scoped else _shader_cache
+    if cached is None:
         result = {}
         for name in sorted(n for n in files if n.startswith("shaders/") and n.endswith(".shader")):
             text = read_member(files, name).decode("latin1")
             for material, rec in shader_definitions(text):
                 result.setdefault(material, []).append(rec)
-        _shader_cache = result
-    return _shader_cache
+        if scoped:
+            files.shader_cache = result
+        else:
+            _shader_cache = result
+        return result
+    return cached
 
 
 def md3_surfaces(blob, with_uv=False):
