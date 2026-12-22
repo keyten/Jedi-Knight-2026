@@ -342,9 +342,10 @@ static void publishSet(const LightScene::View &view, bool pilots)
 #else
 	lowerBoundaryEnabled = ri.Cvar_Get("r_lightSceneGridLowerBoundary", "0", 0, "Use baked lower boundary cells");
 #endif
+	const bool boundaryEligible = lowerBoundaryEnabled->integer && !current.layer.nodes.empty() &&
+		!current.occluders.boxes.empty() && current.rectangle.source < 0;
 	const auto loadBoundary = [&] {
-		if (!lowerBoundaryEnabled->integer || current.layer.nodes.empty() ||
-			current.occluders.boxes.empty() || current.rectangle.source >= 0) return;
+		if (!boundaryEligible) return;
 		try {
 			const auto root = "maps/"+view->world.map+"/lighting/";
 			current.lowerBoundary = loadLowerBoundary(root,*tr.world,!current.split.empty(),pilotPath(current));
@@ -367,6 +368,24 @@ static void publishSet(const LightScene::View &view, bool pilots)
 		try {
 			const auto raw = readFile(root+pilotPath(current)+"grid.od3", int(SparseObjectBudget), true);
 			if (!raw.empty()) {
+				// LB01 has a residual for OD02 only. Select one decomposition map-wide.
+				if (boundaryEligible && lowerBoundaryEnabled->integer == 2) {
+					try {
+						auto boundary = loadLowerBoundary(root,*tr.world,true,pilotPath(current));
+						if (!boundary.cells.empty()) {
+							loadSplit(current,view,true);
+							if (!current.split.empty()) {
+								current.lowerBoundary = std::move(boundary);
+								ri.Printf(PRINT_ALL,"GridLowerBoundary ready cells=%u nodes=%u; using OD02 map-wide in preference to OD03\n",
+									unsigned(current.lowerBoundary.cells.size()),unsigned(current.lowerBoundary.nodes.size()));
+								return;
+							}
+						}
+					}
+					catch (const std::exception &e) {
+						ri.Printf(PRINT_WARNING,"GridLowerBoundary preference unavailable: %s\n",e.what());
+					}
+				}
 				current.pair = parseSparseObjectPair(raw, digest(readFile(root+"grid.json", 4096)),
 					current.layer, *view, current.nodes.size());
 				current.view = view;
