@@ -254,6 +254,7 @@ extern cvar_t	*r_volumetricFogHistoryWeight;
 extern cvar_t	*r_volumetricFogSunScale;
 extern cvar_t	*r_volumetricFogDlightScale;
 extern cvar_t	*r_volumetricFogLightTile;
+extern cvar_t	*r_volumetricFogLightIsolation;
 extern cvar_t	*r_volumetricFogLightCompute;
 extern cvar_t	*r_volumetricFogRectLOD;
 extern cvar_t	*r_volumetricFogStaticScale;
