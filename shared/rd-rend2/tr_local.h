@@ -782,6 +782,9 @@ extern cvar_t  *r_forwardPlusDebugLight;
 extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
+#ifdef REND2_SP
+extern cvar_t *r_lightSceneFxGrid;
+#endif
 extern cvar_t *r_lightSceneGrid;
 extern cvar_t *r_lightSceneObjectSunProjection;
 extern cvar_t *r_lightSceneObjectSunDebug;
@@ -1308,6 +1311,7 @@ enum
 #define LS_WORLD_ONLY 1024
 #define LS_DIRECT 4096
 #define LS_NO_SPEC 8192
+#define FX_GRID_DIFFUSE 65536
 #define FX_SKIP_WORLD_DIFFUSE 16384
 #define FX_FILL_LIGHT 32768
 
@@ -1806,6 +1810,7 @@ struct EntityBlock
 	vec4_t entitySun;        // r_entitySunLight: sun rgb, 1 = split (0 = legacy light)
 	vec4_t emitterSH[9];     // low/mid/high probes: per-channel C1.xyz, C0
 	vec4_t emitterProbeParams; // anchor Z, inverse half-height, SH mode, character override
+	vec4_t fxGridSH[9]; // Separate diffuse in scene units. DC.w is the receiver gate.
 	bool operator == (const EntityBlock &other) const
 	{
 		return (
@@ -1825,7 +1830,8 @@ struct EntityBlock
 			VectorCompare4(this->gridScale, other.gridScale) == qtrue &&
 			VectorCompare4(this->entitySun, other.entitySun) == qtrue &&
 			memcmp(this->emitterSH, other.emitterSH, sizeof(emitterSH)) == 0 &&
-			VectorCompare4(this->emitterProbeParams, other.emitterProbeParams) == qtrue
+			VectorCompare4(this->emitterProbeParams, other.emitterProbeParams) == qtrue &&
+			memcmp(this->fxGridSH, other.fxGridSH, sizeof(fxGridSH)) == 0
 			);
 	}
 };
@@ -7186,6 +7192,11 @@ void R_FxUpgradesPrepare(void);
 void R_FxUpgradesShutdown(void);
 qboolean R_FxDistortionProgramsWanted(void);
 qboolean R_FxParticleProgramsWanted(void);
+#ifdef REND2_SP
+bool R_FillLightsActive();
+void R_StationaryFxGridCommand(const refFxLayer_t &layer);
+bool R_StationaryFxGridOwns(const refFxLayer_t &layer);
+#endif
 void RE_AddFxLayer(const refFxLayer_t *layer);
 void R_FxUpgradesBeginScene(const refdef_t *fd);
 void RB_FxUpgradesView(void);
@@ -8081,7 +8092,11 @@ struct DrawItem
 
 // Static MD3 batching is performed after recording, separately in each pass.
 #define MAX_MD3_INSTANCES 32
-struct Md3InstancesBlock { EntityBlock entities[MAX_MD3_INSTANCES]; };
+// FX-grid-lit entities use individual draws. Keep the instancing UBO's
+// existing 32-entry layout below the 16 KiB minimum on every renderer.
+struct Md3InstancesBlock {
+	byte entities[MAX_MD3_INSTANCES][offsetof(EntityBlock, fxGridSH)];
+};
 void R_RegisterMd3InstanceCvars();
 bool R_Md3InstancingEnabled();
 void R_PrewarmMd3InstanceShaders();

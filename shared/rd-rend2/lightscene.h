@@ -34,6 +34,7 @@ enum class Falloff { LinearCosine, Smoothstep };
 struct Source {
 	std::string id, kind;
 	Origin origin;
+	std::vector<int> fxBounceEntities;
 	bool channels[ChannelCount]{};
 	float fogScale = 1.f;
 	Vec3 colorY1, center, direction, right, start, end, cookieUp;

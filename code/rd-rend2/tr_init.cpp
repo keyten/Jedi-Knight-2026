@@ -651,6 +651,7 @@ cvar_t  *r_forwardPlusDebugLight;
 cvar_t  *r_forwardPlusMaxShadowLights;
 cvar_t  *r_forwardPlusCompute;
 cvar_t *r_lightSceneReflections;
+cvar_t *r_lightSceneFxGrid;
 cvar_t *r_lightSceneGrid;
 cvar_t *r_lightSceneObjectSunProjection;
 cvar_t *r_lightSceneObjectSunDebug;
@@ -3111,6 +3112,8 @@ void R_Register( void )
 	r_lightSceneGridAuthoritative = R_CvarInt("r_lightSceneGridAuthoritative", "0", CVAR_LATCH, 0, 1, "Use technically valid SH regardless of brightness");
 	r_lightSceneGridAudit = R_CvarInt("r_lightSceneGridAudit", "0", CVAR_LATCH, 0, 1, "Record BSP and SH energy for coordinate queries and GridTrace");
 	r_lightSceneGridGuard = R_CvarInt("r_lightSceneGridGuard", "0", CVAR_LATCH, 0, 1, "Protect object diffuse against grid DC mismatch (LightScene 2/grid 1)");
+	r_lightSceneFxGrid = R_CvarInt("r_lightSceneFxGrid", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, 3,
+		"Permanent SP FillLight grid: 0 live, 1 direct, 2 bounce only, 3 direct and bounce (experimental)");
 	r_lightSceneGrid = R_CvarInt("r_lightSceneGrid", "0", CVAR_LATCH, 0, 2, "LightScene 2 object diffuse: 0 legacy, 1 experimental L2, 2 reserved (vid_restart)");
 	r_lightSceneShadows = R_CvarInt("r_lightSceneShadows", "0", CVAR_LATCH, 0, 1, "LightScene local rectangle visibility (vid_restart)");
 	r_lightSceneFogOwner = R_CvarInt("r_lightSceneFogOwner", "0", 0, 0, 1, "Prefer LightScene to the baked static fog baseline when emitter ownership is unambiguous");

@@ -394,9 +394,10 @@ void SFxHelper::AddFxLayer( const refFxLayer_t &layer )
 		cgi_R_AddFxLayer( &layer );
 }
 
-void SFxHelper::AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows, bool skipWorldDiffuse )
+void SFxHelper::AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows, bool skipWorldDiffuse, int runner )
 {
 	refFxLayer_t layer = {};
+	layer.age = runner;
 	layer.type = FX_LAYER_FILL_LIGHT;
 	VectorCopy( origin, layer.origin );
 	VectorCopy( color, layer.color );

@@ -82,6 +82,7 @@ layout(std140) uniform Entity
 	#if defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EmitterSH[9];
 	vec4 u_EmitterProbeParams;
+	vec4 u_FxGridSH[9];
 	#endif
 };
 #endif
@@ -574,6 +575,7 @@ layout(std140) uniform Entity
 	#if defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EmitterSH[9];
 	vec4 u_EmitterProbeParams;
+	vec4 u_FxGridSH[9];
 	#endif
 };
 #endif
@@ -3265,6 +3267,7 @@ struct FPlusLight
 	int   flags;		// area lights: AREALIGHT_*; point lights: cookie layer (-1 none)
 	float halfWidth;	// area lights: along right (line: half length)
 	float halfHeight;	// area lights: along up (line: tube radius)
+	bool fxGridDiffuse;
 	bool skipWorldDiffuse;
 #if defined(USE_LIGHTALL_DEBUG)
 	bool fillLight;
@@ -3330,6 +3333,7 @@ FPlusLight FPlusUnpackLight(in int lightIndex, in vec4 t0, in vec4 t1)
 	light.halfWidth = t2.z;
 	light.halfHeight = t2.w;
 	vec4 t4 = light.type == 0.0 ? texelFetch(u_FPlusLights, base + 4) : vec4(0.0);
+	light.fxGridDiffuse = (light.flags & 65536) != 0;
 	light.skipWorldDiffuse = t4.w > 0.5;
 #if defined(USE_LIGHTALL_DEBUG)
 	light.fillLight = t4.w < -0.5 || t4.w > 1.5;
@@ -4293,6 +4297,30 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 }
 #endif
 
+bool StationaryFxReceiver()
+{
+#if defined(USE_LIGHT_VECTOR) && !defined(USE_MD3_INSTANCING)
+	return u_FxGridSH[0].w > 0.5;
+#else
+	return false;
+#endif
+}
+
+vec3 StationaryFxIrradiance(vec3 N)
+{
+#if defined(USE_LIGHT_VECTOR) && !defined(USE_MD3_INSTANCING)
+	vec3 value = .282094792 * u_FxGridSH[0].rgb;
+	value += .488602512 * (-N.y*u_FxGridSH[1].rgb + N.z*u_FxGridSH[2].rgb - N.x*u_FxGridSH[3].rgb);
+	value += 1.092548431 * (N.x*N.y*u_FxGridSH[4].rgb - N.y*N.z*u_FxGridSH[5].rgb -
+		N.x*N.z*u_FxGridSH[7].rgb);
+	value += .315391565 * (3.0*N.z*N.z-1.0) * u_FxGridSH[6].rgb;
+	value += .546274215 * (N.x*N.x-N.y*N.y) * u_FxGridSH[8].rgb;
+	return max(value, vec3(0.0));
+#else
+	return vec3(0.0);
+#endif
+}
+
 vec3 CalcDynamicLightContribution(
 	#if defined(USE_GGX_SPECULAR_AA)
 	in float materialPerceptualRoughness,
@@ -4369,6 +4397,7 @@ vec3 CalcDynamicLightContribution(
 		int rtChannel = -1;
 		vec4 spot;
 		vec4 spot2;
+		bool fxGridDiffuse;
 		bool skipWorldDiffuse;
 #if defined(USE_LIGHTALL_DEBUG)
 		bool fillLight;
@@ -4403,6 +4432,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = light.origin;
 			lightColor = light.color;
 			lightRadius = light.radius;
+			fxGridDiffuse = light.fxGridDiffuse;
 			skipWorldDiffuse = light.skipWorldDiffuse;
 #if defined(USE_LIGHTALL_DEBUG)
 			fillLight = light.fillLight;
@@ -4419,6 +4449,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = u_Lights[k].origin.xyz;
 			lightColor = u_Lights[k].color;
 			lightRadius = u_Lights[k].radius;
+			fxGridDiffuse = u_Lights[k].physical.w > 0.5;
 			skipWorldDiffuse = u_Lights[k].physical.z > 0.5;
 #if defined(USE_LIGHTALL_DEBUG)
 			fillLight = u_Lights[k].physical.z < -0.5 || u_Lights[k].physical.z > 1.5;
@@ -4451,7 +4482,8 @@ vec3 CalcDynamicLightContribution(
 		vec3 diffuseBefore = g_energyDiffuse;
 #endif
 		outColor += EvaluateDynamicLight(s, lightOrigin, lightColor, lightRadius, sourceRadius,
-			shadowLayer, rtChannel, spot, spot2, liquidLocal, skipWorldDiffuse && u_FXVolumetricBase < -1.5);
+			shadowLayer, rtChannel, spot, spot2, liquidLocal, (skipWorldDiffuse && u_FXVolumetricBase < -1.5) ||
+			(fxGridDiffuse && StationaryFxReceiver()));
 #if defined(USE_LIGHTALL_DEBUG)
 		if (fillLight && g_PBRMaterial.w >= 7.0 && g_PBRMaterial.w <= 8.0)
 			g_modelFillDiffuse += g_energyDiffuse - diffuseBefore;
@@ -6904,6 +6936,16 @@ void main()
 		viewDir, NE, diffuse.rgb, specular.rgb, energyCompensation,
 		standardEnergyPartition, viewDiffuseTransmission,
 		averageDiffuseTransmission, materialT, materialMask, vertexNormal);
+	if (StationaryFxReceiver())
+	{
+		vec3 fxDiffuse = StationaryFxIrradiance(N) * diffuse.rgb;
+		fxDiffuse *= mix(vec3(1.0), viewDiffuseTransmission, standardEnergyPartition);
+		dynamicLight += fxDiffuse;
+		g_energyDiffuse += fxDiffuse;
+#if defined(USE_SKIN_SSS)
+		g_skinDiffuse += fxDiffuse;
+#endif
+	}
 	out_Color.rgb += dynamicLight;
 #if defined(USE_SSR)
 	// one EnvBRDF lookup for the cubemap and the SSR weight

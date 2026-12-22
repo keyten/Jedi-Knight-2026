@@ -6,7 +6,7 @@
 #include <cstring>
 #include <vector>
 
-static_assert(sizeof(EntityBlock) == 496, "Update the GLSL Md3Entity std140 layout with EntityBlock");
+static_assert(offsetof(EntityBlock, fxGridSH) == 496, "Update the GLSL Md3Entity std140 layout with EntityBlock");
 static_assert(sizeof(Md3InstancesBlock) <= 16384, "Fit the GL minimum uniform block limit");
 static cvar_t *s_enabled, *s_stats;
 static const EntityBlock *s_entities[MAX_REFENTITIES];
@@ -125,7 +125,8 @@ void RB_Md3InstanceBeginScene() {
 }
 void RB_Md3InstanceCacheEntity(int index, const trRefEntity_t& entity, const EntityBlock& block)
 {
-    if (!R_Md3InstancingEnabled() || index < 0 || index >= MAX_REFENTITIES || !RigidEntity(entity)) return;
+    if (!R_Md3InstancingEnabled() || index < 0 || index >= MAX_REFENTITIES ||
+        block.fxGridSH[0][3] > 0.f || !RigidEntity(entity)) return;
     Allocator& allocator = *backEndData->perFrameMemory;
     const size_t used = (const char *)allocator.Mark() - (const char *)allocator.Base();
     if (!Rend2Md3::HasUploadSpace(used, allocator.GetSize(), sizeof(EntityBlock), 16)) {
@@ -282,7 +283,7 @@ void RB_Md3InstancePrepare(int count, const DrawItem *items, const uint32_t *ord
         if (!bindings) { s_counts.overflow += (int)group.members.size(); continue; }
         Md3InstancesBlock block = {};
         for (size_t i = 0; i < group.members.size(); ++i)
-            block.entities[i] = *items[order[group.members[i]]].md3InstanceEntity;
+            memcpy(block.entities[i], items[order[group.members[i]]].md3InstanceEntity, sizeof(block.entities[i]));
         const size_t offset = RB_BindAndUpdateFrameUniformBlock(UNIFORM_BLOCK_MD3_INSTANCES, &block);
         DrawItem& result = prepared[leader];
         result.program = program;

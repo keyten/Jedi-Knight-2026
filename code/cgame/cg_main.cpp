@@ -2301,6 +2301,7 @@ void CG_Init( int serverCommandSequence ) {
 	cg.loadLCARSStage		= 0;
 
 	CG_GameStateReceived();
+	theFxScheduler.RegisterStationaryLights();
 
 	CG_InitConsoleCommands();
 

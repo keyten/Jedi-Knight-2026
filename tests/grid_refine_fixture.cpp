@@ -77,7 +77,10 @@ static float LittleFloat(float v) { return v; }
 #include "tr_lightscene_rect.inc"
 #include "tr_lightscene_occlusion.inc"
 
+#include "tr_lightscene_fxgrid.inc"
+
 struct Grid {
+	StationaryFxGrid fx;
 	int source = -1;
 	Layer layer;
 	RectGrid::Data rectangle;
@@ -497,6 +500,19 @@ static void testRecovery()
 	traceCount = 0;
 	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true);
 	checkLayer(traceCount == 0);
+	// The sparse FX layer must reuse the accepted samples, including the
+	// shadow-side rejection, without adding any visibility traces.
+	g.fx.pages.resize(1);
+	g.fx.insert(g.nodes.size(), g.split[g.nodes.size()]);
+	float fx[9][3]{};
+	total = 0;
+	traceCount = 0;
+	refine(g,w,p,sum,total,false,residual,false,nullptr,true);
+	const int withoutFx = traceCount;
+	total = 0;
+	traceCount = 0;
+	refine(g,w,p,sum,total,false,residual,false,nullptr,true,false,nullptr,nullptr,fx);
+	checkLayer(total >= .25f && fx[0][0] == residual[0][0] && traceCount == withoutFx);
 	blockedEnds.push_back({88,88,88});
 	total = 0;
 	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true);

@@ -1,9 +1,11 @@
 #include "tr_local.h"
+#include "tr_pbr_contract.h"
 #include "tr_lightscene.h"
 #include "../bsp_source.h"
 #include <algorithm>
 #include <chrono>
 #include <unordered_map>
+#include <set>
 #include <cmath>
 #include <stdexcept>
 

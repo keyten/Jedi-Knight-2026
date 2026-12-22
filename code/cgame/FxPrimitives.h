@@ -240,6 +240,7 @@ protected:
 	char mOwner[MAX_QPATH] = {};
 	bool		mFireLight = false;
 	bool		mFill = false;
+	int		mStationaryRunner = 0;
 	bool		mFillShadows = false;
 	bool		mSpot;
 	vec3_t		mSpotLocalDir;	// in the effect / bolt / muzzle axes
@@ -264,7 +265,7 @@ protected:
 		const bool skip = theFxHelper.SkipWorldDiffuse(mOwner);
 		if ( mFill )
 		{
-			theFxHelper.AddFillLight( mOrigin1, mRefEnt.radius, mRefEnt.lightingOrigin, mFillShadows, skip );
+			theFxHelper.AddFillLight( mOrigin1, mRefEnt.radius, mRefEnt.lightingOrigin, mFillShadows, skip, mStationaryRunner );
 			return;
 		}
 		if ( mSpot )
@@ -283,7 +284,7 @@ public:
 	CLight() { mSpot = false; mSpotClientID = -1; mSpotModelNum = -1; mSpotBoltNum = -1; mSpotCookie = 0; mSpotCookieRoll = 0.0f; VectorClear( mSpotUp ); }
 	void SetOwner(const char *owner) { Q_strncpyz(mOwner, owner, sizeof(mOwner)); }
 	void SetFireLight() { mFireLight = true; }
-	void SetFill( bool shadows ) { mFill = true; mFillShadows = shadows; }
+	void SetFill( bool shadows, int runner = 0 ) { mFill = true; mFillShadows = shadows; mStationaryRunner = runner; }
 	virtual ~CLight() {}
 	virtual bool Update();
 
