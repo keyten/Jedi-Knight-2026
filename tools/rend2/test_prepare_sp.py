@@ -1,10 +1,12 @@
 import json
+import struct
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
 
-from prepare_sp import CAMPAIGN, install_recipes, offline_rows, command, identity, observations, resume_index, validate, write_json
+from prepare_sp import (CAMPAIGN, command, identity, install_recipes, observations,
+                        offline_rows, program_keys, resume_index, validate, write_json)
 
 
 LOG = """GLSL cache: 171 from glslcache/rend2_sp.bin, 0 compiled and stored, 0 rejected, 177.0 MB
@@ -63,6 +65,21 @@ class InstallerTests(unittest.TestCase):
             args.config.write_text("changed")
             self.assertNotEqual(state, identity(args))
 
+    def test_shader_key_check(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "rend2_sp.bin"
+            def binary(generation, keys):
+                return struct.pack("<4sIQII", b"R2GC", 2, 42, generation, len(keys)) + b"".join(
+                    struct.pack("<QIIIIQ", k, 0, 3, generation, 1, 0) + b"abc" + bytes(4) for k in keys)
+            path.write_bytes(binary(1, [11]))
+            before = program_keys(path)
+            path.write_bytes(binary(2, [34, 11]))
+            self.assertEqual(program_keys(path) - before, {34})
+            for bad in (b"", binary(1, [11])[:-1], binary(1, [])):
+                path.write_bytes(bad)
+                with self.assertRaises(ValueError):
+                    program_keys(path)
+
     def test_offline_evidence(self):
         data = """DRIVER_BEGIN yavin1b
 OFFLINE_ASSETS yavin1b 10 pairs 2 batches 6 workers 122 ms
@@ -83,6 +100,7 @@ DRIVER_DONE yavin1b
             expected = install_recipes(mod, CAMPAIGN, source)
             self.assertEqual(expected, source.read_text().count("\nM "))
             directory = mod / "prepare"
+            self.assertIn("refraction 18", (directory / "usage.txt").read_text())
             self.assertIn("lightall ", (directory / "usage.txt").read_text())
             def lines(name):
                 return (directory / (name + ".txt")).read_text().splitlines()

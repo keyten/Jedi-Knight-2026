@@ -43,6 +43,7 @@ velocity 4
 velocity 5
 velocity 16
 velocity 20
+refraction 18
 refraction 24
 sprites 64
 sprites 72

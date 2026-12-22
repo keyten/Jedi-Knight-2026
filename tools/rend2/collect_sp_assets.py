@@ -31,7 +31,16 @@ def collect(output):
 
     home = output / "home/improv"
     profile = (home / "glslcache/rend2_sp_used.txt").read_text(encoding="ascii")
-    lines = ["[usage]"] + [s for s in profile.splitlines() if re.fullmatch(r"\w+ \d+", s)]
+    usage = [s for s in profile.splitlines() if re.fullmatch(r"\w+ \d+", s)]
+    # A transient distortion effect is not visible in every 48-frame pass.
+    # Include linear-light tcMod and skeletal refraction in either case.
+    if usage:
+        for index in (18, 24):
+            program = f"refraction {index}"
+            if program not in usage:
+                pos = next((i for i, s in enumerate(usage) if s.startswith(("refraction ", "sprites "))), len(usage))
+                usage.insert(pos, program)
+    lines = ["[usage]"] + usage
     if list(sections)[1:] != CAMPAIGN or len(lines) == 1:
         raise ValueError("Expected a complete campaign and GLSL usage profile")
     for name, records in sections.items():

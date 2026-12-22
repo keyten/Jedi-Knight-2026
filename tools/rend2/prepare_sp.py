@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import time
 
@@ -114,6 +115,32 @@ def observations(text, maps):
     return rows
 
 
+def program_keys(path):
+    # glslCacheFileHeader_t and glslCacheFileEntry_t in tr_glsl.cpp.
+    # Generation and last-used fields change even on a pure cache hit.
+    header = struct.Struct("<4sIQII")
+    entry = struct.Struct("<QIIIIQ")
+    size = path.stat().st_size
+    keys = set()
+    with path.open("rb") as src:
+        def read(layout):
+            data = src.read(layout.size)
+            if len(data) != layout.size:
+                raise ValueError("Truncated GLSL cache")
+            return layout.unpack(data)
+
+        magic, version, _, _, count = read(header)
+        if magic != b"R2GC" or version != 2 or not count:
+            raise ValueError("Unsupported or empty GLSL cache")
+        for _ in range(count):
+            key, _, length, _, locations, _ = read(entry)
+            if not length or src.tell() + length + 4 * locations > size:
+                raise ValueError("Invalid GLSL cache entry")
+            keys.add(key)
+            src.seek(length + 4 * locations, os.SEEK_CUR)
+    return keys
+
+
 def validate(text, rows):
     if any(r["invalid"] or r["writes"] for r in rows) or not sum(r["hits"] for r in rows):
         raise ValueError("Prepared materials failed validation")
@@ -138,6 +165,9 @@ def run(args, state, phase):
     cfg = mod / "openjk_sp.cfg"
     mod.mkdir(parents=True, exist_ok=True)
     ensure_idle(args.exe)
+    cache = mod / "glslcache/rend2_sp.bin"
+    if not bake:
+        previous_keys = program_keys(cache)
     offline = bake and not args.full
     if offline:
         expected = install_recipes(mod, names[offset:], args.recipe)
@@ -229,6 +259,9 @@ def run(args, state, phase):
         state["done"] = names
     else:
         validate(text, rows)
+        added = program_keys(cache) - previous_keys
+        if added:
+            raise ValueError(f"Gameplay compiled {len(added)} additional GLSL programs")
         state["verified"] = True
     write_json(path, state)
     print(phase, elapsed, "seconds", flush=True)
