@@ -32,7 +32,7 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def read_log(run):
+def read_log(run, poses):
     stats = {}
     timings = []
     loading = {}
@@ -42,6 +42,8 @@ def read_log(run):
     name = None
     time_map = None
     sample = None
+    window = 0
+    windows = collections.defaultdict(list)
     postcfg = False
     shader_stages = collections.defaultdict(list)
     for raw in (run / 'home/base/qconsole.log').read_text(errors='replace').splitlines():
@@ -66,6 +68,7 @@ def read_log(run):
             elif tag in ('CPU', 'GPU', 'END'):
                 timing, name = tag, parts[1]
                 sample = parts[2] if len(parts) > 2 else ''
+                window = int(parts[3]) if len(parts) > 3 else 0
             elif tag == 'SHOT':
                 shot = (parts[1], parts[2])
                 stats[shot] = {'map': shot[0], 'shot': shot[1], 'froxel': 0}
@@ -90,16 +93,30 @@ def read_log(run):
                     stats[shot][records[1] + '_' + shape] = int(count)
             if line.startswith('Wrote screenshots/'):
                 shot = None
+        if timing in ('CPU', 'GPU'):
+            pose = VIEWPOS.search(line)
+            if pose:
+                windows[(name, sample, timing, window)].append(' '.join(pose.groups()[1:]))
         if timing == 'CPU':
             record = CPU.search(line)
             if record:
                 frame, all_ms, sv, rf, bk = map(int, record.groups())
-                timings.append(dict(map=name, sample=sample, scope='engine', frame=frame, total=all_ms,
+                timings.append(dict(map=name, sample=sample, window=window, scope='engine', frame=frame, total=all_ms,
                                     server=sv, front=rf, back=bk))
         elif timing == 'GPU':
-            values = {key.strip(): float(value) for key, value in TIMER.findall(line)}
+            values = {
+                re.sub(r'^(Main View) \d+$', r'\1', key.strip()): float(value)
+                for key, value in TIMER.findall(line)
+            }
             if values:
-                timings.append(dict(map=name, sample=sample, scope='gpu_queries', **values))
+                timings.append(dict(map=name, sample=sample, window=window, scope='gpu_queries', **values))
+    for row in timings:
+        name = row['map']
+        tag = 'CPU' if row['scope'] == 'engine' else 'GPU'
+        found = windows[(name, row['sample'], tag, row['window'])]
+        row['camera_ok'] = poses.get(name) is None or (
+            len(found) >= 2 and all(camera_matches({'viewpos': p}, poses[name]) for p in found)
+        )
     return stats, timings, loading, cvars, shader_stages
 
 
@@ -184,7 +201,9 @@ def percentile(values, p):
 def timing_summary(timing):
     groups = collections.defaultdict(list)
     for row in timing:
-        meta = {'map', 'sample', 'scope', 'frame'}
+        if not row['camera_ok']:
+            continue
+        meta = {'map', 'sample', 'scope', 'frame', 'window', 'camera_ok'}
         for key, value in row.items():
             if key not in meta and isinstance(value, (int, float)):
                 groups[(row['map'], row['sample'], row['scope'], key)].append(value)
@@ -204,7 +223,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     manifest = json.loads((args.run / 'manifest.json').read_text())
-    stats, timings, loading, cvars, stages = read_log(args.run)
+    stats, timings, loading, cvars, stages = read_log(args.run, manifest['poses'])
     write_csv(args.out / 'records.csv', list(stats.values()))
     write_csv(args.out / 'timing-raw.csv', timings)
     write_csv(args.out / 'timing.csv', list(timing_summary(timings)))

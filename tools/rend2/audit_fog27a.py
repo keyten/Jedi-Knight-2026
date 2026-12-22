@@ -58,6 +58,11 @@ def camera(map_name):
             'fxcam ' + ' '.join(map(str, pose))]
 
 
+def relock(name):
+    pose = POSES[name]
+    return ['developer 1', 'fxcam ' + ' '.join(map(str, pose)), 'developer 0'] if pose else []
+
+
 def shot(map_name, label, debug=0, isolation=None, wait=16):
     commands = [f'r_volumetricFogDebug {debug}']
     if isolation is not None:
@@ -82,6 +87,7 @@ def start_map(name, grid_cvars, force, warmup, static_scale):
         *grid_cvars, *LOCKED, 'r_volumetricFog', 'r_drawfog', 'r_depthPrepass',
         'r_volumetricFogCompare', 'r_volumetricFogHeight', 'r_volumetricFogHeightCompare',
         'r_volumetricFogStaticScale', 'r_volumetricFogSunScale', 'r_volumetricFogDlightScale',
+        'r_forceSun', 'r_sunlightMode',
         'r_volumetricModelLights', 'r_volumetricBrushLights', 'r_ltcMaxLights',
         'r_swapInterval', 'com_maxfps', 'com_maxfpsMinimized', 'com_maxfpsUnfocused',
         'r_autoExposure', 'r_gameplayAutoExposure', 'r_cameraMode',
@@ -92,6 +98,21 @@ def start_map(name, grid_cvars, force, warmup, static_scale):
         'god', 'notarget', *camera(name), 'fx_freeze 2', 'r_captureShaderTime 1000',
         f'wait {warmup}', 'echo FOG27_READY ' + name, 'r_lightSceneInfo', 'r_ltcShadowStats',
     ]
+
+
+def timing_windows(name, label, frames):
+    commands = []
+    # The script wait counter advances twice per measured engine frame. Break
+    # the sample into windows to check and re-establish the camera between them.
+    chunk = (2 * frames + 7) // 8
+    for tag, timer, value in (('CPU', 'com_speeds', 1), ('GPU', 'r_speeds', 100)):
+        for window in range(1, 9):
+            sample = f'{name} {label} {window}'
+            commands += relock(name) + ['wait 4', f'{timer} {value}', 'wait 6',
+                                         f'echo FOG27_{tag} {sample}', 'viewpos',
+                                         f'wait {chunk}', f'{timer} 0',
+                                         'viewpos', f'echo FOG27_END {sample}']
+    return commands
 
 
 def visual_sequence(name, mode, statuses):
@@ -114,8 +135,13 @@ def visual_sequence(name, mode, statuses):
 def fx_sequence(name):
     # Exercise a real EFX Light separately from the matched visual / timing series.
     cmds = apply_case('owner') + ['developer 1', 'fx_freeze 0', 'r_volumetricFogDebug 4']
+    pose = POSES[name]
+    move = ['fxcam ' + ' '.join(map(str, pose)), 'wait 2'] if pose else []
     for isolation in (0, 1, 2, 3):
-        cmds += [f'r_volumetricFogLightIsolation {isolation}', 'wait 40',
+        if isolation == 3:
+            cmds += apply_case('nostatic')
+        # The longest particle group in the replay effect lives for up to 2.8 s.
+        cmds += [f'r_volumetricFogLightIsolation {isolation}', 'wait 200', *move,
                  'fxplay atst/side_alt_explosion 96 18', 'wait 3',
                  f'echo FOG27_SHOT {name} fx-{isolation}', 'viewpos', 'r_vfogLightStats',
                  f'screenshot_tga {name}-fx-{isolation}', 'wait 4']
@@ -206,21 +232,20 @@ def run(args):
     for index, name in enumerate(args.maps):
         cmds = []
         if args.mode == 'perf':
-            cmds += settings(game_exp) + start_map(
+            cmds += settings(fixed_exp) + start_map(
                 name, grid_cvars, args.force_height, args.warmup, seed['r_volumetricFogStaticScale'])
             cmds += settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
-            cmds += ['com_maxfps', 'com_maxfpsUnfocused', 'com_maxfpsMinimized', 'wait 24']
+            cmds += ['com_maxfps', 'com_maxfpsUnfocused', 'com_maxfpsMinimized', 'fixedtime 1', 'wait 24']
             order = ('baseline', 'owner', 'owner', 'baseline', 'baseline', 'owner') if args.paired else (
                 'owner' if args.profile == 'local' else 'baseline',
             )
             for index_in_map, label in enumerate(order, 1):
-                sample = f'{name} {label}-{index_in_map}'
-                cmds += apply_case(label) + [f'wait {args.warmup}', 'r_lightSceneInfo',
-                                             'r_vfogLightStats', 'r_ltcShadowStats', 'r_forwardPlusStats']
-                cmds += ['developer 0', f'echo FOG27_CPU {sample}', 'viewpos', 'com_speeds 1',
-                         f'wait {args.frames}', 'com_speeds 0', 'viewpos', f'echo FOG27_GPU {sample}', 'viewpos',
-                         'r_speeds 100', f'wait {2 * args.frames}', 'r_speeds 0', 'viewpos', f'echo FOG27_END {sample}']
-            cmds += settings(dict(com_maxfps=125, com_maxfpsUnfocused=125, com_maxfpsMinimized=125))
+                sample = f'{label}-{index_in_map}'
+                cmds += apply_case(label) + relock(name) + [f'wait {args.warmup}', 'r_lightSceneInfo',
+                                                            'r_vfogLightStats', 'r_ltcShadowStats', 'r_forwardPlusStats']
+                cmds += timing_windows(name, sample, args.frames)
+            cmds += ['fixedtime 16', *settings(dict(com_maxfps=125, com_maxfpsUnfocused=125,
+                                                    com_maxfpsMinimized=125))]
         else:
             cmds += settings(fixed_exp) + start_map(
                 name, grid_cvars, args.force_height, args.warmup, seed['r_volumetricFogStaticScale'])
