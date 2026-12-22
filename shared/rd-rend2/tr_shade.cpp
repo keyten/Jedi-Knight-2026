@@ -2670,6 +2670,9 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 				&& !(tess.shader->surfaceFlags & (SURF_NODLIGHT | SURF_SKY))
 				&& pStage->rgbGen != CGEN_LIGHTMAPSTYLE);
 
+			if (!r_sunlightMode->integer && r_lightSceneObjectSunProjection->integer && tr.sunShadowArrayImage &&
+				(pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK) == LIGHTDEF_USE_LIGHT_VECTOR)
+				samplerBindingsWriter.AddStaticImage(tr.sunShadowArrayImage, TB_SHADOWMAP);
 			if (pStage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK &&
 				r_sunlightMode->integer)
 			{

@@ -3496,6 +3496,8 @@ static void RB_UpdateCameraConstants(gpuFrame_t *frame)
 		// (1 residual shadow map layers, 2 traced only), tr_rtshadows.cpp
 		R_RtShadowsViewInfo(&tr.cachedViewParms[i], &tr.refdef,
 			&cameraBlock.viewInfo[2], &cameraBlock.viewInfo[3]);
+		if (tr.cachedViewParms[i].flags & VPF_OBJECT_DISK)
+			cameraBlock.viewInfo[3] = -1.f;
 		VectorCopy(viewBasis[0], cameraBlock.viewForward);
 		VectorCopy(viewBasis[1], cameraBlock.viewLeft);
 		VectorCopy(viewBasis[2], cameraBlock.viewUp);
@@ -3617,6 +3619,7 @@ static void RB_UpdateSceneConstants(gpuFrame_t *frame, const trRefdef_t *refdef)
 static void RB_UpdateLightsConstants(gpuFrame_t *frame, const trRefdef_t *refdef)
 {
 	LightsBlock lightsBlock = {};
+	VectorCopy(refdef->objectDiskDirection, lightsBlock.objectDiskDirection);
 
 	memcpy(lightsBlock.shadowVP1, refdef->sunShadowMvp[0], sizeof(matrix_t));
 	memcpy(lightsBlock.shadowVP2, refdef->sunShadowMvp[1], sizeof(matrix_t));
@@ -3626,7 +3629,7 @@ static void RB_UpdateLightsConstants(gpuFrame_t *frame, const trRefdef_t *refdef
 		refdef->sunShadowSplits[2] * 0.9f);
 	VectorSet4(lightsBlock.shadowBlend,
 		refdef->sunShadowBlendWidths[0], refdef->sunShadowBlendWidths[1],
-		refdef->sunShadowSplits[2], 0.0f);
+		refdef->sunShadowSplits[2], float(r_lightSceneObjectSunDebug->integer));
 	VectorSet4(lightsBlock.shadowTexelSize,
 		refdef->sunShadowTexelSize[0], refdef->sunShadowTexelSize[1],
 		refdef->sunShadowTexelSize[2], 1.0f / (float)Q_max(1, r_shadowMapSize->integer));

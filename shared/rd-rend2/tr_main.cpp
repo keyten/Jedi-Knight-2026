@@ -5166,7 +5166,8 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 		}
 
 		// sun shadowmaps
-		if (r_sunlightMode->integer && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows || refdef->resolvedSun.canonical))
+		const bool objectDisk = VectorLengthSquared(refdef->objectDiskDirection) > 0.f;
+		if (objectDisk || (r_sunlightMode->integer && r_depthPrepass->value && (r_forceSun->integer || tr.sunShadows || refdef->resolvedSun.canonical)))
 		{
 			vec3_t lightViewAxis[3];
 			vec3_t lightOrigin;
@@ -5231,7 +5232,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 
 				VectorCopy(refdef->vieworg, lightOrigin);
 				// Make up a projection
-				VectorScale(refdef->sunDir, -1.0f, lightViewAxis[0]);
+				VectorScale((objectDisk ? refdef->objectDiskDirection : refdef->sunDir), -1.0f, lightViewAxis[0]);
 				// Use world up as light view up
 				VectorSet(lightViewAxis[2], 0, 0, 1);
 
@@ -5553,7 +5554,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 				}
 			}
 			R_GatherSunShadowCharacters(refdef);
-			mainFlags |= VPF_USESUNLIGHT;
+			mainFlags |= objectDisk ? VPF_OBJECT_DISK : VPF_USESUNLIGHT;
 		}
 	}
 

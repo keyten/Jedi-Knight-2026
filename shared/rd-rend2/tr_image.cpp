@@ -5593,7 +5593,8 @@ void R_CreateBuiltinImages( void ) {
 			GL_DEPTH_COMPONENT16);
 	}
 
-	if (r_sunlightMode->integer)
+	if (r_sunlightMode->integer || (r_lightSceneObjectSunProjection->integer &&
+		r_sunShadowMode->integer == 1 && R_SceneGridRequested() && r_lightSceneObjectDirect->integer))
 	{
 		const int sunShadowFlags = IMGFLAG_NO_COMPRESSION | IMGFLAG_CLAMPTOEDGE | IMGFLAG_MUTABLE |
 			(r_sunShadowMode->integer ? 0 : IMGLFAG_SHADOWCOMP);

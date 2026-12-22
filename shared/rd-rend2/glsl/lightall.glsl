@@ -601,6 +601,7 @@ layout(std140) uniform Lights
 	vec4 u_ShadowPcss;
 	vec4 u_ShadowDebug;
 	int u_NumLights;
+	float u_ObjectDiskX, u_ObjectDiskY, u_ObjectDiskZ;
 	Light u_Lights[32];
 	mat4 u_SpotShadowVP[32];	// spot light shadow views, by shadow slot (layer 6 * slot)
 	vec4 u_ShadowCharacters[8];	// r_sunShadowModelLayer 2: world sphere (center, radius)
@@ -933,6 +934,9 @@ uniform sampler2D u_SpecularMap;
 // scatter in R and material coverage in B of the same image.
 uniform sampler2D u_SkinMaskMap;
 
+#ifdef OBJECT_DISK_PROJECTION
+uniform sampler2DArray u_ShadowMap;
+#endif
 #if defined(USE_SHADOWMAP)
 #if defined(USE_SHADOWS2)
 uniform sampler2DArray u_ShadowMap;
@@ -1584,7 +1588,11 @@ void SSGIWriteRadiance(in vec3 litColor, in vec3 emissiveLinear, in vec3 stageCo
 }
 #endif
 
-#if defined(USE_SHADOWMAP) && defined(PER_PIXEL_LIGHTING)
+#if defined(OBJECT_STABLE) || defined(OBJECT_DISK_PROJECTION) || defined(OBJECT_SHARED_PROJECTION)
+#define OBJECT_STABLE_SUN
+#endif
+
+#if (defined(USE_SHADOWMAP) || defined(OBJECT_DISK_PROJECTION)) && defined(PER_PIXEL_LIGHTING)
 // Legacy depth is GL_DEPTH_COMPONENT16; modern raw depth is 24-bit.
 #define DEPTH_MAX_ERROR 0.0000152587890625
 
@@ -1594,7 +1602,7 @@ struct SunCascadeResult
 {
 #ifdef USE_OBJECT_DIRECT
 	float objectCoverage;
-#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+#if defined(OBJECT_STABLE_SUN) || defined(OBJECT_SUN_DISK)
 	float objectVisibility;
 #endif
 #endif
@@ -1884,7 +1892,7 @@ SunCascadeResult EvaluateSunCascade(in mat4 shadowMvp, in int cascade,
 
 	#ifdef USE_OBJECT_DIRECT
 	result.objectCoverage = 1.0;
-#ifdef OBJECT_STABLE
+#ifdef OBJECT_STABLE_SUN
 	vec2 border = min(shadowPos.xy, 1.0-shadowPos.xy);
 	result.objectCoverage = smoothstep(0.0, 3.0*u_ShadowTexelSize.w, min(border.x,border.y));
 #endif
@@ -2041,12 +2049,12 @@ SunCascadeResult MixSunCascadeResults(in SunCascadeResult a,
 	r.biasWorld = mix(a.biasWorld, b.biasWorld, t);
 	r.cascade = mix(a.cascade, b.cascade, t);
 #ifdef USE_OBJECT_DIRECT
-	#ifdef OBJECT_STABLE
+	#ifdef OBJECT_STABLE_SUN
 	r.objectCoverage = mix(a.objectCoverage, b.objectCoverage, t);
 #else
 	r.objectCoverage = min(a.objectCoverage, b.objectCoverage);
 #endif
-#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+#if defined(OBJECT_STABLE_SUN) || defined(OBJECT_SUN_DISK)
 	r.objectVisibility = mix(a.objectVisibility, b.objectVisibility, t);
 #endif
 #endif
@@ -2135,7 +2143,7 @@ SunCascadeResult sunShadowModern(in vec3 viewDir,
 #if defined(USE_SUN_SHADOW_SPLIT)
 		r.visibility *= 1.0 - r.layers;
 #endif
-#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+#if defined(OBJECT_STABLE_SUN) || defined(OBJECT_SUN_DISK)
 		r.objectVisibility = r.objectCoverage * r.visibility;
 #ifdef OBJECT_SUN_DISK
 		if (pass >= count)
@@ -2150,7 +2158,7 @@ SunCascadeResult sunShadowModern(in vec3 viewDir,
 
 	float farFade = smoothstep(u_ShadowSplits.w, u_ShadowSplits.z, viewDepth);
 	#ifdef USE_OBJECT_DIRECT
-	#ifdef OBJECT_STABLE
+	#ifdef OBJECT_STABLE_SUN
 	result.objectVisibility /= max(result.objectCoverage, 1e-6);
 	result.objectCoverage *= 1.0 - farFade;
 #else
@@ -6636,17 +6644,32 @@ void main()
 			vec3 rgb = vec3(u_EmitterSH[0].w, u_EmitterSH[1].w, u_EmitterSH[2].w);
 			vec3 dir = u_EmitterProbeParams.xyz;
 			ObjectProjection projection = ObjectProjection(false, 0.0, 1.0);
-#ifdef OBJECT_STABLE
+#ifdef OBJECT_STABLE_SUN
 			float directWeight = 1.0;
 #endif
-#if defined(USE_SHADOWMAP) && defined(USE_SHADOWS2) && !defined(USE_RT_SHADOWS)
+#ifdef OBJECT_DISK_PROJECTION
+			vec3 primaryLightDir = vec3(u_ObjectDiskX, u_ObjectDiskY, u_ObjectDiskZ);
+			SunCascadeResult sunInfo;
+			sunInfo.objectCoverage = 0.0;
+			sunInfo.objectVisibility = 0.0;
+			sunInfo.cascade = 0.0;
+			if (u_ViewInfo.w == -1.0 && u_EmitterProbeParams.w == -1.0)
+			{
+				vec3 geom = normalize(vertexNormal);
+				sunInfo = sunShadowModern(viewDir, geom, max(dot(geom, primaryLightDir), 0.0), u_EmitterSH[3].w);
+			}
+#endif
+#if (defined(USE_SHADOWMAP) || defined(OBJECT_DISK_PROJECTION)) && defined(USE_SHADOWS2) && !defined(USE_RT_SHADOWS)
 			if (u_EmitterProbeParams.w == -1.0 && dot(dir, primaryLightDir) > 0.999999 &&
+#ifdef OBJECT_SHARED_PROJECTION
+				u_EnableTextures.z == 1.0 &&
+#endif
 				sunInfo.objectCoverage > 0.0 && u_ShadowDebug.x == 0.0)
 			{
-#ifdef OBJECT_STABLE
+#ifdef OBJECT_STABLE_SUN
 				directWeight = sunInfo.objectCoverage;
 #endif
-#if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
+#if defined(OBJECT_STABLE_SUN) || defined(OBJECT_SUN_DISK)
 				projection.visibility = sunInfo.objectVisibility;
 #else
 				projection.visibility = sunInfo.visibility;
@@ -6662,6 +6685,17 @@ void main()
 				projection = ProjectObjectSpot(P, N, normalize(vertexNormal), length(viewDir), u_SpotShadowVP[slot], slot,
 					u_EmitterProbeParams.xyz, vec4(u_EmitterSH[3].w,u_EmitterSH[4].w,u_EmitterSH[5].w,u_EmitterSH[6].w),
 					vec2(u_EmitterSH[7].w,u_EmitterSH[8].w), layerMode, rgb, dir);
+			}
+#endif
+#if (defined(USE_SHADOWMAP) || defined(OBJECT_DISK_PROJECTION)) && defined(USE_SHADOWS2) && defined(OBJECT_STABLE_SUN) && !defined(USE_RT_SHADOWS)
+			if ((u_ShadowBlend.w == 1.0 || u_ShadowBlend.w == 4.0) && u_EmitterProbeParams.w == -1.0)
+			{
+				out_Color = vec4(float(dot(dir, primaryLightDir) > 0.999999), sunInfo.objectCoverage,
+					projection.valid ? sunInfo.objectVisibility : 0.0, 1.0);
+				if (u_ShadowBlend.w == 4.0)
+					out_Color.rgb = projection.valid ? max(vec3(0.0), 1.0 - abs(vec3(0.0, 1.0, 2.0) - sunInfo.cascade)) : vec3(0.0);
+				out_Glow = vec4(0.0);
+				return;
 			}
 #endif
 			// RX01 is a baked correction, not a projected shadow.
@@ -6691,6 +6725,13 @@ void main()
 					1.092548431*(N.x*N.y*u_EmitterSH[4].rgb-N.y*N.z*u_EmitterSH[5].rgb-N.x*N.z*u_EmitterSH[7].rgb) +
 					0.315391565*(3.0*N.z*N.z-1.0)*u_EmitterSH[6].rgb +
 					0.546274215*(N.x*N.x-N.y*N.y)*u_EmitterSH[8].rgb;
+				if ((u_ShadowBlend.w == 2.0 || u_ShadowBlend.w == 3.0) && u_EmitterProbeParams.w == -1.0)
+				{
+					out_Color = vec4(u_ShadowBlend.w == 2.0 ? max(residual, vec3(0.0)) :
+						rgb * projection.visibility * (max(dot(N, dir), 0.0) / M_PI), 1.0);
+					out_Glow = vec4(0.0);
+					return;
+				}
 				if (layerMode > 0.0)
 				{
 					vec3 full = ReflectedEntityLightRaw(N, P.z);
@@ -6703,7 +6744,7 @@ void main()
 				{
 					rgb *= projection.visibility;
 					vec3 replaced = max(vec3(0.0), residual+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
-#ifdef OBJECT_STABLE
+#ifdef OBJECT_STABLE_SUN
 					diffuseAmbientColor = mix(diffuseAmbientColor, replaced, directWeight);
 #else
 					diffuseAmbientColor = replaced;

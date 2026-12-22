@@ -4749,7 +4749,10 @@ static int GLSL_LoadGPUProgramLightAll(
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_OBJECT_DIRECT\n");
 						if (r_dlightMode->integer >= 2 && r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16)
 							Q_strcat(extradefines, sizeof(extradefines), "#define USE_OBJECT_SPOT_PAIR\n");
-						if (r_lightSceneObjectSunDisk->integer)
+						if (r_lightSceneObjectSunProjection->integer && r_sunShadowMode->integer == 1)
+						Q_strcat(extradefines, sizeof(extradefines), r_sunlightMode->integer ?
+							"#define OBJECT_SHARED_PROJECTION\n" : "#define OBJECT_DISK_PROJECTION\n");
+					if (r_lightSceneObjectSunDisk->integer)
 							Q_strcat(extradefines, sizeof(extradefines), "#define OBJECT_SUN_DISK\n");
 						if (r_lightSceneObjectShadowStabilize->integer)
 							Q_strcat(extradefines, sizeof(extradefines), "#define OBJECT_STABLE\n");

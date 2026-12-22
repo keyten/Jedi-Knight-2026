@@ -843,6 +843,35 @@ int R_ObjectSpotIndex(const trRefdef_t &scene, int which)
 	return -1;
 }
 
+bool R_ObjectDiskProjection(vec3_t direction)
+{
+	VectorClear(direction);
+	const auto &g = SceneGrid::current;
+	const char *reason = nullptr;
+	if (!r_lightSceneObjectSunProjection->integer) reason = "opt-out";
+	else if (r_sunlightMode->integer) reason = "shared sun";
+	else if (r_sunShadowMode->integer != 1) reason = "requires raster cascades";
+	else if (!r_depthPrepass->integer || !tr.sunShadowArrayImage) reason = "no shadow target";
+	else if (!R_SceneGridRequested() || !r_lightSceneObjectDirect->integer) reason = "object direct disabled";
+	else if (r_lightSceneDirectLayers->integer == 4) reason = "full SH requested";
+	else if (!g.view || g.split.empty() || g.source >= 0 || g.view->directNormalLux <= 0)
+		reason = "no validated disk split";
+	else if (tr.refdef.resolvedSun.explicitOverride) reason = "explicit sun override";
+	else if (tr.refdef.resolvedSun.canonical || r_lightReconUse->integer) reason = "LightRecon";
+	else if (r_atmosphere->integer) reason = "atmosphere";
+	else
+	{
+		const auto &d = g.view->toEmitter;
+		VectorSet(direction, d.x, d.y, d.z);
+		VectorNormalize(direction);
+	}
+	if (r_lightSceneGridTrace->integer)
+		ri.Printf(PRINT_ALL, "ObjectDiskProjection %s primary %.6f %.6f %.6f object %.6f %.6f %.6f flags %x\n",
+			reason ? reason : "dedicated", tr.refdef.sunDir[0], tr.refdef.sunDir[1], tr.refdef.sunDir[2],
+			direction[0], direction[1], direction[2], tr.refdef.rdflags);
+	return !reason;
+}
+
 static void packObjectSpot(vec4_t params, vec4_t (&sh)[9], const LightScene::Snapshot &view,
 	int source, const dlight_t &light, int slot, float scale)
 {
@@ -881,8 +910,8 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 	const unsigned styles = g.styles, insufficient = g.insufficient, blocked = g.blocked, rejected = g.rejected;
 	const unsigned refined = g.refined, attempts = SceneGrid::retries;
 	const bool sun = !g.split.empty() && g.source < 0 && r_sunShadowMode->integer == 1 && tr.sunShadowArrayImage &&
-		r_sunlightMode->integer && r_depthPrepass->integer &&
-		(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical);
+		(VectorLengthSquared(scene.objectDiskDirection) > 0.f || (r_sunlightMode->integer && r_depthPrepass->integer &&
+		(r_forceSun->integer || tr.sunShadows || scene.resolvedSun.canonical)));
 	const auto projected = [&](int i) {
 		return scene.objectSpotSlot[i] >= 0 && unsigned(scene.objectSpotIndex[i]) < unsigned(scene.num_dlights);
 	};
@@ -928,7 +957,7 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 			block.emitterSH[0][3] = rgb.x*v.directNormalLux*scale;
 			block.emitterSH[1][3] = rgb.y*v.directNormalLux*scale;
 			block.emitterSH[2][3] = rgb.z*v.directNormalLux*scale;
-			if (r_lightSceneObjectSunDisk->integer)
+			if (r_lightSceneObjectSunDisk->integer || VectorLengthSquared(scene.objectDiskDirection) > 0.f)
 				block.emitterSH[3][3] = tanf(v.diameterDegrees * (float)M_PI / 360.f);
 		}
 		else if (rect)
