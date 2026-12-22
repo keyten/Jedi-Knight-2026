@@ -3917,7 +3917,7 @@ void RB_EntityIrradianceInfo(void)
 
 static void RB_UpdateEntityLightConstants(
 	EntityBlock& entityBlock,
-	const trRefEntity_t *refEntity)
+	const trRefEntity_t *refEntity, bool liveStyleFallback = false)
 {
 	static const float normalizeFactor = 1.0f / 255.0f;
 
@@ -3953,7 +3953,9 @@ static void RB_UpdateEntityLightConstants(
 		return;
 
 	// r_entityLightGridCompare 2: one grid sample per model, without vid_restart
-	int gridMode = R_CompareOff(RC_ENTITYLIGHTGRID) ? 0 : r_entityLightGrid->integer;
+	// Dense BSP textures contain the style values from upload time. The
+	// per-model BSP sample above already contains the current style colors.
+	int gridMode = liveStyleFallback || R_CompareOff(RC_ENTITYLIGHTGRID) ? 0 : r_entityLightGrid->integer;
 	if (refEntity == &tr.worldEntity || refEntity->e.reType != RT_MODEL ||
 		!tr.world || !tr.world->lightGridData ||
 		(backEnd.refdef.rdflags & RDF_NOWORLDMODEL) ||
@@ -4417,8 +4419,9 @@ static void RB_UpdateEntityConstants(
 		ObjectSpotPairBlock spotPair;
 		const bool pairReceiver = useSpotPair && ent->e.ghoul2;
 		if (pairReceiver) memset(&spotPair, 0, sizeof(spotPair));
+		bool liveStyleFallback = false;
 		const bool sceneGrid = R_SceneGridRequested() && !character && !useIrradiance &&
-			R_SceneGridSample(entityBlock, pairReceiver ? &spotPair : nullptr, *ent, *refdef);
+			R_SceneGridSample(entityBlock, pairReceiver ? &spotPair : nullptr, *ent, *refdef, liveStyleFallback);
 		if (sceneGrid && pairReceiver && spotPair.active())
 			tr.objectSpotPairUboOffsets[i] = RB_AppendConstantsData(frame, &spotPair, sizeof(spotPair));
 		if (useIrradiance && (character ? environment : (!refdef->resolvedSun.canonical || refdef->resolvedSun.entityDiffuse)))
@@ -4449,7 +4452,7 @@ static void RB_UpdateEntityConstants(
 			}
 		}
 		else
-			RB_UpdateEntityLightConstants(entityBlock, ent);
+			RB_UpdateEntityLightConstants(entityBlock, ent, liveStyleFallback);
 		if (bladeCount)
 			RB_AddSaberGrid(entityBlock, *ent, blades, bladeCount);
 		RB_UpdateEntityMatrixConstants(entityBlock, ent);

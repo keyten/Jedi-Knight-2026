@@ -49,9 +49,9 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 
 #include "tr_lightscene_sun_area.inc"
 
-static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
+static float refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
-	bool recover = false, bool first = false, const float *lattice = nullptr)
+	bool recover = false, bool first = false, const float *lattice = nullptr, bool *recovered = nullptr)
 {
 	if (!lattice) lattice = origin;
 	float selected = total >= .25f ? 0 : -1;
@@ -265,7 +265,9 @@ static void refine(Grid &g, const world_t &w, const float *origin, float sum[9][
 		if (pair) pair->blend(factor, alpha, fineDirect);
 		total = support;
 		selected = h;
+		if (recovered) *recovered = retry;
 	}
 	if (selected > 0) ++g.refined;
 	if (log) ri.Printf(PRINT_ALL, "RefineSelected %g\n", selected);
+	return selected;
 }

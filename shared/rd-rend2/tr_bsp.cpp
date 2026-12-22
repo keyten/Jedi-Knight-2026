@@ -5113,7 +5113,7 @@ qboolean R_BuildEntityLightProbes(world_t *world)
 	const int cells = world->numGridArrayElements;
 	const float ambientScale = r_ambientScale->value, directedScale = r_directedScale->value;
 	// Retain the calibrated DC used to build the GPU probe, before minimum light.
-	if (R_SceneGridRequested() && r_lightSceneGridGuard->integer)
+	if (R_SceneGridRequested() && (r_lightSceneGridGuard->integer || R_SceneGridAuditEnabled()))
 		world->entityGridEnergy = (float *)Hunk_Alloc(cells * sizeof(float), h_low);
 	std::vector<uint16_t> sh[3];
 	for (int c = 0; c < 3; c++)
