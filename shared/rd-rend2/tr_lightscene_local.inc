@@ -13,6 +13,7 @@ struct LocalPoint {
 std::vector<LocalPoint> localPoints;
 std::vector<unsigned char> localVisible;
 int localCookieFailures;
+unsigned localFogShapes;
 std::vector<const char *> localVisibility;
 float localMilliseconds;
 bool directArea, directSpot, directCookieMissing, directActive;
@@ -57,6 +58,13 @@ const char *LocalFogRestriction(std::string *details = nullptr)
 		if (r_volumetricFogStaticScale->value != 0 &&
 			stop("unsplit baked grid (requires r_volumetricFogStaticScale 0)")) return first;
 		if (LocalStaticFogConflict() && stop("unsplit material emitters")) return first;
+	}
+	if (r_lightSceneFogOwner->integer)
+	{
+		const bool area = s_al.active && r_ltcMaxLights->integer > 0 &&
+			r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS);
+		const unsigned available = (area ? 3u : 0u) | 4u | (r_spotLights->integer ? 8u : 0u);
+		if (!(localFogShapes & available) && stop("no usable authored fog emitters")) return first;
 	}
 	if (localCookieFailures && stop("missing cookie")) return first;
 	for (const auto &p : localPoints)
@@ -126,6 +134,7 @@ void ResetLocalLights()
 	for (auto &stats : localCounts) stats = {};
 	for (auto &stats : localBase) stats = {};
 	localCookieFailures = 0;
+	localFogShapes = 0;
 	directArea = directSpot = directCookieMissing = directActive = false;
 	directReason = fogReason = "awaiting view";
 	localMilliseconds = 0;
@@ -202,6 +211,7 @@ void BuildLocalLights()
 				PerpendicularVector(l.up, l.right);
 				l.twoSided = qtrue;
 			}
+			if (flags & LS_FOG) localFogShapes |= 1u << type;
 			s_al.lights.push_back(l);
 			continue;
 		}
@@ -263,6 +273,7 @@ void BuildLocalLights()
 		R_SpotBoundingSphere(&dl, center, &radius);
 		p.bounds.center = R_LtcVector(center);
 		p.bounds.reach = radius;
+		if (flags & LS_FOG) localFogShapes |= 1u << type;
 		localPoints.push_back(p);
 	}
 	localVisible.resize(s_al.lights.size());

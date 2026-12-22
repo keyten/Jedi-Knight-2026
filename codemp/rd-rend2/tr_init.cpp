@@ -154,6 +154,7 @@ cvar_t	*r_volumetricFogHistoryWeight;
 cvar_t	*r_volumetricFogSunScale;
 cvar_t	*r_volumetricFogDlightScale;
 cvar_t	*r_volumetricFogLightTile;
+cvar_t	*r_volumetricFogLightIsolation;
 cvar_t	*r_volumetricFogLightCompute;
 cvar_t	*r_volumetricFogRectLOD;
 cvar_t	*r_volumetricFogStaticScale;
@@ -3262,6 +3263,8 @@ void R_Register( void )
 	R_CvarRange(r_volumetricFogDlightScale, 0.0f, 16.0f, qfalse);
 	r_volumetricFogLightTile = R_Cvar("r_volumetricFogLightTile", "0", CVAR_NONE, "Froxel fog: froxels per dynamic light tile side (4, 8, 16), 0 = auto, see r_vfogLightStats");
 	R_CvarRange(r_volumetricFogLightTile, 0.0f, 16.0f, qtrue);
+	r_volumetricFogLightIsolation = R_CvarInt("r_volumetricFogLightIsolation", "0", CVAR_CHEAT, 0, 3,
+		"Froxel fog light audit: 0 normal, 1 LightScene list only, 2 gameplay list only, 3 gameplay and sun without static fog lighting");
 	r_volumetricFogLightCompute = R_Cvar("r_volumetricFogLightCompute", "1", CVAR_NONE, "Build froxel dynamic-light cluster lists on GL 4.3 compute");
 	r_volumetricFogRectLOD = R_Cvar("r_volumetricFogRectLOD", "0", CVAR_ARCHIVE, "Froxel fog: approximate small distant unshadowed rectangles with a single phase sample");
 	r_volumetricFogStaticScale = R_Cvar("r_volumetricFogStaticScale", "1", CVAR_ARCHIVE, "Froxel fog: baked (light grid) scattering multiplier");

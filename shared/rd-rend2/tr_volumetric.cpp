@@ -220,14 +220,24 @@ struct FogUploadCounts {
 };
 FogUploadCounts localFogUploads[4];
 int localFogFrame = -1;
+enum FogLightIsolation { FogAllLights, FogAuthoredLights, FogGameplayLights, FogWithoutStatic };
+enum FogLightSource { FogGameplay, FogAuthored, FogMap, FogMaterial, FogLightSourceCount };
+int fogLightUploads[FogLightSourceCount][4];
+bool fogBaselineSuppressed;
+int fogIsolation;
+
+bool FogUploadCurrent()
+{
+	return backEndData && localFogFrame >= 0 && s_vf.frameUsable &&
+		backEndData->realFrameNumber - localFogFrame <= 1 &&
+		r_volumetricFog->integer == 2 && r_depthPrepass->integer &&
+		r_drawfog->integer && !R_CompareOff(RC_VOLUMETRICFOG);
+}
 }
 
 void R_PrintLocalFogUpload()
 {
-	if (!backEndData || localFogFrame < 0 || !s_vf.frameUsable ||
-		backEndData->realFrameNumber - localFogFrame > 1 ||
-		r_volumetricFog->integer != 2 || !r_depthPrepass->integer ||
-		!r_drawfog->integer || R_CompareOff(RC_VOLUMETRICFOG))
+	if (!FogUploadCurrent())
 	{
 		ri.Printf(PRINT_ALL, "Fog upload: no current froxel light list\n");
 		return;
@@ -1553,7 +1563,7 @@ static void RB_VolumetricVerifyLightListsGPU( const froxelLightRange_t *ranges,
 }
 
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
-	const trRefdef_t *refdef, const float *froxelProjection )
+	const trRefdef_t *refdef, const float *froxelProjection, int isolation )
 {
 	block->lightTileSize = 0;
 	block->lightTilesX = 0;
@@ -1562,7 +1572,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	s_vfl.hasLights = qfalse;
 	localFogFrame = backEndData->realFrameNumber;
 	for (auto &counts : localFogUploads) counts = {};
-	if (R_LocalSceneRequested() && r_lightSceneFog->integer) s_vfl.stats = {};
+	Com_Memset(fogLightUploads, 0, sizeof(fogLightUploads));
+	s_vfl.stats = {};
 
 	if ( !s_vfl.lightBuffers[0] || r_volumetricFogDlightScale->value <= 0.0f )
 		return;
@@ -1572,16 +1583,18 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int numSceneLights = R_GetDlightList(refdef, lightIndexes, shadowLayers, MAX_RENDER_DLIGHTS);
 	static dlight_t allLights[MAX_RENDER_DLIGHTS];
 	const int originalCount = Q_min(refdef->num_dlights, MAX_RENDER_DLIGHTS);
-	for (int i = 0; i < originalCount; ++i) allLights[i] = refdef->dlights[i];
 	const auto emitterStart = std::chrono::steady_clock::now();
-	const int extra = R_VolumetricEmitterLights(refdef, view->ori.origin, allLights + originalCount,
-		MAX_RENDER_DLIGHTS - originalCount);
+	const int extra = isolation == FogAllLights ?
+		R_VolumetricEmitterLights(refdef, view->ori.origin, allLights + originalCount,
+			MAX_RENDER_DLIGHTS - originalCount) : 0;
+	if (extra)
+		std::copy_n(refdef->dlights, originalCount, allLights);
 	s_vfl.stats.emitterMsec = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - emitterStart).count();
 	if (r_speeds->integer == 101 && s_vfl.stats.emitterMsec >= 25.0)
 		ri.Printf(PRINT_ALL, "Runtime emitters: frame %d took %.3f ms (%d lights)\n",
 			backEndData->realFrameNumber, s_vfl.stats.emitterMsec, extra);
-	const dlight_t *sceneLights = allLights;
+	const dlight_t *sceneLights = extra ? allLights : refdef->dlights;
 	for (int i = 0; i < extra && numSceneLights < MAX_RENDER_DLIGHTS; ++i) {
 		lightIndexes[numSceneLights] = originalCount + i;
 		shadowLayers[numSceneLights++] = -1;
@@ -1600,11 +1613,31 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	}
 	if (numSceneLights <= 0)
 		return;
-	struct fogCandidate_t { int light, shadowLayer; float score; };
+	struct fogCandidate_t { int light, shadowLayer, shape; FogLightSource source; float score; };
 	fogCandidate_t candidates[MAX_RENDER_DLIGHTS];
+	int numCandidates = 0;
+	const bool areaEnabled = r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS);
 	for ( int i = 0; i < numSceneLights; i++ )
 	{
-		const dlight_t *dl = sceneLights + lightIndexes[i];
+		const int index = lightIndexes[i];
+		const dlight_t *dl = sceneLights + index;
+		const int shape = dl->areaType == DLIGHT_RECT ? 2 : dl->areaType == DLIGHT_LINE ? 3 :
+			dl->spot ? 1 : 0;
+		const FogLightSource source = index >= originalCount ? FogMaterial :
+			(dl->areaFlags & LS_LOCAL) ? FogAuthored : dl->areaId >= 0 ? FogMap : FogGameplay;
+		if (source == FogAuthored)
+		{
+			auto &counts = localFogUploads[shape];
+			++counts.selected;
+			if (!(dl->areaFlags & LS_FOG) || (dl->areaType != DLIGHT_POINT && !areaEnabled))
+			{
+				++counts.filtered;
+				continue;
+			}
+		}
+		if ((isolation == FogAuthoredLights && source != FogAuthored) ||
+			(isolation >= FogGameplayLights && source != FogGameplay))
+			continue;
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
 			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
 		vec3_t nearest;
@@ -1625,16 +1658,17 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			dl->color : dl->areaFogColor;
 		const float luminance = 0.2126f * fogColor[0] + 0.7152f * fogColor[1] +
 			0.0722f * fogColor[2];
-		candidates[i].light = lightIndexes[i];
-		candidates[i].shadowLayer = shadowLayers[i];
-		candidates[i].score = luminance * (lineFog ? 0.25f : 1.0f) *
-			radius * radius / Q_max(DistanceSquared(view->ori.origin, nearest), minDistSq);
+		candidates[numCandidates++] = { index, shadowLayers[i], shape, source,
+			luminance * (lineFog ? 0.25f : 1.0f) *
+			radius * radius / Q_max(DistanceSquared(view->ori.origin, nearest), minDistSq) };
 	}
-	std::sort(candidates, candidates + numSceneLights,
-		[sceneLights](const fogCandidate_t& a, const fogCandidate_t& b) {
-			// Keep external gameplay lights when a cluster reaches its limit.
-			const int localA = sceneLights[a.light].areaFlags & LS_LOCAL;
-			const int localB = sceneLights[b.light].areaFlags & LS_LOCAL;
+	if (!numCandidates)
+		return;
+	std::sort(candidates, candidates + numCandidates,
+		[](const fogCandidate_t& a, const fogCandidate_t& b) {
+			// Keep external lights when a cluster reaches its limit.
+			const bool localA = a.source == FogAuthored;
+			const bool localB = b.source == FogAuthored;
 			if (localA != localB) return localA < localB;
 			return a.score != b.score ? a.score > b.score : a.light < b.light;
 		});
@@ -1654,20 +1688,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	static froxelLightRange_t ranges[MAX_RENDER_DLIGHTS];
 	const qboolean cookiesActive = R_LightCookiesActive();
 	int numLights = 0;
-	for ( int i = 0; i < numSceneLights; i++ )
+	for ( int i = 0; i < numCandidates; i++ )
 	{
-		const dlight_t *dl = sceneLights + candidates[i].light;
-		const int shape = dl->areaType == DLIGHT_RECT ? 2 : dl->areaType == DLIGHT_LINE ? 3 :
-			dl->spot ? 1 : 0;
-		auto *counts = (dl->areaFlags & LS_LOCAL) ? &localFogUploads[shape] : nullptr;
-		if (counts) ++counts->selected;
-		if ((dl->areaFlags & LS_LOCAL) && (!(dl->areaFlags & LS_FOG) ||
-			(dl->areaType != DLIGHT_POINT && (!r_volumetricAreaLights->integer ||
-				R_CompareOff(RC_VOLUMETRICAREALIGHTS)))))
-		{
-			++counts->filtered;
-			continue;
-		}
+		const auto &candidate = candidates[i];
+		const dlight_t *dl = sceneLights + candidate.light;
+		auto *counts = candidate.source == FogAuthored ? &localFogUploads[candidate.shape] : nullptr;
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
 			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
 		froxelLightRange_t *range = &ranges[numLights];
@@ -1749,6 +1774,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			VectorSet4(t + 16, dl->emitterRadius, 0.0f, 0.0f, 0.0f);
 		}
 		if (counts) ++counts->uploaded;
+		++fogLightUploads[candidate.source][candidate.shape];
 		numLights++;
 	}
 
@@ -1932,6 +1958,20 @@ r_vfogLightStats: the froxel light lists of the last main view with lights
 void R_VolumetricLightStats_f( void )
 {
 	const auto& st = s_vfl.stats;
+	if (!FogUploadCurrent())
+	{
+		ri.Printf(PRINT_ALL, "Froxel fog light lists: no current froxel light list\n");
+		return;
+	}
+	ri.Printf(PRINT_ALL, "Fog composition isolation=%d baselineSuppressed=%d (point spot rect tube)\n",
+		fogIsolation, int(fogBaselineSuppressed));
+	const char *sources[] = {"gameplay", "authored", "map", "material"};
+	for (int i = 0; i < FogLightSourceCount; ++i)
+	{
+		const auto &n = fogLightUploads[i];
+		ri.Printf(PRINT_ALL, "Fog records %s: %d %d %d %d\n", sources[i], n[0], n[1], n[2], n[3]);
+	}
+	ri.Printf(PRINT_ALL, "  CPU material emitters: %.3f ms\n", st.emitterMsec);
 	if (R_LocalSceneRequested() && r_lightSceneFog->integer)
 		ri.Printf(PRINT_ALL, "LightScene fog history key changes=%u\n", s_vf.localHistoryCuts);
 	ri.Printf(PRINT_ALL, "Froxel fog light lists (r_volumetricFogLightTile %d -> %d froxels)\n",
@@ -1941,7 +1981,6 @@ void R_VolumetricLightStats_f( void )
 		ri.Printf(PRINT_ALL, "  no lights binned yet\n");
 		return;
 	}
-	ri.Printf(PRINT_ALL, "  CPU material emitters: %.3f ms\n", st.emitterMsec);
 	if ( st.gpuBuild )
 	{
 		ri.Printf(PRINT_ALL, "  lights: %d in the volume, tile %d froxels, %d clusters\n",
@@ -2669,6 +2708,13 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	const int debug = r_volumetricFogDebug->integer;
 	unsigned int mediumKey = R_VolumetricMediumKey(refdef, rainActive);
 	if (R_LocalSceneRequested()) mediumKey = R_LocalFogHistory(mediumKey, refdef);
+	fogIsolation = r_volumetricFogLightIsolation->integer;
+	// Without a split grid or independent sun, the legacy baseline can include sunlight.
+	const bool canDropBaseline = tr.world->volumetricStaticGrid || refdef->resolvedSun.canonical ||
+		r_volumetricFogStaticScale->value == 0.0f;
+	fogBaselineSuppressed = refdef->localFogOwner || (fogIsolation == FogWithoutStatic && canDropBaseline);
+	if (fogIsolation != FogAllLights)
+		mediumKey = (mediumKey ^ (0x27a00u + fogIsolation * 2u + unsigned(fogBaselineSuppressed))) * 16777619u;
 	if ( liquidsAvailable )
 		mediumKey = R_LiquidsMediumKey(mediumKey);
 	// the liquid around the camera, once per view (collision of the world model,
@@ -2724,7 +2770,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.cameraLiquid = cameraLiquid;
 	s_vf.frameIndex++;
 
-	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection);
+	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation);
 
 	// froxel camera
 	const float *P = froxelProjection;
@@ -2745,7 +2791,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// r_<feature>Compare split screens of the media: the froxel columns left
 	// of the split line of this scene are injected as the original
 	R_CompareSceneParams(block.compareSplit, block.compareMask);
-	block.compareSplit[1] = refdef->localFogOwner ? 1.0f : 0.0f;
+	block.compareSplit[1] = fogBaselineSuppressed ? 1.0f : 0.0f;
 	block.compareSplit[0] = refdef->compareSplitX < 0.0f ? -1.0f :
 		(refdef->compareSplitX - (float)view->viewportX) / (float)MAX(1, view->viewportWidth) * (float)s_vf.width;
 
