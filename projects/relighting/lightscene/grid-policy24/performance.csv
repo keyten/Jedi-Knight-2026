@@ -1,0 +1,7 @@
+run,receiver,count,median,p95
+settled-reference,all,700,0.4,50.6
+settled-reference,hero,50,51.9,69.94
+settled-policy,all,700,0.3,41.915000000000006
+settled-policy,hero,50,45.35,53.260000000000005
+settled-nofx,all,700,0.3,48.30499999999999
+settled-nofx,hero,50,51.35,91.11

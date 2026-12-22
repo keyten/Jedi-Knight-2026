@@ -1,0 +1,7 @@
+run,shot,box,p50ByteL,fractionL_le_3
+settled-reference,kor2_0,"(305, 178, 335, 226)",21.0,0.027083333333333334
+settled-policy,kor2_0,"(305, 178, 335, 226)",0.0,0.9909722222222223
+settled-nofx,kor2_0,"(305, 178, 335, 226)",0.0,0.9909722222222223
+settled-reference,kor2_route_3,"(305, 178, 335, 226)",34.0,0.009027777777777777
+settled-policy,kor2_route_3,"(305, 178, 335, 226)",0.0,0.9826388888888888
+settled-nofx,kor2_route_3,"(305, 178, 335, 226)",0.0,0.9819444444444444
