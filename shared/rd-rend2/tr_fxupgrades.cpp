@@ -17,11 +17,14 @@ published by the Free Software Foundation.
 #include "tr_loadprofile.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <vector>
 
 static cvar_t *r_fxLights;
 static cvar_t *r_fxLightsMax;
+static cvar_t *r_fxFillLightFastSelect;
+static cvar_t *r_fxFillLightSelectStats;
 static cvar_t *r_fxDistortion;
 static cvar_t *r_fxDistortionStrength;
 static cvar_t *r_fxDistortionMax;
@@ -127,16 +130,47 @@ void AddFillLights(const vec3_t viewOrigin)
 	if (!budget || !s_numFillLights)
 		return;
 
-	const auto weight = [](const refFxLayer_t &layer) {
-		return layer.radius * MAX(layer.color[0], MAX(layer.color[1], layer.color[2]));
+	const int selected = MIN(budget, s_numFillLights);
+	const bool stats = r_fxFillLightSelectStats->integer != 0;
+	using Clock = std::chrono::steady_clock;
+	const auto start = stats ? Clock::now() : Clock::time_point{};
+	const auto priority = [&](const refFxLayer_t &layer) {
+		const float weight = layer.radius * MAX(layer.color[0], MAX(layer.color[1], layer.color[2]));
+		return weight / MAX(16.0f, Distance(layer.origin, viewOrigin));
 	};
-	std::sort(s_fillLights, s_fillLights + s_numFillLights, [&](const refFxLayer_t &a, const refFxLayer_t &b) {
-		return weight(a) / MAX(16.0f, Distance(a.origin, viewOrigin)) >
-			weight(b) / MAX(16.0f, Distance(b.origin, viewOrigin));
-	});
-	for (int i = 0; i < MIN(budget, s_numFillLights); ++i)
+	struct RankedLight
 	{
-		const refFxLayer_t &light = s_fillLights[i];
+		float score;
+		int index;
+	};
+	RankedLight ranked[FX_MAX_EVENTS];
+	const bool fast = r_fxFillLightFastSelect->integer != 0;
+	if (fast)
+	{
+		for (int i = 0; i < s_numFillLights; ++i)
+		{
+			const float score = priority(s_fillLights[i]);
+			ranked[i] = {std::isnan(score) ? 0.0f : score, i};
+		}
+		std::partial_sort(ranked, ranked + selected, ranked + s_numFillLights,
+			[](const RankedLight &a, const RankedLight &b) {
+				return a.score == b.score ? a.index < b.index : a.score > b.score;
+			});
+	}
+	else
+	{
+		std::sort(s_fillLights, s_fillLights + s_numFillLights,
+			[&](const refFxLayer_t &a, const refFxLayer_t &b) { return priority(a) > priority(b); });
+	}
+	if (stats)
+	{
+		const double us = std::chrono::duration<double, std::micro>(Clock::now() - start).count();
+		ri.Printf(PRINT_ALL, "FX_FILL_SELECT|fast=%d candidates=%d selected=%d us=%.3f\n",
+			int(fast), s_numFillLights, selected, us);
+	}
+	for (int i = 0; i < selected; ++i)
+	{
+		const refFxLayer_t &light = s_fillLights[fast ? ranked[i].index : i];
 		dlight_t *dl = R_AddSceneDynamicLight(light.origin, light.radius,
 			light.color[0], light.color[1], light.color[2], qfalse);
 		if (!dl)
@@ -145,6 +179,7 @@ void AddFillLights(const vec3_t viewOrigin)
 		if (light.count == FX_FILL_SKIP_WORLD_DIFFUSE)
 			dl->areaFlags |= FX_SKIP_WORLD_DIFFUSE;
 #endif
+		dl->areaFlags |= FX_FILL_LIGHT;
 		dl->noShadow = light.shadows ? qfalse : qtrue;
 		++s_layerCounts[FX_LAYER_FILL_LIGHT];
 		if (R_DlightCastsShadow(dl))
@@ -354,6 +389,10 @@ void R_FxUpgradesRegister(void)
 	r_fxLightsMax = R_Cvar("r_fxLightsMax", "16", CVAR_ARCHIVE,
 		"Maximum authored EFX fill lights per scene");
 	R_CvarRange(r_fxLightsMax, 0, FX_MAX_FILL_LIGHTS, qtrue);
+	r_fxFillLightFastSelect = R_CvarInt("r_fxFillLightFastSelect", "0", CVAR_CHEAT, 0, 1,
+		"Rank FillLights once and sort only the selected budget");
+	r_fxFillLightSelectStats = R_CvarInt("r_fxFillLightSelectStats", "0", CVAR_CHEAT, 0, 1,
+		"Log CPU selection time and candidate counts for FillLights");
 	r_fxDistortion = R_Cvar("r_fxDistortion", "1", CVAR_ARCHIVE | CVAR_LATCH,
 		"Draw authored EFX Haze and Shockwave primitives; vid_restart");
 	R_CvarRange(r_fxDistortion, 0, 1, qtrue);
