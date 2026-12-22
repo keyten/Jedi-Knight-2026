@@ -1485,6 +1485,9 @@ vec3 g_materialSpecular = vec3(0.0);
 // they never feed lighting and therefore cannot apply the partition twice.
 vec3 g_energyDiffuse = vec3(0.0);
 vec3 g_energySpecular = vec3(0.0);
+#if defined(USE_LIGHTALL_DEBUG)
+vec3 g_modelFillDiffuse = vec3(0.0);
+#endif
 #endif
 
 #if defined(PER_PIXEL_LIGHTING)
@@ -3266,6 +3269,9 @@ struct FPlusLight
 	float halfHeight;	// area lights: along up (line: tube radius)
 	bool fxGridDiffuse;
 	bool skipWorldDiffuse;
+#if defined(USE_LIGHTALL_DEBUG)
+	bool fillLight;
+#endif
 	float sourceRadius;	// point lights only, finite emitter radius in world units
 	int   rtChannel;		// point lights: channel of the traced shadow (r_dlightMode 3), -1 shadow map
 };
@@ -3327,8 +3333,11 @@ FPlusLight FPlusUnpackLight(in int lightIndex, in vec4 t0, in vec4 t1)
 	light.halfWidth = t2.z;
 	light.halfHeight = t2.w;
 	vec4 t4 = light.type == 0.0 ? texelFetch(u_FPlusLights, base + 4) : vec4(0.0);
-	light.fxGridDiffuse = (int(t2.y + 0.5) & 32768) != 0;
+	light.fxGridDiffuse = (light.flags & 65536) != 0;
 	light.skipWorldDiffuse = t4.w > 0.5;
+#if defined(USE_LIGHTALL_DEBUG)
+	light.fillLight = t4.w < -0.5 || t4.w > 1.5;
+#endif
 	light.sourceRadius = t4.y;
 	light.rtChannel = int(t4.z + 0.5) - 1;
 	return light;
@@ -4390,6 +4399,9 @@ vec3 CalcDynamicLightContribution(
 		vec4 spot2;
 		bool fxGridDiffuse;
 		bool skipWorldDiffuse;
+#if defined(USE_LIGHTALL_DEBUG)
+		bool fillLight;
+#endif
 		if (fplus)
 		{
 			int lightIndex = FPlusLightIndex(list.x + k);
@@ -4422,6 +4434,9 @@ vec3 CalcDynamicLightContribution(
 			lightRadius = light.radius;
 			fxGridDiffuse = light.fxGridDiffuse;
 			skipWorldDiffuse = light.skipWorldDiffuse;
+#if defined(USE_LIGHTALL_DEBUG)
+			fillLight = light.fillLight;
+#endif
 			sourceRadius = light.sourceRadius;
 			shadowLayer = light.shadowSlot;
 			rtChannel = light.rtChannel;
@@ -4436,6 +4451,9 @@ vec3 CalcDynamicLightContribution(
 			lightRadius = u_Lights[k].radius;
 			fxGridDiffuse = u_Lights[k].physical.w > 0.5;
 			skipWorldDiffuse = u_Lights[k].physical.z > 0.5;
+#if defined(USE_LIGHTALL_DEBUG)
+			fillLight = u_Lights[k].physical.z < -0.5 || u_Lights[k].physical.z > 1.5;
+#endif
 			sourceRadius = u_Lights[k].physical.x;
 			spot = u_Lights[k].spot;
 			spot2 = u_Lights[k].spot2;
@@ -4460,9 +4478,16 @@ vec3 CalcDynamicLightContribution(
 			liquidLights++;
 		}
 #endif
+#if defined(USE_LIGHTALL_DEBUG)
+		vec3 diffuseBefore = g_energyDiffuse;
+#endif
 		outColor += EvaluateDynamicLight(s, lightOrigin, lightColor, lightRadius, sourceRadius,
 			shadowLayer, rtChannel, spot, spot2, liquidLocal, (skipWorldDiffuse && u_FXVolumetricBase < -1.5) ||
 			(fxGridDiffuse && StationaryFxReceiver()));
+#if defined(USE_LIGHTALL_DEBUG)
+		if (fillLight && g_PBRMaterial.w >= 7.0 && g_PBRMaterial.w <= 8.0)
+			g_modelFillDiffuse += g_energyDiffuse - diffuseBefore;
+#endif
 	}
 	return outColor;
 #endif
@@ -6634,6 +6659,10 @@ void main()
 	// The cubemap provides only an angular distribution. Keep the light-grid
 	// ambient as the energy source; never add the captured world's full light.
 	vec3 diffuseAmbientColor = ambientColor;
+#if defined(USE_LIGHTALL_DEBUG)
+	vec3 modelGrid = diffuseAmbientColor;
+	vec3 modelProjection = vec3(0.0);
+#endif
 #if defined(USE_DIFFUSE_IBL) && defined(USE_LIGHT_VECTOR)
 	vec3 probeIrradiance = vec3(0.0);
 	vec3 directionalFactor = vec3(1.0);
@@ -6667,6 +6696,9 @@ void main()
 		// lobe. The independently sourced reflection, sun and dynamic passes
 		// retain their original inputs.
 		diffuseAmbientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb * AO;
+#if defined(USE_LIGHTALL_DEBUG)
+		modelGrid = diffuseAmbientColor;
+#endif
 #if defined(USE_OBJECT_DIRECT) && !defined(USE_MD3_INSTANCING)
 		float layerMode = u_GridAmbient[0].w;
 		// Full SH remains the fallback. Only replace it for a valid projection.
@@ -6798,6 +6830,9 @@ void main()
 		}
 #endif
 #ifdef USE_LIGHTSCENE_GRID
+#if defined(USE_LIGHTALL_DEBUG)
+		modelProjection = diffuseAmbientColor - modelGrid;
+#endif
 #if defined(USE_SABER_GRID) && !defined(USE_MD3_INSTANCING)
 		if (u_GridMinimum.w == -0.5) diffuseAmbientColor += bladeFill * AO;
 #endif
@@ -7560,6 +7595,23 @@ void main()
 
   #if defined(USE_LIGHTALL_DEBUG)
 	int energyDebugView = int(g_PBRMaterial.w + 0.5);
+	if (energyDebugView >= 5 && energyDebugView <= 9)
+	{
+		// Raw linear lobe values for r_cameraCaptureHDR. Projection is
+		// signed because replacing baked direct can remove light.
+		vec3 debugColor = energyDebugView == 5 ? modelGrid * indirectDiffuse :
+			energyDebugView == 6 ? modelProjection * indirectDiffuse :
+			energyDebugView == 7 ? g_modelFillDiffuse :
+			energyDebugView == 8 ? g_energyDiffuse - ambientDiffuse - g_modelFillDiffuse :
+			g_energySpecular;
+		out_Color = vec4(debugColor, diffuse.a);
+		out_Glow = vec4(0.0);
+    #if defined(USE_SSR) && defined(USE_SPECULARMAP)
+		out_SSRSpecular = vec4(0.0);
+		out_SSRCubemap.rgb = vec3(0.0);
+    #endif
+		return;
+	}
 	if (energyDebugView >= 1 && energyDebugView <= 4)
 	{
 		vec3 debugColor = energyDebugView == 1 ? g_energyDiffuse :

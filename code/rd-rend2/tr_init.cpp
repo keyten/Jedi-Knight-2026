@@ -625,6 +625,7 @@ cvar_t  *r_autoPBRRoughness;
 cvar_t  *r_diffuseBRDF;
 cvar_t  *r_brdfEnergyCompensation;
 cvar_t  *r_pbrEnergyDebug;
+cvar_t  *r_lightSceneModelDebug;
 cvar_t  *r_specularAA;
 cvar_t  *r_specularAAStrength;
 cvar_t  *r_specularAAMaxAdded;
@@ -3024,6 +3025,8 @@ void R_Register( void )
 	R_CvarRange( r_brdfEnergyCompensation, 0, 1, qtrue );
 	r_pbrEnergyDebug = R_Cvar( "r_pbrEnergyDebug", "0", CVAR_CHEAT, "PBR energy debug view: 1 diffuse, 2 specular, 3 total, 4 unreflected white-furnace energy (old/new: r_brdfEnergyCompensationCompare 1)");
 	R_CvarRange(r_pbrEnergyDebug, 0, 4, qtrue);
+	r_lightSceneModelDebug = R_CvarInt("r_lightSceneModelDebug", "0", CVAR_CHEAT, 0, 6,
+		"Model lighting audit: 1 grid diffuse, 2 signed projection correction, 3 FillLight diffuse, 4 other direct diffuse, 5 specular, 6 normal frame with diagnostics compiled");
 	r_specularAA = R_Cvar( "r_specularAA", "0", CVAR_ARCHIVE | CVAR_LATCH, "Derivative and normal-mip variance filtering for GGX specular; vid_restart to compile it in" );
 	R_CvarRange( r_specularAA, 0, 1, qtrue );
 	r_specularAAStrength = R_Cvar( "r_specularAAStrength", "0.15", CVAR_ARCHIVE, "Specular AA normal variance scale (0..0.25)" );

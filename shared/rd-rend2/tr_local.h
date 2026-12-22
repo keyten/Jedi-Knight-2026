@@ -756,6 +756,7 @@ extern cvar_t  *r_autoPBRRoughness;
 extern cvar_t  *r_diffuseBRDF;
 extern cvar_t  *r_brdfEnergyCompensation;
 extern cvar_t  *r_pbrEnergyDebug;
+extern cvar_t  *r_lightSceneModelDebug;
 extern cvar_t  *r_specularAA;
 extern cvar_t  *r_specularAAStrength;
 extern cvar_t  *r_specularAAMaxAdded;
@@ -1310,8 +1311,18 @@ enum
 #define LS_WORLD_ONLY 1024
 #define LS_DIRECT 4096
 #define LS_NO_SPEC 8192
-#define FX_GRID_DIFFUSE 32768
+#define FX_GRID_DIFFUSE 65536
 #define FX_SKIP_WORLD_DIFFUSE 16384
+#define FX_FILL_LIGHT 32768
+
+// Keep the existing BSP skip test (packed > 0.5). A negative value
+// marks FillLight on its own and 2 marks FillLight with the BSP skip.
+inline float R_PackDynamicFxFlags(int flags)
+{
+	if (flags & FX_FILL_LIGHT)
+		return (flags & FX_SKIP_WORLD_DIFFUSE) ? 2.0f : -1.0f;
+	return (flags & FX_SKIP_WORLD_DIFFUSE) ? 1.0f : 0.0f;
+}
 
 // Unshadowed local points reuse the projected-shadow field in all three
 // transports. -1, 0 and 1 keep their legacy meanings.

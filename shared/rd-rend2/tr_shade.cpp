@@ -2516,9 +2516,13 @@ static void RB_IterateStagesGeneric(shaderCommands_t *input, const VertexArraysP
 		if (r_pbrDecals->integer && pStage->glslShaderGroup == tr.lightallShader)
 			uniformDataWriter.SetUniformVec2(UNIFORM_DECALMATERIAL, pStage->decalFilter,
 				pStage->decalLit && pStage->decalOriginal ? 1.0f : 0.0f);
-		uniformDataWriter.SetUniformVec4(UNIFORM_PBRMATERIAL,
+		const int modelView = r_lightSceneModelDebug->integer;
+	const bool auditModel = modelView > 0 && modelView <= 5 &&
+		backEnd.currentEntity && backEnd.currentEntity->e.ghoul2;
+	const int energyView = auditModel ? 4 + modelView : r_pbrEnergyDebug->integer;
+	uniformDataWriter.SetUniformVec4(UNIFORM_PBRMATERIAL,
 			(float)pStage->pbrMaterialVersion, (float)r_pbrLegacyRoughness->integer,
-			energyCompensation ? 1.0f : 0.0f, (float)r_pbrEnergyDebug->integer);
+			energyCompensation ? 1.0f : 0.0f, (float)energyView);
 
 		// r_autoPBRDebug: lightall stages show their material, lit stages still
 		// on the vertex lit generic path show up red (generic.glsl)

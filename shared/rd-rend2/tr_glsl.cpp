@@ -4560,7 +4560,7 @@ static bool s_lightallDebug;	// USE_LIGHTALL_DEBUG of every loaded lightall prog
 static bool GLSL_LightallDebugWanted( void )
 {
 	const cvar_t *const views[] = {
-		r_shadowDebug, r_pbrEnergyDebug, r_materialModelDebug, r_specularAADebug,
+		r_shadowDebug, r_pbrEnergyDebug, r_lightSceneModelDebug, r_materialModelDebug, r_specularAADebug,
 		r_spotLightCookieDebug, r_autoPBRDebug, r_autoFoliageDebug, r_leafFlutterDebug,
 		r_emissiveDebug, r_skinSSSDebug,
 		R_SurfaceMaterialDebugActive() ? r_materialClassificationDebug : nullptr,
