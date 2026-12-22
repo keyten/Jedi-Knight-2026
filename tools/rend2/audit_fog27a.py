@@ -76,7 +76,7 @@ def shot(map_name, label, debug=0, isolation=None, wait=16):
     ]
 
 
-def start_map(name, grid_cvars, force, warmup, static_scale):
+def start_map(name, grid_cvars, force_height, force_sun, warmup, static_scale):
     return [
         'r_volumetricFogDebug 0', 'set fx_freeze 0', *apply_case('baseline'),
         f'r_volumetricFogStaticScale {static_scale}', 'r_volumetricFogHeight 0',
@@ -93,7 +93,8 @@ def start_map(name, grid_cvars, force, warmup, static_scale):
         'r_autoExposure', 'r_gameplayAutoExposure', 'r_cameraMode',
         'echo FOG27_CAMERA ' + name, *(['r_volumetricFogCompare 0', 'r_volumetricFogHeight 1',
                                       'r_volumetricFogHeightCompare 0',
-                                      'r_volumetricFogHeightBase auto'] if force else []),
+                                      'r_volumetricFogHeightBase auto'] if force_height else []),
+        *(['r_forceSun 1', 'r_forceSun'] if force_sun else []),
         'cg_draw2D 0', 'cg_drawGun 0', 'cg_thirdPerson 0',
         'god', 'notarget', *camera(name), 'fx_freeze 2', 'r_captureShaderTime 1000',
         f'wait {warmup}', 'echo FOG27_READY ' + name, 'r_lightSceneInfo', 'r_ltcShadowStats',
@@ -141,7 +142,7 @@ def fx_sequence(name):
         if isolation == 3:
             cmds += apply_case('nostatic')
         # The longest particle group in the replay effect lives for up to 2.8 s.
-        cmds += [f'r_volumetricFogLightIsolation {isolation}', 'wait 200', *move,
+        cmds += [f'r_volumetricFogLightIsolation {isolation}', 'wait 400', *move,
                  'fxplay atst/side_alt_explosion 96 18', 'wait 3',
                  f'echo FOG27_SHOT {name} fx-{isolation}', 'viewpos', 'r_vfogLightStats',
                  f'screenshot_tga {name}-fx-{isolation}', 'wait 4']
@@ -233,12 +234,12 @@ def run(args):
         cmds = []
         if args.mode == 'perf':
             cmds += settings(fixed_exp) + start_map(
-                name, grid_cvars, args.force_height, args.warmup, seed['r_volumetricFogStaticScale'])
+                name, grid_cvars, args.force_height, args.force_sun, args.warmup, seed['r_volumetricFogStaticScale'])
             cmds += settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
             cmds += ['com_maxfps', 'com_maxfpsUnfocused', 'com_maxfpsMinimized', 'fixedtime 1', 'wait 24']
             order = ('baseline', 'owner', 'owner', 'baseline', 'baseline', 'owner') if args.paired else (
                 'owner' if args.profile == 'local' else 'baseline',
-            )
+            ) * args.repeats
             for index_in_map, label in enumerate(order, 1):
                 sample = f'{label}-{index_in_map}'
                 cmds += apply_case(label) + relock(name) + [f'wait {args.warmup}', 'r_lightSceneInfo',
@@ -248,7 +249,7 @@ def run(args):
                                                     com_maxfpsMinimized=125))]
         else:
             cmds += settings(fixed_exp) + start_map(
-                name, grid_cvars, args.force_height, args.warmup, seed['r_volumetricFogStaticScale'])
+                name, grid_cvars, args.force_height, args.force_sun, args.warmup, seed['r_volumetricFogStaticScale'])
             if args.mode == 'scout':
                 cmds += shot(name, 'scout')
             else:
@@ -279,9 +280,9 @@ def run(args):
         'STARTF_USESHOWWINDOW': si.dwFlags, 'CREATE_NO_WINDOW': subprocess.CREATE_NO_WINDOW,
         'assets': {str(p): digest(p) for p in pack_files + binaries},
         'seed': seed, 'mode': args.mode, 'profile': args.profile, 'size': args.size,
-        'force_height': args.force_height, 'warmup': args.warmup, 'frames': args.frames,
+        'force_height': args.force_height, 'force_sun': args.force_sun, 'warmup': args.warmup, 'frames': args.frames,
         'commit': args.commit, 'poses': {name: POSES[name] for name in args.maps},
-        'paired': args.paired, 'fx': args.fx, 'cache': str(args.cache) if args.cache else None,
+        'paired': args.paired, 'repeats': args.repeats, 'fx': args.fx, 'cache': str(args.cache) if args.cache else None,
     }
     (out / 'manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     with (out / 'stdout.txt').open('w') as log:
@@ -326,12 +327,18 @@ def main():
     parser.add_argument('--profile', choices=('stock', 'mounted-off', 'rc', 'local'), default='rc')
     parser.add_argument('--size', type=int, nargs=2, default=(640, 360))
     parser.add_argument('--force-height', action='store_true')
+    parser.add_argument('--force-sun', action='store_true', help='Force realtime sun after mapcfg in a separate control')
     parser.add_argument('--paired', action='store_true', help='Six alternating RC baseline/owner samples per map')
     parser.add_argument('--fx', action='store_true', help='Exercise a live, seeded EFX after the series')
     parser.add_argument('--warmup', type=int, default=80)
     parser.add_argument('--frames', type=int, default=320)
+    parser.add_argument('--repeats', type=int, help='Timing repeats for a single profile (default 3, mounted-off 1)')
     parser.add_argument('--timeout', type=int, default=7200)
     args = parser.parse_args()
+    if args.repeats is None:
+        args.repeats = 1 if args.profile == 'mounted-off' else 3
+    if args.repeats < 1 or args.frames < 1 or args.warmup < 1:
+        parser.error('repeats, frames, and warmup must be positive')
     if args.paired and (args.mode, args.profile) != ('perf', 'rc'):
         parser.error('--paired requires --mode perf --profile rc')
     run(args)
