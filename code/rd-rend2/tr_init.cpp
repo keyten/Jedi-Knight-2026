@@ -661,6 +661,7 @@ cvar_t *r_lightSceneObjectSpotPair;
 cvar_t *r_lightSceneGridGuard;
 cvar_t *r_lightSceneGridRefine;
 cvar_t *r_lightSceneGridSparseLevels;
+cvar_t *r_lightSceneGridField;
 cvar_t *r_lightSceneGridDetail;
 cvar_t *r_lightSceneGridHalf;
 cvar_t *r_lightSceneGridRect;
@@ -3081,6 +3082,7 @@ void R_Register( void )
 	r_lightSceneGridRecoveryAudit = R_CvarInt("r_lightSceneGridRecoveryAudit", "0", 0, 0, 6, "Profile recovery per actor (1 counters, 2 alternate recovery, 3 alternate visibility order, 4 alternate search cache, 5 alternate ray cache with work counters, 6 steady work counters)");
 	r_lightSceneGridVisibilityFirst = R_CvarInt("r_lightSceneGridVisibilityFirst", "0", 0, 0, 1, "Cull hidden adaptive nodes with OC01 before collision and reuse identical rays per sample");
 	r_lightSceneGridHalf = R_CvarInt("r_lightSceneGridHalf", "0", CVAR_LATCH, 0, 1, "Allow adaptive SH cells at half and quarter steps");
+	r_lightSceneGridField = R_CvarInt("r_lightSceneGridField", "0", CVAR_LATCH, 0, 1, "Prefer the field/ SH1 and matching object sidecars");
 	r_lightSceneGridDetail = R_CvarInt("r_lightSceneGridDetail", "0", CVAR_LATCH, 0, 1, "Enable support-aware subcells below 8 world units");
 	r_lightSceneGridRefine = R_CvarInt("r_lightSceneGridRefine", "0", CVAR_LATCH, 0, 1, "Use adaptive grid.sh1 over LightScene grid v2");
 	r_lightSceneGridProfile = R_CvarInt("r_lightSceneGridProfile", "0", CVAR_CHEAT, 0, 2, "Buffer grid CPU times until r_lightSceneInfo (2 includes entity IDs)");

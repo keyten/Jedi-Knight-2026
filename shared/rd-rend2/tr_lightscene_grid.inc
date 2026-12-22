@@ -222,9 +222,23 @@ Grid load(const LightScene::Snapshot &s, const world_t &w)
 	}
 	if (relocated && r_lightSceneGridRefine->integer)
 	{
-		try { result.layer = loadLayer(root, digest(json), s, w, result.lookup, result.nodes.size(), r_lightSceneGridSunEdge->integer != 0,
-			r_lightSceneGridSunArea->integer != 0, r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0, r_lightSceneGridHalf->integer != 0); }
-		catch (const std::exception &e) { result.layer.status = e.what(); }
+		auto readLayer = [&](const std::string &folder) {
+			return loadLayer(folder, digest(json), s, w, result.lookup, result.nodes.size(), r_lightSceneGridSunEdge->integer != 0,
+				r_lightSceneGridSunArea->integer != 0, r_lightSceneGridSparseLevels->integer != 0, r_lightSceneGridDetail->integer != 0, r_lightSceneGridHalf->integer != 0);
+		};
+#ifdef REND2_SP
+		if (r_lightSceneGridField->integer) {
+			try {
+				result.layer = readLayer(root+"field/");
+				result.layer.field = !result.layer.nodes.empty();
+			}
+			catch (const std::exception &e) { ri.Printf(PRINT_WARNING, "GridField fallback: %s\n", e.what()); }
+		}
+#endif
+		if (!result.layer.field) {
+			try { result.layer = readLayer(root); }
+			catch (const std::exception &e) { result.layer.status = e.what(); }
+		}
 	}
 	return result;
 }
@@ -237,7 +251,7 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 	const size_t size = header + sizeof(SplitRecord)*(g.nodes.size()+(adaptive ? g.layer.nodes.size() : 0));
 	const bool campaign = adaptive && r_lightSceneObjectDirectCampaign->integer;
 	checkLayer(size <= (campaign ? CampaignSplitBudget : ObjectSplitBudget), "object split exceeds budget");
-	auto raw = readFile(root+(adaptive ? "grid.od2" : "grid.od1"), int(size), true);
+	auto raw = readFile(root+(g.layer.field ? "field/grid.od2" : adaptive ? "grid.od2" : "grid.od1"), int(size), true);
 	if (raw.empty()) {
 		if (adaptive) ri.Printf(PRINT_ALL, "ObjectDirect fallback: missing OD02\n");
 		return;
@@ -290,7 +304,7 @@ void publish(const LightScene::View &view)
 	if (r_lightSceneGridRect->integer && current.layer.scale > 1) {
 		try {
 			const auto root = "maps/"+view->world.map+"/lighting/";
-			auto raw = readFile(root+"grid.rx1",16*1024*1024,true);
+			auto raw = readFile(root+(current.layer.field ? "field/grid.rx1" : "grid.rx1"),16*1024*1024,true);
 			current.rectangle = RectGrid::parse(raw,*view,digest(readFile(root+"grid.json",4096)),
 				current.layer,current.nodes.size()+current.layer.nodes.size());
 			ri.Printf(PRINT_ALL,"GridRect ready source=%d nodes=%d triangles=%d\n",current.rectangle.source,
@@ -305,7 +319,7 @@ void publish(const LightScene::View &view)
 		ri.Printf(PRINT_ALL, "ObjectDirect fallback: adaptive SH has no split residuals\n");
 		return;
 	}
-	if (adaptive && r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16) {
+	if (adaptive && !current.layer.field && r_lightSceneObjectSpotPair->integer && glRefConfig.maxUniformBufferBindings > 16) {
 		const auto root = "maps/" + view->world.map + "/lighting/";
 		try {
 			const auto raw = readFile(root+"grid.od3", int(SparseObjectBudget), true);
@@ -717,6 +731,8 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 	}
 	if (log)
 	{
+		if (g.layer.field && ok)
+			ri.Printf(PRINT_ALL, "GridField receiver %s\n", sun ? "sun" : rect ? "rect" : spot ? "spot" : "full");
 		bool evaluated = r_lightSceneGridGuard->integer && (ok || g.rejected != rejected);
 		ri.Printf(PRINT_ALL, "GridEnd %d %u %u %u %g %g %g %d\n", tr.frameCount, g.styles-styles,
 			g.insufficient-insufficient, g.blocked-blocked, evaluated ? g.legacy : -1.f,
