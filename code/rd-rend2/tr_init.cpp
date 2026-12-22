@@ -654,6 +654,7 @@ cvar_t *r_lightSceneGrid;
 cvar_t *r_lightSceneObjectSunDisk;
 cvar_t *r_lightSceneObjectSpotPCSS;
 cvar_t *r_lightSceneObjectShadowStabilize;
+cvar_t *r_lightSceneDirectLayers;
 cvar_t *r_lightSceneObjectDirect;
 cvar_t *r_lightSceneObjectDirectAdaptive;
 cvar_t *r_lightSceneObjectDirectCampaign;
@@ -3095,6 +3096,7 @@ void R_Register( void )
 	r_lightSceneObjectSunDisk = R_CvarInt("r_lightSceneObjectSunDisk", "0", CVAR_LATCH, 0, 1, "Match object-only PCSS to the LightScene sun diameter");
 	r_lightSceneObjectSpotPCSS = R_CvarInt("r_lightSceneObjectSpotPCSS", "0", CVAR_LATCH, 0, 2, "Object spot penumbra from emitter and blocker depth (1 fast, 2 wide)");
 	r_lightSceneObjectShadowStabilize = R_CvarInt("r_lightSceneObjectShadowStabilize", "0", CVAR_LATCH, 0, 1, "Blend object cascades to baked SH and correct spot receiver slope");
+	r_lightSceneDirectLayers = R_CvarInt("r_lightSceneDirectLayers", "0", CVAR_TEMP, 0, 5, "ObjectDirect experiment: 0 legacy, 1 replace, 2 subtract, 3 restore baked, 4 full SH, 5 covered shadow/lit RGB mask");
 	r_lightSceneObjectDirect = R_CvarInt("r_lightSceneObjectDirect", "0", CVAR_LATCH, 0, 1, "Experiment: replace one split object diffuse source with projected visibility");
 	r_lightSceneObjectDirectCampaign = R_CvarInt("r_lightSceneObjectDirectCampaign", "0", CVAR_LATCH, 0, 1, "Enable OD02 moon, rectangular receivers and 192 MiB campaign files");
 	r_lightSceneObjectDirectAdaptive = R_CvarInt("r_lightSceneObjectDirectAdaptive", "0", CVAR_LATCH, 0, 1, "Allow OD02 projected object diffuse with an adaptive LightScene grid");

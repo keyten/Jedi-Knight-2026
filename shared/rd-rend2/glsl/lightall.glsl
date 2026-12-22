@@ -2882,6 +2882,25 @@ vec3 SpotCookie(in vec3 d, in vec4 spot, in vec4 spot2, in float viewDist)
 	return u_LightCookieParams.y > 0.5 ? cookie.rgb : vec3(cookie.a);
 }
 
+#if defined(USE_OBJECT_DIRECT) && !defined(USE_MD3_INSTANCING)
+struct ObjectProjection
+{
+	bool valid;
+	float coverage;
+	float visibility;
+};
+
+vec3 ObjectDirectDelta(ObjectProjection projection, float mode, vec3 baked, vec3 replacement)
+{
+	if (!projection.valid || projection.coverage <= 0.0) return vec3(0.0);
+	if (mode == 5.0)
+		return projection.coverage * vec3(1.0-projection.visibility, projection.visibility, 0.0);
+	vec3 direct = mode == 2.0 ? vec3(0.0) : mode == 3.0 ? baked : replacement * projection.visibility;
+	return projection.coverage * (direct - baked);
+}
+#endif
+
+
 #if defined(USE_DSHADOWS) || defined(USE_LTC_SHADOWS)
 #define DEPTH_MAX_ERROR 0.0000152587890625
 
@@ -3112,8 +3131,8 @@ float SpotShadow(in sampler2DArrayShadow depthMap, in vec3 position, in int slot
 
 #if defined(USE_OBJECT_DIRECT) && defined(USE_DSHADOWS) && !defined(USE_MD3_INSTANCING)
 // A failed slot or projection is handled by retaining its full baked share.
-bool ProjectObjectSpot(vec3 P, vec3 N, vec3 normal, float viewDistance, mat4 vp, int slot,
-	vec3 origin, vec4 cookieRangeOuter, vec2 innerRadius, inout vec3 rgb, out vec3 dir)
+ObjectProjection ProjectObjectSpot(vec3 P, vec3 N, vec3 normal, float viewDistance, mat4 vp, int slot,
+	vec3 origin, vec4 cookieRangeOuter, vec2 innerRadius, float mode, inout vec3 rgb, out vec3 dir)
 {
 	vec4 clip = vp * vec4(P, 1.0);
 	vec3 delta = origin-P;
@@ -3132,15 +3151,16 @@ bool ProjectObjectSpot(vec3 P, vec3 N, vec3 normal, float viewDistance, mat4 vp,
 	if (dist >= cookieRangeOuter.z || t == 0.0)
 	{
 		rgb = vec3(0.0);
-		return true;
+		return ObjectProjection(mode == 0.0, mode == 0.0 ? 1.0 : 0.0, 1.0);
 	}
 	if (!(clip.w > 0.0 && all(lessThan(abs(clip.xyz), vec3(clip.w))) &&
 		(cookie.z < 0.0 || (u_LightCookieParams.x > 0.5 && !R_CompareOriginal(RC_SPOTCOOKIES)))))
-		return false;
+		return ObjectProjection(false, 0.0, 1.0);
+	float visibility = 1.0;
 	rgb *= t * SpotCookie(-dir, cone, cookie, viewDistance) / (dist*dist+radius*radius);
 #ifdef OBJECT_SPOT_PCSS
-	if (dot(N,dir) > 0.0)
-		rgb *= ObjectSpotVisibility(clip, vp, slot, innerRadius.y, cookieRangeOuter.z, delta, normal);
+	if (mode == 5.0 || dot(N,dir) > 0.0)
+		visibility = ObjectSpotVisibility(clip, vp, slot, innerRadius.y, cookieRangeOuter.z, delta, normal);
 #else
 	float f = cone.w / sqrt(max(1.0-cone.w*cone.w, 1e-6));
 	float bias = min(0.25, dist*0.002);
@@ -3148,9 +3168,14 @@ bool ProjectObjectSpot(vec3 P, vec3 N, vec3 normal, float viewDistance, mat4 vp,
 	float footprint = 2.0*clip.w/(f*float(DSHADOW_MAP_SIZE));
 	bias = min(0.45, footprint*(0.25+0.55*(1.0-abs(dot(normal,dir)))));
 #endif
-	rgb *= SpotShadow(u_ShadowMap2, P+dir*bias, slot, f);
+	visibility = SpotShadow(u_ShadowMap2, P+dir*bias, slot, f);
 #endif
-	return true;
+	// Fade inside the actual frustum, including near/far planes.
+	vec3 edge = 1.0 - abs(clip.xyz / clip.w);
+	float coverage = smoothstep(0.0, 0.02, t) * smoothstep(0.0, 0.02, 1.0-dist/cookieRangeOuter.z)
+		* smoothstep(0.0, 4.0 / float(DSHADOW_MAP_SIZE), min(edge.x, edge.y))
+		* smoothstep(0.0, 0.0001, edge.z);
+	return ObjectProjection(true, mode == 0.0 ? 1.0 : coverage, visibility);
 }
 
 #if defined(USE_OBJECT_SPOT_PAIR)
@@ -3169,16 +3194,19 @@ vec3 ObjectSpotDelta(ObjectSpot spot, vec3 P, vec3 N, vec3 normal, float viewDis
 	if (spot.originSlot.w > -2.0) return vec3(0.0);
 	int slot = int(-2.0-spot.originSlot.w);
 	vec3 rgb = vec3(spot.direct[0].w, spot.direct[1].w, spot.direct[2].w), dir;
-	if (!ProjectObjectSpot(P, N, normal, viewDistance, u_SpotShadowVP[slot], slot,
+	float mode = u_GridAmbient[0].w;
+	ObjectProjection projection = ProjectObjectSpot(P, N, normal, viewDistance, u_SpotShadowVP[slot], slot,
 		spot.originSlot.xyz, vec4(spot.direct[3].w,spot.direct[4].w,spot.direct[5].w,spot.direct[6].w),
-		vec2(spot.direct[7].w,spot.direct[8].w), rgb, dir))
+		vec2(spot.direct[7].w,spot.direct[8].w), mode, rgb, dir);
+	if (!projection.valid)
 		return vec3(0.0);
 	vec3 baked = spot.direct[0].rgb*0.282094792 +
 		0.488602512*(-N.y*spot.direct[1].rgb+N.z*spot.direct[2].rgb-N.x*spot.direct[3].rgb) +
 		1.092548431*(N.x*N.y*spot.direct[4].rgb-N.y*N.z*spot.direct[5].rgb-N.x*N.z*spot.direct[7].rgb) +
 		0.315391565*(3.0*N.z*N.z-1.0)*spot.direct[6].rgb +
 		0.546274215*(N.x*N.x-N.y*N.y)*spot.direct[8].rgb;
-	return rgb*(max(dot(N,dir),0.0)/M_PI)-baked;
+	if (mode == 0.0) return (rgb*projection.visibility)*(max(dot(N,dir),0.0)/M_PI)-baked;
+	return ObjectDirectDelta(projection, mode, baked, rgb*(max(dot(N,dir),0.0)/M_PI));
 }
 #endif
 #endif
@@ -6600,13 +6628,14 @@ void main()
 		// retain their original inputs.
 		diffuseAmbientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb * AO;
 #if defined(USE_OBJECT_DIRECT) && !defined(USE_MD3_INSTANCING)
+		float layerMode = u_GridAmbient[0].w;
 		// Full SH remains the fallback. Only replace it for a valid projection.
-		if (u_GridMinimum.w == -0.5 && u_EmitterProbeParams.w < -0.5)
+		if (u_GridMinimum.w == -0.5 && u_EmitterProbeParams.w < -0.5 && layerMode != 4.0)
 		{
 			vec3 P = u_ViewOrigin - viewDir;
 			vec3 rgb = vec3(u_EmitterSH[0].w, u_EmitterSH[1].w, u_EmitterSH[2].w);
 			vec3 dir = u_EmitterProbeParams.xyz;
-			bool valid = false;
+			ObjectProjection projection = ObjectProjection(false, 0.0, 1.0);
 #ifdef OBJECT_STABLE
 			float directWeight = 1.0;
 #endif
@@ -6618,23 +6647,25 @@ void main()
 				directWeight = sunInfo.objectCoverage;
 #endif
 #if defined(OBJECT_STABLE) || defined(OBJECT_SUN_DISK)
-				rgb *= sunInfo.objectVisibility;
+				projection.visibility = sunInfo.objectVisibility;
 #else
-				rgb *= sunInfo.visibility;
+				projection.visibility = sunInfo.visibility;
 #endif
-				valid = true;
+				projection.valid = true;
+				projection.coverage = sunInfo.objectCoverage;
 			}
 #endif
 #if defined(USE_DSHADOWS)
 			if (u_EmitterProbeParams.w <= -2.0)
 			{
 				int slot = int(-2.0-u_EmitterProbeParams.w);
-				valid = ProjectObjectSpot(P, N, normalize(vertexNormal), length(viewDir), u_SpotShadowVP[slot], slot,
+				projection = ProjectObjectSpot(P, N, normalize(vertexNormal), length(viewDir), u_SpotShadowVP[slot], slot,
 					u_EmitterProbeParams.xyz, vec4(u_EmitterSH[3].w,u_EmitterSH[4].w,u_EmitterSH[5].w,u_EmitterSH[6].w),
-					vec2(u_EmitterSH[7].w,u_EmitterSH[8].w), rgb, dir);
+					vec2(u_EmitterSH[7].w,u_EmitterSH[8].w), layerMode, rgb, dir);
 			}
 #endif
-			if (u_EmitterProbeParams.w == -1.5)
+			// RX01 is a baked correction, not a projected shadow.
+			if (layerMode == 0.0 && u_EmitterProbeParams.w == -1.5)
 			{
 				vec3 R = vec3(u_EmitterSH[3].w, u_EmitterSH[4].w, u_EmitterSH[5].w);
 				vec3 U = vec3(u_EmitterSH[6].w, u_EmitterSH[7].w, u_EmitterSH[8].w);
@@ -6651,34 +6682,46 @@ void main()
 				// Preserve the baked visibility and range attenuation.
 				rgb *= dot(delta,cross(R,U)) < 0.0 ? response/max(total,1e-30) : 0.0;
 				dir = N;
-				valid = true;
+				projection.valid = true;
 			}
-			if (valid)
+			if (projection.valid)
 			{
 				vec3 residual = u_EmitterSH[0].rgb*0.282094792 +
 					0.488602512*(-N.y*u_EmitterSH[1].rgb+N.z*u_EmitterSH[2].rgb-N.x*u_EmitterSH[3].rgb) +
 					1.092548431*(N.x*N.y*u_EmitterSH[4].rgb-N.y*N.z*u_EmitterSH[5].rgb-N.x*N.z*u_EmitterSH[7].rgb) +
 					0.315391565*(3.0*N.z*N.z-1.0)*u_EmitterSH[6].rgb +
 					0.546274215*(N.x*N.x-N.y*N.y)*u_EmitterSH[8].rgb;
-				vec3 replaced = max(vec3(0.0), residual+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
+				if (layerMode > 0.0)
+				{
+					vec3 full = ReflectedEntityLightRaw(N, P.z);
+					vec3 delta = ObjectDirectDelta(projection, layerMode, full-residual,
+						rgb*(max(dot(N,dir),0.0)/M_PI));
+					diffuseAmbientColor = layerMode == 5.0 ? delta :
+						max(vec3(0.0), full+delta) * var_Color.rgb * AO;
+				}
+				else
+				{
+					rgb *= projection.visibility;
+					vec3 replaced = max(vec3(0.0), residual+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
 #ifdef OBJECT_STABLE
-				diffuseAmbientColor = mix(diffuseAmbientColor, replaced, directWeight);
+					diffuseAmbientColor = mix(diffuseAmbientColor, replaced, directWeight);
 #else
-				diffuseAmbientColor = replaced;
+					diffuseAmbientColor = replaced;
 #endif
+				}
 			}
 		}
 #endif
 #if defined(USE_OBJECT_SPOT_PAIR) && defined(USE_DSHADOWS) && !defined(USE_MD3_INSTANCING)
-		if (u_GridMinimum.w == -0.5 && (u_ObjectSpots[0].originSlot.w <= -2.0 || u_ObjectSpots[1].originSlot.w <= -2.0))
+		if (u_GridMinimum.w == -0.5 && layerMode != 4.0 && (u_ObjectSpots[0].originSlot.w <= -2.0 || u_ObjectSpots[1].originSlot.w <= -2.0))
 		{
 			vec3 P = u_ViewOrigin-viewDir;
 			vec3 geometricNormal = normalize(vertexNormal);
 			float viewDistance = length(viewDir);
-			vec3 full = ReflectedEntityLightRaw(N, P.z);
+			vec3 full = layerMode == 5.0 ? vec3(0.0) : ReflectedEntityLightRaw(N, P.z);
 			for (int i = 0; i < 2; ++i)
 				full += ObjectSpotDelta(u_ObjectSpots[i], P, N, geometricNormal, viewDistance);
-			diffuseAmbientColor = max(full,vec3(0.0)) * var_Color.rgb * AO;
+			diffuseAmbientColor = layerMode == 5.0 ? full : max(full,vec3(0.0)) * var_Color.rgb * AO;
 		}
 #endif
 #ifdef USE_LIGHTSCENE_GRID

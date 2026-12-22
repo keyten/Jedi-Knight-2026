@@ -4898,6 +4898,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 		// dlight shadowmaps. Legacy: cube i for light i. Forward+: cube s for
 		// the light owning shadow slot s (r_forwardPlusMaxShadowLights)
 		const bool objectPair = R_ObjectSpotPairActive();
+		const bool reuseObjectSlot = objectPair || r_lightSceneDirectLayers->integer != 0;
 		for (int i = 0; i < 2; ++i) {
 			refdef->objectSpotSlot[i] = -1;
 			refdef->objectSpotIndex[i] = R_ObjectSpotIndex(*refdef, i);
@@ -4914,7 +4915,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 			const int index = refdef->objectSpotIndex[j];
 			if (index < 0) continue;
 			bool scheduled = false;
-			if (objectPair && R_DlightCastsShadow(&refdef->dlights[index])) {
+			if (reuseObjectSlot && R_DlightCastsShadow(&refdef->dlights[index])) {
 				for (int i = 0; i < numShadowCubes; ++i)
 					if (R_ForwardPlusShadowSlotLight(i) == index) {
 						scheduled = true;
@@ -4981,7 +4982,7 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 					if (objectOnly) refdef->objectSpotSlot[object] = i;
 					else {
 						shadowLight->spotShadowSlot = i;
-						if (objectPair)
+						if (reuseObjectSlot)
 							for (int j = 0; j < 2; ++j)
 								if (refdef->objectSpotIndex[j] == lightNum) {
 									refdef->objectSpotSlot[j] = i;

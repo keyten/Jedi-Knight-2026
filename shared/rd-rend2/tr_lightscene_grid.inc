@@ -742,6 +742,8 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		block.gridScale[2] = w.hdrLightGrid ? 1.f : 0.f;
 	}
 	block.gridMinimum[3] = -.5f;
+	// L2 uses RGB only. Keep the mode with this receiver across queued draws.
+	block.gridAmbient[0][3] = float(r_lightSceneDirectLayers->integer);
 	block.gridScale[0] = ent.e.nonNormalizedAxes ? 1.0f : 0.0f;
 	VectorScale(sum[0], .282094792f/total, g.dc);
 	for (int i = 0; i < 3; ++i)

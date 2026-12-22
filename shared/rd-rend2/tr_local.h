@@ -785,6 +785,7 @@ extern cvar_t *r_lightSceneGrid;
 extern cvar_t *r_lightSceneObjectSunDisk;
 extern cvar_t *r_lightSceneObjectSpotPCSS;
 extern cvar_t *r_lightSceneObjectShadowStabilize;
+extern cvar_t *r_lightSceneDirectLayers;
 extern cvar_t *r_lightSceneObjectDirect;
 extern cvar_t *r_lightSceneObjectDirectAdaptive;
 extern cvar_t *r_lightSceneObjectDirectCampaign;
