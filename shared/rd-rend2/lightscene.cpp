@@ -317,12 +317,19 @@ struct Validator {
 				auto entities = yyjson_obj_get(v, "entities");
 				if (yyjson_is_arr(entities) && yyjson_arr_size(entities) <= size_t(scene.world.entities))
 					array(entities, [&](yyjson_val *entry) {
-						int64_t n = yyjson_get_sint(entry);
-						if (yyjson_is_int(entry) && n >= 0 && n < scene.world.entities && remainingIndices > 0)
+						// Decode uses YYJSON_READ_NUMBER_AS_RAW so normal
+						// yyjson integer accessors cannot read the index.
+						if (!yyjson_is_raw(entry) || remainingIndices <= 0) return;
+						try
 						{
-							s.fxBounceEntities.push_back(int(n));
-							--remainingIndices;
+							const double n = integer(entry);
+							if (n >= 0 && n < scene.world.entities)
+							{
+								s.fxBounceEntities.push_back(int(n));
+								--remainingIndices;
+							}
 						}
+						catch (const std::runtime_error &) {} // Optional metadata on older scenes.
 					});
 			}
 			else if (k == "origin") origin(v, s.origin);
