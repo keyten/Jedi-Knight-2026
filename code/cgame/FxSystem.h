@@ -122,7 +122,7 @@ struct SFxHelper
 	void	AddLensWaterEvent( const vec3_t origin, int type, float strength, float radius, int lifeMs );
 	bool	CanAddFxLayer( void );
 	void	AddFxLayer( const refFxLayer_t &layer );
-	void	AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows, bool skipWorldDiffuse );
+	void	AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows, bool skipWorldDiffuse, int runner );
 };
 
 extern SFxHelper	theFxHelper;

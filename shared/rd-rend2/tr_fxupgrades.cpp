@@ -134,6 +134,20 @@ void AddFillLights(const vec3_t viewOrigin)
 		return weight(a) / MAX(16.0f, Distance(a.origin, viewOrigin)) >
 			weight(b) / MAX(16.0f, Distance(b.origin, viewOrigin));
 	});
+#ifdef REND2_SP
+	if (r_lightSceneFxGrid->integer && r_lightSceneGridTrace->integer)
+	{
+		ri.Printf(PRINT_ALL, "FXGrid live frame=%d candidates=%d budget=%d\n",
+			tr.frameCount, s_numFillLights, budget);
+		for (int i = 0; i < s_numFillLights; ++i)
+		{
+			const auto &l = s_fillLights[i];
+			ri.Printf(PRINT_ALL, "FXGrid live %s runner=%d grid=%d origin=%.2f,%.2f,%.2f score=%.5f\n",
+				i < budget ? "selected" : "dropped", l.age, int(R_StationaryFxGridOwns(l)),
+				l.origin[0], l.origin[1], l.origin[2], weight(l)/MAX(16.f, Distance(l.origin, viewOrigin)));
+		}
+	}
+#endif
 	for (int i = 0; i < MIN(budget, s_numFillLights); ++i)
 	{
 		const refFxLayer_t &light = s_fillLights[i];
@@ -146,6 +160,10 @@ void AddFillLights(const vec3_t viewOrigin)
 			dl->areaFlags |= FX_SKIP_WORLD_DIFFUSE;
 #endif
 		dl->noShadow = light.shadows ? qfalse : qtrue;
+#ifdef REND2_SP
+		if (R_StationaryFxGridOwns(light))
+			dl->areaFlags |= FX_GRID_DIFFUSE;
+#endif
 		++s_layerCounts[FX_LAYER_FILL_LIGHT];
 		if (R_DlightCastsShadow(dl))
 			++s_shadowedFillCount;
@@ -383,6 +401,10 @@ void R_FxUpgradesRegister(void)
 }
 
 qboolean R_FxDistortionProgramsWanted(void) { return (qboolean)(r_fxDistortion->integer != 0); }
+#ifdef REND2_SP
+bool R_FillLightsActive() { return FillLightsActive(); }
+#endif
+
 qboolean R_FxParticleProgramsWanted(void) { return (qboolean)(r_fxGpuParticles->integer != 0); }
 
 void RE_AddFxLayer(const refFxLayer_t *input)
@@ -392,6 +414,13 @@ void RE_AddFxLayer(const refFxLayer_t *input)
 	refFxLayer_t layer = *input;
 	switch (layer.type)
 	{
+#ifdef REND2_SP
+	case FX_LAYER_STATIONARY_BEGIN:
+	case FX_LAYER_STATIONARY_LIGHT:
+	case FX_LAYER_STATIONARY_END:
+		R_StationaryFxGridCommand(layer);
+		return;
+#endif
 	case FX_LAYER_FILL_LIGHT:
 		if (!FillLightsActive() || !std::isfinite(layer.radius) || layer.radius <= 0.0f ||
 			!FiniteVector(layer.color) || MAX(layer.color[0], MAX(layer.color[1], layer.color[2])) <= 0.0f)
@@ -404,6 +433,9 @@ void RE_AddFxLayer(const refFxLayer_t *input)
 			if (DistanceSquared(prev.origin, layer.origin) < 0.01f &&
 				DistanceSquared(prev.color, layer.color) < 0.0001f)
 			{
+#ifdef REND2_SP
+				if (prev.age != layer.age) prev.age = 0;
+#endif
 				prev.radius = MAX(prev.radius, layer.radius);
 #ifdef FX_FILL_SKIP_WORLD_DIFFUSE
 				// A coincident unfiltered owner keeps its world contribution.

@@ -726,7 +726,7 @@ private:
 	void	AddPrimitiveToEffect( SEffectTemplate *fx, CPrimitiveTemplate *prim );
 	int		ParseEffect( const char *file, const CGPGroup& base );
 
-	void	CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, vec3_t axis[3], int lateTime, int clientID = -1, int modelNum = -1, int boltNum = -1 );
+	void	CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, vec3_t axis[3], int lateTime, int clientID = -1, int modelNum = -1, int boltNum = -1, int stationaryRunner = 0 );
 	void	CreateEffect( CPrimitiveTemplate *fx, int clientID, int lateTime );
 
 public:
@@ -742,12 +742,17 @@ public:
 
 
 	// Nasty overloaded madness
+	bool mStationaryLightsEnabled = false;
+	int mStationaryEffect[MAX_GENTITIES] = {};
+	vec3_t mStationaryOrigin[MAX_GENTITIES] = {};
+	void RegisterStationaryLights();
+	int StationaryRunner(const gentity_t *ent, int effect) const;
 	void	PlayEffect( int id, vec3_t org, bool isPortal = false );							// uses a default up axis
 	void	PlayEffect( int id, vec3_t org, vec3_t fwd, bool isPortal = false );				// builds arbitrary perp. right vector, does a cross product to define up
-	void	PlayEffect( int id, vec3_t origin, vec3_t axis[3], const int boltInfo=-1, const int entNum=-1, bool isPortal = false, int iLoopTime = false, bool isRelative = false );
+	void	PlayEffect( int id, vec3_t origin, vec3_t axis[3], const int boltInfo=-1, const int entNum=-1, bool isPortal = false, int iLoopTime = false, bool isRelative = false, int stationaryRunner = 0 );
 	void	PlayEffect( const char *file, vec3_t org, bool isPortal = false );					// uses a default up axis
 	void	PlayEffect( const char *file, vec3_t org, vec3_t fwd, bool isPortal = false );		// builds arbitrary perp. right vector, does a cross product to define up
-	void	PlayEffect( const char *file, vec3_t origin, vec3_t axis[3], const int boltInfo, const int entNum, bool isPortal = false, int iLoopTime = false, bool isRelative = false );
+	void	PlayEffect( const char *file, vec3_t origin, vec3_t axis[3], const int boltInfo, const int entNum, bool isPortal = false, int iLoopTime = false, bool isRelative = false, int stationaryRunner = 0 );
 
 	//for muzzle
 	void	PlayEffect( const char *file, int clientID, bool isPortal = false );

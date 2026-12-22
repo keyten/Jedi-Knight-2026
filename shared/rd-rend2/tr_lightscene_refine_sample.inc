@@ -51,7 +51,8 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 
 static float refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
-	bool recover = false, bool first = false, const float *lattice = nullptr, bool *recovered = nullptr)
+	bool recover = false, bool first = false, const float *lattice = nullptr, bool *recovered = nullptr,
+	float (*fxSum)[3] = nullptr)
 {
 	if (!lattice) lattice = origin;
 	float selected = total >= .25f ? 0 : -1;
@@ -125,6 +126,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 		}
 		ObjectResidual interpolated{};
 		float fine[9][3]{}, fineResidual[9][3]{}, support = 0, disk[4]{};
+		ObjectResidual fineFx{};
 		ObjectResidual fineDirect[2];
 		if (pair) memset(fineDirect, 0, sizeof(fineDirect));
 		const auto &sun = g.layer.sun;
@@ -206,6 +208,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 				for (int j = 0; j < 9; ++j)
 					VectorMA(fineResidual[j], weight, g.split[index].sh[j], fineResidual[j]);
 			if (gain>0) RectGrid::accumulate(g.rectangle,uint32_t(index),weight,interpolated);
+			if (fxSum) g.fx.add(index, weight, fineFx.sh);
 			if (pair) pair->add(uint32_t(index), weight, fineDirect);
 		}
 		const bool coarse = total >= .25f;
@@ -262,6 +265,10 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 			for (int j = 0; j < 9; ++j)
 				for (int c = 0; c < 3; ++c)
 					residual[j][c] = factor*residual[j][c]+alpha*fineResidual[j][c];
+		if (fxSum)
+			for (int j = 0; j < 9; ++j)
+				for (int c = 0; c < 3; ++c)
+					fxSum[j][c] = factor*fxSum[j][c]+alpha*fineFx.sh[j][c];
 		if (pair) pair->blend(factor, alpha, fineDirect);
 		total = support;
 		selected = h;

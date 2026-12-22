@@ -815,6 +815,112 @@ static void ReportPlayEffectError(int id)
 // Return:
 //	none
 //------------------------------------------------------
+// Only unaddressable world runners are permanent. Scripted, attachable and
+// switchable effects keep their normal event lifetime and direct lighting.
+static bool StationaryRunnerEligible(const gentity_t &ent)
+{
+	if (!ent.inuse || !ent.classname || Q_stricmp(ent.classname, "fx_runner") ||
+		!ent.fxFile || ent.targetname || ent.target2 || ent.s.isPortalEnt ||
+		(ent.spawnflags & 3) || ent.nextthink <= 0 ||
+		ent.s.pos.trType != TR_STATIONARY || ent.s.apos.trType != TR_STATIONARY)
+		return false;
+	for (const char *script : ent.behaviorSet)
+		if (script && *script) return false;
+	return true;
+}
+
+int CFxScheduler::StationaryRunner(const gentity_t *ent, int effect) const
+{
+	if (!mStationaryLightsEnabled || !ent || !StationaryRunnerEligible(*ent))
+		return 0;
+	const int num = ent->s.number;
+	return unsigned(num) < MAX_GENTITIES && mStationaryEffect[num] == effect &&
+		VectorCompare(ent->s.pos.trBase, mStationaryOrigin[num]) ? num + 1 : 0;
+}
+
+void CFxScheduler::RegisterStationaryLights()
+{
+	vmCvar_t mode{};
+	cgi_Cvar_Register(&mode, "r_lightSceneFxGrid", "0", CVAR_ARCHIVE | CVAR_LATCH);
+	mStationaryLightsEnabled = mode.integer != 0 && theFxHelper.CanAddFxLayer();
+	if (!mStationaryLightsEnabled) return;
+	memset(mStationaryEffect, 0, sizeof(mStationaryEffect));
+
+	refFxLayer_t command{};
+	command.type = FX_LAYER_STATIONARY_BEGIN;
+	theFxHelper.AddFxLayer(command);
+	int runners = 0, unsupported = 0;
+	const auto fixed = [](const CFxRange &r) { return r.GetMin() == r.GetMax(); };
+	for (int i = 0; i < MAX_GENTITIES; ++i)
+	{
+		const auto &ent = g_entities[i];
+		if (!StationaryRunnerEligible(ent)) continue;
+		++runners;
+		const int id = RegisterEffect(ent.fxFile);
+		if (id <= 0 || id >= FX_MAX_EFFECTS) continue;
+		const auto &fx = mEffectTemplates[id];
+		const CPrimitiveTemplate *light = nullptr;
+		for (int j = 0; j < fx.mPrimitiveCount; ++j)
+		{
+			const auto *prim = fx.mPrimitives[j];
+			if (prim->mType != FillLight) continue;
+			if (light) { light = nullptr; break; }
+			light = prim;
+		}
+		if (!light) continue;
+		// These primitives are created synchronously and overlap consecutive
+		// events. Variable range, placement, timing and nested emitters stay live.
+		const int curves = FX_SIZE_LINEAR | FX_SIZE_PARM_MASK | FX_SIZE_RAND |
+			FX_RGB_PARM_MASK | FX_RGB_RAND;
+		if ((light->mFlags & (curves | FX_RELATIVE)) ||
+			(light->mSpawnFlags & ~FX_CHEAP_ORG_CALC) ||
+			light->mSpawnCount.GetMin() != 1 || light->mSpawnCount.GetMax() != 1 ||
+			light->mSpawnDelay.GetMin() != 0 || light->mSpawnDelay.GetMax() != 0 ||
+			light->mLife.GetMin() < ent.delay + ent.random ||
+			!fixed(light->mSizeStart) || !fixed(light->mOrigin1X) ||
+			!fixed(light->mOrigin1Y) || !fixed(light->mOrigin1Z) ||
+			(ent.target && !(light->mSpawnFlags & FX_CHEAP_ORG_CALC)))
+		{
+			++unsupported;
+			continue;
+		}
+
+		command = {};
+		command.type = FX_LAYER_STATIONARY_LIGHT;
+		command.age = i + 1;
+		command.radius = light->mSizeStart.GetMin();
+		vec3_t offset = {light->mOrigin1X.GetMin(), light->mOrigin1Y.GetMin(), light->mOrigin1Z.GetMin()};
+		if (!(light->mSpawnFlags & FX_CHEAP_ORG_CALC))
+		{
+			vec3_t forward, right, up, unused;
+			AngleVectors(ent.s.angles, forward, nullptr, nullptr);
+			MakeNormalVectors(forward, right, unused);
+			CrossProduct(forward, right, up);
+			VectorScale(forward, offset[0], command.origin);
+			VectorMA(command.origin, offset[1], right, command.origin);
+			VectorMA(command.origin, offset[2], up, command.origin);
+			VectorCopy(command.origin, offset);
+		}
+		VectorCopy(ent.s.pos.trBase, command.dir); // runner origin for comparing authored bounce provenance
+		VectorAdd(ent.s.pos.trBase, offset, command.origin);
+		const auto mean = [](const CFxRange &r) { return r.GetVal(.5f); };
+		VectorSet(command.color, mean(light->mRedStart), mean(light->mGreenStart), mean(light->mBlueStart));
+		if (light->mFlags & FX_RGB_LINEAR)
+		{
+			vec3_t end = {mean(light->mRedEnd), mean(light->mGreenEnd), mean(light->mBlueEnd)};
+			VectorAdd(command.color, end, command.color);
+			VectorScale(command.color, .5f, command.color);
+		}
+		mStationaryEffect[i] = ent.fxID;
+		VectorCopy(ent.s.pos.trBase, mStationaryOrigin[i]);
+		theFxHelper.AddFxLayer(command);
+	}
+	command = {};
+	command.type = FX_LAYER_STATIONARY_END;
+	theFxHelper.AddFxLayer(command);
+	Com_Printf("FXGrid runners=%d unsupportedFill=%d\n", runners, unsupported);
+}
+
 void CFxScheduler::PlayEffect( int id, vec3_t origin, bool isPortal )
 {
 	vec3_t	axis[3];
@@ -862,7 +968,7 @@ void CFxScheduler::PlayEffect( int id, vec3_t origin, vec3_t forward, bool isPor
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::PlayEffect( const char *file, vec3_t origin, vec3_t axis[3], const int boltInfo, const int entNum, bool isPortal, int iLoopTime, bool isRelative )
+void CFxScheduler::PlayEffect( const char *file, vec3_t origin, vec3_t axis[3], const int boltInfo, const int entNum, bool isPortal, int iLoopTime, bool isRelative, int stationaryRunner )
 {
 	char	sfile[MAX_QPATH];
 
@@ -884,7 +990,7 @@ void CFxScheduler::PlayEffect( const char *file, vec3_t origin, vec3_t axis[3], 
 	}
 #endif
 
-	PlayEffect( mEffectIDs[sfile], origin, axis, boltInfo, entNum, isPortal, iLoopTime, isRelative );
+	PlayEffect( mEffectIDs[sfile], origin, axis, boltInfo, entNum, isPortal, iLoopTime, isRelative, stationaryRunner );
 }
 
 //------------------------------------------------------
@@ -1320,7 +1426,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, int clientID, int delay
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::PlayEffect( int id, vec3_t origin, vec3_t axis[3], const int boltInfo, const int entNum, bool isPortal, int iLoopTime, bool isRelative )
+void CFxScheduler::PlayEffect( int id, vec3_t origin, vec3_t axis[3], const int boltInfo, const int entNum, bool isPortal, int iLoopTime, bool isRelative, int stationaryRunner )
 {
 	SEffectTemplate			*fx;
 	CPrimitiveTemplate		*prim;
@@ -1426,7 +1532,7 @@ void CFxScheduler::PlayEffect( int id, vec3_t origin, vec3_t axis[3], const int 
 				}
 				else
 				{
-					CreateEffect( prim, origin, axis, -delay );
+					CreateEffect( prim, origin, axis, -delay, -1, -1, -1, stationaryRunner );
 				}
 			}
 			else
@@ -1687,7 +1793,7 @@ void CFxScheduler::AddScheduledEffects( bool portal )
 // Return:
 //	none
 //------------------------------------------------------
-void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, vec3_t axis[3], int lateTime, int clientID, int modelNum, int boltNum )
+void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, vec3_t axis[3], int lateTime, int clientID, int modelNum, int boltNum, int stationaryRunner )
 {
 	FxPhysical::SourceTracker::Scope primitiveSourceScope(theFxHelper.mPhysicalSources, FX_SourceForPrimitive(fx));
 	vec3_t	org, org2, temp,
@@ -2135,7 +2241,7 @@ void CFxScheduler::CreateEffect( CPrimitiveTemplate *fx, const vec3_t origin, ve
 			// offset from it
 			if ( light && fx->mType == FillLight )
 			{
-				light->SetFill( fx->mFillShadows );
+				light->SetFill( fx->mFillShadows, stationaryRunner );
 				if ( flags & FX_RELATIVE )
 					light->AttachToClient( clientID, modelNum, boltNum, org );
 			}

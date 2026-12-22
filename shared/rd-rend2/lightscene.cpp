@@ -310,6 +310,21 @@ struct Validator {
 				identifier(s.id);
 				require(scene.byId.emplace(s.id, scene.sources.size()-1).second, "duplicate ID");
 			}
+			else if (k == "efxBounce")
+			{
+				// Optional provenance for avoiding a second reflection. The
+				// effect path here can predate the active ENT/VFS replacement.
+				auto entities = yyjson_obj_get(v, "entities");
+				if (yyjson_is_arr(entities) && yyjson_arr_size(entities) <= size_t(scene.world.entities))
+					array(entities, [&](yyjson_val *entry) {
+						int64_t n = yyjson_get_sint(entry);
+						if (yyjson_is_int(entry) && n >= 0 && n < scene.world.entities && remainingIndices > 0)
+						{
+							s.fxBounceEntities.push_back(int(n));
+							--remainingIndices;
+						}
+					});
+			}
 			else if (k == "origin") origin(v, s.origin);
 			else if (k == "emitter") emitter(v, s);
 			else if (k == "colorY1") s.colorY1 = color(v);
