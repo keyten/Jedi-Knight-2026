@@ -1922,16 +1922,26 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	{
 		const int maxShadowed = Com_Clampi(0, 4, r_volumetricSelfShadowMaxLights->integer);
 		float best[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+		const int firstHybrid = numLights - hybridLights;
+		int firstSlot = 0;
 		for ( int n = 0; n < numLights; n++ )
 		{
+			// Hybrid lights were appended after the original records. They can
+			// use spare marches without changing the visibility of those records.
+			if (n == firstHybrid)
+				while (firstSlot < maxShadowed && best[firstSlot] > 0.0f)
+					++firstSlot;
+			if (firstSlot == maxShadowed)
+				break;
 			const float *t = lightData[n * FROXEL_LIGHT_TEXELS];
 			const float radius = t[3];
 			const float luminance = 0.2126f * t[4] + 0.7152f * t[5] + 0.0722f * t[6];
 			const float dist = Q_max(Distance(t, view->ori.origin), 0.25f * radius);
-			const float score = luminance * radius * radius / Q_max(dist * dist, 1.0f);
+			const float strength = n >= firstHybrid ? luminance * fogScale[n] : luminance;
+			const float score = strength * radius * radius / Q_max(dist * dist, 1.0f);
 			if ( score <= 0.0f )
 				continue;
-			for ( int k = 0; k < maxShadowed; k++ )
+			for ( int k = firstSlot; k < maxShadowed; k++ )
 			{
 				if ( score > best[k] )
 				{
