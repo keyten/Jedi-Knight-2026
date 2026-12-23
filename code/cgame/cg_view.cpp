@@ -2564,11 +2564,14 @@ void CG_DrawActiveFrame( int serverTime, stereoFrame_t stereoView ) {
 		}
 	}
 
+	const bool updateLiveLights = theFxScheduler.BeginLiveLights();
 	if ( !cg.hyperspace && fx_freeze.integer<2 )
 	{
 		//Add all effects
 		theFxScheduler.AddScheduledEffects( false );
 	}
+
+	if (updateLiveLights) theFxScheduler.EndLiveLights();
 
 	// finish up the rest of the refdef
 	if ( cg.testModelEntity.hModel ) {

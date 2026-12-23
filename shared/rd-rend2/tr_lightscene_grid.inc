@@ -55,7 +55,14 @@ struct Stats {
 
 #include "tr_lightscene_fxgrid.inc"
 
+#ifdef REND2_SP
+#include "tr_lightscene_livefx.inc"
+#endif
+
 struct Grid : Stats {
+#ifdef REND2_SP
+	LiveFxGrid liveFx;
+#endif
 	StationaryFxGrid fx;
 	LowerBoundary lowerBoundary;
 	Layer layer;
@@ -76,6 +83,7 @@ Grid current;
 
 #ifdef REND2_SP
 #include "tr_lightscene_fxgrid_build.inc"
+#include "tr_lightscene_livefx_update.inc"
 #endif
 
 // Delayed CPU capture. Do not format strings or grow containers while sampling.
@@ -325,7 +333,7 @@ static void publishSet(const LightScene::View &view, bool pilots)
 	const bool pilot = !pilotPath(current).empty();
 	bool needOcclusion = !current.layer.nodes.empty();
 #ifdef REND2_SP
-	needOcclusion |= r_lightSceneFxGrid->integer != 0;
+	needOcclusion |= r_lightSceneFxGrid->integer || r_lightSceneLiveFxGrid->integer;
 #endif
 	if (r_lightSceneGridOcclusion->integer && needOcclusion) {
 		try {
@@ -450,6 +458,9 @@ void report()
 		}
 		captured = 0;
 	}
+#ifdef REND2_SP
+	reportLiveFx(current.liveFx);
+#endif
 	const auto &g = current;
 	if (r_lightSceneGridRefine->integer)
 		ri.Printf(PRINT_ALL, "GridRefine %s nodes=%u bytes=%u area=%d\n",
@@ -551,7 +562,7 @@ struct SampleTrace {
 };
 
 bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split,
-	SparseObjectSample *pair, SampleTrace &result)
+	SparseObjectSample *pair, SampleTrace &result, bool includeLiveFx = false)
 {
 	auto &g = current;
 	const world_t &w = *tr.world;
@@ -595,10 +606,12 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		fraction[i] = x-cell[i];
 	}
 	const bool probes = w.entityGridL1 && w.entityGridAmbient && R_EntityLightProbesWanted() && !R_CompareOff(RC_ENTITYLIGHTGRID);
-	float fxSum[9][3]{};
 #ifdef REND2_SP
-	const bool sampleFx = lattice == origin && !g.fx.values.empty() && R_FillLightsActive();
+	const bool useLiveFx = includeLiveFx && !g.liveFx.nodes.empty();
+	FxGridBlend fxSum(useLiveFx ? &g.liveFx.nodes : nullptr);
+	const bool sampleFx = lattice == origin && (useLiveFx || !g.fx.values.empty()) && R_FillLightsActive();
 #else
+	FxGridBlend fxSum;
 	constexpr bool sampleFx = false;
 #endif
 	float residual[9][3]{}, sum[9][3]{}, total = 0, legacy = 0, valid = 0;
@@ -673,14 +686,14 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 			for (int k = 0; k < 9; ++k)
 				for (int c = 0; c < 3; ++c)
 					residual[k][c] += weight*g.split[g.lookup[index]].sh[k][c];
-		if (sampleFx) g.fx.add(g.lookup[index], weight, fxSum);
+		if (sampleFx) fxSum.add(g.fx, g.lookup[index], weight);
 		if (pair) pair->add(g.lookup[index], weight, pair->direct);
 		total += weight;
 		result.base = total;
 	}
 	result.step = total >= result.minSupport ? 0 : -1;
 	if (blend<1 && !g.layer.nodes.empty()) result.step = refine(g, w, origin, sum, total, log, split ? residual : nullptr,
-		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice, &result.recovery, sampleFx ? fxSum : nullptr);
+		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice, &result.recovery, sampleFx ? &fxSum : nullptr);
 	result.refined = result.support = total;
 	if (audit) {
 		result.legacyWeight = valid;
@@ -739,12 +752,18 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		else legacy = R_StaticGridEnergy(ent);
 		if (!guard(g, ent, key, origin, legacy, reconstructed, total)) return stop("energy-guard");
 	}
-	if (sampleFx && VectorLengthSquared(fxSum[0]) > 0.f)
+	if (sampleFx && VectorLengthSquared(fxSum.sh[0]) > 0.f)
 	{
 		static constexpr int order[] = {0,-2,3,-1,4,-5,6,-7,8};
 		for (int k = 0; k < 9; ++k)
-			VectorScale(fxSum[abs(order[k])], (order[k]<0 ? -1.f : 1.f)/total, block.fxGridSH[k]);
+			VectorScale(fxSum.sh[abs(order[k])], (order[k]<0 ? -1.f : 1.f)/total, block.fxGridSH[k]);
+		block.fxGridSH[1][3] = float(fxSum.owners & 65535u);
+		block.fxGridSH[2][3] = float(fxSum.owners >> 16);
+		block.fxGridSH[3][3] = fxSum.stationary ? 1.f : 0.f;
 		block.fxGridSH[0][3] = 1.f;
+		if (log && fxSum.owners)
+			ri.Printf(PRINT_ALL, "LiveFXGrid receiver frame=%d mask=%08x step=%.3f\n",
+				tr.frameCount, unsigned(fxSum.owners), result.step);
 		if (log) ri.Printf(PRINT_ALL, "FXGrid sample %d step=%.3f dc=%.6g %.6g %.6g\n",
 			tr.frameCount, result.step, block.fxGridSH[0][0]*.282094792f,
 			block.fxGridSH[0][1]*.282094792f, block.fxGridSH[0][2]*.282094792f);
@@ -918,6 +937,61 @@ static void packObjectSpot(vec4_t params, vec4_t (&sh)[9], const LightScene::Sna
 }
 
 #ifdef REND2_SP
+void R_LiveFxGridCommand(const refFxLayer_t &layer)
+{
+	if (!r_lightSceneLiveFxGrid->integer) return;
+	auto &grid = SceneGrid::current;
+	auto &live = grid.liveFx;
+	try
+	{
+		switch (layer.type)
+		{
+		case FX_LAYER_LIVE_GRID_RESET:
+			SceneGrid::prepareLiveFx(grid);
+			break;
+		case FX_LAYER_LIVE_GRID_BEGIN:
+			if (!live.ready) break;
+			live.pending = layer.life;
+			live.incoming.clear();
+			break;
+		case FX_LAYER_LIVE_GRID_LIGHT:
+			if (live.pending >= 0 && layer.age && layer.age <= MAX_GENTITIES &&
+				live.incoming.size() < MAX_GENTITIES+256 && layer.radius >= 1.f && layer.radius <= 512.f &&
+				VectorLengthSquared(layer.origin) < 1e12f && layer.color[0] >= 0.f &&
+				layer.color[1] >= 0.f && layer.color[2] >= 0.f &&
+				layer.color[0] <= 64.f && layer.color[1] <= 64.f && layer.color[2] <= 64.f &&
+				VectorLengthSquared(layer.color) > 0.f && R_FillLightsActive())
+				live.incoming.push_back(layer);
+			break;
+		case FX_LAYER_LIVE_GRID_END:
+			if (live.pending >= 0 && live.pending == layer.life) SceneGrid::updateLiveFx(grid);
+			break;
+		default:
+			break;
+		}
+	}
+	catch (const std::bad_alloc &)
+	{
+		live = {};
+		ri.Printf(PRINT_WARNING, "LiveFXGrid memory budget exhausted; retained Forward+ lighting\n");
+	}
+}
+
+int R_LiveFxGridOwner(const refFxLayer_t &layer, const refdef_t &view)
+{
+	const auto &live = SceneGrid::current.liveFx;
+	if (!layer.age || r_lightSceneLiveFxGrid->integer != 1 || live.time != view.time ||
+		view.rdflags & (RDF_SKYBOXPORTAL | RDF_NOWORLDMODEL)) return 0;
+	for (unsigned i = 0; i < live.sources.size(); ++i)
+	{
+		const auto &source = live.sources[i];
+		if (source.light.age == layer.age && !source.hits.empty() && source.light.radius == layer.radius &&
+			(layer.age > 0 || VectorCompare(source.light.origin, layer.origin)))
+			return int(i)+1;
+	}
+	return 0;
+}
+
 void R_StationaryFxGridCommand(const refFxLayer_t &layer)
 {
 	if (!r_lightSceneFxGrid->integer) return;
@@ -1004,7 +1078,12 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 			}
 	}
 	SceneGrid::SampleTrace result;
-	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect, pairSample, result);
+	#ifdef REND2_SP
+	const bool liveFx = g.liveFx.time == scene.time && !(scene.rdflags & RDF_SKYBOXPORTAL);
+#else
+	constexpr bool liveFx = false;
+#endif
+	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect, pairSample, result, liveFx);
 	liveStyleFallback = result.liveStyle && SceneGrid::authoritativePolicy();
 	if (ok && pairSample) {
 		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;

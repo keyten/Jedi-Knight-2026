@@ -3693,7 +3693,8 @@ static void RB_UpdateLightsConstants(gpuFrame_t *frame, const trRefdef_t *refdef
 		VectorSet4(lightData->physical, dlight->emitterRadius,
 			(float)(R_RtShadowsLightChannel(lightIndexes[i]) + 1),
 			R_PackDynamicFxFlags(dlight->areaFlags),
-			(dlight->areaFlags & FX_GRID_DIFFUSE) ? 1.0f : 0.0f);
+			(dlight->areaFlags & FX_GRID_DIFFUSE) ? -1.0f :
+				float((dlight->areaFlags & FX_LIVE_GRID_MASK) >> FX_LIVE_GRID_SHIFT));
 	}
 	// spot shadow views of this scene, by shadow slot (R_GatherFrameViews)
 	for (int i = 0; i < refdef->num_dlights; ++i)

@@ -1048,7 +1048,7 @@ void CG_EntityEvent( centity_t *cent, vec3_t position ) {
 				else
 				{
 					theFxScheduler.PlayEffect( s, cent->lerpOrigin, axis, -1, -1, portalEnt, 0, false,
-						portalEnt ? 0 : theFxScheduler.StationaryRunner(cent->gent, es->eventParm) );
+						portalEnt ? 0 : theFxScheduler.GridRunner(cent->gent, es->eventParm) );
 				}
 			}
 		}

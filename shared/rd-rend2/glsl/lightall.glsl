@@ -3267,7 +3267,7 @@ struct FPlusLight
 	int   flags;		// area lights: AREALIGHT_*; point lights: cookie layer (-1 none)
 	float halfWidth;	// area lights: along right (line: half length)
 	float halfHeight;	// area lights: along up (line: tube radius)
-	bool fxGridDiffuse;
+	int fxGridSlot;
 	bool skipWorldDiffuse;
 #if defined(USE_LIGHTALL_DEBUG)
 	bool fillLight;
@@ -3333,7 +3333,7 @@ FPlusLight FPlusUnpackLight(in int lightIndex, in vec4 t0, in vec4 t1)
 	light.halfWidth = t2.z;
 	light.halfHeight = t2.w;
 	vec4 t4 = light.type == 0.0 ? texelFetch(u_FPlusLights, base + 4) : vec4(0.0);
-	light.fxGridDiffuse = (light.flags & 65536) != 0;
+	light.fxGridSlot = (light.flags & 65536) != 0 ? -1 : ((light.flags >> 17) & 63);
 	light.skipWorldDiffuse = t4.w > 0.5;
 #if defined(USE_LIGHTALL_DEBUG)
 	light.fillLight = t4.w < -0.5 || t4.w > 1.5;
@@ -4297,10 +4297,22 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 }
 #endif
 
-bool StationaryFxReceiver()
+bool FxGridReceiver()
 {
 #if defined(USE_LIGHT_VECTOR) && !defined(USE_MD3_INSTANCING)
 	return u_FxGridSH[0].w > 0.5;
+#else
+	return false;
+#endif
+}
+
+bool FxGridOwnsDiffuse(int slot)
+{
+#if defined(USE_LIGHT_VECTOR) && !defined(USE_MD3_INSTANCING)
+	if (slot == 0 || !FxGridReceiver()) return false;
+	if (slot < 0) return u_FxGridSH[3].w > 0.5;
+	uint owners = uint(u_FxGridSH[1].w) | (uint(u_FxGridSH[2].w) << 16u);
+	return (owners & (1u << uint(slot - 1))) != 0u;
 #else
 	return false;
 #endif
@@ -4397,7 +4409,7 @@ vec3 CalcDynamicLightContribution(
 		int rtChannel = -1;
 		vec4 spot;
 		vec4 spot2;
-		bool fxGridDiffuse;
+		int fxGridSlot;
 		bool skipWorldDiffuse;
 #if defined(USE_LIGHTALL_DEBUG)
 		bool fillLight;
@@ -4432,7 +4444,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = light.origin;
 			lightColor = light.color;
 			lightRadius = light.radius;
-			fxGridDiffuse = light.fxGridDiffuse;
+			fxGridSlot = light.fxGridSlot;
 			skipWorldDiffuse = light.skipWorldDiffuse;
 #if defined(USE_LIGHTALL_DEBUG)
 			fillLight = light.fillLight;
@@ -4449,7 +4461,7 @@ vec3 CalcDynamicLightContribution(
 			lightOrigin = u_Lights[k].origin.xyz;
 			lightColor = u_Lights[k].color;
 			lightRadius = u_Lights[k].radius;
-			fxGridDiffuse = u_Lights[k].physical.w > 0.5;
+			fxGridSlot = int(u_Lights[k].physical.w);
 			skipWorldDiffuse = u_Lights[k].physical.z > 0.5;
 #if defined(USE_LIGHTALL_DEBUG)
 			fillLight = u_Lights[k].physical.z < -0.5 || u_Lights[k].physical.z > 1.5;
@@ -4483,7 +4495,7 @@ vec3 CalcDynamicLightContribution(
 #endif
 		outColor += EvaluateDynamicLight(s, lightOrigin, lightColor, lightRadius, sourceRadius,
 			shadowLayer, rtChannel, spot, spot2, liquidLocal, (skipWorldDiffuse && u_FXVolumetricBase < -1.5) ||
-			(fxGridDiffuse && StationaryFxReceiver()));
+			FxGridOwnsDiffuse(fxGridSlot));
 #if defined(USE_LIGHTALL_DEBUG)
 		if (fillLight && g_PBRMaterial.w >= 7.0 && g_PBRMaterial.w <= 8.0)
 			g_modelFillDiffuse += g_energyDiffuse - diffuseBefore;
@@ -6936,7 +6948,7 @@ void main()
 		viewDir, NE, diffuse.rgb, specular.rgb, energyCompensation,
 		standardEnergyPartition, viewDiffuseTransmission,
 		averageDiffuseTransmission, materialT, materialMask, vertexNormal);
-	if (StationaryFxReceiver())
+	if (FxGridReceiver())
 	{
 		vec3 fxDiffuse = StationaryFxIrradiance(N) * diffuse.rgb;
 		fxDiffuse *= mix(vec3(1.0), viewDiffuseTransmission, standardEnergyPartition);
