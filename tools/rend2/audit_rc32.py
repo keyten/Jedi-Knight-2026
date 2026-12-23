@@ -175,7 +175,9 @@ def map_script(name, mode, record, resume, perf):
         for i, other in enumerate(CAP_VIEWS[1:], 2):
             commands += shot(f'{label}-view-{i}', other)
         z_step = 24 if mode == 'caps-test' else 1  # CGame samples at z + zoffset + 1.
+        commands += ['r_lightSceneGridTrace 1']
         commands += [f'r_lightSceneInfo {x} {y} {z + z_step}' for x, y, z in CAP_ORIGINS]
+        commands += ['r_lightSceneGridTrace 0']
     if mode == 'rooms':
         for effect in EFFECTS:
             path = f'effects/env/kor_fire_{effect}.efx'
@@ -317,7 +319,7 @@ def inspect_log(log, out, names, mode, data):
                          map_load=re.findall(r'\[map load\] (.*?\d+ ms)', block),
                          cvars=values,
                          shader_errors=[line for line in block.splitlines() if SHADER_ERROR.search(line)],
-                         timing=timings(block),
+                         probes=re.findall(r'Grid probe .*', block), timing=timings(block),
                          screenshot=str(picture) if picture.is_file() else None))
     return dict(maps=rows, problems=problems,
                 shader_errors=[line for line in log.splitlines() if SHADER_ERROR.search(line)])
