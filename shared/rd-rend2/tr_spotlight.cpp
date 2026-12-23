@@ -39,6 +39,7 @@ Cookies / gobos (refSpotLight_t::cookie): tr_lightcookie.cpp.
 */
 
 #include "tr_local.h"
+#include "tr_fogmix.h"
 #include "lightscene_local_math.h"
 
 // wider cones keep the cube faces: a single perspective view past ~120 degrees
@@ -209,6 +210,8 @@ static dlight_t *R_SubmitSpotLight( const refSpotLight_t *light )
 	dlight_t *dl = R_AddSceneDynamicLight(light->origin, light->radius,
 		light->color[0], light->color[1], light->color[2], (light->flags & SPOTLIGHT_ADDITIVE) ? qtrue : qfalse);
 #ifdef SPOTLIGHT_FX_POINT
+	if (dl && (light->flags & (SPOTLIGHT_FX_SOURCE | SPOTLIGHT_FX_POINT | SPOTLIGHT_SKIP_WORLD_DIFFUSE)))
+		dl->areaFlags |= FogFxLight;
 	if (dl && (light->flags & SPOTLIGHT_SKIP_WORLD_DIFFUSE))
 		dl->areaFlags |= FX_SKIP_WORLD_DIFFUSE;
 	if (light->flags & SPOTLIGHT_FX_POINT)
@@ -574,6 +577,8 @@ void R_SpotLightsBeginScene( const refdef_t *fd, int firstSceneDlight )
 		}
 		else
 			dl = R_SubmitSpotLight(&light);
+		if (dl)
+			dl->areaFlags |= FogPlacedLight;
 		if (dl && d.fogFixture)
 		{
 			dl->areaFlags |= FOG_HYBRID_PLACED;

@@ -265,7 +265,46 @@ int fogAudit;
 int fogAuditMuted;
 bool fogSceneOwner;
 int fogProbeFrame = -1;
+int fogProbeInput = -1;
 vec2_t fogProbeCoord;
+
+struct FogInputSetting {
+	const char *suffix, *initial, *help;
+	cvar_t *cv;
+};
+FogInputSetting fogInputs[] = {
+	{"Bsp", "1", "Original BSP light grid, including its classified baked sun"},
+	{"Sh", "0", "Prepared LightScene 27L SH field (zero outside coverage)"},
+	{"Scene", "0", "Direct RC lamps with the Fog channel and their authored fogScale"},
+	{"Accent", "0", "Local 27E artistic pilot, with its own smooth distance limit"},
+	{"Sun", "1", "Independent live sun within validated cascade coverage"},
+	{"Fx", "1", "Live EFX lights, including FillLight"},
+	{"Gameplay", "1", "Other game-submitted dynamic and saber lights"},
+	{"Placed", "0", "Lights placed in the session, including the 27H fixtures"},
+	{"AutoLtc", "0", "Automatic BSP area lights, collected for fog only"},
+	{"Map", "0", "Explicit maps/<map>.arealights.json descriptions"},
+	{"Glow", "0", "Glow material stages"},
+	{"Emissive", "0", "Explicit emitter stages and material descriptions"},
+	{"SurfaceLight", "0", "Standalone compiler surfacelight and its color"},
+	{"Additive", "0", "Intrinsic additive-only material stages"},
+};
+static_assert(ARRAY_LEN(fogInputs) == FogInputCount, "fog input table");
+const char *fogGeometryNames[] = {"World", "Patch", "Brush", "Model"};
+cvar_t *fogMix, *fogShOrder;
+cvar_t *fogGeometry[FogGeometryCount];
+struct FogMixCounts {
+	int candidates, uploaded, budget;
+};
+FogMixCounts fogMixCounts[FogInputCount];
+
+FogInput FogMaterialInput(int flags)
+{
+	const int index = FogInputGlow - 1 + ((flags & FogMaterialMask) >> FogMaterialShift);
+	return index >= FogInputGlow && index <= FogInputAdditive ? FogInput(index) : FogInputCount;
+}
+
+void R_FogMixStatus_f();
+
 
 bool FogUploadCurrent()
 {
@@ -274,6 +313,46 @@ bool FogUploadCurrent()
 		r_volumetricFog->integer == 2 && r_depthPrepass->integer &&
 		r_drawfog->integer && !R_CompareOff(RC_VOLUMETRICFOG);
 }
+}
+
+bool R_FogMixActive() { return fogMix && fogMix->integer == 1; }
+float R_FogMixGain(FogInput input)
+{
+	if (!R_FogMixActive() || input < 0 || input >= FogInputCount)
+		return 0.f;
+	const float gain = fogInputs[input].cv->value;
+	return std::isfinite(gain) ? Q_max(0.f, gain) : 0.f;
+}
+bool R_FogMixGeometry(FogGeometry geometry)
+{
+	return R_FogMixActive() && fogGeometry[geometry]->integer != 0;
+}
+int R_FogMixShOrder() { return fogShOrder && fogShOrder->integer == 2 ? 2 : 0; }
+void R_FogMixCountMaterials(int flags, bool budget)
+{
+	const auto input = FogMaterialInput(flags);
+	if (input < FogInputGlow || input > FogInputAdditive) return;
+	++fogMixCounts[input].candidates;
+	if (budget) ++fogMixCounts[input].budget;
+}
+void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char *))
+{
+	fogMix = get("r_vfogMix", "0", CVAR_ARCHIVE, "Froxel fog source API: 0 legacy, 1 independent linear gains");
+	R_CvarRange(fogMix, 0, 1, qtrue);
+	fogShOrder = get("r_vfogShOrder", "2", CVAR_ARCHIVE, "Froxel SH field order in mix 1: 0 DC, 2 L2");
+	R_CvarRange(fogShOrder, 0, 2, qtrue);
+	for (auto &input : fogInputs)
+	{
+		input.cv = get(va("r_vfog%s", input.suffix), input.initial, CVAR_ARCHIVE, input.help);
+		R_CvarRange(input.cv, 0.f, 65536.f, qfalse);
+	}
+	for (int i = 0; i < FogGeometryCount; ++i)
+	{
+		fogGeometry[i] = get(va("r_vfog%s", fogGeometryNames[i]), "1", CVAR_ARCHIVE,
+			"Allow material fog emitters on this geometry in mix 1");
+		R_CvarRange(fogGeometry[i], 0, 1, qtrue);
+	}
+	ri.Cmd_AddCommand("r_vfogStatus", R_FogMixStatus_f);
 }
 
 void R_PrintLocalFogUpload()
@@ -1129,6 +1208,7 @@ void R_CreateVolumetricFBOs( void )
 
 void R_ShutdownVolumetric( void )
 {
+	if (fogMix) ri.Cmd_RemoveCommand("r_vfogStatus");
 	R_ClearFogL2(true);
 	R_VolParticleStorageShutdown();
 	R_FogVolumesShutdown();
@@ -1700,6 +1780,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit, bool tagStatic,
 	int hybridMode, const vec4_t heightFog, float accentWeight )
 {
+	const bool mixed = R_FogMixActive();
+	for (auto &counts : fogMixCounts) counts = {};
 	block->lightTileSize = 0;
 	block->lightTilesX = 0;
 	block->lightTilesY = 0;
@@ -1713,7 +1795,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	numFogAccentReports = 0;
 	fogAccentHistory = 0;
 	fogAccentMode = nullptr;
-	const bool accentRequested = r_volumetricFogAccent && r_volumetricFogAccent->value > 0;
+	const bool accentRequested = mixed ? accentWeight > 0 :
+		r_volumetricFogAccent && r_volumetricFogAccent->value > 0;
 	const auto accentScene = accentWeight > 0 && R_LocalSceneRequested() ?
 		R_LightSceneSnapshot() : LightScene::View{};
 	if (accentRequested)
@@ -1725,40 +1808,43 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			if (accentScene->world.map == pilot.map)
 				fogAccentReports[numFogAccentReports++] = {&pilot, "not evaluated", -1, 0.f};
 		if (numFogAccentReports)
-			fogAccentMode = "BSP A with selected accents";
+			fogAccentMode = mixed ? "independent accents" : "BSP A with selected accents";
 	}
 	s_vfl.stats = {};
 
-	if ( !s_vfl.lightBuffers[0] || r_volumetricFogDlightScale->value <= 0.0f )
+	if (!s_vfl.lightBuffers[0] || (!mixed && r_volumetricFogDlightScale->value <= 0.0f))
 		return;
 
 	int lightIndexes[MAX_RENDER_DLIGHTS];
 	int shadowLayers[MAX_RENDER_DLIGHTS];
-	int numSceneLights = R_GetDlightList(refdef, lightIndexes, shadowLayers, MAX_RENDER_DLIGHTS);
+	int numSceneLights = mixed ? 0 : R_GetDlightList(refdef, lightIndexes, shadowLayers, MAX_RENDER_DLIGHTS);
 	static dlight_t allLights[MAX_RENDER_DLIGHTS];
+	static dlight_t mixedMaterials[MAX_RENDER_DLIGHTS];
+	static std::vector<dlight_t> privateAreas;
 	static FogEmitterIdentity emitterIdentities[MAX_RENDER_DLIGHTS];
 	int activeEmitters[MAX_RENDER_DLIGHTS];
 	int numActiveEmitters = 0;
 	const int originalCount = Q_min(refdef->num_dlights, MAX_RENDER_DLIGHTS);
 	const auto emitterStart = std::chrono::steady_clock::now();
 	const int extra = isolation == FogAllLights ?
-		R_VolumetricEmitterLights(refdef, view->ori.origin, allLights + originalCount,
-			MAX_RENDER_DLIGHTS - originalCount, numFogAccentReports ? emitterIdentities : nullptr) : 0;
-	if (extra)
+		R_VolumetricEmitterLights(refdef, view->ori.origin, mixed ? mixedMaterials : allLights + originalCount,
+			mixed ? MAX_RENDER_DLIGHTS : MAX_RENDER_DLIGHTS - originalCount,
+			!mixed && numFogAccentReports ? emitterIdentities : nullptr) : 0;
+	if (extra && !mixed)
 		std::copy_n(refdef->dlights, originalCount, allLights);
 	s_vfl.stats.emitterMsec = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - emitterStart).count();
 	if (r_speeds->integer == 101 && s_vfl.stats.emitterMsec >= 25.0)
 		ri.Printf(PRINT_ALL, "Runtime emitters: frame %d took %.3f ms (%d lights)\n",
 			backEndData->realFrameNumber, s_vfl.stats.emitterMsec, extra);
-	const dlight_t *sceneLights = extra ? allLights : refdef->dlights;
-	for (int i = 0; i < extra && numSceneLights < MAX_RENDER_DLIGHTS; ++i) {
+	const dlight_t *sceneLights = extra && !mixed ? allLights : refdef->dlights;
+	for (int i = 0; !mixed && i < extra && numSceneLights < MAX_RENDER_DLIGHTS; ++i) {
 		lightIndexes[numSceneLights] = originalCount + i;
 		shadowLayers[numSceneLights++] = -1;
 	}
 	// The legacy light list excludes area emitters. Append rectangles when
 	// requested, and sabers (mode 2 retains its shadowed point proxy).
-	for ( int i = 0; i < refdef->num_dlights && numSceneLights < MAX_RENDER_DLIGHTS; i++ )
+	for (int i = 0; !mixed && i < originalCount && numSceneLights < MAX_RENDER_DLIGHTS; ++i)
 	{
 		if ( refdef->dlights[i].areaType == DLIGHT_LINE ||
 			(refdef->dlights[i].areaType == DLIGHT_RECT && r_volumetricAreaLights->integer &&
@@ -1768,35 +1854,39 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			shadowLayers[numSceneLights++] = R_ForwardPlusLightShadowSlot(i);
 		}
 	}
-	if (numSceneLights <= 0 && !numFogAccentReports)
+	if (numSceneLights <= 0 && !mixed && !numFogAccentReports)
 		return;
-	struct fogCandidate_t { int light, shadowLayer, shape; FogLightSource source; float score; };
-	fogCandidate_t candidates[MAX_RENDER_DLIGHTS];
-	int numCandidates = 0;
-	const bool areaEnabled = r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS);
-	for ( int i = 0; i < numSceneLights; i++ )
-	{
-		const int index = lightIndexes[i];
-		const dlight_t *dl = sceneLights + index;
-		const int shape = dl->areaType == DLIGHT_RECT ? 2 : dl->areaType == DLIGHT_LINE ? 3 :
-			dl->spot ? 1 : 0;
-		const bool independent = (dl->areaFlags & FOG_HYBRID_PLACED) != 0;
+	struct fogCandidate_t {
+		const dlight_t *dl;
+		int light, shadowLayer, shape;
+		FogLightSource source;
+		FogInput input;
+		float score, gain;
+	};
+	static std::vector<fogCandidate_t> candidates;
+	candidates.clear();
+	const bool areaEnabled = mixed || (r_volumetricAreaLights->integer && !R_CompareOff(RC_VOLUMETRICAREALIGHTS));
+	const auto lineAsArea = [&](const dlight_t *dl, FogInput input) {
+		return qboolean(dl->areaType == DLIGHT_LINE &&
+			((dl->areaFlags & LS_LOCAL) || (mixed && input == FogInputMap) || r_ltcSaberAreaLights->integer != 2));
+	};
+	const auto candidateFor = [&](const dlight_t *dl, int index, int shadow, FogInput input, FogLightSource source) {
+		const int shape = dl->areaType == DLIGHT_RECT ? 2 : dl->areaType == DLIGHT_LINE ? 3 : dl->spot ? 1 : 0;
+		const bool independent = source == FogHybrid;
 		if (independent)
 		{
 			++fogHybridCounts.seen;
-			if (hybridMode != 2 || (!dl->spot && shape != 2))
+			if (!mixed && (hybridMode != 2 || (!dl->spot && shape != 2)))
 			{
 				++fogHybridCounts.disabled;
-				continue;
+				return;
 			}
 			if (!(dl->localFogScale > 0))
 			{
 				++fogHybridCounts.muted;
-				continue;
+				return;
 			}
 		}
-		const FogLightSource source = independent ? FogHybrid : index >= originalCount ? FogMaterial :
-			(dl->areaFlags & LS_LOCAL) ? FogAuthored : dl->areaId >= 0 ? FogMap : FogGameplay;
 		if (source == FogAuthored)
 		{
 			auto &counts = localFogUploads[shape];
@@ -1804,14 +1894,13 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			if (!(dl->areaFlags & LS_FOG) || (dl->areaType != DLIGHT_POINT && !areaEnabled))
 			{
 				++counts.filtered;
-				continue;
+				return;
 			}
 		}
 		if ((isolation == FogAuthoredLights && source != FogAuthored) ||
 			(isolation >= FogGameplayLights && source != FogGameplay))
-			continue;
-		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
-			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
+			return;
+		const qboolean lineFog = lineAsArea(dl, input);
 		vec3_t nearest;
 		VectorCopy(dl->origin, nearest);
 		float radius = dl->radius;
@@ -1830,23 +1919,68 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			dl->color : dl->areaFogColor;
 		const float luminance = 0.2126f * fogColor[0] + 0.7152f * fogColor[1] +
 			0.0722f * fogColor[2];
+		const float gain = mixed ? R_FogMixGain(input) *
+			((independent || input == FogInputScene) ? dl->localFogScale : 1.f) : 1.f;
+		if (gain <= 0.f) return;
 		const float score = independent ? FogHybridImportance(view, dl, heightFog, luminance) :
 			luminance * (lineFog ? 0.25f : 1.0f) *
 			radius * radius / Q_max(DistanceSquared(view->ori.origin, nearest), minDistSq);
-		candidates[numCandidates++] = { index, shadowLayers[i], shape, source, score };
+		candidates.push_back({dl, index, shadow, shape, source, input, score * gain, gain});
+		if (mixed && source != FogMaterial)
+			++fogMixCounts[input].candidates;
+	};
+	if (mixed)
+	{
+		for (int i = 0; i < originalCount; ++i)
+		{
+			const auto &dl = refdef->dlights[i];
+			// Static/RC surface records are gathered independently below.
+			if ((dl.areaFlags & LS_LOCAL) || dl.areaId >= 0) continue;
+			const bool fixture = (dl.areaFlags & FOG_HYBRID_PLACED) != 0;
+			const auto input = (dl.areaFlags & (FogPlacedLight | FOG_HYBRID_PLACED)) ? FogInputPlaced :
+				(dl.areaFlags & (FogFxLight | FX_FILL_LIGHT)) ? FogInputFx : FogInputGameplay;
+			const int shadow = R_ForwardPlusActive() ? R_ForwardPlusLightShadowSlot(i) :
+				i < MAX_DLIGHTS ? i : -1;
+			candidateFor(&dl, i, shadow, input, fixture ? FogHybrid : FogGameplay);
+		}
+		for (int i = 0; i < extra; ++i)
+			candidateFor(mixedMaterials + i, originalCount + i, -1,
+				FogMaterialInput(mixedMaterials[i].areaFlags), FogMaterial);
+		privateAreas.clear();
+		R_GatherFogMixAreaLights(refdef, privateAreas);
+		for (int i = 0; i < int(privateAreas.size()); ++i)
+		{
+			const auto &dl = privateAreas[i];
+			const auto input = FogInput(-1 - dl.areaId);
+			candidateFor(&dl, originalCount + extra + i, -1, input,
+				input == FogInputScene ? FogAuthored : FogMap);
+		}
 	}
-	if (!numCandidates && !numFogAccentReports)
+	else
+	{
+		for (int i = 0; i < numSceneLights; ++i)
+		{
+			const int index = lightIndexes[i];
+			const auto *dl = sceneLights + index;
+			const auto source = (dl->areaFlags & FOG_HYBRID_PLACED) ? FogHybrid : index >= originalCount ? FogMaterial :
+				(dl->areaFlags & LS_LOCAL) ? FogAuthored : dl->areaId >= 0 ? FogMap : FogGameplay;
+			candidateFor(dl, index, shadowLayers[i], FogInputCount, source);
+		}
+	}
+	if (candidates.empty() && !numFogAccentReports)
 		return;
-	std::sort(candidates, candidates + numCandidates,
-		[](const fogCandidate_t& a, const fogCandidate_t& b) {
+	std::sort(candidates.begin(), candidates.end(), [mixed](const fogCandidate_t& a, const fogCandidate_t& b) {
+		if (!mixed)
+		{
 			// A keeps its original priority; additions fill remaining slots.
 			if ((a.source == FogHybrid) != (b.source == FogHybrid))
 				return b.source == FogHybrid;
 			const bool localA = a.source == FogAuthored;
 			const bool localB = b.source == FogAuthored;
 			if (localA != localB) return localA < localB;
-			return a.score != b.score ? a.score > b.score : a.light < b.light;
-		});
+		}
+		return a.score != b.score ? a.score > b.score : a.light < b.light;
+	});
 
 	const auto buildStart = std::chrono::steady_clock::now();
 	const int tileSize = R_VolumetricLightTileSize();
@@ -1863,28 +1997,35 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	const bool scaleFog = r_lightSceneFogScaleEnable->integer && R_LocalSceneRequested() && r_lightSceneFog->integer;
 	static froxelLightRange_t ranges[MAX_RENDER_DLIGHTS];
 	const qboolean cookiesActive = R_LightCookiesActive();
-	const bool scaleUploaded = scaleFog || hybridMode == 2;
+	const bool scaleUploaded = !mixed && (scaleFog || hybridMode == 2);
 	const bool fogShadows = r_volumetricFogDlightShadows->integer && r_dlightMode->integer >= 2;
 	int hybridLights = 0;
 	int numLights = 0;
-	for ( int i = 0; i < numCandidates; i++ )
+	for (const auto &candidate : candidates)
 	{
-		const auto &candidate = candidates[i];
-		const dlight_t *dl = sceneLights + candidate.light;
+		const auto *dl = candidate.dl;
+		auto *input = mixed ? &fogMixCounts[candidate.input] : nullptr;
 		const bool independent = candidate.source == FogHybrid;
 		if (independent && hybridLights >= FogHybridMaxLights)
 		{
 			++fogHybridCounts.overBudget;
+			if (input) ++input->budget;
 			continue;
 		}
 		auto *counts = candidate.source == FogAuthored ? &localFogUploads[candidate.shape] : nullptr;
-		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
-			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
-		froxelLightRange_t *range = &ranges[numLights];
+		const qboolean lineFog = lineAsArea(dl, candidate.input);
+		const bool overBudget = numLights == MAX_RENDER_DLIGHTS;
+		froxelLightRange_t discardedRange;
+		froxelLightRange_t *range = overBudget ? &discardedRange : &ranges[numLights];
 		if ( !R_VolumetricLightRange(view, froxelProjection, dl, lineFog, tileSize, tilesX, tilesY, range) )
 		{
 			if (counts) ++counts->outside;
 			if (independent) ++fogHybridCounts.outside;
+			continue;
+		}
+		if (overBudget)
+		{
+			if (input) ++input->budget;
 			continue;
 		}
 		range->light = numLights;
@@ -1892,7 +2033,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			fogScale[numLights] = independent || (scaleFog && (dl->areaFlags & LS_LOCAL)) ? dl->localFogScale : 1.f;
 		// spot lights without shadow (SPOTLIGHT_NOSHADOW, r_spotLightShadows 0) and
 		// the legacy cube index of a light that has none
-		const int shadowLayer = R_DlightCastsShadow(dl) ? candidates[i].shadowLayer : -1;
+		const int shadowLayer = R_DlightCastsShadow(dl) ? candidate.shadowLayer : -1;
 		const float projected = (shadowLayer >= 0 && dl->spotShadowSlot == shadowLayer) ? 1.0f : 0.0f;
 		if (independent && (dl->areaFlags & FOG_HYBRID_COOKIE) &&
 			(!cookiesActive || dl->cookieLayer < 0))
@@ -1920,14 +2061,18 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				++counts->waitingShadow;
 				continue;
 			}
-			const int emitterCube = (dl->areaFlags & LS_LOCAL) ? -1 : R_EmitterShadowCube(refdef, dl, &emitterFar);
+			const int emitterCube = (dl->areaFlags & LS_LOCAL) ?
+				(mixed && dl->areaShadowSlot >= 0 && r_emitterShadows->integer ?
+				 R_EmitterShadowCube(refdef, dl, &emitterFar) : -1) : R_EmitterShadowCube(refdef, dl, &emitterFar);
 			if (independent && (!fogShadows || dl->noShadow || !tr.ltcShadowArrayImage ||
 				(emitterCube < 0 && dl->areaShadowSlot < 0 && dl->areaDynamicShadowSlot < 0)))
 			{
 				++fogHybridCounts.noShadow;
 				continue;
 			}
-			FogPackRectangle(t, *dl, candidate.light >= originalCount ? -3000.f : -2000.f,
+			FogPackRectangle(t, *dl, mixed ?
+				(candidate.source == FogMaterial ? -3000.f : -2000.f) :
+				(candidate.light >= originalCount ? -3000.f : -2000.f),
 				emitterCube, emitterCube >= 0 ? emitterFar : dl->radius + dl->areaHalfDiagonal);
 		}
 		else if ( lineFog )
@@ -1935,7 +2080,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			// The API's range is the old single-blade point-light radius in SP.
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
-			if (dl->areaFlags & LS_LOCAL)
+			const bool capsule = (dl->areaFlags & LS_LOCAL) || (mixed && candidate.input == FogInputMap);
+			if (capsule)
 				VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], -1.f);
 			else if (r_pbrPhysical->integer)
 				VectorSet4(t + 4, dl->areaFogColor[0], dl->areaFogColor[1],
@@ -1945,7 +2091,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 					dl->color[2] * 0.25f, (float)shadowLayer);
 			VectorSet4(t + 8, dl->areaRight[0], dl->areaRight[1], dl->areaRight[2], dl->radius);
 			VectorSet4(t + 12, dl->halfWidth, -1.0f, -1.0f, -1000.0f);
-			VectorSet4(t + 16, dl->halfHeight, (dl->areaFlags & LS_LOCAL) ? 1.0f : 0.0f, 0.0f, 0.0f);
+			VectorSet4(t + 16, dl->halfHeight, capsule ? 1.0f : 0.0f, 0.0f, 0.0f);
 		}
 		else if ( dl->areaType == DLIGHT_LINE )
 		{
@@ -1976,12 +2122,18 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				ri.Printf(PRINT_ALL, "Fog probe light id=%d shape=%d scale=%.9g\n",
 					dl->areaId, candidate.shape, scaleFog ? dl->localFogScale : 1.f);
 		}
-		if (tagStatic && candidate.source != FogGameplay)
+		if (mixed)
+		{
+			VectorScale(t + 4, candidate.gain, t + 4);
+			t[7] += 32768.f * (candidate.input + 1);
+			++input->uploaded;
+		}
+		else if (tagStatic && candidate.source != FogGameplay)
 			t[7] -= 65536.f; // tag static provenance in the private fog shadow index
 		if (audit != FogAuditOff) sourceKinds[numLights] = candidate.source;
 		++fogLightUploads[candidate.source][candidate.shape];
 		if (independent) ++hybridLights;
-		if (numFogAccentReports && candidate.source == FogMaterial)
+		if (!mixed && numFogAccentReports && candidate.source == FogMaterial)
 			activeEmitters[numActiveEmitters++] = candidate.light;
 		numLights++;
 	}
@@ -1993,7 +2145,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	{
 		const int maxShadowed = Com_Clampi(0, 4, r_volumetricSelfShadowMaxLights->integer);
 		float best[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-		const int firstHybrid = numLights - hybridLights;
+		const int firstHybrid = mixed ? numLights : numLights - hybridLights;
 		int firstSlot = 0;
 		for ( int n = 0; n < numLights; n++ )
 		{
@@ -2008,7 +2160,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			const float radius = t[3];
 			const float luminance = 0.2126f * t[4] + 0.7152f * t[5] + 0.0722f * t[6];
 			const float dist = Q_max(Distance(t, view->ori.origin), 0.25f * radius);
-			const float strength = n >= firstHybrid ? luminance * fogScale[n] : luminance;
+			const float strength = !mixed && n >= firstHybrid ? luminance * fogScale[n] : luminance;
 			const float score = strength * radius * radius / Q_max(dist * dist, 1.0f);
 			if ( score <= 0.0f )
 				continue;
@@ -2075,10 +2227,10 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		if (!light)
 			continue;
 		report.reason = "already in A";
-		if (light->areaFlags & LS_FOG)
+		if (!mixed && (light->areaFlags & LS_FOG))
 			continue;
 		report.reason = "active emitter on same object";
-		if (std::any_of(activeEmitters, activeEmitters + numActiveEmitters, [&](int n) {
+		if (!mixed && std::any_of(activeEmitters, activeEmitters + numActiveEmitters, [&](int n) {
 			return FogAccentDuplicatesEmitter(source, *light, emitterIdentities[n - originalCount], sceneLights[n]);
 		}))
 			continue;
@@ -2101,8 +2253,12 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				continue;
 		}
 		report.reason = "27H or record budget";
+		if (mixed) ++fogMixCounts[FogInputAccent].candidates;
 		if (numAccents == FogHybridMaxLights || numLights == MAX_RENDER_DLIGHTS)
+		{
+			if (mixed) ++fogMixCounts[FogInputAccent].budget;
 			continue;
+		}
 
 		const float originalReach = Q_max(light->radius - light->areaHalfDiagonal, 1.f);
 		const float reach = Q_min(pilot.reach, originalReach);
@@ -2119,6 +2275,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		// Private rectangle tag. Keep the original falloff and shadow far plane.
 		FogPackRectangle(t, *light, -4000.f - reach, emitterCube, shadowFar);
 		VectorScale(t + 4, weight, t + 4);
+		if (mixed)
+		{
+			t[7] += 32768.f * (FogInputAccent + 1);
+			++fogMixCounts[FogInputAccent].uploaded;
+		}
 		report = {&pilot, "uploaded", numLights, weight};
 		if (!numAccents)
 			fogAccentHistory = (0x27f01u ^ unsigned(accentScene->generation) ^
@@ -2275,6 +2436,33 @@ r_vfogLightStats: the froxel light lists of the last main view with lights
 (as r_forwardPlusStats), for the r_volumetricFogLightTile A/B
 =================
 */
+namespace {
+void R_FogMixStatus_f()
+{
+	const bool mixed = R_FogMixActive();
+	const bool live = mixed && FogUploadCurrent() && s_vf.frozenBlock.hybridParams[3] > 0.f;
+	const auto &block = s_vf.frozenBlock;
+	const auto *world = tr.world;
+	const unsigned shNodes = world ? R_FogL2SupportedNodes() : 0;
+	ri.Printf(PRINT_ALL, "Fog mix=%d live=%d map=%s SH order=%d nodes=%u (prepare with r_vfogBuildL2 x y z step)\n",
+		int(mixed), int(live), world ? world->baseName : "-", R_FogMixShOrder(), shNodes);
+	for (int i = 0; i < FogInputCount; ++i)
+	{
+		auto counts = live ? fogMixCounts[i] : FogMixCounts{};
+		float actual = counts.uploaded ? R_FogMixGain(FogInput(i)) : 0.f;
+		if (live && i == FogInputBsp) actual = block.lightParams[3];
+		if (live && i == FogInputSh) actual = block.hybridParams[2];
+		if (live && i == FogInputSun) actual = block.lightParams[1];
+		if (actual > 0 && i < FogInputFx && i != FogInputScene && i != FogInputAccent)
+			counts.uploaded = counts.candidates = 1;
+		ri.Printf(PRINT_ALL, "Fog input %s requested=%g actual=%g candidates=%d uploaded=%d budget=%d\n",
+			fogInputs[i].suffix, fogInputs[i].cv->value, actual, counts.candidates, counts.uploaded, counts.budget);
+	}
+	for (int i = 0; i < FogGeometryCount; ++i)
+		ri.Printf(PRINT_ALL, "Fog geometry %s=%d\n", fogGeometryNames[i], int(R_FogMixGeometry(FogGeometry(i))));
+}
+}
+
 void R_VolumetricLightStats_f( void )
 {
 	const auto& st = s_vfl.stats;
@@ -2343,9 +2531,10 @@ void R_VolumetricLightVerify_f( void )
 
 void R_VolumetricProbe_f( void )
 {
-	if (ri.Cmd_Argc() != 1 && ri.Cmd_Argc() != 3)
+	const int argc = ri.Cmd_Argc();
+	if (argc != 1 && argc != 3 && argc != 4)
 	{
-		ri.Printf(PRINT_ALL, "usage: r_vfogProbe [x_percent y_percent_from_bottom]\n");
+		ri.Printf(PRINT_ALL, "usage: r_vfogProbe [x_percent y_percent_from_bottom [input]]\n");
 		return;
 	}
 	if (!backEndData || !FogUploadCurrent() || s_vf.frozen)
@@ -2353,9 +2542,21 @@ void R_VolumetricProbe_f( void )
 		ri.Printf(PRINT_ALL, "Fog probe unavailable: no current live froxel view\n");
 		return;
 	}
+	int input = -1;
+	if (argc == 4)
+	{
+		for (int i = 0; R_FogMixActive() && i < FogInputCount; ++i)
+			if (!Q_stricmp(ri.Cmd_Argv(3), fogInputs[i].suffix)) input = i;
+		if (input < 0)
+		{
+			ri.Printf(PRINT_ALL, "A named fog probe requires mix 1 and an input from r_vfogStatus\n");
+			return;
+		}
+	}
+	fogProbeInput = input;
 	for (int i = 0; i < 2; ++i)
 	{
-		const float p = ri.Cmd_Argc() == 3 ? atof(ri.Cmd_Argv(i + 1)) : 50.0f;
+		const float p = argc >= 3 ? atof(ri.Cmd_Argv(i + 1)) : 50.0f;
 		fogProbeCoord[i] = std::isfinite(p) ? Com_Clamp(0.f, 100.f, p) * 0.01f : 0.5f;
 	}
 	fogProbeFrame = backEndData->realFrameNumber;
@@ -3061,15 +3262,33 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 
 	// history
 	const int debug = r_volumetricFogDebug->integer;
+	const bool mixed = R_FogMixActive();
+	const int probeInput = mixed && fogProbeFrame >= 0 && frameNumber - fogProbeFrame <= 1 ? fogProbeInput : -1;
+	const auto mixGain = [probeInput](FogInput input) {
+		return probeInput < 0 || probeInput == input ? R_FogMixGain(input) : 0.f;
+	};
 	unsigned int mediumKey = R_VolumetricMediumKey(refdef, rainActive);
+	if (mixed)
+	{
+		auto mix = [&](unsigned value) { mediumKey = (mediumKey ^ value) * 16777619u; };
+		mix(0x27f00u + unsigned(probeInput + 1));
+		for (const auto &input : fogInputs) mix(input.cv->modificationCount);
+		for (auto *geometry : fogGeometry) mix(geometry->modificationCount);
+		mix(fogShOrder->modificationCount);
+		mix(r_volumetricShaderAnimation->modificationCount);
+		mix(r_volumetricShaderStages->modificationCount);
+		mix(r_volumetricCompilerScale->modificationCount);
+		mix(R_FogHybridLightRevision());
+		if (const auto view = R_LightSceneSnapshot()) mix(unsigned(view->generation));
+	}
 	if (R_LocalSceneRequested()) mediumKey = R_LocalFogHistory(mediumKey, refdef);
-	fogIsolation = r_volumetricFogLightIsolation->integer;
-	fogAudit = r_volumetricFogAudit->integer;
-	fogSceneOwner = refdef->localFogOwner;
+	fogIsolation = mixed ? FogAllLights : r_volumetricFogLightIsolation->integer;
+	fogAudit = mixed ? FogAuditOff : r_volumetricFogAudit->integer;
+	fogSceneOwner = !mixed && refdef->localFogOwner;
 	// Without a split grid or independent sun, the legacy baseline can include sunlight.
 	const bool canDropBaseline = tr.world->volumetricStaticGrid || refdef->resolvedSun.canonical ||
 		r_volumetricFogStaticScale->value == 0.0f;
-	fogBaselineSuppressed = refdef->localFogOwner || (canDropBaseline &&
+	fogBaselineSuppressed = fogSceneOwner || (canDropBaseline &&
 		(fogIsolation == FogWithoutStatic || fogAudit == FogAuditNoBaked || fogAudit == FogAuditAuthoredOnly));
 	if (fogAudit == FogAuditBakedOnly)
 		fogBaselineSuppressed = false;
@@ -3083,7 +3302,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		R_FogL2Mode() : 0;
 	if (l2Mode)
 		mediumKey = ((mediumKey ^ (0x27d00u + l2Mode)) * 16777619u ^ R_FogL2Generation()) * 16777619u;
-	const int hybridMode = !l2Mode && !fogBaselineSuppressed && fogIsolation == FogAllLights &&
+	const int hybridMode = mixed ? r_volumetricFogHybrid->integer :
+		!l2Mode && !fogBaselineSuppressed && fogIsolation == FogAllLights &&
 		fogAudit == FogAuditOff && r_volumetricFogStaticScale->value > 0 ?
 		r_volumetricFogHybrid->integer : 0;
 	// Existing P06 sources already carry their own independence proof.
@@ -3093,18 +3313,21 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		DotProduct(refdef->sunDir, tr.world->volumetricBakedSunDir) >= 0.9999f;
 	block.hybridParams[0] = hybridSolar ? 1.0f : 0.0f;
 	block.hybridParams[1] = float(hybridMode);
+	block.hybridParams[2] = mixed && l2Mode ? mixGain(FogInputSh) : 0.f;
+	block.hybridParams[3] = mixed ? float(2 + probeInput) : 0.f;
 	if (hybridMode)
 		mediumKey = (mediumKey ^ (0x27e00u + 2u * hybridMode + unsigned(hybridSolar))) * 16777619u;
 	if (hybridMode == 2)
 		mediumKey = (mediumKey ^ R_FogHybridLightRevision()) * 16777619u;
-	const float accentWeight = r_volumetricFogAccent && r_volumetricFogAccent->value > 0 &&
+	const float accentWeight = mixed ? R_FogMixGain(FogInputAccent) :
+		r_volumetricFogAccent && r_volumetricFogAccent->value > 0 &&
 		!l2Mode && !hybridMode && !fogBaselineSuppressed && fogIsolation == FogAllLights &&
 		fogAudit == FogAuditOff && r_volumetricFogStaticScale->value > 0 && r_lightSceneFog->integer &&
 		!R_CompareOff(RC_VOLUMETRICFOG) && !R_CompareSplit(RC_VOLUMETRICFOG) &&
 		!R_CompareOff(RC_LTC) && !R_CompareSplit(RC_LTC) &&
 		!R_CompareOff(RC_VOLUMETRICAREALIGHTS) && !R_CompareSplit(RC_VOLUMETRICAREALIGHTS) ?
 		r_volumetricFogAccent->value : 0.f;
-	const bool localPhotometry = r_volumetricFogLocalPhotometry->integer != 0;
+	const bool localPhotometry = mixed || r_volumetricFogLocalPhotometry->integer != 0;
 	if (localPhotometry)
 		mediumKey = (mediumKey ^ 0x27c00u) * 16777619u;
 	if ( liquidsAvailable )
@@ -3155,7 +3378,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.cameraLiquid = cameraLiquid;
 	s_vf.frameIndex++;
 
-	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit, l2Mode != 0,
+	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit, l2Mode != 0 && !mixed,
 		hybridMode, heightFog, accentWeight);
 	if (fogAccentHistory)
 		mediumKey = (mediumKey ^ fogAccentHistory) * 16777619u;
@@ -3218,14 +3441,19 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	const float globalAnisotropy = Com_Clamp(-0.9f, 0.9f, r_volumetricFogAnisotropy->value);
 	VectorSet4(block.lightParams,
 		globalAnisotropy,
-		fogAudit == FogAuditBakedOnly || fogAudit == FogAuditAuthoredOnly ? 0.0f : r_volumetricFogSunScale->value,
-		r_volumetricFogDlightScale->value,
-		r_volumetricFogStaticScale->value);
+		mixed ? mixGain(FogInputSun) : fogAudit == FogAuditBakedOnly || fogAudit == FogAuditAuthoredOnly ?
+			0.0f : r_volumetricFogSunScale->value,
+		mixed ? 1.f : r_volumetricFogDlightScale->value,
+		mixed ? (tr.world->volumetricStaticGrid || tr.world->volumetricLightMaps[0] ? mixGain(FogInputBsp) : 0.f) :
+			r_volumetricFogStaticScale->value);
 
 	// sun: realtime with the cascaded shadow maps rendered for this view,
 	// otherwise the baked sun part of the light grid
 	const qboolean splitGrid = (qboolean)(!refdef->resolvedSun.canonical && tr.world->volumetricStaticGrid != NULL);
-	const qboolean csm = (qboolean)((splitGrid || refdef->resolvedSun.canonical) && (view->flags & VPF_USESUNLIGHT) && tr.sunShadowArrayImage != NULL);
+	const qboolean csm = qboolean((mixed || splitGrid || refdef->resolvedSun.canonical) &&
+		(view->flags & VPF_USESUNLIGHT) && tr.sunShadowArrayImage);
+	if (mixed && (!csm || (refdef->resolvedSun.canonical && !refdef->resolvedSun.volumetricDirect)))
+		block.lightParams[1] = 0.f;
 	vec3_t sunColor;
 	if (refdef->resolvedSun.canonical)
 		VectorScale(refdef->sunCol, 1.0f / (4.0f * M_PI), sunColor); // phase below is 4*pi HG
@@ -4212,6 +4440,12 @@ static void RB_FogProbe(shaderProgram_t *sp, const float *before, const float *a
 	const int x = Q_min(int((px - view.viewportX + 0.5f) * s_vf.width / view.viewportWidth), s_vf.width - 1);
 	const int y = Q_min(int((py - view.viewportY + 0.5f) * s_vf.height / view.viewportHeight), s_vf.height - 1);
 	const auto &block = s_vf.frozenBlock;
+	if (block.hybridParams[3] > 0.f)
+	{
+		const int input = int(block.hybridParams[3]) - 2;
+		ri.Printf(PRINT_ALL, "Fog probe input=%s; RGB still includes intrinsic medium emission\n",
+			input >= 0 && input < FogInputCount ? fogInputs[input].suffix : "all");
+	}
 	vec3_t ray;
 	VectorMA(block.rayForward, 2.0f * (x + 0.5f) / s_vf.width - 1.0f, block.rayRight, ray);
 	VectorMA(ray, 2.0f * (y + 0.5f) / s_vf.height - 1.0f, block.rayUp, ray);

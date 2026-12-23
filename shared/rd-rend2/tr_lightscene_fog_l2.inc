@@ -6,6 +6,7 @@ constexpr int FogFieldBands = 9;
 constexpr float FogFieldEncoding = .0001f;
 
 struct FogField {
+	unsigned supportedNodes = 0;
 	image_t *image = nullptr;
 	vec3_t origin{};
 	float step = 0;

@@ -62,6 +62,7 @@ slot from the light data instead of assuming slot == light index.
 */
 
 #include "tr_local.h"
+#include "tr_fogmix.h"
 #include "tr_lightscene.h"
 
 #include <algorithm>
@@ -1379,7 +1380,7 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 		else
 			VectorSet4(t + 8,
 				dl->areaType == DLIGHT_RECT ? (float)dl->areaShadowSlot : (float)s_fp.shadowSlot[i],
-				(float)dl->areaFlags, dl->halfWidth, dl->halfHeight);
+				float(dl->areaFlags & ~(FogFxLight | FogPlacedLight)), dl->halfWidth, dl->halfHeight);
 		if ( dl->areaType != DLIGHT_POINT )
 		{
 			// the window reaches range = cull radius - half diagonal
@@ -1649,7 +1650,8 @@ void R_ForwardPlusAddTestLights( const refdef_t *fd )
 			Com_Clamp(0.0f, 1.0f, 2.0f - fabsf(hue - 2.0f)),
 			Com_Clamp(0.0f, 1.0f, 2.0f - fabsf(hue - 4.0f)) };
 		const float radius = 120.0f + 200.0f * R_TestLightRand(i, 5);
-		RE_AddLightToScene(org, radius, color[0], color[1], color[2]);
+		if (auto *light = R_AddSceneDynamicLight(org, radius, color[0], color[1], color[2], qfalse))
+			light->areaFlags |= FogPlacedLight;
 	}
 }
 

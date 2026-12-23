@@ -100,7 +100,7 @@ layout(std140) uniform VolumetricFog
 	// line (-1 none); mask bit RC_x: that feature is the original in the columns left of it
 	vec4 u_FroxelCompareSplit; // y = LightScene owns static medium scattering
 	ivec4 u_FroxelCompareMask;
-	vec4 u_FroxelHybridParams;
+	vec4 u_FroxelHybridParams; // BSP solar mask, 27H mode, independent SH gain, mix/probe selector
 };
 
 // the compare mask of this froxel column (FroxelCompareSetup), FroxelOriginal(RC_x)

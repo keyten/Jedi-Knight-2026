@@ -307,11 +307,11 @@ bool SFxHelper::SkipWorldDiffuse(const char *owner) const
 
 void SFxHelper::AddLightToScene( vec3_t org, float radius, float red, float green, float blue, bool skipWorldDiffuse )
 {
-	if (skipWorldDiffuse)
+	if (skipWorldDiffuse || cl_rendererSpotLights.integer >= 3)
 	{
-		vec3_t rgb = {red, green, blue};
+		const vec3_t rgb = {red, green, blue};
 		AddSpotLightToScene(org, vec3_origin, radius, rgb, 0, 0,
-			SPOTLIGHT_FX_POINT | SPOTLIGHT_SKIP_WORLD_DIFFUSE);
+			SPOTLIGHT_FX_POINT | (skipWorldDiffuse ? SPOTLIGHT_SKIP_WORLD_DIFFUSE : 0));
 		return;
 	}
 	cgi_R_AddLightToScene( org, radius, red, green, blue );
@@ -343,7 +343,7 @@ void SFxHelper::AddSpotLightToScene( const vec3_t org, const vec3_t dir, float r
 		VectorCopy( rgb, light.color );
 		light.innerAngle = innerAngle;
 		light.outerAngle = outerAngle;
-		light.flags = flags;
+		light.flags = flags | SPOTLIGHT_FX_SOURCE;
 		light.cookie = cookie;
 		if ( up )
 			VectorCopy( up, light.up );

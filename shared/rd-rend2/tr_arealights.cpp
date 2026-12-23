@@ -434,20 +434,8 @@ static void R_CacheMapAreaLightMetrics( void )
 	s_previousMapLights.clear();
 }
 
-// the map file when there is one, else r_ltcAutoAreaLights candidates
-static void R_LoadAreaLightFile( void )
+static bool R_ReadAreaLightFile(std::vector<mapAreaLight_t> &output)
 {
-	s_al.lights.clear();
-	s_previousMapSelection.clear();
-	s_al.selected = -1;
-	if (R_LocalSceneRequested())
-	{
-		BuildLocalLights();
-		if (s_localScene) return;
-	}
-	if ( !s_al.mapName[0] )
-		return;
-
 	char fileName[MAX_QPATH];
 	Com_sprintf(fileName, sizeof(fileName), "maps/%s.arealights.json", s_al.mapName);
 
@@ -457,8 +445,7 @@ static void R_LoadAreaLightFile( void )
 	{
 		if ( buffer.c )
 			ri.FS_FreeFile(buffer.v);
-		R_AutoAreaLights();
-		return;
+		return false;
 	}
 	const char *end = buffer.c + length;
 
@@ -469,7 +456,7 @@ static void R_LoadAreaLightFile( void )
 	{
 		ri.Printf(PRINT_WARNING, "%s: expected { \"lights\": [ ... ] }\n", fileName);
 		ri.FS_FreeFile(buffer.v);
-		return;
+		return true;
 	}
 
 	int index = 0;
@@ -479,10 +466,39 @@ static void R_LoadAreaLightFile( void )
 			continue;
 		mapAreaLight_t l;
 		if ( R_ParseAreaLight(obj, end, index, fileName, &l) )
-			s_al.lights.push_back(l);
+			output.push_back(l);
 	}
 	ri.FS_FreeFile(buffer.v);
-	ri.Printf(PRINT_ALL, "%s: %d area lights\n", fileName, (int)s_al.lights.size());
+	ri.Printf(PRINT_ALL, "%s: %d area lights\n", fileName, (int)output.size());
+	return true;
+}
+
+static std::vector<mapAreaLight_t> s_fogMapAreas, s_fogAutoAreas;
+static bool s_fogMapAreasRead;
+static int s_fogAutoMode = -1;
+
+static void R_ClearFogMixAreas()
+{
+	s_fogMapAreasRead = false;
+	s_fogMapAreas.clear();
+	s_fogAutoMode = -1;
+	s_fogAutoAreas.clear();
+}
+
+// The legacy surface list still chooses the file or the automatic list.
+static void R_LoadAreaLightFile( void )
+{
+	R_ClearFogMixAreas();
+	s_al.lights.clear();
+	s_previousMapSelection.clear();
+	s_al.selected = -1;
+	if (R_LocalSceneRequested())
+	{
+		BuildLocalLights();
+		if (s_localScene) return;
+	}
+	if (s_al.mapName[0] && !R_ReadAreaLightFile(s_al.lights))
+		R_AutoAreaLights();
 }
 
 void R_LoadAreaLights( const char *mapName )
@@ -511,6 +527,7 @@ void R_ClearAreaLights( void )
 {
 	for (auto &h : localHistory) h.count = 0;
 	ResetLocalLights();
+	R_ClearFogMixAreas();
 	R_EmitterProbeClear();
 	R_LtcShadowInvalidate();
 	s_al.lights.clear();
@@ -1015,7 +1032,8 @@ void RE_AddAreaLightToScene( const vec3_t center, const vec3_t right, const vec3
 void R_AddPhysicalAreaLightToScene( const vec3_t center, const vec3_t right, const vec3_t up,
 	float halfWidth, float halfHeight, float range, float r, float g, float b, int twoSided )
 {
-	R_AddRuntimeAreaLight(center, right, up, halfWidth, halfHeight, range, r, g, b, twoSided, qtrue);
+	if (auto *light = R_AddRuntimeAreaLight(center, right, up, halfWidth, halfHeight, range, r, g, b, twoSided, qtrue))
+		light->areaFlags |= FogPlacedLight;
 }
 
 /*
@@ -1643,9 +1661,9 @@ static qboolean R_AutoAccepts( const areaCandidate_t *c, int mode )
 }
 
 // one lamp split in fragments of the same size: keep the first
-static qboolean R_AutoDuplicate( const mapAreaLight_t *l )
+static qboolean R_AutoDuplicate(const mapAreaLight_t *l, const std::vector<mapAreaLight_t> &lights)
 {
-	for ( const mapAreaLight_t& o : s_al.lights )
+	for (const mapAreaLight_t &o : lights)
 	{
 		const float d = DotProduct(o.right, l->right);
 		if ( Distance(o.center, l->center) < 4.0f && d * d > 0.98f &&
@@ -1670,7 +1688,7 @@ static void R_AutoAreaLights( void )
 	int skipped = 0;
 	for ( const areaCandidate_t& c : candidates )
 	{
-		if ( !R_AutoAccepts(&c, mode) || R_AutoDuplicate(&c.light) )
+		if ( !R_AutoAccepts(&c, mode) || R_AutoDuplicate(&c.light, s_al.lights) )
 		{
 			skipped++;
 			continue;
@@ -1751,6 +1769,96 @@ void R_ExtractAreaLights_f( void )
 	ri.FS_WriteFile(fileName, out.c_str(), (int)out.size());
 	ri.Printf(PRINT_ALL, "%s: %d candidates (%d marked for review) from %d emissive triangles\n",
 		fileName, numOut, numReview, numTriangles);
+}
+
+static dlight_t FogAreaRecord(const mapAreaLight_t &area)
+{
+	dlight_t light{};
+	VectorCopy(area.center, light.origin);
+	VectorCopy(area.right, light.areaRight);
+	VectorCopy(area.up, light.areaUp);
+	light.halfWidth = area.halfWidth;
+	light.halfHeight = area.halfHeight;
+	light.areaHalfDiagonal = sqrtf(area.halfWidth * area.halfWidth + area.halfHeight * area.halfHeight);
+	light.radius = area.range + light.areaHalfDiagonal;
+	const float calibration = r_pbrPhysical->integer && !area.physical ? tr.world->pbrLegacyCalibration : 1.f;
+	VectorScale(area.color, area.intensity * calibration, light.color);
+	light.areaFlags = area.localFlags | (area.twoSided ? AREALIGHT_TWO_SIDED : 0);
+	light.areaType = area.type;
+	light.physicalIntensity = area.physical;
+	light.areaId = light.areaShadowSlot = light.areaDynamicShadowSlot = light.spotShadowSlot = light.cookieLayer = -1;
+	light.noShadow = qtrue;
+	return light;
+}
+
+void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &lights)
+{
+	const auto append = [&](dlight_t light, FogInput input) {
+		// Only the private records use this field to carry their input.
+		light.areaId = -1 - int(input);
+		lights.push_back(light);
+	};
+	if (s_localScene && R_FogMixGain(FogInputScene) > 0)
+	{
+		// Reuse the shadow assignment of the submitted surface rectangle, if present.
+		std::vector<const dlight_t *> submitted(s_localScene->sources.size());
+		for (int i = 0; i < scene->num_dlights; ++i)
+		{
+			const auto &light = scene->dlights[i];
+			const auto *source = R_LocalFogSource(s_localScene, light);
+			if (source)
+				submitted[source - s_localScene->sources.data()] = &light;
+		}
+		for (const auto &entry : s_localScene->byId)
+		{
+			const auto &s = s_localScene->sources[entry.second];
+			if (!s.channels[LightScene::Fog] || s.fogScale <= 0)
+				continue;
+			dlight_t light{};
+			if (s.kind == "rect" || s.kind == "tube")
+			{
+				light = FogAreaRecord(LocalAreaSource(s, entry.second, LS_LOCAL | LS_FOG));
+				const auto *original = submitted[entry.second];
+				if (original && !original->noShadow)
+				{
+					light.noShadow = original->noShadow;
+					light.areaShadowSlot = original->areaShadowSlot;
+					light.areaDynamicShadowSlot = original->areaDynamicShadowSlot;
+				}
+			}
+			else if (!LocalPointSource(s, entry.second, LS_LOCAL | LS_FOG, light))
+				continue;
+			if (light.cookieLayer >= 0 && (!R_LightCookiesActive() || R_CompareOff(RC_SPOTCOOKIES)))
+				continue;
+			light.localFogScale = s.fogScale;
+			append(light, FogInputScene);
+		}
+	}
+
+	if (R_FogMixGain(FogInputMap) > 0 && s_al.mapName[0])
+	{
+		if (!s_fogMapAreasRead)
+		{
+			R_ReadAreaLightFile(s_fogMapAreas);
+			s_fogMapAreasRead = true;
+		}
+		for (const auto &area : s_fogMapAreas)
+			append(FogAreaRecord(area), FogInputMap);
+	}
+	if (R_FogMixGain(FogInputAutoLtc) > 0 && tr.world)
+	{
+		const int mode = Q_max(1, r_ltcAutoAreaLights->integer);
+		if (mode != s_fogAutoMode)
+		{
+			s_fogAutoMode = mode;
+			s_fogAutoAreas.clear();
+			for (const auto &candidate : R_AreaLightCandidates(tr.world))
+				if (R_AutoAccepts(&candidate, mode) && !R_AutoDuplicate(&candidate.light, s_fogAutoAreas))
+					s_fogAutoAreas.push_back(candidate.light);
+		}
+		for (const auto &area : s_fogAutoAreas)
+			append(FogAreaRecord(area), FogInputAutoLtc);
+	}
 }
 
 #include "tr_emitterlights.inc"
