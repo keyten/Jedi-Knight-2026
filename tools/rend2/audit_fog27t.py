@@ -65,6 +65,10 @@ def sequence(args, name, game_exp):
     commands = ['r_volumetricFogAudit 0', 'r_volumetricFogLocalPhotometry 0',
                 'r_volumetricFogTemporal 0', 'r_volumetricFogRGBExtinction',
                 'r_volumetricFogNoise', 'which maps/' + name + '/lighting/grid.sh1']
+    if args.uniform_opaque is not None:
+        commands += [f'r_vfog uniform {args.uniform_opaque}']
+    if args.force_height:
+        commands += ['r_vfog']
     if args.rgb and args.force_height:
         commands += ['r_volumetricFogHeightExtinction ".5 1 1.5"']
     if args.timing:
@@ -110,6 +114,8 @@ def main():
     p.add_argument('--size', type=int, nargs=2, default=(640, 360))
     p.add_argument('--warmup', type=int, default=65)
     p.add_argument('--force-height', action='store_true')
+    p.add_argument('--uniform-opaque', type=int, metavar='DISTANCE',
+                   help='In forced height mode, set a nearly uniform diagnostic medium')
     p.add_argument('--force-sun', action='store_true')
     p.add_argument('--rgb', action='store_true', help='Capture 51/52 with an RGB-enabled seed')
     p.add_argument('--no-motion', action='store_true')
@@ -119,6 +125,8 @@ def main():
     p.add_argument('--frames', type=int, default=160)
     p.add_argument('--timeout', type=int, default=5400)
     args = p.parse_args()
+    if args.uniform_opaque is not None and (not args.force_height or args.uniform_opaque <= 0):
+        p.error('--uniform-opaque needs --force-height and a positive distance')
     if args.tail_check and not args.timing:
         p.error('--tail-check requires --timing')
     args.mode = 'perf' if args.timing else 'visual'
