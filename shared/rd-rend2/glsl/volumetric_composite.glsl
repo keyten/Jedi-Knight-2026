@@ -21,14 +21,16 @@ void main()
 //   u_FroxelFogMode 4  blend ONE, ONE         out = S, bloom   color += S, glow += bloom
 
 uniform sampler2D u_ScreenDepthMap;
+uniform vec4 u_Color;	// probe screen UV (mode 5 only)
 
 out vec4 out_Color;
 out vec4 out_Glow;
 
 void main()
 {
-	vec2 tc = gl_FragCoord.xy / r_FBufScale;
-	float depth = texture(u_ScreenDepthMap, tc).r;
+	bool probe = u_FroxelFogMode == 5;
+	vec2 tc = probe ? u_Color.xy : gl_FragCoord.xy / r_FBufScale;
+	float depth = probe && gl_FragCoord.y > 1.0 ? 1.0 : texture(u_ScreenDepthMap, tc).r;
 
 	vec3 worldPos = FroxelSceneWorldPosition(tc, depth);
 #if defined(USE_FROXEL_RGB)
@@ -42,7 +44,18 @@ void main()
 	}
 #else
 	vec4 fog = FroxelFog(worldPos);
+	vec3 T = vec3(fog.a);
 #endif
+
+	if (probe)
+	{
+		int column = int(gl_FragCoord.x);
+		float d = dot(worldPos - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz);
+		out_Color = column == 0 ? vec4(fog.rgb, 1.0) : column == 1 ? vec4(fog.rgb + T, 1.0) :
+			column == 2 ? vec4(T, 1.0) : vec4(depth, d, length(worldPos - u_FroxelViewOrigin.xyz), 1.0);
+		out_Glow = vec4(0.0);
+		return;
+	}
 
 	vec3 bloom = vec3(0.0);
 	float bloomScale = u_FroxelDebugParams.y;

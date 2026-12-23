@@ -173,8 +173,10 @@ def verify_cfg(archives):
                             raise RuntimeError(f'Unsafe window/path setting in {archive.name}:{name}')
 
 
-def run(args):
-    main, out = args.main.resolve(), args.output.resolve()
+def run(args, map_sequence=None, renderer_markers=()):
+    main, out = args.main.absolute().resolve(), args.output.absolute().resolve()
+    if not main.is_absolute() or not out.is_absolute():
+        raise RuntimeError("Hidden SP requires absolute isolated paths")
     renderer = args.renderer.resolve()
     src = main / 'build/campaign19/sp'
     rc = main / 'build/lighting-rc/improv_20_lightscene.pk3'
@@ -192,7 +194,7 @@ def run(args):
         raise RuntimeError('SP must support hidden SDL windows')
     dll_bytes = dll.read_bytes()
     if any(x not in dll_bytes for x in (b'r_offscreenPresent', b'r_volumetricFogLightIsolation',
-                                         b'r_lightSceneFogOwner', b'r_lightSceneGrid')):
+                                         b'r_lightSceneFogOwner', b'r_lightSceneGrid', *renderer_markers)):
         raise RuntimeError('Missing 27A renderer or offscreen support')
     verify_cfg(pack_files)
     home, base = out / 'home/base', out / 'data/base'
@@ -232,7 +234,7 @@ def run(args):
     startup = cmds
     for index, name in enumerate(args.maps):
         cmds = []
-        if args.mode == 'perf':
+        if args.mode == 'perf' and not map_sequence:
             cmds += settings(fixed_exp) + start_map(
                 name, grid_cvars, args.force_height, args.force_sun, args.warmup, seed['r_volumetricFogStaticScale'])
             cmds += settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
@@ -250,7 +252,9 @@ def run(args):
         else:
             cmds += settings(fixed_exp) + start_map(
                 name, grid_cvars, args.force_height, args.force_sun, args.warmup, seed['r_volumetricFogStaticScale'])
-            if args.mode == 'scout':
+            if map_sequence:
+                cmds += map_sequence(args, name, game_exp)
+            elif args.mode == 'scout':
                 cmds += shot(name, 'scout')
             else:
                 cmds += visual_sequence(name, 'fixed', CASES)

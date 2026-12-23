@@ -7,6 +7,7 @@ from test_volumetric_compute import gl, program, uniform_buffer, SAMPLERS, U, I,
 PROBE = r"""
 layout(std430, binding = 0) writeonly buffer Results { vec4 results[]; };
 uniform vec4 u_TestPoint;
+uniform float u_TestG;
 void main()
 {
     if (gl_LocalInvocationIndex != 0u) return;
@@ -14,9 +15,12 @@ void main()
     if (u_TestPoint.w > 0.5)
         g_froxelCompare[RC_VOLUMETRICAREALIGHTS >> 5] = 1 << (RC_VOLUMETRICAREALIGHTS & 31);
     vec3 a, b, c, d;
-    DynamicLights(1u << 24, u_TestPoint.xyz, vec3(0, 0, 1), vec4(0), 0.0, vec2(0), a, b, c, d);
+    DynamicLights(1u << 24, u_TestPoint.xyz, vec3(0, 0, 1), vec4(u_TestG), 0.0, vec2(0), a, b, c, d);
     FroxelStaticLight lamp = FroxelStaticLight(vec3(2.0), vec3(0), vec3(0), vec4(1));
+    FroxelMediumSample medium = FroxelMediumSample(vec3(0.002), vec3(0), vec3(0),
+        vec3(u_TestG), 0.004, 1.0, 0.0);
     results[0] = vec4(a, FroxelStaticLobe(lamp, 3).r);
+    results[1] = vec4(FroxelScatter(medium, a, b, c), medium.extinction);
 }
 """
 
@@ -52,7 +56,7 @@ def main():
             gl('glActiveTexture', None, U)(0x84C0 + SAMPLERS.index(name))
             gl('glBindTexture', None, U, U)(0x8C2A, tex)
             gl('glTexBuffer', None, U, U, U)(0x8C2A, fmt, buf)
-        result = (F * 4)()
+        result = (F * 8)()
         out = U()
         gl('glGenBuffers', None, I, C.POINTER(U))(1, C.byref(out))
         buffers.append(out)
@@ -145,6 +149,67 @@ def main():
                                       {'u_FroxelCompareSplit': (0, 1, 0, 0)}, 0))
         assert math.isclose(sample(point, 0, 10), full, rel_tol=2e-5)
         assert result[3] == 0
+
+        # Absolute physical calibration, with a renderer conversion of 1e-4
+        # scene units per photometric unit. The homogeneous sample has sigma_t
+        # .004 and albedo .5, hence sigma_s .002 per BSP unit.
+        units_per_meter = 32
+        conversion = 0.0001
+        candela = 800
+        nits = 4000
+        distance = 64
+        emitter = 8
+        g = .45
+        phase = (1 - g * g) / (1 + g * g + 2 * g) ** 1.5  # cosTheta=-1, GPU's 4*pi HG
+        point[4:7] = [candela * conversion * units_per_meter ** 2] * 3
+        point[13] = -2  # authored point (negative LightScene metadata)
+        point[16] = emitter
+        g_loc = gl('glGetUniformLocation', I, U, C.c_char_p)(shader, b'u_TestG')
+        gl('glUniform1f', None, I, F)(g_loc, g)
+        expected_physical = candela * conversion / ((distance / units_per_meter) ** 2 +
+                                                    (emitter / units_per_meter) ** 2)
+        expected_physical *= phase / (4 * math.pi)
+        old = sample(point, 0, distance)
+        assert math.isclose(old, expected_physical * 4 * math.pi, rel_tol=2e-5)
+        buffers.append(uniform_buffer(shader, 'VolumetricFog', {
+            'u_FroxelCompareSplit': (0, 0, 1, 0), 'u_FroxelShadowParams': (0, 0, 1, 0),
+        }, 0))
+        measured = sample(point, 0, distance)
+        assert math.isclose(measured, expected_physical, rel_tol=2e-5)
+        assert math.isclose(result[4], expected_physical * .002, rel_tol=2e-5)
+
+        # Spotlight: use a nonzero cone angle, a white half of the same cookie,
+        # and a normalized HG phase evaluated at the actual camera/light angle.
+        spot[4:7] = point[4:7]
+        spot[16] = emitter
+        x, z = spot_x * 3, 30
+        d2 = x*x + z*z
+        t = (z / math.sqrt(d2) - spot[11]) / (spot[12] - spot[11])
+        cone = t if int(-spot[13]) & 1 else t*t*(3-2*t)
+        hg = (1 - g*g) / (1 + g*g + 2*g*z/math.sqrt(d2)) ** 1.5
+        expected_spot = point[4] * cone * hg / (4 * math.pi * (d2 + emitter*emitter))
+        measured_spot = sample(spot, x, z)
+        assert math.isclose(measured_spot, expected_spot, rel_tol=2e-5), (measured_spot, expected_spot)
+        assert math.isclose(result[4], expected_spot * .002, rel_tol=2e-5)
+
+        # The rectangle already uses the normalized phase convention. Test its
+        # absolute solid angle at ISO phase with the normalization switch on.
+        gl('glUniform1f', None, I, F)(g_loc, 0)
+        panel = [0, 0, 0, 128, *([nits * conversion] * 3), -1,
+                 1, 0, 0, 16, 0, 1, 0, -2000, 8, 0, -1, 128]
+        angle = 4 * math.atan(16*8 / (distance * math.sqrt(distance**2 + 16**2 + 8**2)))
+        expected_panel = nits * conversion * angle / (4*math.pi) * (1-.5**4)**2
+        for light, probe_x, probe_z, expected in (
+                (point, 0, distance, expected_physical / phase),
+                (panel, 0, distance, expected_panel)):
+            for scale in (0, .05, .3, 1):
+                scaled = list(light)
+                scaled[4:7] = [v * scale for v in light[4:7]]
+                got = sample(scaled, probe_x, probe_z)
+                assert math.isclose(got, expected * scale, rel_tol=2e-5, abs_tol=1e-9)
+                assert math.isclose(result[4], expected * scale * .002, rel_tol=2e-5, abs_tol=1e-10)
+        print(f'PASS: physical point {expected_physical:.8g}, spot {expected_spot:.8g}, '
+              f'panel {expected_panel:.8g}; homogeneous scatter and 0/.05/.3/1')
         print('PASS: static owner and linear source scale, four shapes')
         print('PASS: wall, moving door overlay, asymmetric cookie, tube range, four local shader variants')
         assert gl('glGetError', U)() == 0
