@@ -173,7 +173,7 @@ def verify_cfg(archives):
                             raise RuntimeError(f'Unsafe window/path setting in {archive.name}:{name}')
 
 
-def run(args, map_sequence=None, renderer_markers=()):
+def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3):
     main, out = args.main.absolute().resolve(), args.output.absolute().resolve()
     if not main.is_absolute() or not out.is_absolute():
         raise RuntimeError("Hidden SP requires absolute isolated paths")
@@ -188,8 +188,8 @@ def run(args, map_sequence=None, renderer_markers=()):
     binaries = [exe, dll, game, src / 'main/SDL2.dll', src / 'main/rend2_glslc.exe']
     if os.name != 'nt' or exe.name != 'openjk_sp.x86_64.exe':
         raise RuntimeError('This replay requires Windows SP')
-    if out.exists() or shutil.disk_usage(out.parent).free < 1024**3:
-        raise RuntimeError('Replay needs a new directory and at least 1 GiB free')
+    if out.exists() or shutil.disk_usage(out.parent).free < minimum_free:
+        raise RuntimeError(f'Replay needs a new directory and {minimum_free // 1024**2} MiB free')
     if b'r_hiddenWindow' not in exe.read_bytes():
         raise RuntimeError('SP must support hidden SDL windows')
     dll_bytes = dll.read_bytes()
