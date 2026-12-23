@@ -211,7 +211,6 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
     if any(not re.fullmatch(r'[a-z][a-zA-Z0-9_]*', k) or not VALID_VALUE.fullmatch(str(v)) or
            SENSITIVE.search(k.encode()) for k, v in seed.items()):
         raise RuntimeError('Seed must contain numeric cvars and no window or path overrides')
-    seed.update(seed_overrides or {})
     scene = args.profile not in ('stock', 'mounted-off')
     width, height = args.size
     seed.update(LOCKED, r_mode=-1, r_customwidth=width, r_customheight=height,
