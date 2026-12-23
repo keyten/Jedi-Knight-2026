@@ -146,6 +146,98 @@ static float LocalFogScale(const LightScene::Source &s)
 	return r_lightSceneFogScaleEnable->integer ? s.fogScale : 1.f;
 }
 
+mapAreaLight_t LocalAreaSource(const LightScene::Source &s, size_t index, int flags)
+{
+	const bool rect = s.kind == "rect";
+	mapAreaLight_t l{};
+	l.type = rect ? DLIGHT_RECT : DLIGHT_LINE;
+	l.localFlags = flags;
+	l.sceneSource = index;
+	l.noShadow = !s.channels[LightScene::Shadows];
+	l.range = s.rangeWorld;
+	l.physical = qtrue;
+	l.intensity = 1;
+	CopySceneVector(s.colorY1, l.color);
+	VectorScale(l.color, LocalRadiance(s.luminanceNits), l.color);
+	Q_strncpyz(l.name, s.id.c_str(), sizeof(l.name));
+	if (rect)
+	{
+		vec3_t normal;
+		CopySceneVector(s.center, l.center);
+		CopySceneVector(s.direction, normal);
+		CopySceneVector(s.right, l.right);
+		CrossProduct(normal, l.right, l.up);
+		l.halfWidth = s.size[0] * .5f;
+		l.halfHeight = s.size[1] * .5f;
+	}
+	else
+	{
+		vec3_t a, b;
+		CopySceneVector(s.start, a);
+		CopySceneVector(s.end, b);
+		VectorAdd(a, b, l.center);
+		VectorScale(l.center, .5f, l.center);
+		VectorSubtract(b, a, l.right);
+		l.halfWidth = .5f * VectorNormalize(l.right);
+		l.halfHeight = s.radius;
+		PerpendicularVector(l.up, l.right);
+		l.twoSided = qtrue;
+	}
+	return l;
+}
+
+bool LocalPointSource(const LightScene::Source &s, size_t index, int flags, dlight_t &dl)
+{
+	const bool spot = s.kind == "spot";
+	CopySceneVector(s.center, dl.origin);
+	// Negative IDs stay outside the map-area namespace. Preserve the
+	// identity of even coincident spots for the temporal history.
+	dl.areaId = -2 - int(index);
+	dl.cookieLayer = dl.spotShadowSlot = -1;
+	dl.localFogScale = LocalFogScale(s);
+	dl.areaFlags = flags;
+	dl.noShadow = qtrue; // independent highlights never displace gameplay shadow slots
+	dl.radius = s.rangeWorld;
+	dl.emitterRadius = Q_max(8.0f, s.radius);
+	dl.physicalIntensity = qtrue;
+	const float units = s_localScene->worldUnitsPerMeter;
+	dl.canonicalIntensity = LocalRadiance(s.peakCandela);
+	CopySceneVector(s.colorY1, dl.color);
+	// Shader distances are in BSP units. Convert cd to the numerator
+	// of the inverse-square law once, independently of legacy PBR scale.
+	VectorScale(dl.color, LightScene::PointNumerator(dl.canonicalIntensity, units), dl.color);
+	dl.spotCosInner = -1;
+	dl.spotCosOuter = -2;
+	if (spot)
+	{
+		dl.spot = qtrue;
+		CopySceneVector(s.direction, dl.spotDir);
+		dl.spotCosInner = s.cosInner;
+		dl.spotCosOuter = s.cosOuter;
+		if (s.falloff == LightScene::Falloff::LinearCosine) dl.areaFlags |= LS_LINEAR;
+	}
+
+	if (!s.cookiePath.empty())
+	{
+		vec3_t up;
+		CopySceneVector(s.cookieUp, up);
+		const bool rgb = s.cookieMode == "rgb";
+		if (rgb) dl.areaFlags |= LS_RGB;
+		std::string key = s_localScene->cookieHashes.at(s.cookiePath) +
+			(rgb ? "/srgb/rgb" : "/linear/mask");
+		key.append(reinterpret_cast<const char *>(up), sizeof(up));
+		const int handle = r_lightSceneCookies->integer && r_spotLightCookies->integer >= (rgb ? 2 : 1) ?
+			R_LocalSceneCookie(s.cookiePath.c_str(), LightScene::Hash(key.data(), key.size()).c_str(), rgb) : 0;
+		R_SpotSetCookie(&dl, handle, up);
+		vec3_t axisPoint;
+		VectorMA(dl.origin, 64, dl.spotDir, axisPoint);
+		vec2_t uv;
+		if (dl.cookieLayer < 0 || !R_SpotCookieUV(&dl, axisPoint, uv))
+			return false;
+	}
+	return true;
+}
+
 void BuildLocalLights()
 {
 	ResetLocalLights();
@@ -177,40 +269,7 @@ void BuildLocalLights()
 		}
 		if (type <= 1)
 		{
-			mapAreaLight_t l{};
-			l.type = type ? DLIGHT_LINE : DLIGHT_RECT;
-			l.localFlags = flags;
-			l.sceneSource = entry.second;
-			l.noShadow = !s.channels[LightScene::Shadows];
-			l.range = s.rangeWorld;
-			l.physical = qtrue;
-			l.intensity = 1;
-			CopySceneVector(s.colorY1, l.color);
-			VectorScale(l.color, LocalRadiance(s.luminanceNits), l.color);
-			Q_strncpyz(l.name, s.id.c_str(), sizeof(l.name));
-			if (type == 0)
-			{
-				vec3_t normal;
-				CopySceneVector(s.center, l.center);
-				CopySceneVector(s.direction, normal);
-				CopySceneVector(s.right, l.right);
-				CrossProduct(normal, l.right, l.up);
-				l.halfWidth = s.size[0] * .5f;
-				l.halfHeight = s.size[1] * .5f;
-			}
-			else
-			{
-				vec3_t a, b;
-				CopySceneVector(s.start, a);
-				CopySceneVector(s.end, b);
-				VectorAdd(a, b, l.center);
-				VectorScale(l.center, .5f, l.center);
-				VectorSubtract(b, a, l.right);
-				l.halfWidth = .5f * VectorNormalize(l.right);
-				l.halfHeight = s.radius;
-				PerpendicularVector(l.up, l.right);
-				l.twoSided = qtrue;
-			}
+			const auto l = LocalAreaSource(s, entry.second, flags);
 			if (flags & LS_FOG) localFogShapes |= 1u << type;
 			s_al.lights.push_back(l);
 			continue;
@@ -218,55 +277,12 @@ void BuildLocalLights()
 
 		LocalPoint p{};
 		auto &dl = p.light;
-		CopySceneVector(s.center, dl.origin);
-		// Negative IDs stay outside the map-area namespace. Preserve the
-		// identity of even coincident spots for the temporal history.
-		dl.areaId = -2 - int(entry.second);
-		dl.cookieLayer = dl.spotShadowSlot = -1;
-		dl.localFogScale = LocalFogScale(s);
-		dl.areaFlags = flags;
-		dl.noShadow = qtrue; // independent highlights never displace gameplay shadow slots
-		dl.radius = s.rangeWorld;
-		dl.emitterRadius = Q_max(8.0f, s.radius);
-		dl.physicalIntensity = qtrue;
-		const float units = s_localScene->worldUnitsPerMeter;
-		dl.canonicalIntensity = LocalRadiance(s.peakCandela);
-		CopySceneVector(s.colorY1, dl.color);
-		// Shader distances are in BSP units. Convert cd to the numerator
-		// of the inverse-square law once, independently of legacy PBR scale.
-		VectorScale(dl.color, LightScene::PointNumerator(dl.canonicalIntensity, units), dl.color);
-		dl.spotCosInner = -1;
-		dl.spotCosOuter = -2;
-		if (spot)
+		if (!LocalPointSource(s, entry.second, flags, dl))
 		{
-			dl.spot = qtrue;
-			CopySceneVector(s.direction, dl.spotDir);
-			dl.spotCosInner = s.cosInner;
-			dl.spotCosOuter = s.cosOuter;
-			if (s.falloff == LightScene::Falloff::LinearCosine) dl.areaFlags |= LS_LINEAR;
-			if (!s.cookiePath.empty())
-			{
-				vec3_t up;
-				CopySceneVector(s.cookieUp, up);
-				const bool rgb = s.cookieMode == "rgb";
-				if (rgb) dl.areaFlags |= LS_RGB;
-				std::string key = s_localScene->cookieHashes.at(s.cookiePath) +
-					(rgb ? "/srgb/rgb" : "/linear/mask");
-				key.append(reinterpret_cast<const char *>(up), sizeof(up));
-				int handle = r_lightSceneCookies->integer && r_spotLightCookies->integer >= (rgb ? 2 : 1) ?
-					R_LocalSceneCookie(s.cookiePath.c_str(), LightScene::Hash(key.data(), key.size()).c_str(), rgb) : 0;
-				R_SpotSetCookie(&dl, handle, up);
-				vec3_t axisPoint;
-				VectorMA(dl.origin, 64, dl.spotDir, axisPoint);
-				vec2_t uv;
-				if (dl.cookieLayer < 0 || !R_SpotCookieUV(&dl, axisPoint, uv))
-				{
-					++stats.unsupported;
-					++localCookieFailures;
-					directCookieMissing |= (flags & LS_DIRECT) != 0;
-					continue;
-				}
-			}
+			++stats.unsupported;
+			++localCookieFailures;
+			directCookieMissing |= (flags & LS_DIRECT) != 0;
+			continue;
 		}
 		vec3_t center;
 		float radius;

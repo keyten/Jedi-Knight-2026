@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
 #include "tr_local.h"
+#include "tr_fogmix.h"
 #include "tr_pbr_contract.h"
 #include "tr_character_cull.h"
 
@@ -653,6 +654,7 @@ void RE_AddPhysicalLightToScene(const refPhysicalLight_t *light)
 		r_pbrWorldUnitsPerMeter->value;
 	VectorScale(chroma, dl->canonicalIntensity, dl->color);
 	dl->additive = (light->flags & SPOTLIGHT_ADDITIVE) ? qtrue : qfalse;
+	dl->areaFlags |= light->flags & FogPlacedLight;
 	if (light->type == PHYSICALLIGHT_SPOT)
 	{
 		VectorCopy(light->dir, dl->spotDir);

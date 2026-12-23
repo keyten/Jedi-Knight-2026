@@ -6,7 +6,14 @@ void R_ClearFogL2(bool shutdown)
 
 int R_FogL2Mode()
 {
-	return SceneGrid::fogField.ready ? r_volumetricFogL2->integer : 0;
+	if (!SceneGrid::fogField.ready) return 0;
+	return R_FogMixActive() ? (R_FogMixGain(FogInputSh) > 0 ? (R_FogMixShOrder() == 2 ? 2 : 1) : 0) :
+		r_volumetricFogL2->integer;
+}
+
+unsigned R_FogL2SupportedNodes()
+{
+	return SceneGrid::fogField.ready ? SceneGrid::fogField.supportedNodes : 0;
 }
 
 unsigned R_FogL2Generation()
@@ -98,7 +105,8 @@ void R_BuildFogL2_f()
 	++fogField.generation;
 	VectorCopy(origin, fogField.origin);
 	fogField.step = float(step);
-	fogField.ready = base + refined > 0;
+	fogField.supportedNodes = base + refined;
+	fogField.ready = fogField.supportedNodes > 0;
 	const auto end = std::chrono::steady_clock::now();
 	ri.Printf(PRINT_ALL, "Fog L2 field %s dims=%dx%dx%d origin=%.0f,%.0f,%.0f step=%d "
 		"base=%u refined=%u nearWall=%u missing=%u upperSupported=%u bytes=%u build=%.3fms upload=%.3fms "

@@ -173,7 +173,8 @@ def verify_cfg(archives):
                             raise RuntimeError(f'Unsafe window/path setting in {archive.name}:{name}')
 
 
-def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed_overrides=None):
+def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed_overrides=None,
+        game_override=None, shader_cache=True, prepare_home=None):
     main, out = args.main.absolute().resolve(), args.output.absolute().resolve()
     if not main.is_absolute() or not out.is_absolute():
         raise RuntimeError("Hidden SP requires absolute isolated paths")
@@ -184,7 +185,7 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
     if args.profile != 'stock':
         pack_files.append(rc)
     exe, dll = src / 'main/openjk_sp.x86_64.exe', renderer
-    game = src / 'main/home/base/jagamex86_64.dll'
+    game = Path(game_override).resolve() if game_override else src / 'main/home/base/jagamex86_64.dll'
     binaries = [exe, dll, game, src / 'main/SDL2.dll', src / 'main/rend2_glslc.exe']
     if os.name != 'nt' or exe.name != 'openjk_sp.x86_64.exe':
         raise RuntimeError('This replay requires Windows SP')
@@ -202,8 +203,10 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
     base.mkdir(parents=True)
     for archive in pack_files:
         os.link(archive, base / archive.name)
+    if prepare_home:
+        prepare_home(home)
     for file in binaries:
-        shutil.copy2(file, home if file == game else out)
+        shutil.copy2(file, home / 'jagamex86_64.dll' if file == game else out)
     if args.cache:
         shutil.copytree(args.cache, home / 'glslcache')
     seed = json.loads(args.seed.read_text(encoding='utf-8-sig'))
@@ -220,7 +223,7 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
                 r_lightSceneGridAuthoritative=0, r_shadowStats=0, r_lightSceneObjectSpotPair=0,
                 r_lightSceneGridGuard=0, r_volumetricEmission=1, r_volumetricMultiScatter=1,
                 r_volumetricFogStaticScale=.1, r_volumetricFogLightIsolation=0,
-                r_shaderProgramLazy=1, r_shaderProgramCache=1, r_shaderCompileProcesses=0,
+                r_shaderProgramLazy=1, r_shaderProgramCache=int(shader_cache), r_shaderCompileProcesses=0,
                 r_volumetricFogDebug=0, r_lightSceneFogOwner=0, r_motionBlur=0, r_loadProfile=1,
                 r_picmip=2, r_swapInterval=0, com_maxfps=125, com_maxfpsUnfocused=125,
                 com_maxfpsMinimized=125, in_mouse=0, in_nograb=1, con_notifytime=-1)

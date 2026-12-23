@@ -1227,10 +1227,18 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		bool accent = spot2.w < -4000.0;
 		if (accent && !includeAccents)
 			continue;
+		bool mixed = u_FroxelHybridParams.w > 0.5;
+		if (mixed)
+		{
+			float tag = floor((colorLayer.w + 1.0) / 32768.0);
+			if (u_FroxelHybridParams.w > 1.5 && tag + 1.0 != u_FroxelHybridParams.w)
+				continue;
+			colorLayer.w -= tag * 32768.0;
+		}
 		bool rectangle = spot2.w < -1999.0;
 		bool lineLight = spot2.w < -999.0 && !rectangle;
 		// Fog-only material emitters have their own CPU compare switches.
-		if (rectangle && spot2.w > -2999.0 &&
+		if (!mixed && rectangle && spot2.w > -2999.0 &&
 			(FroxelOriginal(RC_VOLUMETRICAREALIGHTS) || FroxelOriginal(RC_LTC)))
 			continue;
 
@@ -1356,7 +1364,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			if (lineLight && physical.y > 0.5)
 			{
 				float rangeSq = sqrDist / (radius * radius);
-				if (rangeSq >= 1.0 || FroxelOriginal(RC_VOLUMETRICAREALIGHTS)) continue;
+				if (rangeSq >= 1.0 || (!mixed && FroxelOriginal(RC_VOLUMETRICAREALIGHTS))) continue;
 				float r = physical.x;
 				float projectedLength = 2.0 * spot2.x * length(cross(spot.xyz, centerRay)) /
 					max(length(centerRay), 1e-4);
@@ -1529,7 +1537,8 @@ bool FogL2Sample(vec3 p, out FogL2Light light)
 			0.3153915653 * (3.0 * d.z * d.z - 1.0) * FogL2Band(tc, stride, 6) +
 			0.5462742153 * (d.x * d.x - d.y * d.y) * FogL2Band(tc, stride, 8);
 	}
-	float scale = u_FogL2Settings.y * u_FroxelLightParams.w;
+	float scale = u_FogL2Settings.y * (u_FroxelHybridParams.w > 0.5 ?
+		u_FroxelHybridParams.z : u_FroxelLightParams.w);
 	light = FogL2Project(dc.rgb * scale, l1 * scale, l2 * scale);
 	return true;
 }
@@ -1542,13 +1551,14 @@ struct FroxelStaticLight
 	vec3 sun;
 	vec3 sunUnshadowed;
 	vec4 sunPhase;
+	vec3 bakedSun;
 };
 
 // Baked light is isotropic; k is shared with the per-lobe sun API.
 vec3 FroxelStaticLobe(in FroxelStaticLight l, in int k)
 {
 	// Particle lighting reads baseline separately; only scattering changes owner.
-	return u_FroxelCompareSplit.y > 0.5 ? vec3(0.0) : l.baseline;
+	return u_FroxelCompareSplit.y > 0.5 ? vec3(0.0) : l.baseline + l.bakedSun * l.sunPhase[k];
 }
 
 vec3 FroxelSunLobe(in FroxelStaticLight l, in int k)
@@ -1563,6 +1573,8 @@ FroxelStaticLight BakedAndSunLight(in vec3 p, in vec3 pc, in float temporal, in 
 	l.sun = vec3(0.0);
 	l.sunUnshadowed = vec3(0.0);
 	l.sunPhase = vec4(1.0);
+	l.bakedSun = vec3(0.0);
+	bool mixed = u_FroxelHybridParams.w > 0.5;
 
 	vec3 gridCoordC = (pc - u_FroxelGridOrigin.xyz) * u_FroxelGridScale.xyz;
 	vec4 staticGrid = texture(u_VolumetricStaticGrid, gridCoordC);
@@ -1607,12 +1619,34 @@ FroxelStaticLight BakedAndSunLight(in vec3 p, in vec3 pc, in float temporal, in 
 	}
 #endif
 
-	if (u_FroxelSunDirection.w > 0.5)
+	if (u_FroxelSunDirection.w > 0.5 || (mixed && u_FroxelLightParams.y > 0.0))
 	{
 		// sunlight travels along -sunDirection, towards the camera is -viewDir
 		vec3 viewDir = normalize(p - u_FroxelViewOrigin.xyz);
 		l.sunPhase = FroxelPhases(g, dot(u_FroxelSunDirection.xyz, viewDir));
-        if (u_FroxelSunDirection.w > 1.5) {
+		if (mixed)
+		{
+			bool splitBsp = u_FroxelSunDirection.w == 1.0;
+			if (splitBsp && u_FroxelLightParams.w > 0.0)
+				l.bakedSun = texture(u_VolumetricSunGrid, gridCoord).rgb *
+					(u_FroxelDebugParams.w * u_FroxelLightParams.w);
+			bool live = u_FroxelLightParams.y > 0.0 &&
+				(u_FroxelSunDirection.w < 1.5 || CanonicalSunProjectionSupported(p));
+			bool maskBsp = u_FroxelHybridParams.x > 0.5 && any(greaterThan(l.bakedSun, vec3(0.0)));
+			if (live || maskBsp)
+			{
+				float coverage;
+				float shadow = SunShadow(p, temporal, coverage);
+				if (maskBsp)
+					l.bakedSun *= mix(1.0, clamp(shadow, 0.0, 1.0), clamp(coverage, 0.0, 1.0));
+				if (live)
+				{
+					l.sunUnshadowed = u_FroxelSunColor.rgb * coverage * (splitBsp ? sunWeight : 1.0);
+					l.sun = l.sunUnshadowed * shadow;
+				}
+			}
+		}
+        else if (u_FroxelSunDirection.w > 1.5) {
             // P06 proves the original baseline excludes this source. Use only
             // CSM visibility within its valid coverage; no static average mask.
             float coverage = 0.0;
@@ -1739,11 +1773,11 @@ void main()
 		vec3 light = vec3(0.0), sunTail = vec3(0.0);
 		if (covered)
 			light = FogL2Evaluate(fieldTail, g);
-		else
+		if (!covered || u_FroxelHybridParams.w > 0.5)
 		{
 			FroxelStaticLight tail = BakedAndSunLight(pf, pf, 0.0, vec4(g), debugView);
 			sunTail = FroxelSunLobe(tail, 3);
-			light = FroxelStaticLobe(tail, 3) + sunTail;
+			light += FroxelStaticLobe(tail, 3) + sunTail;
 		}
 		if (u_FogL2Settings.x == 3.0)
 			light = covered ? vec3(0.0, 0.5, 0.08) : vec3(0.5, 0.02, 0.0);
@@ -1802,8 +1836,9 @@ void main()
 	FogL2Light field;
 	bool l2Active = u_FogL2Settings.x > 0.0 && FogL2LightingView(debugView) &&
 		(medium.extinction > 0.0 || mediumCenter.extinction > 0.0) && FogL2Sample(pc, field);
-	FroxelStaticLight staticLight = FroxelStaticLight(vec3(0.0), vec3(0.0), vec3(0.0), vec4(1.0));
-	if (!l2Active && medium.extinction > 0.0)
+	bool mixed = u_FroxelHybridParams.w > 0.5;
+	FroxelStaticLight staticLight = FroxelStaticLight(vec3(0.0), vec3(0.0), vec3(0.0), vec4(1.0), vec3(0.0));
+	if ((!l2Active || mixed) && medium.extinction > 0.0)
 		staticLight = BakedAndSunLight(p, pc, temporal, vec4(medium.g, g), debugView);
 
 	// media self-shadow of the sun: the optical depth of this frame's media towards the sun, on top
@@ -1865,7 +1900,7 @@ void main()
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 		vec2 msMedium = vec2(mediumCenter.extinction,
 			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12));
-		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, l2Active, true, dynamic0, dynamic1, dynamic2,
+		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, l2Active && !mixed, true, dynamic0, dynamic1, dynamic2,
 			dynamicGlobal);
 		dynamic0 *= u_FroxelLightParams.z;
 		dynamic1 *= u_FroxelLightParams.z;
@@ -1916,9 +1951,15 @@ void main()
 	}
 
 	// the light of each lobe slot: baked + sun, and the dynamic lights
-	vec3 static0 = l2Active ? FogL2Evaluate(field, medium.g.x) : FroxelStaticLobe(staticLight, 0);
-	vec3 static1 = l2Active ? FogL2Evaluate(field, medium.g.y) : FroxelStaticLobe(staticLight, 1);
-	vec3 static2 = l2Active ? FogL2Evaluate(field, medium.g.z) : FroxelStaticLobe(staticLight, 2);
+	vec3 static0 = l2Active ? FogL2Evaluate(field, medium.g.x) : vec3(0.0);
+	vec3 static1 = l2Active ? FogL2Evaluate(field, medium.g.y) : vec3(0.0);
+	vec3 static2 = l2Active ? FogL2Evaluate(field, medium.g.z) : vec3(0.0);
+	if (!l2Active || mixed)
+	{
+		static0 += FroxelStaticLobe(staticLight, 0);
+		static1 += FroxelStaticLobe(staticLight, 1);
+		static2 += FroxelStaticLobe(staticLight, 2);
+	}
 	vec3 sun0 = FroxelSunLobe(staticLight, 0);
 	vec3 sun1 = FroxelSunLobe(staticLight, 1);
 	vec3 sun2 = FroxelSunLobe(staticLight, 2);

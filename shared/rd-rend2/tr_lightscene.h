@@ -1,5 +1,6 @@
 #pragma once
 #include "lightscene.h"
+#include "tr_fogmix.h"
 
 extern cvar_t *r_lightSceneBackground, *r_lightSceneBackgroundEV;
 

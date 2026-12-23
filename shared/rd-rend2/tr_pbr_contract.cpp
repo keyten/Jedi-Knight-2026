@@ -1,4 +1,5 @@
 #include "tr_local.h"
+#include "tr_fogmix.h"
 #include "tr_pbr_contract.h"
 
 #include <algorithm>
@@ -312,6 +313,7 @@ void R_PBRTestLightsBeginScene(const refdef_t *fd)
 		refPhysicalLight_t light = {};
 		light.type = l.type == PBR_TEST_SPOT ? PHYSICALLIGHT_SPOT : PHYSICALLIGHT_POINT;
 		light.unit = l.unit;
+		light.flags = FogPlacedLight;
 		VectorCopy(l.origin, light.origin);
 		VectorCopy(l.dir, light.dir);
 		VectorSet(light.color, 1.0f, 1.0f, 1.0f);

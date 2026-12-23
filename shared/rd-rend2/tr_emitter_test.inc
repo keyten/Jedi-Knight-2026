@@ -230,6 +230,52 @@ void R_VolumetricEmitterTest_f(void) {
         s_fogBspMeshes.erase(inlineGeometry);
     }
     shader.isSky=qtrue; check(extract()==0,"sky excluded"); shader.isSky=qfalse;
+    if (R_CvarFind("r_vfogMix")) {
+        set(R_CvarFind("r_vfogMix"), 1);
+        auto *glow = R_CvarFind("r_vfogGlow");
+        auto *emissive = R_CvarFind("r_vfogEmissive");
+        auto *additive = R_CvarFind("r_vfogAdditive");
+        auto *compiler = R_CvarFind("r_vfogSurfaceLight");
+        set(glow, 0);
+        set(emissive, 0);
+        set(additive, 0);
+        set(compiler, 1);
+        set(r_volumetricCompilerScale, .001f);
+        context.mixed = true;
+        shader = {};
+        shader.surfaceLight = 2000;
+        VectorSet(shader.surfaceLightColor, .5f, .25f, .125f);
+        check(extract() == 1 && fabsf(power() - 256) < .01f,
+            "mix compiler-only surface needs no shader stage");
+        stage = {};
+        stage.active = qtrue;
+        stage.glow = qtrue;
+        stage.rgbGen = CGEN_IDENTITY;
+        stage.bundle[0].image[0] = tr.whiteImage;
+        shader.stages[0] = &stage;
+        check(extract() == 1 && fabsf(power() - 256) < .01f,
+            "disabled glow stays out of the compiler budget");
+        set(glow, 1);
+        check(extract() == 2 && fabsf(power() - 512) < .01f,
+            "one material contributes glow and independent compiler radiance once each");
+        stage.emissive = stage.emissivePhysical = qtrue;
+        stage.emissiveLuminance = 10000.f;
+        VectorSet(stage.emissiveColor, 1.f, 1.f, 1.f);
+        stage.emissiveProvenance = EMISSIVE_EXPLICIT_PHYSICAL;
+        set(emissive, 1);
+        set(compiler, 0);
+        check(extract() == 1 && ((context.lights[0].areaFlags & FogMaterialMask) >> FogMaterialShift) ==
+            FogInputEmissive - FogInputGlow + 1, "explicit emissive stage has one input");
+        stage.emissive = stage.emissivePhysical = stage.glow = qfalse;
+        stage.emissiveProvenance = EMISSIVE_NONE;
+        stage.stateBits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE;
+        set(additive, 1);
+        check(extract() == 1 && ((context.lights[0].areaFlags & FogMaterialMask) >> FogMaterialShift) ==
+            FogInputAdditive - FogInputGlow + 1, "intrinsic additive stage has one input");
+        stage.rgbGen = CGEN_LIGHTING_DIFFUSE;
+        check(extract() == 0, "reflected additive stage excluded");
+        context.mixed = false;
+    }
     for(auto it=saved.rbegin();it!=saved.rend();++it) { it->cv->integer=it->integer; it->cv->value=it->value; }
     s_fogEmit=nullptr;
     ri.Printf(PRINT_ALL,"Volumetric emitter tests: %d checks, %d failures\n",checks,failures);

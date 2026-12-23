@@ -10,6 +10,7 @@ struct fogEmitterContext_t {
     size_t probeStage = 0, reusedTriangles = 0, reusedStages = 0, mismatches = 0;
     size_t posedMaskTriangles = 0;
     bool reference = false;
+    bool mixed = false;
     std::vector<dlight_t> lights;
     std::vector<const shader_t *> materials;
 };
@@ -51,7 +52,43 @@ static bool FogAnimate() { return FogEmitterFlag(r_volumetricShaderAnimation, RC
 static bool FogStages() { return FogEmitterFlag(r_volumetricShaderStages, RC_VOLEMIT_SHADERSTAGES); }
 static bool FogCompiler() { return FogEmitterFlag(r_volumetricCompilerLights, RC_VOLEMIT_COMPILERLIGHTS); }
 static bool FogAdditive() { return FogEmitterFlag(r_volumetricAdditiveLights, RC_VOLEMIT_ADDITIVELIGHTS); }
+static bool FogMixedMaterials() { return s_fogEmit && s_fogEmit->mixed; }
+static bool FogModelEnabled() {
+    return FogMixedMaterials() ? R_FogMixGeometry(FogGeometryModel) :
+        FogEmitterFlag(r_volumetricModelLights, RC_VOLEMIT_MODELLIGHTS);
+}
+static bool FogBrushEnabled() {
+    return FogMixedMaterials() ? R_FogMixGeometry(FogGeometryBrush) :
+        FogEmitterFlag(r_volumetricBrushLights, RC_VOLEMIT_BRUSHLIGHTS);
+}
+static shaderStage_t s_fogCompilerStage;
+
+static FogInput FogMixedStageInput(const shaderStage_t *st) {
+    if (st == &s_fogCompilerStage) return FogInputSurfaceLight;
+    if (!st || !st->active) return FogInputCount;
+    if (st->emissiveProvenance == EMISSIVE_EXPLICIT_PHYSICAL ||
+        (st->emissive && !st->glow)) return FogInputEmissive;
+    if (st->glow) return FogInputGlow;
+    if (st->rgbGen == CGEN_LIGHTING_DIFFUSE || st->rgbGen == CGEN_LIGHTING_DIFFUSE_ENTITY ||
+        st->alphaGen == AGEN_LIGHTING_SPECULAR || st->alphaGen == AGEN_LIGHTING_SPECULAR_STATIC)
+        return FogInputCount;
+    const auto &bundle = st->bundle[0];
+    const unsigned blend = st->stateBits & (GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS);
+    if ((blend == (GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE) ||
+         blend == (GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE)) &&
+        bundle.tcGen != TCGEN_ENVIRONMENT_MAPPED && bundle.tcGen != TCGEN_ENVIRONMENT_MAPPED_SP &&
+        bundle.tcGen != TCGEN_ENVIRONMENT_MAPPED_SP_FP && !bundle.isLightmap)
+        return FogInputAdditive;
+    return FogInputCount;
+}
+static bool FogMixedCompiler(const shader_t *sh) {
+    return R_FogMixGain(FogInputSurfaceLight) > 0 && sh->surfaceLight > 0;
+}
 static bool FogStageEmits(const shaderStage_t *st) {
+    if (FogMixedMaterials()) {
+        const auto input = FogMixedStageInput(st);
+        return input != FogInputCount && R_FogMixGain(input) > 0;
+    }
     if (!st || !st->active) return false;
     if (st->emissive || st->glow) return true;
     // Lighting-driven additive highlights are reflected light, not intrinsic
@@ -69,6 +106,10 @@ static bool FogStageEmits(const shaderStage_t *st) {
 static bool FogShaderHandled(const shader_t *sh) {
     if (sh && sh->remappedShader) sh = sh->remappedShader;
     if (!sh || sh->isSky || (sh->surfaceFlags & (SURF_SKY | SURF_NODRAW))) return false;
+    if (FogMixedMaterials()) {
+        for (const auto *stage : sh->stages) if (FogStageEmits(stage)) return true;
+        return FogMixedCompiler(sh);
+    }
     if(s_probeEmitterCollection) {
         for(int i=0;i<MAX_SHADER_STAGES;++i) if(FogStageEmits(sh->stages[i])) return true;
         return sh->surfaceLight>0 || VectorLengthSquared(sh->surfaceLightColor)>0;
@@ -94,21 +135,32 @@ static const textureBundle_t &FogEmitterBundle(const shaderStage_t *stage) {
 }
 
 struct fogEmitterStages_t {
-    std::array<const shaderStage_t *, MAX_SHADER_STAGES> stages;
+    std::array<const shaderStage_t *, MAX_SHADER_STAGES + 1> stages;
     int count = 0;
 };
 
 static fogEmitterStages_t FogEmitterStages(const shader_t *sh) {
     fogEmitterStages_t result{};
     if (!sh || sh->isSky || (sh->surfaceFlags & (SURF_SKY | SURF_NODRAW))) return result;
+    const bool mixed = FogMixedMaterials();
+    bool selected[FogInputCount] = {};
     for (const shaderStage_t *stage : sh->stages) {
         if (!FogStageEmits(stage)) continue;
-        if (!FogAnimate() && (stage->rgbGen == CGEN_WAVEFORM ||
+        if (!mixed && !FogAnimate() && (stage->rgbGen == CGEN_WAVEFORM ||
             stage->bundle[0].numImageAnimations > 1 || sh->numDeforms)) continue;
+        if (mixed) {
+            const auto input = FogMixedStageInput(stage);
+            if (selected[input] && !FogStages()) continue;
+            selected[input] = true;
+        }
         result.stages[result.count++] = stage;
-        if (!FogStages()) break;
+        if (!mixed && !FogStages()) break;
     }
-    if (!result.count && FogCompiler() &&
+    if (mixed && FogMixedCompiler(sh)) {
+        s_fogCompilerStage.bundle[0].image[0] = tr.whiteImage;
+        result.stages[result.count++] = &s_fogCompilerStage;
+    }
+    if (!mixed && !result.count && FogCompiler() &&
         (sh->surfaceLight > 0 || VectorLengthSquared(sh->surfaceLightColor) > 0) && sh->stages[0])
         result.stages[result.count++] = sh->stages[0];
     return result;
@@ -508,7 +560,8 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
     const refEntity_t *entity, std::vector<dlight_t> &out, fogEmitterMasks_t *cache = nullptr,
     fogEmitterPositions_t *positions = nullptr) {
     if (!stages.count || mesh.empty()) return;
-    const float time = FogEmitterTime(sh,entity);
+    const bool mixed = FogMixedMaterials();
+    const float time = mixed && !FogAnimate() ? 0.f : FogEmitterTime(sh,entity);
     const bool deform = sh->numDeforms && FogAnimate();
     const bool compiler = FogCompiler();
     const float compilerScale = sh->surfaceLight>0 ?
@@ -525,7 +578,9 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
         if (!image) continue;
         const imageMask_t *mask = image == tr.whiteImage ? nullptr : R_ImageMask(image);
         if (!mask && image != tr.whiteImage) continue;
-        const fogTint_t stageTint = FogTint(st,entity,time);
+        const bool compilerStage = st == &s_fogCompilerStage;
+        const fogTint_t stageTint = compilerStage ? fogTint_t{} :
+            FogTint(st, mixed && !FogAnimate() ? nullptr : entity, time);
         if ((!stageTint.vertexRgb && stageTint.rgb[0]==0.0f &&
              stageTint.rgb[1]==0.0f && stageTint.rgb[2]==0.0f) ||
             (stageTint.alphaBlend && !stageTint.vertexAlpha && stageTint.alpha==0.0f)) {
@@ -658,7 +713,7 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
                     }
                     VectorScale(rgb,alpha,rgb);
                 }
-                if (compiler)
+                if (compilerStage || (!mixed && compiler))
                     for (int c=0;c<3;++c) rgb[c]*=compilerColor[c];
                 for (int c=0;c<3;++c) if (!std::isfinite(rgb[c]) || rgb[c]<0) rgb[c]=0;
                 if (0.2126f*rgb[0]+0.7152f*rgb[1]+0.0722f*rgb[2]<1e-5f) return;
@@ -704,6 +759,8 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
             const float range=Q_min(FogEmitterDistance(),R_AreaLightDefaultRange(&source));
             light.radius=range+light.areaHalfDiagonal; light.areaType=DLIGHT_RECT;
             light.areaFlags=sh->cullType==CT_TWO_SIDED ? AREALIGHT_TWO_SIDED : 0;
+            if (mixed)
+                light.areaFlags |= (int(FogMixedStageInput(st)) - FogInputGlow + 1) << FogMaterialShift;
             light.areaId=light.areaShadowSlot=light.areaDynamicShadowSlot=light.spotShadowSlot=-1;
             light.noShadow=qtrue; out.push_back(light); s_fogEmit->materials.push_back(sh);
         }
@@ -802,7 +859,7 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
     auto &radianceCache = characterCache ? s_staticProbeEmitters : s_staticFogEmitters;
     auto &cachedLights = characterCache ? s_cachedProbeLights : s_cachedFogLights;
     auto &cachedFrames = characterCache ? s_cachedProbeFrames : s_cachedFogFrames;
-    bool cacheable = !entity && (!s_probeEmitterCollection || characterCache) && FogEmitterTimeIndependent(material,stages,true);
+    bool cacheable = !FogMixedMaterials() && !entity && (!s_probeEmitterCollection || characterCache) && FogEmitterTimeIndependent(material,stages,true);
     fogEmitterImages_t images{};
     if (cacheable) {
         const float time = FogEmitterTime(material,nullptr);
@@ -1032,14 +1089,14 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
     if((!model || model->type!=MOD_BRUSH) &&
         Distance(e.origin,s_fogEmit->view)>FogEmitterDistance()+Q_max(e.radius,128.0f)) return;
     // Ordinary game entities may carry a non-null but empty Ghoul2 container.
-    if(e.ghoul2 && FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS) &&
+    if(e.ghoul2 && FogModelEnabled() &&
         R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights)) return;
     if(!model) return;
     if(model->type==MOD_BRUSH) {
-        if(!FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS)) return;
+        if(!FogBrushEnabled()) return;
         const bmodel_t *b=model->data.bmodel; world_t *w=R_GetWorld(b->worldIndex); if(!w) return;
         for(int s=0;s<b->numSurfaces;++s) FogBsp(w->surfaces+b->firstSurface+s,&e,true);
-    } else if(model->type==MOD_MESH && FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS)) {
+    } else if(model->type==MOD_MESH && FogModelEnabled()) {
         const mdvModel_t *m=model->data.mdv[0]; if(!m) return;
         const int frame=Com_Clampi(0,m->numFrames-1,e.frame), old=Com_Clampi(0,m->numFrames-1,e.oldframe);
         const float backlerp=Com_Clamp(0,1,e.backlerp);
@@ -1103,7 +1160,8 @@ bool R_VolumetricEmitterShader(const shader_t *shader) {
     if (!shader) return false;
     if (shader->remappedShader) shader=shader->remappedShader;
     for (int i=0;i<MAX_SHADER_STAGES;++i) if (FogStageEmits(shader->stages[i])) return true;
-    return FogCompiler() && (shader->surfaceLight>0 || VectorLengthSquared(shader->surfaceLightColor)>0);
+    return FogMixedMaterials() ? FogMixedCompiler(shader) :
+        FogCompiler() && (shader->surfaceLight>0 || VectorLengthSquared(shader->surfaceLightColor)>0);
 }
 void R_VolumetricEmitterMesh(const shader_t *shader,const srfVert_t *vertices,int numVerts,
     const int *indexes,int numIndexes,const refEntity_t *entity,std::vector<dlight_t> &out) {
@@ -1180,10 +1238,19 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     FogEmitterIdentity *identities) {
     if(!s_probeEmitterCollection) s_fogReplaced.clear();
     if(!scene || !tr.world || capacity<=0) return 0;
-    const bool models=FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS);
-    const bool brushes=FogEmitterFlag(r_volumetricBrushLights,RC_VOLEMIT_BRUSHLIGHTS);
-    const bool patches=FogEmitterFlag(r_volumetricPatchLights,RC_VOLEMIT_PATCHLIGHTS);
-    if(!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive() && !models && !brushes && !patches) return 0;
+    const bool mixed = !s_probeEmitterCollection && R_FogMixActive();
+    const bool models = mixed ? R_FogMixGeometry(FogGeometryModel) : FogModelEnabled();
+    const bool brushes = mixed ? R_FogMixGeometry(FogGeometryBrush) : FogBrushEnabled();
+    const bool patches = mixed ? R_FogMixGeometry(FogGeometryPatch) :
+        FogEmitterFlag(r_volumetricPatchLights, RC_VOLEMIT_PATCHLIGHTS);
+    const bool worldSurfaces = mixed ? R_FogMixGeometry(FogGeometryWorld) : !s_localScene;
+    int materialMask = 0;
+    if (mixed) {
+        for (int i = FogInputGlow; i <= FogInputAdditive; ++i)
+            if (R_FogMixGain(FogInput(i)) > 0) materialMask |= 1 << (i - FogInputGlow);
+        if (!materialMask || (!models && !brushes && !patches && !worldSurfaces)) return 0;
+    } else if (!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive() &&
+               !models && !brushes && !patches) return 0;
     if (s_probeEmitterCollection && r_characterLighting->integer) {
         const std::array<float, 6> settings = {
             FogEmitterDistance(), r_emitterProbeCompilerScale->value, float(r_pbrPhysical->integer),
@@ -1199,25 +1266,32 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     }
     if (!s_probeEmitterCollection) {
         // Static surfaces still depend on the live extraction and lighting controls.
-        const std::array<float, 10> settings = {
+        const std::array<float, 11> settings = {
             float(FogAnimate()), float(FogStages()), float(FogCompiler()), float(FogAdditive()),
             FogEmitterDistance(), r_volumetricCompilerScale->value, float(r_pbrPhysical->integer),
-            r_pbrLegacyReference->value, R_PBRPhysicalToScene(), R_PBRMetersPerWorldUnit()
+            r_pbrLegacyReference->value, R_PBRPhysicalToScene(), R_PBRMetersPerWorldUnit(), float(materialMask)
         };
-        static std::array<float, 10> cachedSettings;
+        static std::array<float, 11> cachedSettings;
         if (cachedSettings != settings) {
             R_ClearFogEmitterCache();
             cachedSettings = settings;
         }
     }
-    fogEmitterContext_t context; context.scene=scene; context.triangles=0; VectorCopy(viewOrigin,context.view); s_fogEmit=&context;
+    fogEmitterContext_t context;
+    context.scene = scene;
+    context.triangles = 0;
+    context.mixed = mixed;
+    VectorCopy(viewOrigin, context.view);
+    s_fogEmit = &context;
     const bmodel_t &world=tr.world->bmodels[0];
     const bool profile = s_probeEmitterCollection && r_characterLightProfile->integer == 1;
     using Clock = std::chrono::steady_clock;
     const auto start = profile ? Clock::now() : Clock::time_point{};
-    if (!s_localScene) for (const int s : FogNearbyWorldEmitters(world,viewOrigin)) {
+    if (worldSurfaces || (mixed && patches)) for (const int index : FogNearbyWorldEmitters(world,viewOrigin)) {
         if (context.triangles>=FogEmitterTriangleLimit()) break;
-        FogBsp(tr.world->surfaces+world.firstSurface+s,nullptr,patches);
+        const auto *surface = tr.world->surfaces + world.firstSurface + index;
+        if (!mixed || (*surface->data == SF_GRID ? patches : worldSurfaces))
+            FogBsp(surface, nullptr, patches);
     }
     const auto bspDone = profile ? Clock::now() : start;
     std::vector<const char *> modelsByEmitter;
@@ -1242,7 +1316,9 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     }
     auto score=[&](const dlight_t &l) {
         const float energy=s_probeEmitterCollection ? 4*l.halfWidth*l.halfHeight*(.2126f*l.color[0]+.7152f*l.color[1]+.0722f*l.color[2]) : VectorLengthSquared(l.color);
-        return energy/Q_max(1.0f,DistanceSquared(l.origin,viewOrigin));
+        const int input = ((l.areaFlags & FogMaterialMask) >> FogMaterialShift) + FogInputGlow - 1;
+        const float gain = mixed ? R_FogMixGain(FogInput(input)) : 1.f;
+        return gain * gain * energy / Q_max(1.0f, DistanceSquared(l.origin,viewOrigin));
     };
     const int n=Q_min(capacity,Q_min((int)context.lights.size(),(s_probeEmitterCollection ? r_emitterProbeMaxLights->integer : r_volumetricEmitterMaxLights->integer)));
     struct scoredEmitter_t { float score; int index; };
@@ -1253,6 +1329,9 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     std::partial_sort(ranked.begin(),ranked.begin()+n,ranked.end(),[](const scoredEmitter_t &a,const scoredEmitter_t &b) {
         return a.score!=b.score ? a.score>b.score : a.index<b.index;
     });
+    if (mixed)
+        for (int i = 0; i < int(ranked.size()); ++i)
+            R_FogMixCountMaterials(context.lights[ranked[i].index].areaFlags, i >= n);
     for (int i = 0; i < n; ++i) {
         const int index = ranked[i].index;
         lights[i] = context.lights[index];
