@@ -1,0 +1,17 @@
+bay,x,y,z,zoffset,bsp_cluster,bsp_area,valid_base_mask,missing_base_mask,bsp_blocked_rays,oc01_blocked_rays,refine_levels_covering_cell,selected_step,support,fallback
+124,208,-600,4249,0,626,6,0xF5,0x0A,6,6,none,-1,0,legacy
+124,208,-600,4272,23,626,6,0xF5,0x0A,6,6,none,-1,0,legacy
+124,208,-552,4249,0,626,6,0xF5,0x0A,6,6,none,-1,0,legacy
+124,208,-552,4272,23,626,6,0xF5,0x0A,6,6,none,-1,0,legacy
+124,496,-600,4249,0,626,6,0xF0,0x0F,4,4,none,-1,0,legacy
+124,496,-600,4272,23,626,6,0xF0,0x0F,4,4,none,-1,0,legacy
+124,496,-552,4249,0,626,6,0xF0,0x0F,4,4,none,-1,0,legacy
+124,496,-552,4272,23,626,6,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3952,2984,4633,0,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3952,2984,4656,23,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3952,3032,4633,0,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3952,3032,4656,23,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3664,2984,4633,0,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3664,2984,4656,23,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3664,3032,4633,0,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
+189,-3664,3032,4656,23,1396,13,0xF0,0x0F,4,4,none,-1,0,legacy
