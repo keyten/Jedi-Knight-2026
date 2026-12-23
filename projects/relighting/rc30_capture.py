@@ -13,6 +13,9 @@ import zipfile
 from rc29_capture import ASSETS, HIDDEN, digest
 
 
+VISUAL_CASES = ("auto", "fixed", "shadow", "lboff", "odoff")
+
+
 # Coordinates here are lighting origins. setviewpos takes the eye position.
 # Movement segments use held input and ordinary player collision.
 ROUTES = {
@@ -104,7 +107,7 @@ def commands(route, case):
             direction, frames = turn
             lines += [f"+{direction}", f"wait {frames}", f"-{direction}"]
         lines += [f"+{action}", f"echo RC30_MOVE {action} {duration}"]
-        if case in ("pilot", "auto", "fixed", "shadow", "lboff"):
+        if case == "pilot" or case in VISUAL_CASES:
             capture(duration, 25 if case == "pilot" else 1)
         else:
             lines.append(f"wait {duration}")
@@ -113,7 +116,7 @@ def commands(route, case):
     lines.append("echo RC30_BEGIN rest")
     if case.startswith("perf"):
         lines += ["r_speeds 0", "com_speeds 0", "r_lightSceneInfo", "r_lightSceneGridProfile 0", "wait 30"]
-    elif case in ("auto", "fixed", "shadow", "lboff"):
+    elif case in VISUAL_CASES:
         capture(30)
     else:
         lines.append("wait 30")
@@ -130,7 +133,7 @@ def main():
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--renderer", required=True, type=Path)
     p.add_argument("--revision", required=True)
-    p.add_argument("--cases", nargs="+", choices=("pilot", "auto", "fixed", "shadow", "lboff", "perf", "perfvis", "perfabba"),
+    p.add_argument("--cases", nargs="+", choices=("pilot", *VISUAL_CASES, "perf", "perfvis", "perfabba"),
                    default=["auto", "fixed"])
     p.add_argument("--routes", nargs="+", choices=ROUTES, default=[r for r in ROUTES if r != "kor2-full"])
     p.add_argument("--waypoints", type=Path)
@@ -150,6 +153,7 @@ def main():
     if os.name != "nt" or not hasattr(subprocess, "CREATE_NO_WINDOW") or not hasattr(subprocess, "SW_HIDE"):
         raise SystemExit("Windows hidden single player is required")
     repo, root = args.repo.resolve(), args.out.resolve()
+    root.parent.mkdir(parents=True, exist_ok=True)
     minimum_free = args.min_free_mib * 1024**2
     if shutil.disk_usage(root.parent).free < minimum_free:
         raise SystemExit(f"Free space below {args.min_free_mib} MiB")
@@ -161,7 +165,7 @@ def main():
     binary = renderer.read_bytes()
     if b"r_hiddenWindow" not in exe.read_bytes() or not all(k.encode() in binary for k in HIDDEN):
         raise SystemExit("Hidden/offscreen support absent from SP binaries")
-    if any(case in ("auto", "fixed", "shadow", "lboff") for case in args.cases) and b"r_lightSceneMotionTrace" not in binary:
+    if any(case in VISUAL_CASES for case in args.cases) and b"r_lightSceneMotionTrace" not in binary:
         raise SystemExit("Renderer lacks RC30 motion telemetry")
 
     packages = [source / "install/base" / name for name in ASSETS] + [rc / "improv_20_lightscene.pk3"]
@@ -208,6 +212,8 @@ def main():
                     profile.update(r_shadowDebug=8)
                 if case == "lboff":
                     profile.update(r_lightSceneGridLowerBoundary=0)
+                if case == "odoff":
+                    profile.update(r_lightSceneObjectDirect=0)
                 if case.startswith("perf"):
                     profile.update(com_maxfps=0, com_maxfpsMinimized=0, com_maxfpsUnfocused=0,
                                    r_lightSceneGridVisibilityFirst=int(case != "perf"),

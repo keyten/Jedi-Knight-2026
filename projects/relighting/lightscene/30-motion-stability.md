@@ -29,6 +29,7 @@ python -B projects/relighting/rc30_analyze.py build/rc30 build/rc30-review
 
 `--cases fixed` задаёт ручную экспозицию. `shadow` также включает `r_shadowDebug 8`
 для отдельного контроля маски. `lboff` выключает только нижний слой LB01.
+`odoff` выключает ObjectDirect и оставляет полную SH доступной.
 `perf`, `perfvis` и `perfabba` убирают
 скриншоты, HDR readback и трассировку. Они измеряют штатный путь, раннее
 отбрасывание закрытых проб OC01 и чередование двух путей на соседних кадрах.
@@ -73,3 +74,8 @@ python -B projects/relighting/rc30_analyze.py build/rc30 build/rc30-review
   с потерей LB01 на данной карте. В обычном профиле RC настройка сохранена.
 - На `kor1` проход охватывает все восемь чаш и смену базового и уточнённого
   шага. На `taspir1` зафиксирован отдельный переход с BSP на OD для прожектора.
+
+Контроль `odoff` выявил ошибку компиляции на `taspir1`. В обеих стадиях
+шейдера `lightall` объявления `Entity` теперь включают префикс `EntityBlock`
+до `fxGridSH` и для варианта `USE_LIGHT_VECTOR`. Так сохраняются смещения
+std140, когда `USE_OBJECT_DIRECT` и `USE_EMITTER_PROBES` выключены.
