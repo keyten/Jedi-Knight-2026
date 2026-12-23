@@ -22,6 +22,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "FxLightFilter.h"
 #include "common_headers.h"
+#include "../game/g_functions.h"
 
 
 #if !defined(FX_SCHEDULER_H_INC)
@@ -817,10 +818,15 @@ static void ReportPlayEffectError(int id)
 //------------------------------------------------------
 // Only unaddressable world runners are permanent. Scripted, attachable and
 // switchable effects keep their normal event lifetime and direct lighting.
+static bool IsWorldFxRunner(const gentity_t &ent)
+{
+	return ent.inuse && ent.classname && !Q_stricmp(ent.classname, "fx_runner") &&
+		ent.fxFile && !ent.s.isPortalEnt && !ent.s.boltInfo && !ent.s.otherEntityNum;
+}
+
 static bool StationaryRunnerEligible(const gentity_t &ent)
 {
-	if (!ent.inuse || !ent.classname || Q_stricmp(ent.classname, "fx_runner") ||
-		!ent.fxFile || ent.targetname || ent.target2 || ent.s.isPortalEnt ||
+	if (!IsWorldFxRunner(ent) || ent.targetname || ent.target2 ||
 		(ent.spawnflags & 3) || ent.nextthink <= 0 ||
 		ent.s.pos.trType != TR_STATIONARY || ent.s.apos.trType != TR_STATIONARY)
 		return false;
@@ -829,13 +835,82 @@ static bool StationaryRunnerEligible(const gentity_t &ent)
 	return true;
 }
 
-int CFxScheduler::StationaryRunner(const gentity_t *ent, int effect) const
+// The continuous runner description is resolved from the same template as
+// PlayEffect. A single overlapping point primitive can have exactly one owner.
+static const CPrimitiveTemplate *DescribeRunnerFill(const SEffectTemplate &fx, const gentity_t &ent,
+	refFxLayer_t &description)
 {
-	if (!mStationaryLightsEnabled || !ent || !StationaryRunnerEligible(*ent))
-		return 0;
+	const CPrimitiveTemplate *light = nullptr;
+	for (int j = 0; j < fx.mPrimitiveCount; ++j)
+	{
+		const auto *prim = fx.mPrimitives[j];
+		if (prim->mType != FillLight) continue;
+		if (light) return nullptr;
+		light = prim;
+	}
+	if (!light) return nullptr;
+	const auto fixed = [](const CFxRange &r) { return r.GetMin() == r.GetMax(); };
+	const int curves = FX_SIZE_LINEAR | FX_SIZE_PARM_MASK | FX_SIZE_RAND |
+		FX_RGB_PARM_MASK | FX_RGB_RAND;
+	if ((light->mFlags & (curves | FX_RELATIVE)) ||
+		(light->mSpawnFlags & ~FX_CHEAP_ORG_CALC) ||
+		light->mSpawnCount.GetMin() != 1 || light->mSpawnCount.GetMax() != 1 ||
+		light->mSpawnDelay.GetMin() != 0 || light->mSpawnDelay.GetMax() != 0 ||
+		light->mLife.GetMin() < ent.delay + ent.random ||
+		!fixed(light->mSizeStart) || !fixed(light->mOrigin1X) ||
+		!fixed(light->mOrigin1Y) || !fixed(light->mOrigin1Z))
+		return nullptr;
+
+	description.radius = light->mSizeStart.GetMin();
+	VectorSet(description.dir, light->mOrigin1X.GetMin(), light->mOrigin1Y.GetMin(), light->mOrigin1Z.GetMin());
+	const auto mean = [](const CFxRange &r) { return r.GetVal(.5f); };
+	VectorSet(description.color, mean(light->mRedStart), mean(light->mGreenStart), mean(light->mBlueStart));
+	if (light->mFlags & FX_RGB_LINEAR)
+	{
+		vec3_t end = {mean(light->mRedEnd), mean(light->mGreenEnd), mean(light->mBlueEnd)};
+		VectorAdd(description.color, end, description.color);
+		VectorScale(description.color, .5f, description.color);
+	}
+	return light;
+}
+
+static void RunnerLightPosition(refFxLayer_t &layer, const vec3_t origin, const vec3_t angles, bool worldOffset)
+{
+	vec3_t offset;
+	VectorCopy(layer.dir, offset);
+	if (!worldOffset)
+	{
+		vec3_t forward, right, up, unused;
+		AngleVectors(angles, forward, nullptr, nullptr);
+		MakeNormalVectors(forward, right, unused);
+		CrossProduct(forward, right, up);
+		VectorScale(forward, layer.dir[0], offset);
+		VectorMA(offset, layer.dir[1], right, offset);
+		VectorMA(offset, layer.dir[2], up, offset);
+	}
+	VectorCopy(origin, layer.dir);
+	VectorAdd(origin, offset, layer.origin);
+}
+
+// A positive ID reserves the runner's identity through repeat plays. The
+// out-of-range ID keeps unsupported continuous runners on Forward+.
+int CFxScheduler::GridRunner(const gentity_t *ent, int effect) const
+{
+	if ((!mStationaryLightsEnabled && !theFxHelper.mLiveFxGrid) || !ent ||
+		!IsWorldFxRunner(*ent) || (ent->spawnflags & 2)) return 0;
 	const int num = ent->s.number;
-	return unsigned(num) < MAX_GENTITIES && mStationaryEffect[num] == effect &&
-		VectorCompare(ent->s.pos.trBase, mStationaryOrigin[num]) ? num + 1 : 0;
+	if (unsigned(num) < MAX_GENTITIES)
+	{
+		if (mStationaryLightsEnabled && StationaryRunnerEligible(*ent) &&
+			mStationaryEffect[num] == effect && VectorCompare(ent->s.pos.trBase, mStationaryOrigin[num]))
+			return num + 1;
+		if (theFxHelper.mLiveFxGrid && mLiveRunnerSlots[num])
+		{
+			const auto &live = mLiveRunners[mLiveRunnerSlots[num]-1];
+			if (live.effect == effect && live.freeTime == ent->freetime) return num + 1;
+		}
+	}
+	return theFxHelper.mLiveFxGrid ? MAX_GENTITIES+1 : 0;
 }
 
 void CFxScheduler::RegisterStationaryLights()
@@ -850,7 +925,6 @@ void CFxScheduler::RegisterStationaryLights()
 	command.type = FX_LAYER_STATIONARY_BEGIN;
 	theFxHelper.AddFxLayer(command);
 	int runners = 0, unsupported = 0;
-	const auto fixed = [](const CFxRange &r) { return r.GetMin() == r.GetMax(); };
 	for (int i = 0; i < MAX_GENTITIES; ++i)
 	{
 		const auto &ent = g_entities[i];
@@ -858,59 +932,16 @@ void CFxScheduler::RegisterStationaryLights()
 		++runners;
 		const int id = RegisterEffect(ent.fxFile);
 		if (id <= 0 || id >= FX_MAX_EFFECTS) continue;
-		const auto &fx = mEffectTemplates[id];
-		const CPrimitiveTemplate *light = nullptr;
-		for (int j = 0; j < fx.mPrimitiveCount; ++j)
-		{
-			const auto *prim = fx.mPrimitives[j];
-			if (prim->mType != FillLight) continue;
-			if (light) { light = nullptr; break; }
-			light = prim;
-		}
-		if (!light) continue;
-		// These primitives are created synchronously and overlap consecutive
-		// events. Variable range, placement, timing and nested emitters stay live.
-		const int curves = FX_SIZE_LINEAR | FX_SIZE_PARM_MASK | FX_SIZE_RAND |
-			FX_RGB_PARM_MASK | FX_RGB_RAND;
-		if ((light->mFlags & (curves | FX_RELATIVE)) ||
-			(light->mSpawnFlags & ~FX_CHEAP_ORG_CALC) ||
-			light->mSpawnCount.GetMin() != 1 || light->mSpawnCount.GetMax() != 1 ||
-			light->mSpawnDelay.GetMin() != 0 || light->mSpawnDelay.GetMax() != 0 ||
-			light->mLife.GetMin() < ent.delay + ent.random ||
-			!fixed(light->mSizeStart) || !fixed(light->mOrigin1X) ||
-			!fixed(light->mOrigin1Y) || !fixed(light->mOrigin1Z) ||
-			(ent.target && !(light->mSpawnFlags & FX_CHEAP_ORG_CALC)))
+		command = {};
+		const auto *light = DescribeRunnerFill(mEffectTemplates[id], ent, command);
+		if (!light || (ent.target && !(light->mSpawnFlags & FX_CHEAP_ORG_CALC)))
 		{
 			++unsupported;
 			continue;
 		}
-
-		command = {};
 		command.type = FX_LAYER_STATIONARY_LIGHT;
 		command.age = i + 1;
-		command.radius = light->mSizeStart.GetMin();
-		vec3_t offset = {light->mOrigin1X.GetMin(), light->mOrigin1Y.GetMin(), light->mOrigin1Z.GetMin()};
-		if (!(light->mSpawnFlags & FX_CHEAP_ORG_CALC))
-		{
-			vec3_t forward, right, up, unused;
-			AngleVectors(ent.s.angles, forward, nullptr, nullptr);
-			MakeNormalVectors(forward, right, unused);
-			CrossProduct(forward, right, up);
-			VectorScale(forward, offset[0], command.origin);
-			VectorMA(command.origin, offset[1], right, command.origin);
-			VectorMA(command.origin, offset[2], up, command.origin);
-			VectorCopy(command.origin, offset);
-		}
-		VectorCopy(ent.s.pos.trBase, command.dir); // runner origin for comparing authored bounce provenance
-		VectorAdd(ent.s.pos.trBase, offset, command.origin);
-		const auto mean = [](const CFxRange &r) { return r.GetVal(.5f); };
-		VectorSet(command.color, mean(light->mRedStart), mean(light->mGreenStart), mean(light->mBlueStart));
-		if (light->mFlags & FX_RGB_LINEAR)
-		{
-			vec3_t end = {mean(light->mRedEnd), mean(light->mGreenEnd), mean(light->mBlueEnd)};
-			VectorAdd(command.color, end, command.color);
-			VectorScale(command.color, .5f, command.color);
-		}
+		RunnerLightPosition(command, ent.s.pos.trBase, ent.s.angles, light->mSpawnFlags & FX_CHEAP_ORG_CALC);
 		mStationaryEffect[i] = ent.fxID;
 		VectorCopy(ent.s.pos.trBase, mStationaryOrigin[i]);
 		theFxHelper.AddFxLayer(command);
@@ -919,6 +950,79 @@ void CFxScheduler::RegisterStationaryLights()
 	command.type = FX_LAYER_STATIONARY_END;
 	theFxHelper.AddFxLayer(command);
 	Com_Printf("FXGrid runners=%d unsupportedFill=%d\n", runners, unsupported);
+}
+
+void CFxScheduler::RegisterLiveLights()
+{
+	vmCvar_t mode{};
+	cgi_Cvar_Register(&mode, "r_lightSceneLiveFxGrid", "0", CVAR_ARCHIVE | CVAR_LATCH);
+	theFxHelper.mLiveFxGrid = mode.integer != 0 && theFxHelper.CanAddFxLayer();
+	theFxHelper.mLiveFxSerial = 0;
+	mLiveGridTime = -1;
+	mLiveGridFrozen = false;
+	mLiveRunners.clear();
+	memset(mLiveRunnerSlots, 0, sizeof(mLiveRunnerSlots));
+	if (!theFxHelper.mLiveFxGrid) return;
+
+	refFxLayer_t command{};
+	command.type = FX_LAYER_LIVE_GRID_RESET;
+	theFxHelper.AddFxLayer(command);
+	for (int i = 0; i < MAX_GENTITIES; ++i)
+	{
+		const auto &ent = g_entities[i];
+		if (!IsWorldFxRunner(ent) || (ent.spawnflags & 2) || StationaryRunnerEligible(ent)) continue;
+		const int id = RegisterEffect(ent.fxFile);
+		if (id <= 0 || id >= FX_MAX_EFFECTS) continue;
+		LiveRunner live{};
+		const auto *light = DescribeRunnerFill(mEffectTemplates[id], ent, live.description);
+		if (!light) continue;
+		live.entity = i;
+		live.effect = ent.fxID;
+		live.freeTime = ent.freetime;
+		live.worldOffset = (light->mSpawnFlags & FX_CHEAP_ORG_CALC) != 0;
+		live.description.type = FX_LAYER_LIVE_GRID_LIGHT;
+		live.description.age = i+1;
+		mLiveRunners.push_back(live);
+		mLiveRunnerSlots[i] = int(mLiveRunners.size());
+	}
+	Com_Printf("LiveFXGrid runner descriptions=%d\n", int(mLiveRunners.size()));
+}
+
+bool CFxScheduler::BeginLiveLights()
+{
+	if (!theFxHelper.mLiveFxGrid) return false;
+	const bool frozen = cg.hyperspace || fx_freeze.integer >= 2;
+	if (mLiveGridTime == cg.time && mLiveGridFrozen == frozen) return false;
+	mLiveGridTime = cg.time;
+	mLiveGridFrozen = frozen;
+	refFxLayer_t command{};
+	command.type = FX_LAYER_LIVE_GRID_BEGIN;
+	command.life = cg.time;
+	theFxHelper.AddFxLayer(command);
+	if (frozen) return true;
+	for (const auto &live : mLiveRunners)
+	{
+		const auto &ent = g_entities[live.entity];
+		if (!IsWorldFxRunner(ent) || (ent.spawnflags & 2) || ent.fxID != live.effect ||
+			ent.freetime != live.freeTime || ent.nextthink <= 0 ||
+			ent.e_ThinkFunc != thinkF_fx_runner_think) continue;
+		vec3_t origin, angles;
+		EvaluateTrajectory(&ent.s.pos, cg.time, origin);
+		EvaluateTrajectory(&ent.s.apos, cg.time, angles);
+		command = live.description;
+		RunnerLightPosition(command, origin, angles, live.worldOffset);
+		theFxHelper.AddFxLayer(command);
+	}
+	return true;
+}
+
+void CFxScheduler::EndLiveLights()
+{
+	refFxLayer_t command{};
+	command.type = FX_LAYER_LIVE_GRID_END;
+	command.life = cg.time;
+	command.count = mLiveGridFrozen ? 1 : 0;
+	theFxHelper.AddFxLayer(command);
 }
 
 void CFxScheduler::PlayEffect( int id, vec3_t origin, bool isPortal )

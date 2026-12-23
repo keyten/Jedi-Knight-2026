@@ -160,6 +160,8 @@ cvar_t	*r_volumetricFogSunScale;
 cvar_t	*r_volumetricFogDlightScale;
 cvar_t	*r_volumetricFogLightTile;
 cvar_t	*r_volumetricFogLightIsolation;
+cvar_t	*r_volumetricFogAudit;
+cvar_t	*r_volumetricFogLocalPhotometry;
 cvar_t	*r_volumetricFogLightCompute;
 cvar_t	*r_volumetricFogRectLOD;
 cvar_t	*r_volumetricFogStaticScale;
@@ -652,6 +654,7 @@ cvar_t  *r_forwardPlusDebugLight;
 cvar_t  *r_forwardPlusMaxShadowLights;
 cvar_t  *r_forwardPlusCompute;
 cvar_t *r_lightSceneReflections;
+cvar_t *r_lightSceneLiveFxGrid, *r_lightSceneLiveFxGridBudget, *r_lightSceneLiveFxGridTrace;
 cvar_t *r_lightSceneFxGrid;
 cvar_t *r_lightSceneGrid;
 cvar_t *r_lightSceneObjectSunProjection;
@@ -2188,6 +2191,7 @@ static consoleCommand_t	commands[] = {
 	{ "r_forwardPlusStats",	R_ForwardPlusStats_f },
 	{ "r_forwardPlusVerify",	R_ForwardPlusVerify_f },
 	{ "r_vfogLightVerify",	R_VolumetricLightVerify_f },
+	{ "r_vfogProbe",	R_VolumetricProbe_f },
 	{ "r_pomSilhouetteInfo",	R_PomSilhouetteInfo_f },
 	{ "r_autoPOMSilhouette",	R_AutoPomSilhouette_f },
 	{ "r_forwardPlusSpawnTestLights",	R_SpawnTestLights_f },
@@ -3113,6 +3117,12 @@ void R_Register( void )
 	r_lightSceneGridAuthoritative = R_CvarInt("r_lightSceneGridAuthoritative", "0", CVAR_LATCH, 0, 1, "Use technically valid SH regardless of brightness");
 	r_lightSceneGridAudit = R_CvarInt("r_lightSceneGridAudit", "0", CVAR_LATCH, 0, 1, "Record BSP and SH energy for coordinate queries and GridTrace");
 	r_lightSceneGridGuard = R_CvarInt("r_lightSceneGridGuard", "0", CVAR_LATCH, 0, 1, "Protect object diffuse against grid DC mismatch (LightScene 2/grid 1)");
+	r_lightSceneLiveFxGrid = R_CvarInt("r_lightSceneLiveFxGrid", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, 2,
+		"Live SP FillLight grid: 0 Forward+, 1 direct SH, 2 live direct plus one reflected bounce");
+	r_lightSceneLiveFxGridBudget = R_CvarInt("r_lightSceneLiveFxGridBudget", "8192", CVAR_ARCHIVE, 0, 32768,
+		"Maximum live FX grid probe and bin visits per game frame");
+	r_lightSceneLiveFxGridTrace = R_CvarInt("r_lightSceneLiveFxGridTrace", "0", CVAR_CHEAT, 0, 1,
+		"Log live FX grid update, ownership and budget counters");
 	r_lightSceneFxGrid = R_CvarInt("r_lightSceneFxGrid", "0", CVAR_ARCHIVE | CVAR_LATCH, 0, 3,
 		"Permanent SP FillLight grid: 0 live, 1 direct, 2 bounce only, 3 direct and bounce (experimental)");
 	r_lightSceneGrid = R_CvarInt("r_lightSceneGrid", "0", CVAR_LATCH, 0, 2, "LightScene 2 object diffuse: 0 legacy, 1 experimental L2, 2 reserved (vid_restart)");
@@ -3318,6 +3328,10 @@ void R_Register( void )
 	R_CvarRange(r_volumetricFogLightTile, 0.0f, 16.0f, qtrue);
 	r_volumetricFogLightIsolation = R_CvarInt("r_volumetricFogLightIsolation", "0", CVAR_CHEAT, 0, 3,
 		"Froxel fog light audit: 0 normal, 1 LightScene list only, 2 gameplay list only, 3 gameplay and sun without static fog lighting");
+	r_volumetricFogAudit = R_CvarInt("r_volumetricFogAudit", "0", CVAR_CHEAT, 0, 4,
+		"Froxel source isolation after selection: 0 normal, 1 no baked baseline, 2 baked only, 3 authored only, 4 mute authored");
+	r_volumetricFogLocalPhotometry = R_CvarInt("r_volumetricFogLocalPhotometry", "0", 0, 0, 1,
+		"Normalize the phase response of LightScene point and spot lights in froxel fog");
 	r_volumetricFogLightCompute = R_Cvar("r_volumetricFogLightCompute", "1", 0, "Build froxel dynamic-light cluster lists on GL 4.3 compute");
 	r_volumetricFogRectLOD = R_Cvar("r_volumetricFogRectLOD", "0", CVAR_ARCHIVE, "Froxel fog: approximate small distant unshadowed rectangles with a single phase sample");
 	r_volumetricFogStaticScale = R_Cvar("r_volumetricFogStaticScale", "1", CVAR_ARCHIVE, "Froxel fog: baked (light grid) scattering multiplier");

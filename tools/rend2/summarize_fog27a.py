@@ -135,7 +135,11 @@ def label_tile(canvas, image, xy, label, gain=1, missing='Capture unavailable'):
 
 def read_shot(run, name, label):
     path = run / 'home/base/screenshots' / f'{name}-{label}.tga'
-    return Image.open(path).convert('RGB') if path.is_file() else None
+    if not path.is_file():
+        path = path.with_suffix('.png')
+    if path.is_file():
+        with Image.open(path) as shot:
+            return shot.convert('RGB')
 
 
 def mae(first, second):

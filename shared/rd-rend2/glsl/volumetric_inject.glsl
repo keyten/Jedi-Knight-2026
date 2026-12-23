@@ -1343,7 +1343,13 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				attenuation = fade * fade * min(0.5, projectedArea / (4.0 * M_PI * sqrDist));
 			}
 			if (!rectangle && !lineLight && spot2.y < -1.5)
+			{
 				attenuation = LocalPointAttenuation(L * inversesqrt(sqrDist), spot, spot2, sqrDist, radius, physical.x);
+				// Candela / m^2 gives illuminance. FroxelPhase is 4*pi times
+				// normalized HG; rectangles already divide their solid angle by 4*pi.
+				if (u_FroxelCompareSplit.z > 0.5)
+					attenuation *= 1.0 / (4.0 * M_PI);
+			}
 #endif // USE_LIGHTSCENE_LOCAL
 			if (attenuation <= 0.0)
 				continue;

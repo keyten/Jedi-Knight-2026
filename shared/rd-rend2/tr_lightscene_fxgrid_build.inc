@@ -51,14 +51,13 @@ static std::vector<LightScene::Vec3> bakedFxBounceOrigins()
 }
 
 static void addFxBounce(Grid &g, const FxGridEmitter &light, float units,
-	std::vector<FxGridEmitter> &emitters)
+	std::vector<FxGridEmitter> &emitters, int samples = 16, bool limitPath = false)
 {
 	// Reference experiment. OC01 has no reflectance or texture IDs. Estimate
 	// transport from neutral 20% Lambertian surfaces with fixed solid-angle
 	// quadrature and a patch footprint from the first hit.
-	constexpr int samples = 16;
 	constexpr float rho = .20f;
-	constexpr float solidAngle = 4.f*float(M_PI)/samples;
+	const float solidAngle = 4.f*float(M_PI)/samples;
 	for (int k = 0; k < samples; ++k)
 	{
 		const float z = 1.f-2.f*(k+.5f)/samples, theta = k*2.39996323f;
@@ -74,12 +73,32 @@ static void addFxBounce(Grid &g, const FxGridEmitter &light, float units,
 		if (g.occluders.blocked(light.origin, patch.origin)) continue;
 		VectorCopy(hit.plane.normal, patch.normal);
 		const float distance = hit.fraction*light.range;
-		patch.range = light.range;
+		// Moving lights use the remaining path length as their bounce range.
+		patch.range = limitPath ? light.range-distance : light.range;
 		patch.size = Rend2PBR::WorldDistanceToMeters(
 			distance*sqrtf(solidAngle/(float(M_PI)*cosine)), units);
 		VectorScale(light.power, rho*solidAngle/float(M_PI)*Rend2PBR::RangeWindow(distance, light.range), patch.power);
 		emitters.push_back(patch);
 	}
+}
+
+static bool fxGridPower(const refFxLayer_t &layer, float units, vec3_t power)
+{
+	if (!Rend2PBR::NormalizeChromaticity(layer.color, power)) return false;
+	const float intensity = Rend2PBR::LegacyRadiusToSceneCandela(layer.radius, units,
+		r_pbrLegacyReference->value) * Rend2PBR::Luminance(layer.color);
+	VectorScale(power, intensity, power);
+	return true;
+}
+
+static void fxCosineBasis(const vec3_t delta, float *out)
+{
+	const float x = delta[0], y = delta[1], z = delta[2];
+	constexpr float l1 = .488602512f * (2.f/3.f);
+	constexpr float l2 = .25f * 1.092548431f;
+	const float basis[] = {.282094792f, l1*x, l1*y, l1*z, l2*x*y, l2*y*z,
+		.25f*.315391565f*(3.f*z*z-1.f), l2*x*z, .25f*.546274215f*(x*x-y*y)};
+	std::copy(std::begin(basis), std::end(basis), out);
 }
 
 static bool buildStationaryFx(Grid &g)
@@ -106,10 +125,7 @@ static bool buildStationaryFx(Grid &g)
 	{
 		const auto &light = fx.lights[i];
 		FxGridEmitter emitter{};
-		if (!Rend2PBR::NormalizeChromaticity(light.color, emitter.power)) continue;
-		const float intensity = Rend2PBR::LegacyRadiusToSceneCandela(light.radius, units,
-			r_pbrLegacyReference->value) * Rend2PBR::Luminance(light.color);
-		VectorScale(emitter.power, intensity, emitter.power);
+		if (!fxGridPower(light, units, emitter.power)) continue;
 		VectorCopy(light.origin, emitter.origin);
 		emitter.range = light.radius;
 		emitter.light = i;
@@ -187,11 +203,8 @@ static bool buildStationaryFx(Grid &g)
 			const float attenuation = cosine * Rend2PBR::PointIrradiance(1.f, distance, light.range, units, light.size);
 			vec3_t rgb;
 			VectorScale(light.power, attenuation, rgb);
-			const float x = delta[0], y = delta[1], z = delta[2];
-			constexpr float l1 = .488602512f * (2.f/3.f);
-			constexpr float l2 = .25f * 1.092548431f;
-			const float basis[] = {.282094792f, l1*x, l1*y, l1*z, l2*x*y, l2*y*z,
-				.25f*.315391565f*(3.f*z*z-1.f), l2*x*z, .25f*.546274215f*(x*x-y*y)};
+			float basis[9];
+			fxCosineBasis(delta, basis);
 			for (int k = 0; k < 9; ++k) VectorMA(sample.sh[k], float(M_PI)*basis[k], rgb, sample.sh[k]);
 			if (light.light >= 0) used[light.light] = true;
 		}

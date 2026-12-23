@@ -124,8 +124,9 @@ bool FiniteVector(const vec3_t v)
 	return std::isfinite(v[0]) && std::isfinite(v[1]) && std::isfinite(v[2]);
 }
 
-void AddFillLights(const vec3_t viewOrigin)
+void AddFillLights(const refdef_t &view)
 {
+	const auto &viewOrigin = view.vieworg;
 	const int budget = r_fxLightsMax->integer;
 	if (!budget || !s_numFillLights)
 		return;
@@ -196,6 +197,7 @@ void AddFillLights(const vec3_t viewOrigin)
 		dl->areaFlags |= FX_FILL_LIGHT;
 		dl->noShadow = light.shadows ? qfalse : qtrue;
 #ifdef REND2_SP
+		dl->areaFlags |= R_LiveFxGridOwner(light, view) << FX_LIVE_GRID_SHIFT;
 		if (R_StationaryFxGridOwns(light))
 			dl->areaFlags |= FX_GRID_DIFFUSE;
 #endif
@@ -454,6 +456,24 @@ void RE_AddFxLayer(const refFxLayer_t *input)
 	switch (layer.type)
 	{
 #ifdef REND2_SP
+	case FX_LAYER_LIVE_GRID_RESET:
+	case FX_LAYER_LIVE_GRID_BEGIN:
+	case FX_LAYER_LIVE_GRID_LIGHT:
+		R_LiveFxGridCommand(layer);
+		return;
+	case FX_LAYER_LIVE_GRID_END:
+		// Collect the ordinary main-view primitive submissions before camera
+		// ranking. The authoritative runner records were submitted separately.
+		if (!layer.count && r_lightSceneLiveFxGrid->integer)
+			for (int i = 0; i < s_numFillLights; ++i)
+				if (s_fillLights[i].age < 0)
+				{
+					auto live = s_fillLights[i];
+					live.type = FX_LAYER_LIVE_GRID_LIGHT;
+					R_LiveFxGridCommand(live);
+				}
+		R_LiveFxGridCommand(layer);
+		return;
 	case FX_LAYER_STATIONARY_BEGIN:
 	case FX_LAYER_STATIONARY_LIGHT:
 	case FX_LAYER_STATIONARY_END:
@@ -473,7 +493,8 @@ void RE_AddFxLayer(const refFxLayer_t *input)
 				DistanceSquared(prev.color, layer.color) < 0.0001f)
 			{
 #ifdef REND2_SP
-				if (prev.age != layer.age) prev.age = 0;
+				if (prev.age != layer.age && !(prev.age < 0 && layer.age < 0))
+					prev.age = 0;
 #endif
 				prev.radius = MAX(prev.radius, layer.radius);
 #ifdef FX_FILL_SKIP_WORLD_DIFFUSE
@@ -532,7 +553,7 @@ void R_FxUpgradesBeginScene(const refdef_t *fd)
 	s_lastSceneTime = now;
 	s_spawn.clear();
 	s_numDistortion = 0;
-	AddFillLights(fd->vieworg);
+	AddFillLights(*fd);
 	s_numFillLights = 0;
 	if (s_numEvents)
 		ProcessEvents(now);

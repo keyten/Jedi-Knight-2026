@@ -255,6 +255,8 @@ extern cvar_t	*r_volumetricFogSunScale;
 extern cvar_t	*r_volumetricFogDlightScale;
 extern cvar_t	*r_volumetricFogLightTile;
 extern cvar_t	*r_volumetricFogLightIsolation;
+extern cvar_t	*r_volumetricFogAudit;
+extern cvar_t	*r_volumetricFogLocalPhotometry;
 extern cvar_t	*r_volumetricFogLightCompute;
 extern cvar_t	*r_volumetricFogRectLOD;
 extern cvar_t	*r_volumetricFogStaticScale;
@@ -784,6 +786,7 @@ extern cvar_t  *r_forwardPlusMaxShadowLights;
 extern cvar_t  *r_forwardPlusCompute;
 
 #ifdef REND2_SP
+extern cvar_t *r_lightSceneLiveFxGrid, *r_lightSceneLiveFxGridBudget, *r_lightSceneLiveFxGridTrace;
 extern cvar_t *r_lightSceneFxGrid;
 #endif
 extern cvar_t *r_lightSceneGrid;
@@ -1312,6 +1315,9 @@ enum
 #define LS_WORLD_ONLY 1024
 #define LS_DIRECT 4096
 #define LS_NO_SPEC 8192
+// Six point-light flag bits carry a bounded 26B receiver slot (0 = none).
+#define FX_LIVE_GRID_SHIFT 17
+#define FX_LIVE_GRID_MASK (63 << FX_LIVE_GRID_SHIFT)
 #define FX_GRID_DIFFUSE 65536
 #define FX_SKIP_WORLD_DIFFUSE 16384
 #define FX_FILL_LIGHT 32768
@@ -7195,6 +7201,8 @@ qboolean R_FxDistortionProgramsWanted(void);
 qboolean R_FxParticleProgramsWanted(void);
 #ifdef REND2_SP
 bool R_FillLightsActive();
+void R_LiveFxGridCommand(const refFxLayer_t &layer);
+int R_LiveFxGridOwner(const refFxLayer_t &layer, const refdef_t &view);
 void R_StationaryFxGridCommand(const refFxLayer_t &layer);
 bool R_StationaryFxGridOwns(const refFxLayer_t &layer);
 #endif
@@ -7305,6 +7313,7 @@ void R_SetHeightFogBase(world_t *worldData);
 void R_VolumetricFog_f(void);
 void R_VolumetricLightStats_f(void);
 void R_VolumetricLightVerify_f(void);
+void R_VolumetricProbe_f( void );
 void RB_UpdateVolumetricConstants(struct gpuFrame_t *frame, const trRefdef_t *refdef);
 UniformBlockBinding RB_GetVolumetricFogBlockUniformBinding(void);
 void RB_VolumetricBeginView(void);
