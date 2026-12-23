@@ -120,6 +120,8 @@ struct SFxHelper
 	// water onto the camera lens (rend2 lens water, engine + renderer
 	// extension): nothing without it
 	void	AddLensWaterEvent( const vec3_t origin, int type, float strength, float radius, int lifeMs );
+	bool	mLiveFxGrid = false;
+	int		mLiveFxSerial = 0;
 	bool	CanAddFxLayer( void );
 	void	AddFxLayer( const refFxLayer_t &layer );
 	void	AddFillLight( const vec3_t origin, float radius, const vec3_t color, bool shadows, bool skipWorldDiffuse, int runner );

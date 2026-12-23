@@ -77,6 +77,7 @@ static float LittleFloat(float v) { return v; }
 #include "tr_lightscene_rect.inc"
 #include "tr_lightscene_occlusion.inc"
 
+#include <unordered_map>
 #include "tr_lightscene_fxgrid.inc"
 
 struct Grid {
@@ -504,15 +505,33 @@ static void testRecovery()
 	// shadow-side rejection, without adding any visibility traces.
 	g.fx.pages.resize(1);
 	g.fx.insert(g.nodes.size(), g.split[g.nodes.size()]);
-	float fx[9][3]{};
+	FxGridBlend fx;
 	total = 0;
 	traceCount = 0;
 	refine(g,w,p,sum,total,false,residual,false,nullptr,true);
 	const int withoutFx = traceCount;
 	total = 0;
 	traceCount = 0;
-	refine(g,w,p,sum,total,false,residual,false,nullptr,true,false,nullptr,nullptr,fx);
-	checkLayer(total >= .25f && fx[0][0] == residual[0][0] && traceCount == withoutFx);
+	refine(g,w,p,sum,total,false,residual,false,nullptr,true,false,nullptr,nullptr,&fx);
+	checkLayer(total >= .25f && fx.sh[0][0] == residual[0][0] && traceCount == withoutFx);
+	// Two overlapping live lights share the front probe. A third lies
+	// behind the same wall that rejected the reflected-light sample.
+	FxGridLiveNodes live;
+	const uint32_t first = uint32_t(g.nodes.size());
+	live[first].sh[0][0] = 3;
+	live[first].owners = (1u << 2) | (1u << 31);
+	live[first+1].sh[0][0] = 100;
+	live[first+1].owners = 1u << 4;
+	FxGridBlend combined(&live);
+	total = 0;
+	traceCount = 0;
+	refine(g,w,p,sum,total,false,residual,false,nullptr,true,false,nullptr,nullptr,&combined);
+	checkLayer(total >= .25f && combined.stationary && combined.owners == live[first].owners);
+	checkLayer(fabs(combined.sh[0][0]/total-5.f)<1e-6 && traceCount == withoutFx);
+	FxGridBlend child(&live);
+	child.owners = 1u << 4;
+	combined.mix(0.f, 1.f, child);
+	checkLayer(!combined.stationary && combined.owners == child.owners);
 	blockedEnds.push_back({88,88,88});
 	total = 0;
 	refine(g,w,p,sum,total,false,nullptr,false,nullptr,true);

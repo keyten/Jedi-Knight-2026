@@ -2303,6 +2303,8 @@ void CG_Init( int serverCommandSequence ) {
 	CG_GameStateReceived();
 	theFxScheduler.RegisterStationaryLights();
 
+	theFxScheduler.RegisterLiveLights();
+
 	CG_InitConsoleCommands();
 
 	cg.weaponPickupTextTime = 0;

@@ -552,7 +552,11 @@ typedef enum {
 	// Load-time commands use the existing SP FX layer extension ABI.
 	FX_LAYER_STATIONARY_BEGIN,
 	FX_LAYER_STATIONARY_LIGHT,
-	FX_LAYER_STATIONARY_END
+	FX_LAYER_STATIONARY_END,
+	FX_LAYER_LIVE_GRID_RESET,
+	FX_LAYER_LIVE_GRID_BEGIN,
+	FX_LAYER_LIVE_GRID_LIGHT,
+	FX_LAYER_LIVE_GRID_END
 } refFxLayerType_t;
 
 typedef struct refFxLayer_s {
@@ -563,7 +567,7 @@ typedef struct refFxLayer_s {
 	float radius;          // world units for distortion and fill light
 	float strength;        // relative distortion amplitude or spark heat
 	int life;              // distortion duration, milliseconds
-	int age;               // burst age, or stationary FillLight runner ID (zero for live-only)
+	int age;               // burst age, or FillLight identity (positive runner, negative primitive, zero for legacy)
 	int count;             // particles in this GPU burst
 	qboolean shadows;      // allow a fill light to enter the dynamic shadow budget
 } refFxLayer_t;
