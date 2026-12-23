@@ -92,6 +92,9 @@ bool froxelMediaPass = false;
 #endif
 uniform sampler3D u_VolumetricStaticGrid;	// non-sun baked baseline B (rgb), sun fraction f (a)
 uniform sampler3D u_VolumetricSunGrid;
+uniform sampler3D u_FogL2Field;
+uniform vec4 u_FogL2Origin;		// center of node 0, inverse uniform step
+uniform vec4 u_FogL2Settings;	// mode, photometric conversion relative to the atlas encoding
 uniform sampler3D u_VolumetricLegacyGrid;	// merged legacy light grid (debug view 25)
 #if defined(USE_SHADOWS2)
 uniform sampler2DArray u_ShadowMap;		// raw sun cascade depth
@@ -1194,7 +1197,7 @@ vec3 FroxelRectangleRay(in vec3 center, in vec3 right, in vec3 up, in int tap)
 // msMedium: extinction and albedo luma of the medium for the multiple scattering octaves of the
 // self-shadowed lights (r_volumetricMultiScatter 2), extinction 0 = none
 void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in float jitter, in vec2 msMedium,
-	out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal)
+	in bool suppressStatic, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal)
 {
 	light0 = vec3(0.0);
 	light1 = vec3(0.0);
@@ -1233,7 +1236,11 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		if (spotDebug == 3.0 || (spotDebug == 4.0 && (rectangle || lineLight || spot2.x < -0.5)))
 			continue;
 
-		int shadowLayer = int(colorLayer.w);
+		// Only covered cells replace the static source set. In holes the
+		// same private records and shadow indices still implement BSP A.
+		bool staticRecord = colorLayer.w < -32768.0;
+		if (suppressStatic && staticRecord) continue;
+		int shadowLayer = int(colorLayer.w + (staticRecord ? 65536.0 : 0.0));
 		bool geometryShadowed = u_FroxelShadowParams.z > 0.5 && shadowLayer >= 0;
 		bool mediaShadowed = u_FroxelSelfShadow.x > 1.5 && !FroxelOriginal(RC_SELFSHADOW) &&
 			any(equal(vec4(float(i)), u_FroxelSelfShadowLights));
@@ -1438,6 +1445,70 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 	}
 }
 
+struct FogL2Light
+{
+	vec3 dc;
+	vec3 l1;
+	vec3 l2;
+};
+
+vec3 FogL2Band(vec3 tc, float stride, int band)
+{
+	tc.z += float(band) * stride;
+	return texture(u_FogL2Field, tc).rgb;
+}
+
+// Positive Cartesian real SH. Bake coefficients already contain the E/pi
+// Lambert kernel [1, 2/3, 1/4]. Undo it only for available bands. Normalized
+// HG multiplies incident bands by [1, g, g*g]; the directions point to lights
+// and viewDir points from the camera toward the sample.
+FogL2Light FogL2Project(vec3 a0, vec3 a1, vec3 a2)
+{
+	return FogL2Light(0.2820947918 * a0, 1.5 * a1, 4.0 * a2);
+}
+
+vec3 FogL2Evaluate(FogL2Light light, float g)
+{
+	// A truncated series can ring below zero, particularly for a small disk.
+	return max(vec3(0.0), light.dc + g * light.l1 + (g * g) * light.l2);
+}
+
+// The explicit-light diagnostics should show the same ownership as
+// the beauty frame. Views 20/23--25 still inspect the legacy BSP split.
+bool FogL2LightingView(int debugView)
+{
+	return debugView <= 6 || debugView == 30 || debugView == 32 ||
+		(debugView >= 43 && debugView <= 50) || debugView == 70;
+}
+
+bool FogL2Sample(vec3 p, out FogL2Light light)
+{
+	vec3 dims = vec3(textureSize(u_FogL2Field, 0));
+	vec3 latticeDims = dims * vec3(1.0, 1.0, 1.0 / 9.0);
+	vec3 q = (p - u_FogL2Origin.xyz) * u_FogL2Origin.w;
+	if (any(lessThan(q, vec3(0.0))) || any(greaterThan(q, latticeDims - 1.0)))
+		return false;
+	vec3 tc = (q + 0.5) / dims; // confined to the centers of this slab
+	vec4 dc = texture(u_FogL2Field, tc);
+	if (dc.a < 0.9999) return false; // the whole filtered footprint must be supported
+
+	vec3 l1 = vec3(0.0), l2 = vec3(0.0);
+	if (u_FogL2Settings.x == 2.0)
+	{
+		vec3 d = normalize(p - u_FroxelViewOrigin.xyz);
+		float stride = 1.0 / 9.0;
+		l1 = 0.4886025119 * (d.x * FogL2Band(tc, stride, 1) +
+			d.y * FogL2Band(tc, stride, 2) + d.z * FogL2Band(tc, stride, 3));
+		l2 = 1.092548431 * (d.x * d.y * FogL2Band(tc, stride, 4) +
+			d.y * d.z * FogL2Band(tc, stride, 5) + d.x * d.z * FogL2Band(tc, stride, 7)) +
+			0.3153915653 * (3.0 * d.z * d.z - 1.0) * FogL2Band(tc, stride, 6) +
+			0.5462742153 * (d.x * d.x - d.y * d.y) * FogL2Band(tc, stride, 8);
+	}
+	float scale = u_FogL2Settings.y * u_FroxelLightParams.w;
+	light = FogL2Project(dc.rgb * scale, l1 * scale, l2 * scale);
+	return true;
+}
+
 // Ordinary non-sun baked baseline and authored sun; no fitted directional field.
 // B is isotropic. Sun phase remains per medium lobe; views 20/23/24/25 inspect B/S.
 struct FroxelStaticLight
@@ -1626,9 +1697,20 @@ void main()
 	if (var_Slice < 0)
 	{
 		vec3 pf = FroxelWorldPosition(vec3(vec2(cell) + 0.5, u_FroxelGridSize.z));
-		FroxelStaticLight tail = BakedAndSunLight(pf, pf, 0.0, vec4(g), debugView);
-		vec3 sunTail = FroxelSunLobe(tail, 3);
-		vec3 light = FroxelStaticLobe(tail, 3) + sunTail;
+		FogL2Light fieldTail;
+		bool covered = u_FogL2Settings.x > 0.0 && FogL2LightingView(debugView) &&
+			FogL2Sample(pf, fieldTail);
+		vec3 light = vec3(0.0), sunTail = vec3(0.0);
+		if (covered)
+			light = FogL2Evaluate(fieldTail, g);
+		else
+		{
+			FroxelStaticLight tail = BakedAndSunLight(pf, pf, 0.0, vec4(g), debugView);
+			sunTail = FroxelSunLobe(tail, 3);
+			light = FroxelStaticLobe(tail, 3) + sunTail;
+		}
+		if (u_FogL2Settings.x == 3.0)
+			light = covered ? vec3(0.0, 0.5, 0.08) : vec3(0.5, 0.02, 0.0);
 		if (debugView == 3)
 			light = sunTail;
 		else if (debugView == 4 || debugView == 70)
@@ -1681,8 +1763,11 @@ void main()
 	}
 
 	// baked light and sun, with the phases of the lobe slots of the medium and of the global g
+	FogL2Light field;
+	bool l2Active = u_FogL2Settings.x > 0.0 && FogL2LightingView(debugView) &&
+		(medium.extinction > 0.0 || mediumCenter.extinction > 0.0) && FogL2Sample(pc, field);
 	FroxelStaticLight staticLight = FroxelStaticLight(vec3(0.0), vec3(0.0), vec3(0.0), vec4(1.0));
-	if (medium.extinction > 0.0)
+	if (!l2Active && medium.extinction > 0.0)
 		staticLight = BakedAndSunLight(p, pc, temporal, vec4(medium.g, g), debugView);
 
 	// media self-shadow of the sun: the optical depth of this frame's media towards the sun, on top
@@ -1744,7 +1829,7 @@ void main()
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 		vec2 msMedium = vec2(mediumCenter.extinction,
 			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12));
-		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, dynamic0, dynamic1, dynamic2,
+		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, l2Active, dynamic0, dynamic1, dynamic2,
 			dynamicGlobal);
 		dynamic0 *= u_FroxelLightParams.z;
 		dynamic1 *= u_FroxelLightParams.z;
@@ -1760,7 +1845,7 @@ void main()
 	if (u_ParticleLight.x > 0.5)
 	{
 		vec3 particleStatic, particleSun;
-		if (medium.extinction > 0.0 && temporal == 0.0 && debugView < 20)
+		if (!l2Active && medium.extinction > 0.0 && temporal == 0.0 && debugView < 20)
 		{
 			particleStatic = staticLight.baseline;
 			particleSun = FroxelSunLobe(staticLight, 3) + msSunGlobal;
@@ -1773,11 +1858,11 @@ void main()
 		}
 
 		vec3 particleDynamic = dynamicGlobal;
-		if ((cluster >> 24) != 0u && mediumCenter.extinction <= 0.0)
+		if ((cluster >> 24) != 0u && (l2Active || mediumCenter.extinction <= 0.0))
 		{
 			vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 			vec3 unused0, unused1, unused2;
-			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), unused0, unused1, unused2, particleDynamic);
+			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), false, unused0, unused1, unused2, particleDynamic);
 			particleDynamic *= u_FroxelLightParams.z;
 		}
 
@@ -1795,9 +1880,9 @@ void main()
 	}
 
 	// the light of each lobe slot: baked + sun, and the dynamic lights
-	vec3 static0 = FroxelStaticLobe(staticLight, 0);
-	vec3 static1 = FroxelStaticLobe(staticLight, 1);
-	vec3 static2 = FroxelStaticLobe(staticLight, 2);
+	vec3 static0 = l2Active ? FogL2Evaluate(field, medium.g.x) : FroxelStaticLobe(staticLight, 0);
+	vec3 static1 = l2Active ? FogL2Evaluate(field, medium.g.y) : FroxelStaticLobe(staticLight, 1);
+	vec3 static2 = l2Active ? FogL2Evaluate(field, medium.g.z) : FroxelStaticLobe(staticLight, 2);
 	vec3 sun0 = FroxelSunLobe(staticLight, 0);
 	vec3 sun1 = FroxelSunLobe(staticLight, 1);
 	vec3 sun2 = FroxelSunLobe(staticLight, 2);
@@ -1870,6 +1955,11 @@ void main()
 	vec3 emission = FroxelEmission(pc, debugView);
 	if (FroxelRainOnlyView(debugView))
 		emission = vec3(0.0);
+	if (u_FogL2Settings.x == 3.0)
+	{
+		current.rgb = (l2Active ? vec3(0.0, 0.5, 0.08) : vec3(0.5, 0.02, 0.0)) * medium.extinction;
+		dynamic0 = dynamic1 = dynamic2 = emission = vec3(0.0);
+	}
 
 	// debug view 17: share of the local volumes (red) and of the other media (green), integrated
 	// like an emission: the integrated rg is each medium's share of the opacity along the ray

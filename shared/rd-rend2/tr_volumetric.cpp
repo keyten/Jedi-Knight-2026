@@ -1095,6 +1095,7 @@ void R_CreateVolumetricFBOs( void )
 
 void R_ShutdownVolumetric( void )
 {
+	R_ClearFogL2(true);
 	R_VolParticleStorageShutdown();
 	R_FogVolumesShutdown();
 	R_LiquidsShutdown();
@@ -1570,7 +1571,7 @@ static void RB_VolumetricVerifyLightListsGPU( const froxelLightRange_t *ranges,
 }
 
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
-	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit )
+	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit, bool tagStatic )
 {
 	block->lightTileSize = 0;
 	block->lightTilesX = 0;
@@ -1789,6 +1790,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				ri.Printf(PRINT_ALL, "Fog probe light id=%d shape=%d scale=%.9g\n",
 					dl->areaId, candidate.shape, scaleFog ? dl->localFogScale : 1.f);
 		}
+		if (tagStatic && candidate.source != FogGameplay)
+			t[7] -= 65536.f; // tag static provenance in the private fog shadow index
 		if (audit != FogAuditOff) sourceKinds[numLights] = candidate.source;
 		++fogLightUploads[candidate.source][candidate.shape];
 		numLights++;
@@ -2776,6 +2779,12 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		mediumKey = (mediumKey ^ (0x27b00u + 2u * fogAudit + unsigned(fogBaselineSuppressed))) * 16777619u;
 	if (fogIsolation != FogAllLights)
 		mediumKey = (mediumKey ^ (0x27a00u + fogIsolation * 2u + unsigned(fogBaselineSuppressed))) * 16777619u;
+	// The test field owns the complete static term where it is supported.
+	// Owner and source audit modes remain independent tests.
+	const int l2Mode = !fogBaselineSuppressed && fogIsolation == FogAllLights && fogAudit == FogAuditOff ?
+		R_FogL2Mode() : 0;
+	if (l2Mode)
+		mediumKey = ((mediumKey ^ (0x27d00u + l2Mode)) * 16777619u ^ R_FogL2Generation()) * 16777619u;
 	const bool localPhotometry = r_volumetricFogLocalPhotometry->integer != 0;
 	if (localPhotometry)
 		mediumKey = (mediumKey ^ 0x27c00u) * 16777619u;
@@ -2839,7 +2848,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.cameraLiquid = cameraLiquid;
 	s_vf.frameIndex++;
 
-	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit);
+	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit, l2Mode != 0);
 
 	// froxel camera
 	const float *P = froxelProjection;
@@ -2862,6 +2871,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	R_CompareSceneParams(block.compareSplit, block.compareMask);
 	block.compareSplit[1] = fogBaselineSuppressed ? 1.0f : 0.0f;
 	block.compareSplit[2] = localPhotometry ? 1.0f : 0.0f;
+	block.compareSplit[3] = float(l2Mode);
 	block.compareSplit[0] = refdef->compareSplitX < 0.0f ? -1.0f :
 		(refdef->compareSplitX - (float)view->viewportX) / (float)MAX(1, view->viewportWidth) * (float)s_vf.width;
 
@@ -3632,6 +3642,7 @@ void RB_VolumetricBuild( void )
 		GL_BindToTMU(staticGrid, TB_LIGHTMAP);
 		GL_BindToTMU(sunGrid, TB_NORMALMAP);
 		GL_BindToTMU(legacyGrid, TB_EMISSIVEMAP);
+		RB_BindFogL2(sp, int(s_vf.frozenBlock.compareSplit[3]));
 		if ( tr.sunShadowArrayImage )
 			GL_BindToTMU(tr.sunShadowArrayImage, TB_SHADOWMAP);
 		if ( tr.pointShadowArrayImage )
@@ -3883,9 +3894,9 @@ static void RB_FogProbe(shaderProgram_t *sp, const float *before, const float *a
 	vec3_t ray;
 	VectorMA(block.rayForward, 2.0f * (x + 0.5f) / s_vf.width - 1.0f, block.rayRight, ray);
 	VectorMA(ray, 2.0f * (y + 0.5f) / s_vf.height - 1.0f, block.rayUp, ray);
-	ri.Printf(PRINT_ALL, "Fog probe frame=%d debug=%d audit=%d owner=%d baselineSuppressed=%d history=%g rgb=%d pixel=%d,%d cell=%d,%d slices=%d near=%g far=%g rayScale=%.9g\n",
+	ri.Printf(PRINT_ALL, "Fog probe frame=%d debug=%d audit=%d owner=%d baselineSuppressed=%d history=%g l2=%d rgb=%d pixel=%d,%d cell=%d,%d slices=%d near=%g far=%g rayScale=%.9g\n",
 		backEndData->realFrameNumber, s_vf.debug, fogAudit, int(fogSceneOwner), int(fogBaselineSuppressed),
-		block.temporalParams[0], int(s_vf.rgb), px, py, x, y, s_vf.depth, s_vf.nearZ, s_vf.farZ, VectorLength(ray));
+		block.temporalParams[0], int(block.compareSplit[3]), int(s_vf.rgb), px, py, x, y, s_vf.depth, s_vf.nearZ, s_vf.farZ, VectorLength(ray));
 	if (before && after)
 	{
 		ri.Printf(PRINT_ALL, "Fog probe composite surface before %.9g %.9g %.9g %.9g\n",

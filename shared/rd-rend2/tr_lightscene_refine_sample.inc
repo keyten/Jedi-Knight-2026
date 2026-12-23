@@ -52,7 +52,7 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 static float refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
 	bool recover = false, bool first = false, const float *lattice = nullptr, bool *recovered = nullptr,
-	FxGridBlend *fxSum = nullptr)
+	FxGridBlend *fxSum = nullptr, bool fogField = false)
 {
 	if (!lattice) lattice = origin;
 	float selected = total >= .25f ? 0 : -1;
@@ -120,7 +120,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 			memset(neighbors->refs, 0, sizeof(neighbors->refs));
 		}
 		if (retry && log) ri.Printf(PRINT_ALL, "GridRecovery %g\n", h);
-		if (level>=6 && gain<0 && g.rectangle.source>=0) {
+		if (!fogField && level>=6 && gain<0 && g.rectangle.source>=0) {
 			gain = RectGrid::evaluate(g.rectangle,origin,receiver);
 			if (log) ri.Printf(PRINT_ALL,"GridRect gain %.9g source %d\n",gain,g.rectangle.source);
 		}
@@ -131,7 +131,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 		if (pair) memset(fineDirect, 0, sizeof(fineDirect));
 		const auto &sun = g.layer.sun;
 		vec3_t offset{};
-		const bool resolve = h <= 8 && !sun.offsets.empty();
+		const bool resolve = !fogField && h <= 8 && !sun.offsets.empty();
 		for (int k = 0; k < (retry ? 64 : 8); ++k)
 		{
 			int ref = 0;
@@ -186,8 +186,13 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 			if (first && ref > 0 && (memo[slot] == ref || memo[slot] == -ref)) {
 				blocked = memo[slot] < 0;
 			} else {
-				const auto trace = visibility(origin, end, first, cache);
-				blocked = trace.startsolid || trace.allsolid || trace.fraction < 1;
+				if (fogField)
+					blocked = !fogProbeVisible(origin, end);
+				else
+				{
+					const auto trace = visibility(origin, end, first, cache);
+					blocked = trace.startsolid || trace.allsolid || trace.fraction < 1;
+				}
 				if (first && ref > 0) memo[slot] = blocked ? -ref : ref;
 			}
 			if (log) ri.Printf(PRINT_ALL, "RefineRay %g %d %g %g %g %.9g blocked=%d\n",
@@ -271,7 +276,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 		selected = h;
 		if (recovered) *recovered = retry;
 	}
-	if (selected > 0) ++g.refined;
+	if (!fogField && selected > 0) ++g.refined;
 	if (log) ri.Printf(PRINT_ALL, "RefineSelected %g\n", selected);
 	return selected;
 }

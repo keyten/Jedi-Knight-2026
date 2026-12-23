@@ -214,7 +214,7 @@ SAMPLERS = ['u_FroxelHistory', 'u_VolumetricStaticGrid', 'u_VolumetricSunGrid',
             'u_VolumetricLegacyGrid',
             'u_ShadowMap', 'u_ShadowMap2', 'u_FroxelNoise', 'u_FroxelMedia',
             'u_FroxelExtinction', 'u_FPlusLights', 'u_FPlusGridMap', 'u_LightCookieMap',
-            'u_FPlusIndexMap', 'u_LtcShadowMap']
+            'u_FPlusIndexMap', 'u_LtcShadowMap', 'u_FogL2Field']
 # world = (ndc.x * d, ndc.y * d, d); clip = (x + .1 z, y - .05 z, 0, z): the history
 # lookup lands between froxel centers, as after a small camera turn
 REPROJECT = [1, 0, 0, 0, 0, 1, 0, 0, .1, -.05, 0, 1, 0, 0, 0, 0]
@@ -676,6 +676,80 @@ void main()
           f'appearance history break, palette decoding, pure emission, legacy bits={legacy_bits}')
 
 
+
+def lightscene_fog_field():
+    probe = '''
+uniform float u_TestG;
+void main()
+{
+    int x = int(gl_GlobalInvocationID.x);
+    if (x > 3 || gl_GlobalInvocationID.y != 0u || gl_GlobalInvocationID.z != 0u) return;
+    vec3 p = vec3(x == 0 ? 1.0 : x == 1 ? 1.5 : x == 2 ? 3.5 : 5.0, 0.0, 0.0);
+    FogL2Light value;
+    bool covered = u_FogL2Settings.x > 0.0 && FogL2Sample(p, value);
+    imageStore(u_InjectOutput, ivec3(x, 0, 0),
+        covered ? vec4(FogL2Evaluate(value, u_TestG), 1.0) : vec4(0.0));
+}
+'''
+    prog = program('volumetric_inject', True, False, False, probe=probe)
+    output = texture(4, 1, 1)
+    gl('glUseProgram', None, U)(prog)
+    gl('glBindImageTexture', None, U, U, I, U, I, U, U)(0, output, 0, 1, 0, 0x88B9, 0x881A)
+    uniform4(prog, 'u_FogL2Origin', 0, 0, 0, 1)
+
+    # Two spaces separated by a wall with no valid coefficients. On the
+    # bright side model +X incident light projected and convolved by Lambert.
+    pi4 = 4 * math.pi
+    y0, y1 = .2820947918, .4886025119
+    y20, y22 = -.3153915653, .5462742153
+    lambert = [y0, (2/3)*y1, 0, 0, 0, 0, .25*y20, 0, .25*y22]
+    colors = [(.7, .4, .2), (.7, .4, .2), (0, 0, 0), (.1, .2, .3), (.1, .2, .3)]
+    payload = []
+    for band in range(9):
+        for i, color in enumerate(colors):
+            if i < 2:
+                coeff = lambert[band]
+            else:
+                coeff = 1/y0 if band == 0 else 0
+            payload.extend([*(c*coeff for c in color), float(band == 0 and i != 2)])
+    atlas = texture(5, 1, 9, payload, internal=0x8814)
+    for param in (0x2800, 0x2801):
+        gl('glTexParameteri', None, U, U, I)(0x806F, param, 0x2601)
+    for param in (0x2802, 0x2803, 0x8072):
+        gl('glTexParameteri', None, U, U, I)(0x806F, param, 0x812F)
+
+    def evaluate(mode, eye, g=.35):
+        uniform4(prog, 'u_FogL2Settings', mode, 1, 0, 0)
+        gl('glUniform1f', None, I, F)(gl('glGetUniformLocation', I, U, C.c_char_p)(prog, b'u_TestG'), g)
+        constants = uniform_buffer(prog, 'VolumetricFog', {
+            'u_FroxelViewOrigin': [*eye, 1], 'u_FroxelLightParams': [0, 0, 0, 1],
+        })
+        gl('glBindTexture', None, U, U)(0x806F, atlas)
+        gl('glDispatchCompute', None, U, U, U)(1, 1, 1)
+        result = read(output, 16)
+        gl('glDeleteBuffers', None, I, P)(1, C.byref(constants))
+        return result
+
+    assert evaluate(0, (0, 0, 0)) == [0]*16
+    for mode, eye, mu in ((1, 0, 1), (2, 0, 1), (2, 1.49, -1)):
+        got = evaluate(mode, (eye, 0, 0))
+        g = .35
+        expected = (1 if mode == 1 else 1 + 3*g*mu + 5*g*g*(3*mu*mu-1)/2) / pi4
+        for actual, color in zip(got[:3], colors[0]):
+            assert math.isclose(actual, color*expected, rel_tol=.001), (actual, color*expected)
+        assert got[3] == 1 and got[4:8] == [0]*4 and got[12:] == [0]*4
+        assert got[11] == 1
+        assert all(math.isclose(actual, expected, rel_tol=.001) for actual, expected in zip(got[8:11], colors[3]))
+    # The three available moments of a narrow disk can go negative at
+    # intermediate angles. Clamp its final radiance, not its SH coefficients.
+    assert evaluate(2, (1.4, math.sqrt(.84), 0), .9)[:4] == [0, 0, 0, 1]
+    assert gl('glGetError', U)() == 0
+    gl('glDeleteProgram', None, U)(prog)
+    for tex in [output, atlas]:
+        gl('glDeleteTextures', None, I, P)(1, C.byref(tex))
+    print('PASS: Fog L2 uniform radiance, signed disk phase moments, DC, negative ringing, wall footprint and bounds')
+
+
 def main():
     assert SDL.SDL_Init(32) == 0, SDL.SDL_GetError()
     SDL.SDL_GL_SetAttribute(17, 4)
@@ -687,6 +761,7 @@ def main():
     assert context, SDL.SDL_GetError()
     try:
         print(gl('glGetString', C.c_char_p, U)(0x1F02).decode())
+        lightscene_fog_field()
         permutations = 0
         for rgb in [False, True]:
             local_volumes(rgb)

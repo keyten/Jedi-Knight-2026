@@ -408,6 +408,9 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_FroxelHistory",		GLSL_INT, 1 },
 	{ "u_FroxelDynamic",		GLSL_INT, 1 },
 	{ "u_FroxelCarry",			GLSL_INT, 1 },
+	{ "u_FogL2Field", GLSL_INT, 1 },
+	{ "u_FogL2Origin", GLSL_VEC4, 1 },
+	{ "u_FogL2Settings", GLSL_VEC4, 1 },
 	{ "u_VolumetricStaticGrid",	GLSL_INT, 1 },
 	{ "u_VolumetricSunGrid",	GLSL_INT, 1 },
 	{ "u_VolumetricLegacyGrid",	GLSL_INT, 1 },
@@ -6120,6 +6123,7 @@ static int GLSL_LoadGPUProgramVolumetric(
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELSOURCE, sp == &tr.volumetricDebugShader ? TB_LIGHTMAP : TB_COLORMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_SCREENDEPTHMAP, TB_COLORMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELCARRY, TB_LIGHTMAP);
+		GLSL_SetUniformInt(sp, UNIFORM_FOGL2FIELD, TB_FOG_L2);
 		GLSL_SetUniformInt(sp, UNIFORM_VOLUMETRICSTATICGRID, TB_LIGHTMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_VOLUMETRICSUNGRID, TB_NORMALMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_VOLUMETRICLEGACYGRID, TB_EMISSIVEMAP);

@@ -8,6 +8,7 @@ PROBE = r"""
 layout(std430, binding = 0) writeonly buffer Results { vec4 results[]; };
 uniform vec4 u_TestPoint;
 uniform float u_TestG;
+uniform bool u_TestSuppressStatic;
 void main()
 {
     if (gl_LocalInvocationIndex != 0u) return;
@@ -15,7 +16,7 @@ void main()
     if (u_TestPoint.w > 0.5)
         g_froxelCompare[RC_VOLUMETRICAREALIGHTS >> 5] = 1 << (RC_VOLUMETRICAREALIGHTS & 31);
     vec3 a, b, c, d;
-    DynamicLights(1u << 24, u_TestPoint.xyz, vec3(0, 0, 1), vec4(u_TestG), 0.0, vec2(0), a, b, c, d);
+    DynamicLights(1u << 24, u_TestPoint.xyz, vec3(0, 0, 1), vec4(u_TestG), 0.0, vec2(0), u_TestSuppressStatic, a, b, c, d);
     FroxelStaticLight lamp = FroxelStaticLight(vec3(2.0), vec3(0), vec3(0), vec4(1));
     FroxelMediumSample medium = FroxelMediumSample(vec3(0.002), vec3(0), vec3(0),
         vec3(u_TestG), 0.004, 1.0, 0.0);
@@ -210,6 +211,16 @@ def main():
                 assert math.isclose(result[4], expected * scale * .002, rel_tol=2e-5, abs_tol=1e-10)
         print(f'PASS: physical point {expected_physical:.8g}, spot {expected_spot:.8g}, '
               f'panel {expected_panel:.8g}; homogeneous scatter and 0/.05/.3/1')
+        suppress = gl('glGetUniformLocation', I, U, C.c_char_p)(shader, b'u_TestSuppressStatic')
+        normal = sample(point, 0, distance)
+        point[7] -= 65536.0
+        assert math.isclose(sample(point, 0, distance), normal, rel_tol=2e-5)
+        gl('glUniform1i', None, I, I)(suppress, 1)
+        assert sample(point, 0, distance) == 0
+        point[7] += 65536.0
+        assert math.isclose(sample(point, 0, distance), normal, rel_tol=2e-5)
+        gl('glUniform1i', None, I, I)(suppress, 0)
+        print('PASS: covered SH cells suppress static records and retain runtime lights')
         print('PASS: static owner and linear source scale, four shapes')
         print('PASS: wall, moving door overlay, asymmetric cookie, tube range, four local shader variants')
         assert gl('glGetError', U)() == 0

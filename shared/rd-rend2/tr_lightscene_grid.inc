@@ -4,6 +4,7 @@
 #include <map>
 #include <memory>
 #include <yyjson.h>
+#include "tr_bakedlighting.h"
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -318,6 +319,7 @@ void loadSplit(Grid &g, const LightScene::View &view, bool adaptive)
 
 static void publishSet(const LightScene::View &view, bool pilots)
 {
+	R_ClearFogL2(false);
 	captured = 0;
 	current = {};
 	if (!view || !tr.world) { current.reason = "scene unavailable"; return; }
@@ -541,7 +543,25 @@ static trace_t visibility(const float *origin, const float *end, bool first = fa
 	return trace;
 }
 
+static bool fogClearAtBuild(const float *start, const float *end, const float *mins = vec3_origin,
+	const float *maxs = vec3_origin)
+{
+	trace_t trace{};
+#ifdef REND2_SP
+	ri.SV_Trace(&trace, start, mins, maxs, end, ENTITYNUM_NONE, CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+#else
+	ri.CM_BoxTrace(&trace, start, end, mins, maxs, 0, CONTENTS_SOLID, 0);
+#endif
+	return !trace.startsolid && !trace.allsolid && trace.fraction == 1;
+}
+
+static bool fogProbeVisible(const float *origin, const float *end)
+{
+	return fogClearAtBuild(origin, end) && !current.occluders.traverse(origin, end);
+}
+
 #include "tr_lightscene_refine_sample.inc"
+#include "tr_lightscene_fog_l2.inc"
 #include "tr_lightscene_lower_sample.inc"
 
 static bool authoritativePolicy()
@@ -870,6 +890,8 @@ void probe()
 }
 } // namespace SceneGrid
 
+#include "tr_lightscene_fog_l2_commands.inc"
+
 bool R_ObjectSpotPairActive()
 {
 	return SceneGrid::current.pair[0].source >= 0;
@@ -1078,7 +1100,7 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 			}
 	}
 	SceneGrid::SampleTrace result;
-	#ifdef REND2_SP
+#ifdef REND2_SP
 	const bool liveFx = g.liveFx.time == scene.time && !(scene.rdflags & RDF_SKYBOXPORTAL);
 #else
 	constexpr bool liveFx = false;

@@ -173,7 +173,7 @@ def verify_cfg(archives):
                             raise RuntimeError(f'Unsafe window/path setting in {archive.name}:{name}')
 
 
-def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3):
+def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed_overrides=None):
     main, out = args.main.absolute().resolve(), args.output.absolute().resolve()
     if not main.is_absolute() or not out.is_absolute():
         raise RuntimeError("Hidden SP requires absolute isolated paths")
@@ -207,6 +207,7 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3):
     if args.cache:
         shutil.copytree(args.cache, home / 'glslcache')
     seed = json.loads(args.seed.read_text(encoding='utf-8-sig'))
+    seed.update(seed_overrides or {})
     if any(not re.fullmatch(r'[a-z][a-zA-Z0-9_]*', k) or not VALID_VALUE.fullmatch(str(v)) or
            SENSITIVE.search(k.encode()) for k, v in seed.items()):
         raise RuntimeError('Seed must contain numeric cvars and no window or path overrides')
