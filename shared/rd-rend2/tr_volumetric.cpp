@@ -45,6 +45,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // legacy fog path.
 
 #include "tr_local.h"
+#include "tr_lightscene.h"
 #include "tr_volparticle_storage.h"
 #include "tr_weather.h"
 #include "tr_pbr_contract.h"
@@ -2807,6 +2808,11 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		{
 			historyValid = qfalse;
 		}
+	}
+	if (R_LightSceneMotionTraceEnabled())
+	{
+		ri.Printf(PRINT_ALL, "MotionFog %d time=%d history=%d medium=%u previous=%u liquid=%d\n",
+			tr.frameCount, refdef->time, int(historyValid), mediumKey, s_vf.mediumKey, cameraLiquid);
 	}
 	if ( r_volumetricFogReset->integer )
 		ri.Cvar_Set("r_volumetricFogReset", "0");
