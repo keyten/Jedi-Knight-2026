@@ -94,7 +94,7 @@ def commands(route, case):
         lines.append("echo RC30_BEGIN walk")
 
     if route == "kor2-full":
-        lines.append("exec rc30_nav.cfg")
+        lines += ['set rc30_nav_continue "exec rc30_nav_tick.cfg"', 'vstr rc30_nav_continue']
 
     for segment in segments:
         action, duration, *turn = segment
@@ -104,7 +104,7 @@ def commands(route, case):
             direction, frames = turn
             lines += [f"+{direction}", f"wait {frames}", f"-{direction}"]
         lines += [f"+{action}", f"echo RC30_MOVE {action} {duration}"]
-        if case in ("pilot", "auto", "fixed", "shadow"):
+        if case in ("pilot", "auto", "fixed", "shadow", "lboff"):
             capture(duration, 25 if case == "pilot" else 1)
         else:
             lines.append(f"wait {duration}")
@@ -113,7 +113,7 @@ def commands(route, case):
     lines.append("echo RC30_BEGIN rest")
     if case.startswith("perf"):
         lines += ["r_speeds 0", "com_speeds 0", "r_lightSceneInfo", "r_lightSceneGridProfile 0", "wait 30"]
-    elif case in ("auto", "fixed", "shadow"):
+    elif case in ("auto", "fixed", "shadow", "lboff"):
         capture(30)
     else:
         lines.append("wait 30")
@@ -130,7 +130,7 @@ def main():
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--renderer", required=True, type=Path)
     p.add_argument("--revision", required=True)
-    p.add_argument("--cases", nargs="+", choices=("pilot", "auto", "fixed", "shadow", "perf", "perfvis", "perfabba"),
+    p.add_argument("--cases", nargs="+", choices=("pilot", "auto", "fixed", "shadow", "lboff", "perf", "perfvis", "perfabba"),
                    default=["auto", "fixed"])
     p.add_argument("--routes", nargs="+", choices=ROUTES, default=[r for r in ROUTES if r != "kor2-full"])
     p.add_argument("--waypoints", type=Path)
@@ -143,7 +143,7 @@ def main():
     if "kor2-full" in args.routes:
         if args.waypoints is None:
             p.error("kor2-full requires an offline waypoint list")
-        from rc30_nav import play, write_program
+        from rc30_nav import initialize, play
         waypoints = json.loads(args.waypoints.read_text())
         if len(waypoints) < 2 or waypoints[0][:2] != [3240, 3032]:
             p.error("kor2-full waypoint list must start at the known entrance")
@@ -161,7 +161,7 @@ def main():
     binary = renderer.read_bytes()
     if b"r_hiddenWindow" not in exe.read_bytes() or not all(k.encode() in binary for k in HIDDEN):
         raise SystemExit("Hidden/offscreen support absent from SP binaries")
-    if any(case in ("auto", "fixed", "shadow") for case in args.cases) and b"r_lightSceneMotionTrace" not in binary:
+    if any(case in ("auto", "fixed", "shadow", "lboff") for case in args.cases) and b"r_lightSceneMotionTrace" not in binary:
         raise SystemExit("Renderer lacks RC30 motion telemetry")
 
     packages = [source / "install/base" / name for name in ASSETS] + [rc / "improv_20_lightscene.pk3"]
@@ -206,6 +206,8 @@ def main():
                                    r_cameraISO=100, r_cameraAperture=8, r_cameraShutterSeconds=.016)
                 if case == "shadow":
                     profile.update(r_shadowDebug=8)
+                if case == "lboff":
+                    profile.update(r_lightSceneGridLowerBoundary=0)
                 if case.startswith("perf"):
                     profile.update(com_maxfps=0, com_maxfpsMinimized=0, com_maxfpsUnfocused=0,
                                    r_lightSceneGridVisibilityFirst=int(case != "perf"),
@@ -220,7 +222,7 @@ def main():
                     scripts.append("exec " + script)
                 (home / "autoexec_sp.cfg").write_text("\n".join(scripts) + "\n")
                 if route == "kor2-full":
-                    write_program(home, ())
+                    initialize(home)
                 command = [str(root / exe.name)]
                 for name, value in dict(HIDDEN, fs_basepath=base.parent, fs_homepath=run, cl_renderer="rdsp-rend2",
                                         logfile=2, s_initsound=0, com_bootlogo=0, r_mode=-1,

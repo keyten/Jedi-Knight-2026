@@ -9,10 +9,19 @@ PLAYER = re.compile(rb"GridStart (\d+) ([0-9a-fA-F]+) 0 ([-.\d]+) ([-.\d]+) ([-.
 MOVES = ("forward", "back", "moveleft", "moveright")
 
 
+def initialize(home):
+    # Keep the command loop immutable while replacing its input file. A
+    # transient Windows sharing violation then misses only one input update.
+    (home / "rc30_nav_tick.cfg").write_text("exec rc30_nav.cfg\nwait 4\nvstr rc30_nav_continue\n")
+    write_program(home, ())
+
+
 def write_program(home, directions, finish=False):
     tmp = home / "rc30_nav.tmp"
-    end = "screenshot corridor-end\necho RC30_NAV_FINISHED" if finish else "wait 4\nexec rc30_nav.cfg"
-    tmp.write_text("\n".join([*("-" + move for move in MOVES), *("+" + move for move in directions), end, ""]))
+    commands = [*("-" + move for move in MOVES), *("+" + move for move in directions)]
+    if finish:
+        commands += ['screenshot corridor-end', 'set rc30_nav_continue "echo RC30_NAV_FINISHED"']
+    tmp.write_text("\n".join(commands) + "\n")
     for _ in range(12):
         try:
             tmp.replace(home / "rc30_nav.cfg")
@@ -80,6 +89,18 @@ def play(home, process, route):
                 best_distance = distance
                 last_progress = time.monotonic()
             if time.monotonic() - last_progress > 12:
+                # On a descent, game collision can land below several
+                # planned positions in one fall. Rejoin only a nearby,
+                # downstream waypoint. The intervening motion came from SP.
+                downstream = list(range(index + 1, min(index + 40, len(route))))
+                if downstream:
+                    point = min(downstream, key=lambda i: math.dist(here, route[i]))
+                    if math.dist(here, route[point]) < 90:
+                        print("Resumed after collision at", index, "from", point, *here, file=trace, flush=True)
+                        index = point
+                        last_progress = time.monotonic()
+                        best_distance = math.inf
+                        continue
                 print("Stopped at", index, here, "target", route[index], file=trace, flush=True)
                 write_program(home, (), finish=True)
                 return
