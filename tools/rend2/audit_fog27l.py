@@ -113,7 +113,11 @@ def main():
     args.profile = 'rc'
     args.paired = args.fx = False
     args.repeats = 1
-    run(args, sequence, (b'r_vfogBuildL2', b'r_volumetricFogL2'), 256 * 1024**2)
+    # Sunlight mode is latched; a post-mapcfg r_forceSun alone cannot
+    # allocate the cascades for the explicit-sun control.
+    overrides = {'r_sunlightMode': 1} if args.force_sun else {}
+    run(args, sequence, (b'r_vfogBuildL2', b'r_volumetricFogL2'),
+        256 * 1024**2, seed_overrides=overrides)
 
 
 if __name__ == '__main__':
