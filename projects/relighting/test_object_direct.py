@@ -31,6 +31,13 @@ class Floor:
         return np.where(below, 0, -1), np.where(below, -p[:, 2]/np.minimum(-1e-9, d[:, 2]), np.inf)
 
 
+def object_spot_shader(source):
+    projection = source.index("struct ObjectProjection")
+    spot = source.index("// A failed slot")
+    return (source[projection:source.index("\n#endif", projection)] + "\n" +
+            source[spot:source.index("#if defined(USE_OBJECT_SPOT_PAIR)", spot)])
+
+
 class Direct(unittest.TestCase):
     def test_closure_and_bounce(self):
         world = Floor()
@@ -86,7 +93,7 @@ class Direct(unittest.TestCase):
         ctx = moderngl.create_standalone_context()
         source = (Path(__file__).resolve().parents[2]/"shared/rd-rend2/glsl/lightall.glsl").read_text()
         start = source.index("// Full SH remains the fallback.")
-        project = source[source.index("// A failed slot"):source.index("#if defined(USE_OBJECT_SPOT_PAIR)")]
+        project = object_spot_shader(source)
         end = source.index("\n#endif\n#if defined(USE_OBJECT_SPOT_PAIR)", start)
         frag = """#version 330
 #define USE_SHADOWMAP
@@ -94,8 +101,12 @@ class Direct(unittest.TestCase):
 #define USE_DSHADOWS
 #define M_PI 3.14159265
 #define RC_SPOTCOOKIES 0
+#define DSHADOW_MAP_SIZE 512
 uniform float mode, coverage, shadow, shift, tag;
 out vec3 color;
+uniform float directLayer;
+vec4 u_ShadowBlend = vec4(0.0), out_Color, out_Glow;
+vec3 ReflectedEntityLightRaw(vec3 normal, float height) { return vec3(7.0); }
 int u_ShadowMap2=0;
 vec4 u_LightCookieParams=vec4(1);
 struct Sun { float visibility; float objectCoverage; };
@@ -110,6 +121,7 @@ void main(){
     float AO=1;
     vec3 diffuseAmbientColor=vec3(7);
     Sun sunInfo=Sun(shadow,coverage);
+    float layerMode = directLayer;
     mat4 u_SpotShadowVP[1];
     u_SpotShadowVP[0]=mat4(1);
     u_SpotShadowVP[0][2].w=-1;
@@ -147,18 +159,29 @@ void main(){
         check(2, -2, shadow=0)
         check(2.75, -2)                 # 2 + 3 * cookie(.5) / (1+1)
 
+        prog["directLayer"].value = 1.0
+        check(5, -1)
+        check(7, -2, shift=2)
+        prog["directLayer"].value = 3.0
+        check(7, -1, shadow=0)
+        prog["directLayer"].value = 4.0
+        check(7, -1)
+
     def test_sparse_pair_projection_ownership(self):
         import moderngl
         ctx = moderngl.create_standalone_context()
         source = (Path(__file__).resolve().parents[2]/"shared/rd-rend2/glsl/lightall.glsl").read_text()
-        project = source[source.index("// A failed slot"):source.index("#if defined(USE_OBJECT_SPOT_PAIR)")]
+        project = object_spot_shader(source)
         start = source.index("struct ObjectSpot\n")
         sparse = source[start:source.index("\n#endif", start)]
         frag = """#version 330
 #define M_PI 3.14159265
 #define RC_SPOTCOOKIES 0
+#define DSHADOW_MAP_SIZE 512
 uniform float shadow;
 uniform mat4 u_SpotShadowVP[2];
+uniform float directLayer;
+vec4 u_GridAmbient[1];
 int u_ShadowMap2=0;
 vec4 u_LightCookieParams=vec4(1);
 out vec3 color;
@@ -168,6 +191,7 @@ float SpotShadow(int id,vec3 p,int slot,float f){return shadow;}
 """ + project + sparse + """
 void main() {
     vec3 n=vec3(0,0,1);
+    u_GridAmbient[0].w = directLayer;
     color=vec3(7);
     for (int i=0;i<2;i++) color += ObjectSpotDelta(u_ObjectSpots[i],vec3(0),n,n,1.);
     color=max(color,0.);
@@ -205,6 +229,12 @@ void main() {
         check(2,(-2,-3),shadow=0.)
         check(5,(-2,-3),shift=2.,shadow=0.)
         check(5,(-2,-3))
+
+        prog["directLayer"].value = 1.0
+        check(5,(-2,-3))
+        check(5,(-2,-3),shift=2.,shadow=0.)
+        prog["directLayer"].value = 3.0
+        check(7,(-2,-3),shadow=0.)
 
     def test_spot_contact_and_source_radius(self):
         # Compile the shipped GLSL. Replace the comparison texture only with
@@ -270,7 +300,7 @@ void main() {
         functions = source[start:source.index("\n#else\n\n// Input:", start)]
         frag = """#version 330
 #define USE_OBJECT_DIRECT
-#define OBJECT_STABLE
+#define OBJECT_STABLE_SUN
 #define OBJECT_SUN_DISK
 uniform float distanceZ, coverage, diskRadius;
 out vec4 color;

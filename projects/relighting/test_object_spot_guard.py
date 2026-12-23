@@ -11,7 +11,11 @@ class ObjectSpotGuard(unittest.TestCase):
         source = (Path(__file__).resolve().parents[2] /
                   "shared/rd-rend2/glsl/lightall.glsl").read_text()
         start = source.rindex("#if", 0, source.index("// A failed slot"))
-        helpers = source[start:source.index("float getLightDepth", start)]
+        projection = source.index("struct ObjectProjection")
+        projection_start = source.rindex("#if", 0, projection)
+        projection_end = source.index("\n#endif", projection) + len("\n#endif")
+        helpers = (source[projection_start:projection_end] + "\n" +
+                   source[start:source.index("float getLightDepth", start)])
         start = source.rindex("#if", 0, source.index("// Full SH remains the fallback."))
         receiver = source[start:source.index("#ifdef USE_LIGHTSCENE_GRID", start)]
         ctx = moderngl.create_standalone_context()
@@ -28,6 +32,9 @@ class ObjectSpotGuard(unittest.TestCase):
                 fragment += """
 #define RC_SPOTCOOKIES 0
 vec4 u_LightCookieParams = vec4(1);
+const vec4 u_GridAmbient[1] = vec4[1](vec4(0.0));
+vec4 u_ShadowBlend = vec4(0.0), out_Color, out_Glow;
+vec3 ReflectedEntityLightRaw(vec3 normal, float height) { return vec3(0.125, 0.5, 0.875); }
 bool R_CompareOriginal(int feature) { return false; }
 vec3 SpotCookie(vec3 d, vec4 cone, vec4 cookie, float distance) { return vec3(1); }
 """ + helpers + """
