@@ -225,6 +225,12 @@ enum FogLightSource { FogGameplay, FogAuthored, FogMap, FogMaterial, FogLightSou
 int fogLightUploads[FogLightSourceCount][4];
 bool fogBaselineSuppressed;
 int fogIsolation;
+enum FogAudit { FogAuditOff, FogAuditNoBaked, FogAuditBakedOnly, FogAuditAuthoredOnly, FogAuditMuteAuthored };
+int fogAudit;
+int fogAuditMuted;
+bool fogSceneOwner;
+int fogProbeFrame = -1;
+vec2_t fogProbeCoord;
 
 bool FogUploadCurrent()
 {
@@ -1563,7 +1569,7 @@ static void RB_VolumetricVerifyLightListsGPU( const froxelLightRange_t *ranges,
 }
 
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
-	const trRefdef_t *refdef, const float *froxelProjection, int isolation )
+	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit )
 {
 	block->lightTileSize = 0;
 	block->lightTilesX = 0;
@@ -1573,6 +1579,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	localFogFrame = backEndData->realFrameNumber;
 	for (auto &counts : localFogUploads) counts = {};
 	Com_Memset(fogLightUploads, 0, sizeof(fogLightUploads));
+	fogAuditMuted = 0;
 	s_vfl.stats = {};
 
 	if ( !s_vfl.lightBuffers[0] || r_volumetricFogDlightScale->value <= 0.0f )
@@ -1684,6 +1691,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	static_assert(FROXEL_LIGHT_TEXELS == 5 && sizeof(vec4_t) == 16, "froxel RGBA32F layout");
 	static vec4_t lightData[MAX_RENDER_DLIGHTS * FROXEL_LIGHT_TEXELS];
 	static float fogScale[MAX_RENDER_DLIGHTS];
+	static FogLightSource sourceKinds[MAX_RENDER_DLIGHTS];
 	const bool scaleFog = r_lightSceneFogScaleEnable->integer && R_LocalSceneRequested() && r_lightSceneFog->integer;
 	static froxelLightRange_t ranges[MAX_RENDER_DLIGHTS];
 	const qboolean cookiesActive = R_LightCookiesActive();
@@ -1773,7 +1781,14 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				cookiesActive ? (float)dl->cookieLayer : -1.0f, dl->cookieRoll);
 			VectorSet4(t + 16, dl->emitterRadius, 0.0f, 0.0f, 0.0f);
 		}
-		if (counts) ++counts->uploaded;
+		if (counts)
+		{
+			++counts->uploaded;
+			if (fogProbeFrame >= 0 && backEndData->realFrameNumber - fogProbeFrame <= 1)
+				ri.Printf(PRINT_ALL, "Fog probe light id=%d shape=%d scale=%.9g\n",
+					dl->areaId, candidate.shape, scaleFog ? dl->localFogScale : 1.f);
+		}
+		if (audit != FogAuditOff) sourceKinds[numLights] = candidate.source;
 		++fogLightUploads[candidate.source][candidate.shape];
 		numLights++;
 	}
@@ -1823,6 +1838,22 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			if (fogScale[n] == 1.f) continue;
 			vec4_t &color = lightData[n * FROXEL_LIGHT_TEXELS + 1];
 			VectorScale(color, fogScale[n], color);
+		}
+	}
+
+	// Keep ranges, candidate order and shadow selection intact. Only the RGB
+	// that reaches fog scattering changes. Surface lighting uses a separate list.
+	if (audit >= FogAuditBakedOnly)
+	{
+		for (int n = 0; n < numLights; ++n)
+		{
+			const bool authored = sourceKinds[n] == FogAuthored;
+			if (audit == FogAuditBakedOnly || (audit == FogAuditAuthoredOnly && !authored) ||
+				(audit == FogAuditMuteAuthored && authored))
+			{
+				VectorClear(lightData[n * FROXEL_LIGHT_TEXELS + 1]);
+				++fogAuditMuted;
+			}
 		}
 	}
 
@@ -1965,6 +1996,8 @@ void R_VolumetricLightStats_f( void )
 	}
 	ri.Printf(PRINT_ALL, "Fog composition isolation=%d baselineSuppressed=%d (point spot rect tube)\n",
 		fogIsolation, int(fogBaselineSuppressed));
+	if (fogAudit != FogAuditOff)
+		ri.Printf(PRINT_ALL, "Fog audit mode=%d mutedRecords=%d\n", fogAudit, fogAuditMuted);
 	const char *sources[] = {"gameplay", "authored", "map", "material"};
 	for (int i = 0; i < FogLightSourceCount; ++i)
 	{
@@ -2004,6 +2037,26 @@ void R_VolumetricLightVerify_f( void )
 {
 	s_vfl.verifyPending = qtrue;
 	ri.Printf(PRINT_ALL, "Froxel light-list verification queued for the next view with dynamic lights.\n");
+}
+
+void R_VolumetricProbe_f( void )
+{
+	if (ri.Cmd_Argc() != 1 && ri.Cmd_Argc() != 3)
+	{
+		ri.Printf(PRINT_ALL, "usage: r_vfogProbe [x_percent y_percent_from_bottom]\n");
+		return;
+	}
+	if (!backEndData || !FogUploadCurrent() || s_vf.frozen)
+	{
+		ri.Printf(PRINT_ALL, "Fog probe unavailable: no current live froxel view\n");
+		return;
+	}
+	for (int i = 0; i < 2; ++i)
+	{
+		const float p = ri.Cmd_Argc() == 3 ? atof(ri.Cmd_Argv(i + 1)) : 50.0f;
+		fogProbeCoord[i] = std::isfinite(p) ? Com_Clamp(0.f, 100.f, p) * 0.01f : 0.5f;
+	}
+	fogProbeFrame = backEndData->realFrameNumber;
 }
 
 /*
@@ -2709,12 +2762,22 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	unsigned int mediumKey = R_VolumetricMediumKey(refdef, rainActive);
 	if (R_LocalSceneRequested()) mediumKey = R_LocalFogHistory(mediumKey, refdef);
 	fogIsolation = r_volumetricFogLightIsolation->integer;
+	fogAudit = r_volumetricFogAudit->integer;
+	fogSceneOwner = refdef->localFogOwner;
 	// Without a split grid or independent sun, the legacy baseline can include sunlight.
 	const bool canDropBaseline = tr.world->volumetricStaticGrid || refdef->resolvedSun.canonical ||
 		r_volumetricFogStaticScale->value == 0.0f;
-	fogBaselineSuppressed = refdef->localFogOwner || (fogIsolation == FogWithoutStatic && canDropBaseline);
+	fogBaselineSuppressed = refdef->localFogOwner || (canDropBaseline &&
+		(fogIsolation == FogWithoutStatic || fogAudit == FogAuditNoBaked || fogAudit == FogAuditAuthoredOnly));
+	if (fogAudit == FogAuditBakedOnly)
+		fogBaselineSuppressed = false;
+	if (fogAudit != FogAuditOff)
+		mediumKey = (mediumKey ^ (0x27b00u + 2u * fogAudit + unsigned(fogBaselineSuppressed))) * 16777619u;
 	if (fogIsolation != FogAllLights)
 		mediumKey = (mediumKey ^ (0x27a00u + fogIsolation * 2u + unsigned(fogBaselineSuppressed))) * 16777619u;
+	const bool localPhotometry = r_volumetricFogLocalPhotometry->integer != 0;
+	if (localPhotometry)
+		mediumKey = (mediumKey ^ 0x27c00u) * 16777619u;
 	if ( liquidsAvailable )
 		mediumKey = R_LiquidsMediumKey(mediumKey);
 	// the liquid around the camera, once per view (collision of the world model,
@@ -2770,7 +2833,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.cameraLiquid = cameraLiquid;
 	s_vf.frameIndex++;
 
-	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation);
+	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit);
 
 	// froxel camera
 	const float *P = froxelProjection;
@@ -2792,6 +2855,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// of the split line of this scene are injected as the original
 	R_CompareSceneParams(block.compareSplit, block.compareMask);
 	block.compareSplit[1] = fogBaselineSuppressed ? 1.0f : 0.0f;
+	block.compareSplit[2] = localPhotometry ? 1.0f : 0.0f;
 	block.compareSplit[0] = refdef->compareSplitX < 0.0f ? -1.0f :
 		(refdef->compareSplitX - (float)view->viewportX) / (float)MAX(1, view->viewportWidth) * (float)s_vf.width;
 
@@ -2810,13 +2874,14 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		historyValid ? r_volumetricFogHistoryWeight->value : 0.0f,
 		historyValid ? 1.0f : 0.0f,
 		// emission of local volumes / FX particles (r_volumetricEmissionCompare 2: none)
-		R_CompareOff(RC_EMISSION) ? 0.0f : MAX(r_volumetricEmission->value, 0.0f),
+		R_CompareOff(RC_EMISSION) || fogAudit == FogAuditBakedOnly || fogAudit == FogAuditAuthoredOnly ?
+			0.0f : MAX(r_volumetricEmission->value, 0.0f),
 		4.0f);	// history radiance clamped to [current / 4, current * 4]
 
 	const float globalAnisotropy = Com_Clamp(-0.9f, 0.9f, r_volumetricFogAnisotropy->value);
 	VectorSet4(block.lightParams,
 		globalAnisotropy,
-		r_volumetricFogSunScale->value,
+		fogAudit == FogAuditBakedOnly || fogAudit == FogAuditAuthoredOnly ? 0.0f : r_volumetricFogSunScale->value,
 		r_volumetricFogDlightScale->value,
 		r_volumetricFogStaticScale->value);
 
@@ -3748,6 +3813,118 @@ qboolean RB_VolumetricBindLookup( void )
 	return qtrue;
 }
 
+// Read a column from the actual textures used by the current composite.
+static void RB_FogProbeColumns(int x, int y)
+{
+	const size_t count = size_t(s_vf.width) * s_vf.height * s_vf.depth;
+	if (count > (128u << 20) / sizeof(vec4_t))
+	{
+		ri.Printf(PRINT_ALL, "Fog probe columns unavailable: volume exceeds readback limit\n");
+		return;
+	}
+	std::vector<float> pixels(count * 4);
+	image_t *images[] = { tr.froxelInjectImage[s_vf.builtVolumeImage], tr.froxelDynamicImage,
+		tr.froxelIntegratedImage, tr.froxelExtinctionImage[s_vf.builtVolumeImage],
+		tr.froxelTransmittanceImage, tr.froxelTailImage };
+	const char *names[] = { "source", "dynamic", "integrated", "extinction", "transmittance", "tail" };
+	if (R_HasModernFeatures(MODERN_IMAGE_LOAD_STORE))
+		qglMemoryBarrier(GL_TEXTURE_UPDATE_BARRIER_BIT);
+	for (int i = 0; i < ARRAY_LEN(images); ++i)
+	{
+		if (!images[i]) continue;
+		const bool tail = images[i] == tr.froxelTailImage;
+		GL_BindToTMU(images[i], TB_COLORMAP);
+		qglGetTexImage(tail ? GL_TEXTURE_2D : GL_TEXTURE_3D, 0, GL_RGBA, GL_FLOAT, pixels.data());
+		for (int z = 0; z < (tail ? 1 : s_vf.depth); ++z)
+		{
+			const float *v = &pixels[4 * ((size_t(z) * s_vf.height + y) * s_vf.width + x)];
+			ri.Printf(PRINT_ALL, "Fog probe voxel %s %d %.9g %.9g %.9g %.9g\n",
+				names[i], z, v[0], v[1], v[2], v[3]);
+		}
+	}
+}
+
+static int FogProbePixel(int origin, int extent, float coordinate)
+{
+	return origin + Q_min(int(coordinate * extent), extent - 1);
+}
+
+static void RB_ReadFogProbeColor(vec4_t color)
+{
+	const auto &view = backEnd.viewParms;
+	GLint previous;
+	qglGetIntegerv(GL_READ_BUFFER, &previous);
+	qglReadBuffer(GL_COLOR_ATTACHMENT0);
+	qglReadPixels(FogProbePixel(view.viewportX, view.viewportWidth, fogProbeCoord[0]),
+		FogProbePixel(view.viewportY, view.viewportHeight, fogProbeCoord[1]),
+		1, 1, GL_RGBA, GL_FLOAT, color);
+	qglReadBuffer(previous);
+}
+
+static void RB_FogProbe(shaderProgram_t *sp, const float *before, const float *after)
+{
+	const int requestedFrame = fogProbeFrame;
+	fogProbeFrame = -1;
+	if (backEndData->realFrameNumber < requestedFrame || backEndData->realFrameNumber - requestedFrame > 1 || s_vf.frozen)
+		return;
+
+	const auto &view = backEnd.viewParms;
+	const int px = FogProbePixel(view.viewportX, view.viewportWidth, fogProbeCoord[0]);
+	const int py = FogProbePixel(view.viewportY, view.viewportHeight, fogProbeCoord[1]);
+	const int x = Q_min(int((px - view.viewportX + 0.5f) * s_vf.width / view.viewportWidth), s_vf.width - 1);
+	const int y = Q_min(int((py - view.viewportY + 0.5f) * s_vf.height / view.viewportHeight), s_vf.height - 1);
+	const auto &block = s_vf.frozenBlock;
+	vec3_t ray;
+	VectorMA(block.rayForward, 2.0f * (x + 0.5f) / s_vf.width - 1.0f, block.rayRight, ray);
+	VectorMA(ray, 2.0f * (y + 0.5f) / s_vf.height - 1.0f, block.rayUp, ray);
+	ri.Printf(PRINT_ALL, "Fog probe frame=%d debug=%d audit=%d owner=%d baselineSuppressed=%d history=%g rgb=%d pixel=%d,%d cell=%d,%d slices=%d near=%g far=%g rayScale=%.9g\n",
+		backEndData->realFrameNumber, s_vf.debug, fogAudit, int(fogSceneOwner), int(fogBaselineSuppressed),
+		block.temporalParams[0], int(s_vf.rgb), px, py, x, y, s_vf.depth, s_vf.nearZ, s_vf.farZ, VectorLength(ray));
+	if (before && after)
+	{
+		ri.Printf(PRINT_ALL, "Fog probe composite surface before %.9g %.9g %.9g %.9g\n",
+			before[0], before[1], before[2], before[3]);
+		ri.Printf(PRINT_ALL, "Fog probe composite surface after %.9g %.9g %.9g %.9g\n",
+			after[0], after[1], after[2], after[3]);
+	}
+
+	// Four outputs at the same sampled depth: black, white, direct T, depth.
+	// Row 1 evaluates the same ray at the sky distance, including the far tail.
+	FBO_t target{};
+	Q_strncpyz(target.name, "fog probe", sizeof(target.name));
+	GLuint buffer;
+	qglGenFramebuffers(1, &target.frameBuffer);
+	qglGenRenderbuffers(1, &buffer);
+	FBO_t *oldFbo = glState.currentFBO;
+	FBO_Bind(&target);
+	qglBindRenderbuffer(GL_RENDERBUFFER, buffer);
+	qglRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA32F, 4, 2);
+	qglFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, buffer);
+	if (qglCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE)
+	{
+		GL_SetViewportAndScissor(0, 0, 4, 2);
+		GL_State(GLS_DEPTHTEST_DISABLE);
+		const vec4_t coord = {(px + .5f) / tr.renderFbo->width, (py + .5f) / tr.renderFbo->height, 0, 0};
+		GLSL_SetUniformVec4(sp, UNIFORM_COLOR, coord);
+		GLSL_SetUniformInt(sp, UNIFORM_FROXELFOGMODE, 5);
+		RB_InstantTriangle();
+		vec4_t values[8];
+		qglReadPixels(0, 0, 4, 2, GL_RGBA, GL_FLOAT, values);
+		const char *names[] = {"black", "white", "T", "depth"};
+		for (int i = 0; i < 8; ++i)
+			ri.Printf(PRINT_ALL, "Fog probe composite %s %s %.9g %.9g %.9g %.9g\n",
+				i < 4 ? "surface" : "sky", names[i & 3], values[i][0], values[i][1], values[i][2], values[i][3]);
+	}
+	else
+		ri.Printf(PRINT_ALL, "Fog probe composite unavailable: float target incomplete\n");
+	qglBindRenderbuffer(GL_RENDERBUFFER, 0);
+	FBO_Bind(oldFbo);
+	qglDeleteRenderbuffers(1, &buffer);
+	qglDeleteFramebuffers(1, &target.frameBuffer);
+
+	RB_FogProbeColumns(x, y);
+}
+
 /*
 =================
 RB_VolumetricComposite
@@ -3779,6 +3956,12 @@ void RB_VolumetricComposite( void )
 	FBO_Bind(tr.froxelCompositeFbo);
 	RB_VolumetricViewViewport();
 	GL_Cull(CT_TWO_SIDED);
+	// Multisample color needs a resolve. The one-shot target check is only
+	// taken for the ordinary single-sample HDR composite.
+	const bool readColor = fogProbeFrame >= 0 && !tr.msaaResolveFbo;
+	vec4_t before, after;
+	if (readColor) RB_ReadFogProbeColor(before);
+
 	// color * T + S (source alpha = T), glow * T. The destination alpha is
 	// kept: GL_State only masks all channels, so mask alpha directly and
 	// restore the full mask GL_State assumes afterwards.
@@ -3805,12 +3988,18 @@ void RB_VolumetricComposite( void )
 	{
 		GL_State(GLS_DEPTHTEST_DISABLE | GLS_SRCBLEND_ONE | GLS_DSTBLEND_SRC_ALPHA);
 		qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_FALSE);
+		GLSL_SetUniformInt(sp, UNIFORM_FROXELFOGMODE, 1);
 		RB_InstantTriangle();
 	}
 	qglColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 	GL_ResetScreenAuxWrite();
 
 	RB_VolumetricEndTimer(timer);
+	if (fogProbeFrame >= 0)
+	{
+		if (readColor) RB_ReadFogProbeColor(after);
+		RB_FogProbe(sp, readColor ? before : nullptr, readColor ? after : nullptr);
+	}
 
 	FBO_Bind(oldFbo);
 	RB_VolumetricViewViewport();
