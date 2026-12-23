@@ -199,12 +199,12 @@ GetRefSpotLightAPI. r_spotLights 0: the light is added as the point light it
 would have been without the cone.
 =====================
 */
-void RE_AddSpotLightToScene( const refSpotLight_t *light )
+static dlight_t *R_SubmitSpotLight( const refSpotLight_t *light )
 {
 	if ( !light || Q_isnan(light->origin[0]) || Q_isnan(light->origin[1]) || Q_isnan(light->origin[2]) ||
 		Q_isnan(light->dir[0]) || Q_isnan(light->dir[1]) || Q_isnan(light->dir[2]) )
 	{
-		return;
+		return nullptr;
 	}
 	dlight_t *dl = R_AddSceneDynamicLight(light->origin, light->radius,
 		light->color[0], light->color[1], light->color[2], (light->flags & SPOTLIGHT_ADDITIVE) ? qtrue : qfalse);
@@ -212,14 +212,20 @@ void RE_AddSpotLightToScene( const refSpotLight_t *light )
 	if (dl && (light->flags & SPOTLIGHT_SKIP_WORLD_DIFFUSE))
 		dl->areaFlags |= FX_SKIP_WORLD_DIFFUSE;
 	if (light->flags & SPOTLIGHT_FX_POINT)
-		return;
+		return dl;
 #endif
 	// r_spotLightsCompare 2: the authored spot as a point light
 	if ( !dl || !r_spotLights->integer || R_CompareOff(RC_SPOTLIGHTS) )
-		return;
+		return dl;
 	R_SetSpotCone(dl, light->dir, light->innerAngle, light->outerAngle);
 	dl->spotNoShadow = (light->flags & SPOTLIGHT_NOSHADOW) ? qtrue : qfalse;
 	R_SpotSetCookie(dl, light->cookie, light->up);
+	return dl;
+}
+
+void RE_AddSpotLightToScene( const refSpotLight_t *light )
+{
+	R_SubmitSpotLight(light);
 }
 
 /*
@@ -236,6 +242,11 @@ typedef struct
 {
 	refSpotLight_t light;
 	qboolean attached;		// follows the camera (flashlight)
+	bool fogFixture;
+	bool cookieRequired;
+	float halfWidth, halfHeight;
+	float fogScale;
+	int spinStart;
 	float spin;				// degrees per second around the world up axis, 0 = still
 } debugSpot_t;
 
@@ -247,7 +258,26 @@ static struct
 	vec3_t cameraOrigin;
 	vec3_t cameraAxis[3];
 	int lastPrintTime;
+	int viewTime;
+	unsigned fogRevision;
 } s_spot;
+
+void R_ClearFogHybridLights()
+{
+	int kept = 0;
+	for (int i = 0; i < s_spot.numSpots; ++i)
+		if (!s_spot.spots[i].fogFixture)
+			s_spot.spots[kept++] = s_spot.spots[i];
+	if (kept != s_spot.numSpots)
+		++s_spot.fogRevision;
+	s_spot.numSpots = kept;
+	s_spot.hasCamera = qfalse;
+}
+
+unsigned R_FogHybridLightRevision()
+{
+	return s_spot.fogRevision;
+}
 
 static void R_SpotUsage( void )
 {
@@ -257,6 +287,9 @@ static void R_SpotUsage( void )
 		"r_spot spin <index> <degrees per second>    - turn a spot around the world up axis\n"
 		"r_spot noshadow <index> <0|1>\n"
 		"r_spot cookie <index> <image|none>          - light cookie / gobo (r_spotLightCookies)\n"
+		"r_spot fogadd [radius] [outer] [inner] [r g b] - independent hybrid spot fixture\n"
+		"r_spot fogpanel [range] [halfWidth] [halfHeight] [r g b] - independent hybrid panel fixture\n"
+		"r_spot fogscale <index> <0..1>\n"
 		"r_spot list | clear\n"
 		"defaults: radius 600, outer 30, inner 20, color 1 1 1\n");
 }
@@ -266,7 +299,7 @@ static float R_SpotArg( int arg, float def )
 	return ri.Cmd_Argc() > arg ? (float)atof(ri.Cmd_Argv(arg)) : def;
 }
 
-static void R_SpotAdd( qboolean attached )
+static void R_SpotAdd( qboolean attached, bool fogFixture = false, bool panel = false )
 {
 	if ( !s_spot.hasCamera )
 	{
@@ -281,6 +314,13 @@ static void R_SpotAdd( qboolean attached )
 	debugSpot_t *d = &s_spot.spots[s_spot.numSpots];
 	Com_Memset(d, 0, sizeof(*d));
 	d->attached = attached;
+	d->fogFixture = fogFixture;
+	d->fogScale = 1;
+	if (panel)
+	{
+		d->halfWidth = Com_Clamp(1, 512, R_SpotArg(3, 32));
+		d->halfHeight = Com_Clamp(1, 512, R_SpotArg(4, 16));
+	}
 	d->light.radius = R_SpotArg(2, 600.0f);
 	d->light.outerAngle = R_SpotArg(3, 30.0f);
 	d->light.innerAngle = R_SpotArg(4, Q_min(20.0f, d->light.outerAngle));
@@ -291,6 +331,12 @@ static void R_SpotAdd( qboolean attached )
 	VectorCopy(s_spot.cameraAxis[0], d->light.dir);
 	ri.Printf(PRINT_ALL, "r_spot %d: %s radius %g cone %g / %g\n", s_spot.numSpots,
 		attached ? "attached" : "placed", d->light.radius, d->light.innerAngle, d->light.outerAngle);
+	if (fogFixture)
+	{
+		++s_spot.fogRevision;
+		ri.Printf(PRINT_ALL, "Fog hybrid fixture %d placed shape=%s\n",
+			s_spot.numSpots, panel ? "rect" : "spot");
+	}
 	s_spot.numSpots++;
 }
 
@@ -324,10 +370,20 @@ void R_Spot_f( void )
 		R_SpotAdd(qfalse);
 	else if ( !Q_stricmp(cmd, "attach") )
 		R_SpotAdd(qtrue);
+	else if ( !Q_stricmp(cmd, "fogadd") )
+		R_SpotAdd(qfalse, true);
+	else if ( !Q_stricmp(cmd, "fogpanel") )
+		R_SpotAdd(qfalse, true, true);
 	else if ( !Q_stricmp(cmd, "list") )
 		R_SpotList();
 	else if ( !Q_stricmp(cmd, "clear") )
 	{
+		for (int i = 0; i < s_spot.numSpots; ++i)
+			if (s_spot.spots[i].fogFixture)
+			{
+				++s_spot.fogRevision;
+				break;
+			}
 		s_spot.numSpots = 0;
 		ri.Printf(PRINT_ALL, "r_spot lights cleared\n");
 	}
@@ -341,11 +397,15 @@ void R_Spot_f( void )
 			return;
 		}
 		const char *name = ri.Cmd_Argv(3);
-		s_spot.spots[index].light.cookie = Q_stricmp(name, "none") ? RE_RegisterLightCookie(name) : 0;
+		auto &d = s_spot.spots[index];
+		d.cookieRequired = Q_stricmp(name, "none") != 0;
+		d.light.cookie = d.cookieRequired ? RE_RegisterLightCookie(name) : 0;
+		if (d.fogFixture)
+			++s_spot.fogRevision;
 		ri.Printf(PRINT_ALL, "r_spot %d: cookie %s\n", index,
 			s_spot.spots[index].light.cookie ? R_LightCookieName(s_spot.spots[index].light.cookie - 1) : "none");
 	}
-	else if ( !Q_stricmp(cmd, "spin") || !Q_stricmp(cmd, "noshadow") )
+	else if ( !Q_stricmp(cmd, "spin") || !Q_stricmp(cmd, "noshadow") || !Q_stricmp(cmd, "fogscale") )
 	{
 		const int index = ri.Cmd_Argc() > 2 ? atoi(ri.Cmd_Argv(2)) : -1;
 		if ( index < 0 || index >= s_spot.numSpots || ri.Cmd_Argc() < 4 )
@@ -353,12 +413,20 @@ void R_Spot_f( void )
 			R_SpotUsage();
 			return;
 		}
+		auto &d = s_spot.spots[index];
 		if ( !Q_stricmp(cmd, "spin") )
-			s_spot.spots[index].spin = (float)atof(ri.Cmd_Argv(3));
+		{
+			d.spin = (float)atof(ri.Cmd_Argv(3));
+			d.spinStart = d.fogFixture ? s_spot.viewTime : 0;
+		}
+		else if ( !Q_stricmp(cmd, "fogscale") )
+			d.fogScale = Com_Clamp(0, 1, R_SpotArg(3, 1));
 		else if ( atoi(ri.Cmd_Argv(3)) )
-			s_spot.spots[index].light.flags |= SPOTLIGHT_NOSHADOW;
+			d.light.flags |= SPOTLIGHT_NOSHADOW;
 		else
-			s_spot.spots[index].light.flags &= ~SPOTLIGHT_NOSHADOW;
+			d.light.flags &= ~SPOTLIGHT_NOSHADOW;
+		if (d.fogFixture)
+			++s_spot.fogRevision;
 	}
 	else
 		R_SpotUsage();
@@ -473,10 +541,11 @@ void R_SpotLightsBeginScene( const refdef_t *fd, int firstSceneDlight )
 	for ( int i = 0; i < 3; i++ )
 		VectorCopy(fd->viewaxis[i], s_spot.cameraAxis[i]);
 
-	const float seconds = fd->time * 0.001f;
+	s_spot.viewTime = fd->time;
 	for ( int i = 0; i < s_spot.numSpots; i++ )
 	{
-		refSpotLight_t light = s_spot.spots[i].light;
+		const auto &d = s_spot.spots[i];
+		refSpotLight_t light = d.light;
 		if ( s_spot.spots[i].attached )
 		{
 			// a flashlight: slightly right of and below the eye
@@ -487,13 +556,31 @@ void R_SpotLightsBeginScene( const refdef_t *fd, int firstSceneDlight )
 		}
 		else if ( s_spot.spots[i].spin != 0.0f )
 		{
-			const float a = DEG2RAD(s_spot.spots[i].spin * seconds);
+			const float a = DEG2RAD(d.spin * (fd->time - d.spinStart) * 0.001f);
 			const float c = cosf(a), s = sinf(a);
 			const vec3_t d = { light.dir[0], light.dir[1], light.dir[2] };
 			light.dir[0] = d[0] * c - d[1] * s;
 			light.dir[1] = d[0] * s + d[1] * c;
 		}
-		RE_AddSpotLightToScene(&light);
+		dlight_t *dl;
+		if (d.halfWidth > 0)
+		{
+			vec3_t right, up;
+			PerpendicularVector(up, light.dir);
+			CrossProduct(up, light.dir, right);
+			dl = R_AddFogHybridPanel(light.origin, right, up, d.halfWidth, d.halfHeight, light.radius, light.color);
+			if (dl)
+				dl->noShadow = (light.flags & SPOTLIGHT_NOSHADOW) ? qtrue : qfalse;
+		}
+		else
+			dl = R_SubmitSpotLight(&light);
+		if (dl && d.fogFixture)
+		{
+			dl->areaFlags |= FOG_HYBRID_PLACED;
+			if (d.cookieRequired)
+				dl->areaFlags |= FOG_HYBRID_COOKIE;
+			dl->localFogScale = d.fogScale;
+		}
 	}
 
 	if ( !r_spotLightDebug->integer )

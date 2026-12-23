@@ -5691,6 +5691,7 @@ Called directly from cgame
 void RE_LoadWorldMap( const char *name ) {
 	// values set since the last frame (map configs) are read by the load
 	R_CvarValidateAll();
+	R_ClearFogHybridLights();
 	const bool validateScene = R_LightSceneEnabled();
 	if (validateScene) R_LightSceneClear();
 	LightScene::Attempt candidate;

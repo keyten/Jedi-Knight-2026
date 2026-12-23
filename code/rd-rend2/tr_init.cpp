@@ -166,6 +166,7 @@ cvar_t	*r_volumetricFogL2;
 cvar_t	*r_volumetricFogLightCompute;
 cvar_t	*r_volumetricFogRectLOD;
 cvar_t	*r_volumetricFogStaticScale;
+cvar_t	*r_volumetricFogHybrid;
 #define LIGHTRECON_CONTROL(name, maximum, description) cvar_t *name;
 #define LIGHTRECON_CONSUMER(name, kind, flags, description) cvar_t *name;
 #include "tr_lightrecon_cvars.inc"
@@ -3338,6 +3339,9 @@ void R_Register( void )
 		"Froxel LightScene field: 0 BSP, 1 SH DC, 2 SH L2, 3 coverage diagnostic; build with r_vfogBuildL2");
 	r_volumetricFogLightCompute = R_Cvar("r_volumetricFogLightCompute", "1", 0, "Build froxel dynamic-light cluster lists on GL 4.3 compute");
 	r_volumetricFogRectLOD = R_Cvar("r_volumetricFogRectLOD", "0", CVAR_ARCHIVE, "Froxel fog: approximate small distant unshadowed rectangles with a single phase sample");
+	r_volumetricFogHybrid = R_Cvar("r_volumetricFogHybrid", "0", 0,
+		"Froxel fog: 0 BSP A, 1 shadow only the attributed BSP sun, 2 also admit independently placed r_spot fog fixtures");
+	R_CvarRange(r_volumetricFogHybrid, 0, 2, qtrue);
 	r_volumetricFogStaticScale = R_Cvar("r_volumetricFogStaticScale", "1", CVAR_ARCHIVE, "Froxel fog: baked (light grid) scattering multiplier");
 	R_CvarRange(r_volumetricFogStaticScale, 0.0f, 16.0f, qfalse);
 	// Canonical controls: independent build/load and opt-in consumption.

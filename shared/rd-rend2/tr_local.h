@@ -261,6 +261,7 @@ extern cvar_t	*r_volumetricFogL2;
 extern cvar_t	*r_volumetricFogLightCompute;
 extern cvar_t	*r_volumetricFogRectLOD;
 extern cvar_t	*r_volumetricFogStaticScale;
+extern cvar_t	*r_volumetricFogHybrid;
 #define LIGHTRECON_CONTROL(name, maximum, description) extern cvar_t *name;
 #define LIGHTRECON_CONSUMER(name, kind, flags, description) extern cvar_t *name;
 #include "tr_lightrecon_cvars.inc"
@@ -1322,6 +1323,9 @@ enum
 #define FX_GRID_DIFFUSE 65536
 #define FX_SKIP_WORLD_DIFFUSE 16384
 #define FX_FILL_LIGHT 32768
+// Renderer debug submissions only. Never assigned by LightScene or FX loaders.
+#define FOG_HYBRID_PLACED (1 << 23)
+#define FOG_HYBRID_COOKIE (1 << 24)
 
 // Keep the existing BSP skip test (packed > 0.5). A negative value
 // marks FillLight on its own and 2 marks FillLight with the BSP skip.
@@ -1971,6 +1975,7 @@ struct VolumetricFogBlock
 	// split line (-1 none), mask as SceneBlock::compareMask (FroxelOriginal)
 	vec4_t compareSplit;
 	int compareMask[4];
+	vec4_t hybridParams; // x: CSM masks the tagged BSP sun; y: effective mode
 };
 
 // below the 16 384 of GL_MAX_UNIFORM_BLOCK_SIZE guaranteed by GL 3.2 (13 760 with
@@ -4370,6 +4375,7 @@ typedef struct {
 	image_t		*volumetricSunGrid;		// baked sun part
 	vec3_t		volumetricSunRadiance;	// realtime sun radiance estimated from the sunlit cells
 	qboolean	volumetricHasSunCells;
+	vec3_t		volumetricBakedSunDir;
 	float		particleLightReference;	// mean luminance of the valid light grid cells (r_particleLighting: gain 1 there)
 	float		pbrLegacyCalibration;	// map-load legacy baked-light -> canonical scene scale
 	float		pbrLegacyMedian;
@@ -7618,6 +7624,10 @@ qboolean R_DlightCastsShadow(const dlight_t *dl);
 float R_SpotShadowFov(const dlight_t *dl);
 void R_SpotShadowAxis(const dlight_t *dl, vec3_t axis[3]);
 void R_SpotLightsBeginScene(const refdef_t *fd, int firstSceneDlight);
+void R_ClearFogHybridLights();
+unsigned R_FogHybridLightRevision();
+dlight_t *R_AddFogHybridPanel(const vec3_t center, const vec3_t right, const vec3_t up,
+	float halfWidth, float halfHeight, float range, const vec3_t color);
 void R_Spot_f(void);
 
 /*
