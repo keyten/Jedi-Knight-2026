@@ -62,6 +62,7 @@ slot from the light data instead of assuming slot == light index.
 */
 
 #include "tr_local.h"
+#include "tr_lightscene.h"
 
 #include <algorithm>
 #include <chrono>
@@ -1348,9 +1349,18 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// light data of the scene, shared by its views
 	vec4_t lightData[MAX_RENDER_DLIGHTS * FPLUS_LIGHT_TEXELS];
 	const qboolean cookiesActive = R_LightCookiesActive();
+	const bool motionTrace = R_LightSceneMotionTraceEnabled();
+	if (motionTrace)
+		ri.Printf(PRINT_ALL, "MotionLights %d time=%d count=%d\n", tr.frameCount, refdef->time, s_fp.numLights);
 	for ( int i = 0; i < s_fp.numLights; i++ )
 	{
 		const dlight_t *dl = refdef->dlights + i;
+		if (motionTrace)
+		{
+			ri.Printf(PRINT_ALL, "MotionLight %d index=%d id=%d type=%d spot=%d flags=%x shadow=%d areaShadow=%d origin=%.3f,%.3f,%.3f\n",
+				tr.frameCount, i, dl->areaId, dl->areaType, int(dl->spot), unsigned(dl->areaFlags),
+				s_fp.shadowSlot[i], dl->areaShadowSlot, dl->origin[0], dl->origin[1], dl->origin[2]);
+		}
 		float *t = lightData[i * FPLUS_LIGHT_TEXELS];
 		// point:  origin, radius | color, 0 | shadow slot, cookie layer (-1
 		//         none), cos inner, projected spot shadow | cone axis, cos

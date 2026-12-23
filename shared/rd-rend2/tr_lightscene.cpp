@@ -12,6 +12,7 @@
 namespace {
 using namespace LightScene;
 Publication publication;
+const cvar_t *motionTrace;
 
 struct BackgroundView {
 	int frame = -1;
@@ -276,8 +277,16 @@ void R_LightSceneReload_f()
 	if (!tr.world || !publication.queueReload()) report();
 }
 
+bool R_LightSceneMotionTraceEnabled()
+{
+	return motionTrace && motionTrace->integer;
+}
+
 void R_LightSceneBeginFrame()
 {
+	if (!motionTrace)
+		motionTrace = R_CvarInt("r_lightSceneMotionTrace", "0", CVAR_CHEAT, 0, 1,
+			"Log Forward+ lights and volumetric history for LightScene motion analysis");
 	if (!publication.takeReload() || !cheats()) return;
 	R_IssuePendingRenderCommands();
 	LightScene::Attempt candidate;
