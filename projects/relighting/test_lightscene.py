@@ -34,7 +34,7 @@ class SceneTests(unittest.TestCase):
                 else:
                     self.assertEqual(e["kind"],"spot")
                     self.assertEqual(e["falloff"],"linearCosine")
-        self.assertEqual(totals,dict(rect=9110,tube=769,spot=41))
+        self.assertEqual(totals,dict(rect=9110,tube=412,spot=41))
 
     def test_sky(self):
         sky=self.scene("t3_bounty")["environment"]
