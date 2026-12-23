@@ -1,7 +1,7 @@
 """Regression tests for the package audit's fixtures and replay summaries."""
 import unittest
 
-from audit_rc32 import CAP_MODEL, caps_ent, timings
+from audit_rc32 import CAP_MODEL, SHADER_ERROR, caps_ent, timings
 
 
 class CapsFixtureTest(unittest.TestCase):
@@ -20,6 +20,12 @@ class CapsFixtureTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Expected 8'):
             caps_ent(self.original, self.patch.replace(b'"zoffset" "23"\n', b'', 1))
 
+
+class ShaderLogTest(unittest.TestCase):
+    def test_shader_asset_name_is_not_a_failure(self):
+        self.assertIsNone(SHADER_ERROR.search('[map load] slow shader 1: 217 ms textures/skies/t1_fatal'))
+        self.assertIsNotNone(SHADER_ERROR.search('GLSL program link failed'))
+        self.assertIsNotNone(SHADER_ERROR.search('ERROR: 0:92: syntax error'))
 
 class TimingTest(unittest.TestCase):
     def test_cpu_and_gpu_have_separate_samples(self):

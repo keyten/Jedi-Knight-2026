@@ -17,6 +17,13 @@ from zipfile import ZipFile
 from audit_fog27a import CONTENT, LOCKED, POSES, RC, digest, digest_bytes, settings, verify_cfg
 
 EFFECTS = ('row', 'pair', 'hall', 'vault')
+SETTLED_POSES = {
+    'academy4': (-1503, -991, 664, -56, 0),
+    't1_inter': (-34, -290, 199, -143, 22),
+    't1_surprise': (6864, -5120, 560, 247, 0),
+    't2_dpred': (-364, 1195, 57, 205, 0),
+    't2_wedge': (7835, -3051, 877, 154, 0),
+}
 CAPS = 'maps/t1_fatal.ent'
 CAP_MODEL = b'models/map_objects/factory/coolant_cap_rotated.md3'
 # Close views from the original tube_caps replay, one view at each end of each bay.
@@ -28,7 +35,7 @@ CAP_ORIGINS = [(x + dx, y + dy, z + 24)
 SAFE_SEED = re.compile(r'[A-Za-z]\w*', re.ASCII)
 NUMBER = re.compile(r'[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?', re.I)
 SHADER_ERROR = re.compile(
-    r'(?:GLSL|shader).*(?:compile failed|link failed|compilation failed|error:|fatal)'
+    r'(?:GLSL|shader).*(?:compile failed|link failed|compilation failed|error:|\bfatal\b)'
     r'|(?:error|failed).*(?:compiling|linking).*(?:GLSL|shader)|^ERROR: \d+:\d+:',
     re.I)
 
@@ -141,9 +148,11 @@ def cameras(pose):
     return ['developer 1', 'fxcam ' + ' '.join(map(str, pose)), 'developer 0'] if pose else []
 
 
-def view(map_name, mode):
+def view(map_name, mode, settled):
     if mode.startswith('caps-'):
         return CAP_VIEWS[0]
+    if settled and map_name in SETTLED_POSES:
+        return SETTLED_POSES[map_name]
     return POSES.get(map_name)
 
 
@@ -158,11 +167,11 @@ def camera_commands(pose):
             *cameras(pose)]
 
 
-def map_script(name, mode, record, resume, perf):
+def map_script(name, mode, record, resume, perf, settled):
     label = f'{mode}-{name}'
-    pose = view(name, mode)
+    pose = view(name, mode, settled)
     paths = record['providers']['rc']
-    receive = ['wait 144', 'helpUsObi 1', f'echo RC32_READY {name}', 'mapname',
+    receive = ['wait 530' if settled else 'wait 144', 'helpUsObi 1', f'echo RC32_READY {name}', 'mapname',
                *LOCKED, 'r_lightScene', 'r_lightSceneLocal', 'r_lightSceneGrid',
                'r_lightSceneGridRefine', 'r_removeLightsFromFx', 'r_fxLights', 'r_forwardPlus',
                'r_autoExposure', 'r_gameplayAutoExposure', 'r_cameraMode',
@@ -403,7 +412,7 @@ def run(args, data, out):
     for index, name in enumerate(args.maps):
         cfg = f'rc32_{index:02}_{name}.cfg'
         transition = 'maptransition' if mode == 'transition' and index else None
-        commands = map_script(name, mode, data['maps'][name], transition, args.perf)
+        commands = map_script(name, mode, data['maps'][name], transition, args.perf, args.settled)
         (home / cfg).write_text('\n'.join(commands) + '\n', encoding='ascii')
         script += [f'exec {cfg}', 'wait 8']
     (home / 'autoexec_sp.cfg').write_text('\n'.join(script + ['echo RC32_COMPLETE', 'quit']) + '\n',
@@ -417,7 +426,7 @@ def run(args, data, out):
         launch += ['+set', key, str(value)]
     si = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=subprocess.SW_HIDE)
     manifest = dict(command=launch, cwd=str(out), commit=args.commit, size=args.size, maps=args.maps,
-                    free_bytes=free, mode=mode, perf=args.perf, settings=seed, fixtures=fixtures,
+                    free_bytes=free, mode=mode, perf=args.perf, settled=args.settled, settings=seed, fixtures=fixtures,
                     initial_cache=dict(path=str(args.cache), sha256=fingerprint(args.cache)) if args.cache else None,
                     assets={str(p): fingerprint(p) for p in packs + binaries},
                     SW_HIDE=si.wShowWindow, STARTF_USESHOWWINDOW=si.dwFlags,
@@ -457,6 +466,7 @@ def main():
     parser.add_argument('--maps', nargs='+')
     parser.add_argument('--size', type=int, nargs=2, default=(640, 360))
     parser.add_argument('--perf', action='store_true')
+    parser.add_argument('--settled', action='store_true', help='Wait through fades and use fixed retake cameras')
     parser.add_argument('--cache', type=Path, help='Optional pre-existing SP GLSL cache binary to copy')
     parser.add_argument('--timeout', type=int, default=2400)
     args = parser.parse_args()
@@ -481,7 +491,8 @@ def main():
              'transition': ['hoth2', 'hoth3'], 'no-pack': ['academy1', 't1_fatal'],
              'mounted-off': ['academy1', 't1_fatal']}
     raw_maps = args.maps
-    args.maps = args.maps or modes.get(args.mode, list(data['maps']))
+    default_maps = list(SETTLED_POSES) if args.settled else list(data['maps'])
+    args.maps = args.maps or modes.get(args.mode, default_maps)
     if not set(args.maps) <= data['maps'].keys() or len(args.maps) != len(set(args.maps)):
         parser.error('use distinct maps from the 34-map RC')
     if not args.renderer or not args.seed or (args.mode in ('caps-test', 'controls') and not args.caps_archive):
