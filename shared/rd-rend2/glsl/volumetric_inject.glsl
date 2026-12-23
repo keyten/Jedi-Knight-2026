@@ -1197,7 +1197,7 @@ vec3 FroxelRectangleRay(in vec3 center, in vec3 right, in vec3 up, in int tap)
 // msMedium: extinction and albedo luma of the medium for the multiple scattering octaves of the
 // self-shadowed lights (r_volumetricMultiScatter 2), extinction 0 = none
 void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in float jitter, in vec2 msMedium,
-	in bool suppressStatic, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal)
+	in bool suppressStatic, in bool includeAccents, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal)
 {
 	light0 = vec3(0.0);
 	light1 = vec3(0.0);
@@ -1224,6 +1224,9 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		vec4 physical = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 4);
 		float radius = originRadius.w;
 
+		bool accent = spot2.w < -4000.0;
+		if (accent && !includeAccents)
+			continue;
 		bool rectangle = spot2.w < -1999.0;
 		bool lineLight = spot2.w < -999.0 && !rectangle;
 		// Fog-only material emitters have their own CPU compare switches.
@@ -1260,12 +1263,24 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			vec3 closest = originRadius.xyz + spot.xyz * clamp(dot(delta, spot.xyz), -spot.w, spot.w) +
 				spot2.xyz * clamp(dot(delta, spot2.xyz), -physical.x, physical.x);
 			vec3 toSurface = p - closest;
-			float rangeSq = dot(toSurface, toSurface) / (radius * radius);
+			float distanceSq = dot(toSurface, toSurface);
+			float accentFade = 1.0;
+			if (accent)
+			{
+				float reach = -4000.0 - spot2.w;
+				float reachSq = reach * reach;
+				if (distanceSq >= reachSq || !geometryShadowed)
+					continue;
+				accentFade = 1.0 - smoothstep(0.36 * reachSq, reachSq, distanceSq);
+			}
+			float rangeSq = distanceSq / (radius * radius);
 			// The cluster also covers froxels past the actual falloff.
 			if (rangeSq >= 1.0)
 				continue;
 			float rangeFade = 1.0 - rangeSq * rangeSq;
 			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
+			if (accent)
+				solidAngle *= accentFade;
 			bool phaseOnly = !geometryShadowed && !mediaShadowed && !liquidPath;
 			float spread = 1.0;
 			if (phaseOnly && u_FroxelMultiScatter2.w > 0.5)
@@ -1380,9 +1395,6 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				if (!any(greaterThan(cookie, vec3(0.0))))
 					continue;
 			}
-			// light travels from the light (-L) to the camera (-viewDir)
-			vec4 phase = FroxelPhases(g, dot(L / dist, viewDir));
-
 			float shadow = 1.0;
 			float geometryShadow = 1.0;
 			float mediaTau = -1.0;	// < 0: no media shadow, no octaves
@@ -1406,6 +1418,10 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 					shadow = DynamicLightShadow(L, dist,
 						spot2.x < -0.5 && spot2.w > 0.0 ? spot2.w : radius, shadowLayer);
 			}
+			if (accent && shadow <= 0.0)
+				continue;
+			// light travels from the light (-L) to the camera (-viewDir)
+			vec4 phase = FroxelPhases(g, dot(L / dist, viewDir));
 			geometryShadow = shadow;
 
 			// media self-shadow of the strongest few lights (r_volumetricSelfShadow 2, chosen by
@@ -1448,7 +1464,8 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			light0 += add0;
 			light1 += add1;
 			light2 += add2;
-			lightGlobal += addGlobal;
+			if (!accent)
+				lightGlobal += addGlobal;
 		} // emitter samples
 	}
 }
@@ -1848,7 +1865,7 @@ void main()
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 		vec2 msMedium = vec2(mediumCenter.extinction,
 			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12));
-		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, l2Active, dynamic0, dynamic1, dynamic2,
+		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, l2Active, true, dynamic0, dynamic1, dynamic2,
 			dynamicGlobal);
 		dynamic0 *= u_FroxelLightParams.z;
 		dynamic1 *= u_FroxelLightParams.z;
@@ -1881,7 +1898,7 @@ void main()
 		{
 			vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 			vec3 unused0, unused1, unused2;
-			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), false, unused0, unused1, unused2, particleDynamic);
+			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), false, false, unused0, unused1, unused2, particleDynamic);
 			particleDynamic *= u_FroxelLightParams.z;
 		}
 

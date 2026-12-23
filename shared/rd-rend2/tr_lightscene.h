@@ -19,3 +19,12 @@ void R_LocalSceneCheckBsp(const world_t *, const void *, long);
 void R_LightSceneSkyLoad(const world_t *, const void *, long, const LightScene::View &);
 void R_LightSceneSkyPublish(const LightScene::View &);
 void R_LightSceneFinish(LightScene::Attempt);
+
+const LightScene::Source *R_LocalFogSource(const LightScene::View &scene, const dlight_t &light);
+
+struct FogEmitterIdentity {
+	const char *model;
+	const char *shader;
+};
+int R_VolumetricEmitterLights(const trRefdef_t *scene, const vec3_t viewOrigin, dlight_t *lights,
+	int capacity, FogEmitterIdentity *identities);

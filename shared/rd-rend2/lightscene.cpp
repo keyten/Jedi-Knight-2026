@@ -332,6 +332,8 @@ struct Validator {
 						catch (const std::runtime_error &) {} // Optional metadata on older scenes.
 					});
 			}
+			else if (k == "bounceProxy" || k == "transmissionProxy" || k == "environmentFill")
+				s.fogProxy |= yyjson_is_true(v);
 			else if (k == "origin") origin(v, s.origin);
 			else if (k == "emitter") emitter(v, s);
 			else if (k == "colorY1") s.colorY1 = color(v);

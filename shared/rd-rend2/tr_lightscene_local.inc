@@ -320,6 +320,18 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 }
 } // namespace
 
+const LightScene::Source *R_LocalFogSource(const LightScene::View &scene, const dlight_t &light)
+{
+	if (!scene || scene != s_localScene || !(light.areaFlags & LS_LOCAL))
+		return nullptr;
+	const int id = light.areaId;
+	if (id >= 0 && size_t(id) < s_al.lights.size())
+		return &scene->sources[s_al.lights[id].sceneSource];
+	if (id <= -2 && size_t(-2 - id) < scene->sources.size())
+		return &scene->sources[-2 - id];
+	return nullptr;
+}
+
 void R_LocalShadowNote(int areaId, const char *state)
 {
 	if (s_localScene && areaId >= 0 && size_t(areaId) < s_al.lights.size())
