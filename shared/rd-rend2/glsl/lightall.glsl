@@ -76,10 +76,12 @@ layout(std140) uniform Entity
 	vec4 u_GridParams;
 	vec4 u_GridMinimum;
 	vec4 u_GridScale;
-	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
+	// Vector-lit shaders read FxGridSH independently of ObjectDirect. Keep
+	// the preceding members to match the CPU EntityBlock offsets.
+	#if defined(USE_LIGHT_VECTOR) || defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EntitySun;
 	#endif
-	#if defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
+	#if defined(USE_LIGHT_VECTOR) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EmitterSH[9];
 	vec4 u_EmitterProbeParams;
 	vec4 u_FxGridSH[9];
@@ -569,10 +571,12 @@ layout(std140) uniform Entity
 	vec4 u_GridParams;
 	vec4 u_GridMinimum;
 	vec4 u_GridScale;
-	#if defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
+	// Vector-lit shaders read FxGridSH independently of ObjectDirect. Keep
+	// the preceding members to match the CPU EntityBlock offsets.
+	#if defined(USE_LIGHT_VECTOR) || defined(USE_ENTITY_SUN_SPLIT) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EntitySun;
 	#endif
-	#if defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
+	#if defined(USE_LIGHT_VECTOR) || defined(USE_EMITTER_PROBES) || defined(USE_OBJECT_DIRECT)
 	vec4 u_EmitterSH[9];
 	vec4 u_EmitterProbeParams;
 	vec4 u_FxGridSH[9];
