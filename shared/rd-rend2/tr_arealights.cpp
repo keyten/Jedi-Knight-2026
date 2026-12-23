@@ -980,23 +980,30 @@ void R_AddAreaLightsToScene(bool &localFogOwner, const refdef_t *fd, const viewP
 	if (s_localScene) localMilliseconds = s_selectionStats.milliseconds;
 }
 
-static void R_AddRuntimeAreaLight( const vec3_t center, const vec3_t right, const vec3_t up,
+static dlight_t *R_AddRuntimeAreaLight( const vec3_t center, const vec3_t right, const vec3_t up,
 	float halfWidth, float halfHeight, float range, float r, float g, float b, int twoSided,
 	qboolean physicalSource )
 {
 	if ( !tr.registered || !s_al.active || halfWidth <= 0.0f || halfHeight <= 0.0f )
-		return;
+		return nullptr;
 	vec3_t axisRight, axisUp;
 	VectorCopy(right, axisRight);
 	VectorCopy(up, axisUp);
 	if ( !R_AreaLightAxes(axisRight, axisUp) )
-		return;
+		return nullptr;
 	vec3_t radiance;
 	VectorSet(radiance, r, g, b);
 	VectorScale(radiance, Q_max(r_ltcIntensityScale->value, 0.0f), radiance);
 	range = Com_Clamp(AREALIGHT_MIN_RANGE, AREALIGHT_MAX_RANGE, range);
-	R_AddAreaDlight(DLIGHT_RECT, center, axisRight, axisUp, halfWidth, halfHeight, -1.0f, range, radiance,
+	return R_AddAreaDlight(DLIGHT_RECT, center, axisRight, axisUp, halfWidth, halfHeight, -1.0f, range, radiance,
 		AREALIGHT_DYNAMIC | (twoSided ? AREALIGHT_TWO_SIDED : 0), -1, physicalSource);
+}
+
+dlight_t *R_AddFogHybridPanel(const vec3_t center, const vec3_t right, const vec3_t up,
+	float halfWidth, float halfHeight, float range, const vec3_t color)
+{
+	return R_AddRuntimeAreaLight(center, right, up, halfWidth, halfHeight, range,
+		color[0], color[1], color[2], qfalse, qtrue);
 }
 
 void RE_AddAreaLightToScene( const vec3_t center, const vec3_t right, const vec3_t up,

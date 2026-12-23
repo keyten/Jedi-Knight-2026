@@ -1369,6 +1369,17 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				attenuation *= SpotConeAttenuation(L / dist, spot, spot2.x);
 			if (attenuation <= 0.0)
 				continue;
+			// Reject black gobo texels before phase, geometry PCF and the media march.
+			vec3 cookie = vec3(1.0);
+			if (!rectangle && spot2.z >= 0.0)
+			{
+				if (!lineLight && physical.y > 0.5 &&
+					(u_LightCookieParams.x < 0.5 || FroxelOriginal(RC_SPOTCOOKIES)))
+					continue;
+				cookie = SpotCookie(-L / dist, spot, spot2, length(p - u_FroxelViewOrigin.xyz));
+				if (!any(greaterThan(cookie, vec3(0.0))))
+					continue;
+			}
 			// light travels from the light (-L) to the camera (-viewDir)
 			vec4 phase = FroxelPhases(g, dot(L / dist, viewDir));
 
@@ -1408,9 +1419,6 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				mediaTau = FroxelMediaOpticalDepth(p, L / dist, min(dist, u_FroxelSelfShadow.z), dist, steps, jitter);
 				shadow *= exp(-mediaTau);
 			}
-
-			// cookie (tr_lightcookie.cpp): the radiance leaving the lamp towards p
-			vec3 cookie = rectangle ? vec3(1.0) : SpotCookie(-L / dist, spot, spot2, length(p - u_FroxelViewOrigin.xyz));
 
 			// pointAtten * coneAtten * cookie * liquid * shadow * phase
 			vec3 unshadowed = colorLayer.rgb * cookie * attenuation;
@@ -1598,7 +1606,18 @@ FroxelStaticLight BakedAndSunLight(in vec3 p, in vec3 pc, in float temporal, in 
 		vec3 bakedSun = texture(u_VolumetricSunGrid, gridCoord).rgb * u_FroxelDebugParams.w;
 		l.sunUnshadowed = bakedSun;
 		l.sun = bakedSun;
-		if (u_FroxelSunColor.w > 0.5)
+		if (u_FroxelHybridParams.x > 0.5)
+		{
+			// Only the BSP direct fraction already attributed to this sun is
+			// eligible. Neither the residual nor the solar energy is replaced.
+			if (any(greaterThan(bakedSun, vec3(0.0))))
+			{
+				float coverage;
+				float shadow = SunShadow(p, temporal, coverage);
+				l.sun *= mix(1.0, clamp(shadow, 0.0, 1.0), clamp(coverage, 0.0, 1.0));
+			}
+		}
+		else if (u_FroxelSunColor.w > 0.5)
 		{
 			float coverage;
 			float shadow = SunShadow(p, temporal, coverage);

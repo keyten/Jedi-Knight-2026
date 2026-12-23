@@ -222,8 +222,14 @@ struct FogUploadCounts {
 FogUploadCounts localFogUploads[4];
 int localFogFrame = -1;
 enum FogLightIsolation { FogAllLights, FogAuthoredLights, FogGameplayLights, FogWithoutStatic };
-enum FogLightSource { FogGameplay, FogAuthored, FogMap, FogMaterial, FogLightSourceCount };
+enum FogLightSource { FogGameplay, FogAuthored, FogMap, FogMaterial, FogHybrid, FogLightSourceCount };
 int fogLightUploads[FogLightSourceCount][4];
+struct FogHybridCounts
+{
+	int seen, disabled, outside, muted, noShadow, noCookie, overBudget;
+};
+FogHybridCounts fogHybridCounts;
+constexpr int FogHybridMaxLights = 4;
 bool fogBaselineSuppressed;
 int fogIsolation;
 enum FogAudit { FogAuditOff, FogAuditNoBaked, FogAuditBakedOnly, FogAuditAuthoredOnly, FogAuditMuteAuthored };
@@ -1570,8 +1576,68 @@ static void RB_VolumetricVerifyLightListsGPU( const froxelLightRange_t *ranges,
 		violations == 1 ? "" : "s", tilesX, tilesY, s_vf.depth);
 }
 
+// Importance for independent fixtures only. This is a ranking estimate;
+// extinction and visibility still come from the actual froxel medium/shadows.
+static float FogHybridImportance(const viewParms_t *view, const dlight_t *dl,
+	const vec4_t heightFog, float luminance)
+{
+	vec3_t center;
+	float radius;
+	R_SpotBoundingSphere(dl, center, &radius);
+	vec3_t offset;
+	VectorSubtract(center, view->ori.origin, offset);
+	const float depth = DotProduct(offset, view->ori.axis[0]);
+	const float path = Q_min(s_vf.farZ, depth + radius) - Q_max(s_vf.nearZ, depth - radius);
+	if (path <= 0)
+		return 0;
+
+	float opticalDepth = 0;
+	if (heightFog[0] > 0)
+		opticalDepth = path * heightFog[0] * expf(Q_min(heightFog[3],
+			(heightFog[1] - center[2]) * heightFog[2]));
+
+	// Intersect the influence and BSP fog bounds. Use its overlap projected
+	// onto the view direction for a conservative participating path estimate.
+	for (int i = 1; i < tr.world->numfogs; ++i)
+	{
+		const fog_t &fog = tr.world->fogs[i];
+		if (fog.parms.depthForOpaque <= 0)
+			continue;
+		float overlap[3];
+		for (int c = 0; c < 3; ++c)
+			overlap[c] = Q_min(fog.bounds[1][c], center[c] + radius) -
+				Q_max(fog.bounds[0][c], center[c] - radius);
+		if (overlap[0] > 0 && overlap[1] > 0 && overlap[2] > 0)
+		{
+			const float projectedPath = overlap[0] * fabsf(view->ori.axis[0][0]) +
+				overlap[1] * fabsf(view->ori.axis[0][1]) + overlap[2] * fabsf(view->ori.axis[0][2]);
+			opticalDepth = Q_max(opticalDepth, 5.14f * Q_min(projectedPath, path) /
+				fog.parms.depthForOpaque);
+		}
+	}
+
+	vec3_t toEye;
+	VectorSubtract(view->ori.origin, dl->origin, toEye);
+	const float distance = VectorNormalize(toEye);
+	const float distanceSquared = Q_max(distance * distance, 0.0625f * dl->radius * dl->radius);
+	float solidAngle = 1.0f - dl->spotCosOuter;
+	if (dl->areaType == DLIGHT_RECT)
+	{
+		vec3_t normal;
+		CrossProduct(dl->areaRight, dl->areaUp, normal);
+		// Allow off-axis scatter towards the camera even when the panel is edge-on.
+		const float facing = Q_max(0.05f, DotProduct(normal, toEye));
+		solidAngle = Q_min(1.f, 4 * dl->halfWidth * dl->halfHeight * facing / distanceSquared);
+	}
+	// Local volumes, particles and rain need not be represented by these
+	// bounds. Keep a small ranking weight so these sources can still qualify.
+	return dl->localFogScale * luminance * solidAngle *
+		dl->radius * dl->radius / distanceSquared * (0.001f + Q_min(1.f, opticalDepth));
+}
+
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
-	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit, bool tagStatic )
+	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit, bool tagStatic,
+	int hybridMode, const vec4_t heightFog )
 {
 	block->lightTileSize = 0;
 	block->lightTilesX = 0;
@@ -1582,6 +1648,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	for (auto &counts : localFogUploads) counts = {};
 	Com_Memset(fogLightUploads, 0, sizeof(fogLightUploads));
 	fogAuditMuted = 0;
+	fogHybridCounts = {};
 	s_vfl.stats = {};
 
 	if ( !s_vfl.lightBuffers[0] || r_volumetricFogDlightScale->value <= 0.0f )
@@ -1632,7 +1699,22 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		const dlight_t *dl = sceneLights + index;
 		const int shape = dl->areaType == DLIGHT_RECT ? 2 : dl->areaType == DLIGHT_LINE ? 3 :
 			dl->spot ? 1 : 0;
-		const FogLightSource source = index >= originalCount ? FogMaterial :
+		const bool independent = (dl->areaFlags & FOG_HYBRID_PLACED) != 0;
+		if (independent)
+		{
+			++fogHybridCounts.seen;
+			if (hybridMode != 2 || (!dl->spot && shape != 2))
+			{
+				++fogHybridCounts.disabled;
+				continue;
+			}
+			if (!(dl->localFogScale > 0))
+			{
+				++fogHybridCounts.muted;
+				continue;
+			}
+		}
+		const FogLightSource source = independent ? FogHybrid : index >= originalCount ? FogMaterial :
 			(dl->areaFlags & LS_LOCAL) ? FogAuthored : dl->areaId >= 0 ? FogMap : FogGameplay;
 		if (source == FogAuthored)
 		{
@@ -1667,15 +1749,18 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			dl->color : dl->areaFogColor;
 		const float luminance = 0.2126f * fogColor[0] + 0.7152f * fogColor[1] +
 			0.0722f * fogColor[2];
-		candidates[numCandidates++] = { index, shadowLayers[i], shape, source,
+		const float score = independent ? FogHybridImportance(view, dl, heightFog, luminance) :
 			luminance * (lineFog ? 0.25f : 1.0f) *
-			radius * radius / Q_max(DistanceSquared(view->ori.origin, nearest), minDistSq) };
+			radius * radius / Q_max(DistanceSquared(view->ori.origin, nearest), minDistSq);
+		candidates[numCandidates++] = { index, shadowLayers[i], shape, source, score };
 	}
 	if (!numCandidates)
 		return;
 	std::sort(candidates, candidates + numCandidates,
 		[](const fogCandidate_t& a, const fogCandidate_t& b) {
-			// Keep external lights when a cluster reaches its limit.
+			// A keeps its original priority; additions fill remaining slots.
+			if ((a.source == FogHybrid) != (b.source == FogHybrid))
+				return b.source == FogHybrid;
 			const bool localA = a.source == FogAuthored;
 			const bool localB = b.source == FogAuthored;
 			if (localA != localB) return localA < localB;
@@ -1697,11 +1782,20 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	const bool scaleFog = r_lightSceneFogScaleEnable->integer && R_LocalSceneRequested() && r_lightSceneFog->integer;
 	static froxelLightRange_t ranges[MAX_RENDER_DLIGHTS];
 	const qboolean cookiesActive = R_LightCookiesActive();
+	const bool scaleUploaded = scaleFog || hybridMode == 2;
+	const bool fogShadows = r_volumetricFogDlightShadows->integer && r_dlightMode->integer >= 2;
+	int hybridLights = 0;
 	int numLights = 0;
 	for ( int i = 0; i < numCandidates; i++ )
 	{
 		const auto &candidate = candidates[i];
 		const dlight_t *dl = sceneLights + candidate.light;
+		const bool independent = candidate.source == FogHybrid;
+		if (independent && hybridLights >= FogHybridMaxLights)
+		{
+			++fogHybridCounts.overBudget;
+			continue;
+		}
 		auto *counts = candidate.source == FogAuthored ? &localFogUploads[candidate.shape] : nullptr;
 		const qboolean lineFog = (qboolean)(dl->areaType == DLIGHT_LINE &&
 			((dl->areaFlags & LS_LOCAL) || r_ltcSaberAreaLights->integer != 2));
@@ -1709,14 +1803,27 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		if ( !R_VolumetricLightRange(view, froxelProjection, dl, lineFog, tileSize, tilesX, tilesY, range) )
 		{
 			if (counts) ++counts->outside;
+			if (independent) ++fogHybridCounts.outside;
 			continue;
 		}
 		range->light = numLights;
-		if (scaleFog) fogScale[numLights] = (dl->areaFlags & LS_LOCAL) ? dl->localFogScale : 1.f;
+		if (scaleUploaded)
+			fogScale[numLights] = independent || (scaleFog && (dl->areaFlags & LS_LOCAL)) ? dl->localFogScale : 1.f;
 		// spot lights without shadow (SPOTLIGHT_NOSHADOW, r_spotLightShadows 0) and
 		// the legacy cube index of a light that has none
 		const int shadowLayer = R_DlightCastsShadow(dl) ? candidates[i].shadowLayer : -1;
 		const float projected = (shadowLayer >= 0 && dl->spotShadowSlot == shadowLayer) ? 1.0f : 0.0f;
+		if (independent && (dl->areaFlags & FOG_HYBRID_COOKIE) &&
+			(!cookiesActive || dl->cookieLayer < 0))
+		{
+			++fogHybridCounts.noCookie;
+			continue;
+		}
+		if (independent && dl->spot && (!fogShadows || !tr.pointShadowArrayImage || shadowLayer < 0))
+		{
+			++fogHybridCounts.noShadow;
+			continue;
+		}
 		float *t = lightData[numLights * FROXEL_LIGHT_TEXELS];
 		if ( dl->areaType == DLIGHT_RECT )
 		{
@@ -1733,6 +1840,12 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				continue;
 			}
 			const int emitterCube = (dl->areaFlags & LS_LOCAL) ? -1 : R_EmitterShadowCube(refdef, dl, &emitterFar);
+			if (independent && (!fogShadows || dl->noShadow || !tr.ltcShadowArrayImage ||
+				(emitterCube < 0 && dl->areaShadowSlot < 0 && dl->areaDynamicShadowSlot < 0)))
+			{
+				++fogHybridCounts.noShadow;
+				continue;
+			}
 			VectorSet4(t + 0, dl->origin[0], dl->origin[1], dl->origin[2],
 				Q_max(dl->radius - dl->areaHalfDiagonal, 1.0f));
 			VectorSet4(t + 4, dl->color[0], dl->color[1], dl->color[2], emitterCube >= 0 ? (float)(emitterCube / LTC_STATIC_SHADOW_SAMPLES) : (float)dl->areaShadowSlot);
@@ -1781,7 +1894,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			VectorSet4(t + 8, dl->spotDir[0], dl->spotDir[1], dl->spotDir[2], dl->spotCosOuter);
 			VectorSet4(t + 12, dl->spotCosInner, (dl->areaFlags & LS_LOCAL) ? R_LocalSpotTag(dl->areaFlags) : projected,
 				cookiesActive ? (float)dl->cookieLayer : -1.0f, dl->cookieRoll);
-			VectorSet4(t + 16, dl->emitterRadius, 0.0f, 0.0f, 0.0f);
+			VectorSet4(t + 16, dl->emitterRadius,
+				independent && (dl->areaFlags & FOG_HYBRID_COOKIE) ? 1.0f : 0.0f, 0.0f, 0.0f);
 		}
 		if (counts)
 		{
@@ -1794,6 +1908,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			t[7] -= 65536.f; // tag static provenance in the private fog shadow index
 		if (audit != FogAuditOff) sourceKinds[numLights] = candidate.source;
 		++fogLightUploads[candidate.source][candidate.shape];
+		if (independent) ++hybridLights;
 		numLights++;
 	}
 
@@ -1835,7 +1950,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 
 	// After compaction and self-shadow selection, scale only the private
 	// froxel colorLayer.rgb. Its alpha is the shadow layer for every shape.
-	if (scaleFog)
+	if (scaleUploaded)
 	{
 		for (int n = 0; n < numLights; ++n)
 		{
@@ -2002,7 +2117,12 @@ void R_VolumetricLightStats_f( void )
 		fogIsolation, int(fogBaselineSuppressed));
 	if (fogAudit != FogAuditOff)
 		ri.Printf(PRINT_ALL, "Fog audit mode=%d mutedRecords=%d\n", fogAudit, fogAuditMuted);
-	const char *sources[] = {"gameplay", "authored", "map", "material"};
+	const char *sources[] = {"gameplay", "authored", "map", "material", "hybrid"};
+	const auto &h = fogHybridCounts;
+	ri.Printf(PRINT_ALL, "Fog hybrid mode=%d solarMask=%d canonical=%d seen=%d disabled=%d outside=%d muted=%d noShadow=%d noCookie=%d overBudget=%d\n",
+		int(s_vf.frozenBlock.hybridParams[1]), int(s_vf.frozenBlock.hybridParams[0]),
+		int(s_vf.frozenBlock.sunDirection[3] > 1.5f), h.seen, h.disabled, h.outside, h.muted,
+		h.noShadow, h.noCookie, h.overBudget);
 	for (int i = 0; i < FogLightSourceCount; ++i)
 	{
 		const auto &n = fogLightUploads[i];
@@ -2785,6 +2905,20 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		R_FogL2Mode() : 0;
 	if (l2Mode)
 		mediumKey = ((mediumKey ^ (0x27d00u + l2Mode)) * 16777619u ^ R_FogL2Generation()) * 16777619u;
+	const int hybridMode = !l2Mode && !fogBaselineSuppressed && fogIsolation == FogAllLights &&
+		fogAudit == FogAuditOff && r_volumetricFogStaticScale->value > 0 ?
+		r_volumetricFogHybrid->integer : 0;
+	// Existing P06 sources already carry their own independence proof.
+	const bool hybridSolar = hybridMode && !refdef->resolvedSun.canonical &&
+		tr.world->volumetricStaticGrid && tr.world->volumetricHasSunCells &&
+		(view->flags & VPF_USESUNLIGHT) && tr.sunShadowArrayImage &&
+		DotProduct(refdef->sunDir, tr.world->volumetricBakedSunDir) >= 0.9999f;
+	block.hybridParams[0] = hybridSolar ? 1.0f : 0.0f;
+	block.hybridParams[1] = float(hybridMode);
+	if (hybridMode)
+		mediumKey = (mediumKey ^ (0x27e00u + 2u * hybridMode + unsigned(hybridSolar))) * 16777619u;
+	if (hybridMode == 2)
+		mediumKey = (mediumKey ^ R_FogHybridLightRevision()) * 16777619u;
 	const bool localPhotometry = r_volumetricFogLocalPhotometry->integer != 0;
 	if (localPhotometry)
 		mediumKey = (mediumKey ^ 0x27c00u) * 16777619u;
@@ -2848,7 +2982,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.cameraLiquid = cameraLiquid;
 	s_vf.frameIndex++;
 
-	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit, l2Mode != 0);
+	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit, l2Mode != 0, hybridMode, heightFog);
 
 	// froxel camera
 	const float *P = froxelProjection;

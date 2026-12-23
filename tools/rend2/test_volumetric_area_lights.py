@@ -128,6 +128,17 @@ def main():
         sides = sorted(sample(spot, x, 10) for x in (-5, 5))
         assert sides[0] == 0 and sides[1] > 0, sides
         assert sample(spot, 20, 10) == 0
+        # Hybrid spot: black stays black and the record cannot become
+        # a full cone if the texture binding is unavailable.
+        hybrid = spot[:]
+        hybrid[13] = 0
+        hybrid[17] = 1
+        lit_side = max((-5, 5), key=lambda x: sample(hybrid, x, 10))
+        assert sample(hybrid, lit_side, 10) > 0
+        assert sample(hybrid, -lit_side, 10) == 0
+        gl('glUniform4f', None, I, F, F, F, F)(params, 0, 0, 0, 0)
+        assert sample(hybrid, lit_side, 10) == 0
+        gl('glUniform4f', None, I, F, F, F, F)(params, 1, 0, 0, 0)
         tube = [0, 0, 0, 100, 1, 1, 1, -1, 1, 0, 0, 105, 3, -1, -1, -1000, 1, 1, 0, 0]
         expected = (12 + math.pi) / (400 * math.pi) * (1 - .1**4)**2
         assert abs(sample(tube, 0, 10) - expected) < 1e-5

@@ -114,6 +114,7 @@ void R_BuildBakedFogLighting(world_t *world)
 	vec3_t sunDir;
 	VectorCopy(tr.sunDirection, sunDir);
 	VectorNormalize(sunDir);
+	VectorCopy(sunDir, world->volumetricBakedSunDir);
 	std::vector<uint8_t> valid(numCells);
 	std::vector<float> sunAlign(splitSun ? numCells : 0), sunVis(splitSun ? numCells : 0);
 	for (int i = 0; i < numCells; ++i)
