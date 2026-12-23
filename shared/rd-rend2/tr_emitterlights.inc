@@ -1174,6 +1174,10 @@ qboolean R_VolumetricLegacyEmitter(const dlight_t *light) {
     return s_fogReplaced.count(l.name) ? qfalse : qtrue;
 }
 int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dlight_t *lights,int capacity) {
+    return R_VolumetricEmitterLights(scene, viewOrigin, lights, capacity, nullptr);
+}
+int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dlight_t *lights,int capacity,
+    FogEmitterIdentity *identities) {
     if(!s_probeEmitterCollection) s_fogReplaced.clear();
     if(!scene || !tr.world || capacity<=0) return 0;
     const bool models=FogEmitterFlag(r_volumetricModelLights,RC_VOLEMIT_MODELLIGHTS);
@@ -1216,7 +1220,19 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
         FogBsp(tr.world->surfaces+world.firstSurface+s,nullptr,patches);
     }
     const auto bspDone = profile ? Clock::now() : start;
-    if(models || brushes) for(int i=0;i<scene->num_entities && context.triangles<FogEmitterTriangleLimit();++i) FogModel(scene->entities+i,i);
+    std::vector<const char *> modelsByEmitter;
+    if (models || brushes) {
+        for (int i = 0; i < scene->num_entities && context.triangles < FogEmitterTriangleLimit(); ++i) {
+            trRefEntity_t *entity = scene->entities + i;
+            const size_t previous = context.lights.size();
+            FogModel(entity, i);
+            if (identities && previous != context.lights.size()) {
+                const model_t *model = R_GetModelByHandle(entity->e.hModel);
+                modelsByEmitter.resize(previous);
+                modelsByEmitter.resize(context.lights.size(), model ? model->name : nullptr);
+            }
+        }
+    }
     if (profile) {
         const auto end = Clock::now();
         ri.Printf(PRINT_ALL, "charCPU bsp=%.1f models=%.1f triangles=%d candidates=%d hits=%d reused=%d posed=%d mismatches=%d\n",
@@ -1241,6 +1257,8 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
         const int index = ranked[i].index;
         lights[i] = context.lights[index];
         const char *name = context.materials[index]->name;
+        if (identities)
+            identities[i] = {size_t(index) < modelsByEmitter.size() ? modelsByEmitter[index] : nullptr, name};
         if (s_probeEmitterCollection) {
             s_probeMaterials[i] = name;
             s_probeReplaced[name] = true;

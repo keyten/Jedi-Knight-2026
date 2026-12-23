@@ -9,3 +9,12 @@
 #include "tr_lightrecon_cvars.inc"
 #undef LIGHTRECON_CONSUMER
 #undef LIGHTRECON_CONTROL
+
+#if defined(REND2_SP) && !defined(JK2_MODE)
+extern cvar_t *r_volumetricFogAccent, *r_volumetricFogAccentMute;
+r_volumetricFogAccent = LIGHTRECON_GET("r_volumetricFogAccent", "0", 0,
+	"27E pilot: weight of approved LightScene fog accents over the BSP baseline (0 to 0.5)");
+R_CvarRange(r_volumetricFogAccent, 0, 0.5f, qfalse);
+r_volumetricFogAccentMute = LIGHTRECON_GET("r_volumetricFogAccentMute", "", 0,
+	"27E pilot: exclude one stable LightScene source ID from the accent list");
+#endif

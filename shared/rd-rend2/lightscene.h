@@ -37,6 +37,7 @@ struct Source {
 	std::vector<int> fxBounceEntities;
 	bool channels[ChannelCount]{};
 	float fogScale = 1.f;
+	bool fogProxy = false;
 	Vec3 colorY1, center, direction, right, start, end, cookieUp;
 	float rangeWorld = 0, radius = 0, size[2]{}, luminanceNits = 0, peakCandela = 0;
 	float cosInner = 0, cosOuter = 0;
