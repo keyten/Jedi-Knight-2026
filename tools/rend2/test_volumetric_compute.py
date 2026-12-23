@@ -679,6 +679,7 @@ void main()
 
 def lightscene_fog_field():
     probe = '''
+uniform float u_TestG;
 void main()
 {
     int x = int(gl_GlobalInvocationID.x);
@@ -687,7 +688,7 @@ void main()
     FogL2Light value;
     bool covered = u_FogL2Settings.x > 0.0 && FogL2Sample(p, value);
     imageStore(u_InjectOutput, ivec3(x, 0, 0),
-        covered ? vec4(FogL2Evaluate(value, 0.35), 1.0) : vec4(0.0));
+        covered ? vec4(FogL2Evaluate(value, u_TestG), 1.0) : vec4(0.0));
 }
 '''
     prog = program('volumetric_inject', True, False, False, probe=probe)
@@ -717,10 +718,11 @@ void main()
     for param in (0x2802, 0x2803, 0x8072):
         gl('glTexParameteri', None, U, U, I)(0x806F, param, 0x812F)
 
-    def evaluate(mode, eye):
+    def evaluate(mode, eye, g=.35):
         uniform4(prog, 'u_FogL2Settings', mode, 1, 0, 0)
+        gl('glUniform1f', None, I, F)(gl('glGetUniformLocation', I, U, C.c_char_p)(prog, b'u_TestG'), g)
         constants = uniform_buffer(prog, 'VolumetricFog', {
-            'u_FroxelViewOrigin': [eye, 0, 0, 1], 'u_FroxelLightParams': [0, 0, 0, 1],
+            'u_FroxelViewOrigin': [*eye, 1], 'u_FroxelLightParams': [0, 0, 0, 1],
         })
         gl('glBindTexture', None, U, U)(0x806F, atlas)
         gl('glDispatchCompute', None, U, U, U)(1, 1, 1)
@@ -728,9 +730,9 @@ void main()
         gl('glDeleteBuffers', None, I, P)(1, C.byref(constants))
         return result
 
-    assert evaluate(0, 0) == [0]*16
+    assert evaluate(0, (0, 0, 0)) == [0]*16
     for mode, eye, mu in ((1, 0, 1), (2, 0, 1), (2, 1.49, -1)):
-        got = evaluate(mode, eye)
+        got = evaluate(mode, (eye, 0, 0))
         g = .35
         expected = (1 if mode == 1 else 1 + 3*g*mu + 5*g*g*(3*mu*mu-1)/2) / pi4
         for actual, color in zip(got[:3], colors[0]):
@@ -738,11 +740,14 @@ void main()
         assert got[3] == 1 and got[4:8] == [0]*4 and got[12:] == [0]*4
         assert got[11] == 1
         assert all(math.isclose(actual, expected, rel_tol=.001) for actual, expected in zip(got[8:11], colors[3]))
+    # The three available moments of a narrow disk can go negative at
+    # intermediate angles. Clamp its final radiance, not its SH coefficients.
+    assert evaluate(2, (1.4, math.sqrt(.84), 0), .9)[:4] == [0, 0, 0, 1]
     assert gl('glGetError', U)() == 0
     gl('glDeleteProgram', None, U)(prog)
     for tex in [output, atlas]:
         gl('glDeleteTextures', None, I, P)(1, C.byref(tex))
-    print('PASS: Fog L2 uniform radiance, signed disk phase moments, DC, wall footprint and bounds')
+    print('PASS: Fog L2 uniform radiance, signed disk phase moments, DC, negative ringing, wall footprint and bounds')
 
 
 def main():

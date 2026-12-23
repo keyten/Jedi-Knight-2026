@@ -1473,6 +1473,14 @@ vec3 FogL2Evaluate(FogL2Light light, float g)
 	return max(vec3(0.0), light.dc + g * light.l1 + (g * g) * light.l2);
 }
 
+// The explicit-light diagnostics should show the same ownership as
+// the beauty frame. Views 20/23--25 still inspect the legacy BSP split.
+bool FogL2LightingView(int debugView)
+{
+	return debugView <= 6 || debugView == 30 || debugView == 32 ||
+		(debugView >= 43 && debugView <= 50) || debugView == 70;
+}
+
 bool FogL2Sample(vec3 p, out FogL2Light light)
 {
 	vec3 dims = vec3(textureSize(u_FogL2Field, 0));
@@ -1690,7 +1698,7 @@ void main()
 	{
 		vec3 pf = FroxelWorldPosition(vec3(vec2(cell) + 0.5, u_FroxelGridSize.z));
 		FogL2Light fieldTail;
-		bool covered = u_FogL2Settings.x > 0.0 && (debugView == 0 || debugView == 5) &&
+		bool covered = u_FogL2Settings.x > 0.0 && FogL2LightingView(debugView) &&
 			FogL2Sample(pf, fieldTail);
 		vec3 light = vec3(0.0), sunTail = vec3(0.0);
 		if (covered)
@@ -1756,7 +1764,7 @@ void main()
 
 	// baked light and sun, with the phases of the lobe slots of the medium and of the global g
 	FogL2Light field;
-	bool l2Active = u_FogL2Settings.x > 0.0 && (debugView == 0 || debugView == 5) &&
+	bool l2Active = u_FogL2Settings.x > 0.0 && FogL2LightingView(debugView) &&
 		(medium.extinction > 0.0 || mediumCenter.extinction > 0.0) && FogL2Sample(pc, field);
 	FroxelStaticLight staticLight = FroxelStaticLight(vec3(0.0), vec3(0.0), vec3(0.0), vec4(1.0));
 	if (!l2Active && medium.extinction > 0.0)

@@ -59,6 +59,9 @@ def sequence(args, name, game_exp):
             commands += capture(name, label)
         for label in ('A', 'Bdc', 'B', 'C'):
             commands += capture(name, label, debug=5)
+        if args.force_sun:
+            for label in ('A', 'B', 'C'):
+                commands += capture(name, label, debug=3)
         if name in PILOTS:
             for label in ('A', 'Bdc', 'B'):
                 for col in (33, 67):
