@@ -94,13 +94,6 @@ def accents(b):
             g = dict(type="rect",center=p+[0,sign*211,0],direction=unit([0,sign,-.8]),
                      right=[1,0,0],size=[116,18])
             yield lamp(f"tank-{j}-{sign}","manual",g,cool,32,dict(entity=j,model=k["model"],range=990),"fill")
-    for j in range(536,541):
-        k = b.entities[j]["keys"]
-        assert k["fxFile"]=="env/lava_flow2"
-        p = np.array(k["origin"].split(),float)
-        g = dict(type="line",start=p-[0,0,130],end=p-[0,0,14],radius=42)
-        yield lamp(f"pour-{j}","manual",g,[1,.235,.033],72,dict(entity=j,effect=k["fxFile"],range=750),"fill")
-
 
 
 def design():

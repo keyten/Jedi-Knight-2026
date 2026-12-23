@@ -1,4 +1,4 @@
-"""Korriban tombs. One static spill per lit fire, keyed to the FX entity."""
+"""Static Korriban lighting. Flames are owned by EFX."""
 import sys
 import numpy as np
 from tools.rend2.relight_probe.bspdata import in_opaque_brush
@@ -10,32 +10,6 @@ F = WORK/"kor1"
 SKY = dict(sky=dict(state="overcast",dome=[.32,.31,.29],sun=None,provisional=True),
            reason="Cloudy DOS cubemap. No directional source specified.")
 CHECK = [134,125,7,30,51,115,39,164]
-
-
-def fires(inv):
-    models = [e["light"] for e in inv["entries"].values()
-              if e["light"]["owner"].get("model","").endswith(("/brazier.md3","/torch_hang.md3","/torch_top.md3"))]
-    points = np.array([center(l["geometry"]) for l in models]).reshape(-1,3)
-    paired = set()
-    for e in inv["references"]:
-        k = e["entity"]
-        if k.get("fxFile")!="env/small_fire" or int(k.get("spawnflags",0))&3:
-            continue
-        p = np.array(k["origin"].split(),float)
-        owner = dict(fxEntity=e["index"],effect=k["fxFile"],origin=p,range=660)
-        matches = np.flatnonzero(np.linalg.norm(points-p,axis=1)<18)
-        if len(matches):
-            j, = matches
-            if j in paired:
-                raise ValueError("Two flames on the same fixture")
-            paired.add(j)
-            a = models[j]["owner"]
-            owner.update(model=a["model"],entity=a["entity"])
-        g = dict(type="line",start=p+[0,0,15],end=p+[0,0,47],radius=13)
-        yield lamp("fire-"+str(e["index"]),"model" if len(matches) else "manual",g,
-                   [1,.34,.075],14,owner)
-    if len(paired)!=len(models):
-        raise ValueError("Unmatched fire fixture")
 
 
 def lava(b):
@@ -57,36 +31,8 @@ def lava(b):
                            dict(surface=i,shader=key,range=1120),"fill")
 
 
-def review(b,lights):
+def review(b):
     changes = []
-    for l in lights:
-        o = l["owner"]
-        if "fxEntity" not in o:
-            continue
-        j = o["fxEntity"]
-        model = o.get("model","").split("/")[-1]
-        p = o["origin"]
-        flux = {"torch_hang.md3":46,"torch_top.md3":54,"brazier.md3":25,"":31}[model]
-        reason = "Keep the hotter hanging flames above the smaller bowls."
-        if 394<=j<=401:
-            flux = 10
-            reason = "Keep the short double row of bowls from washing out the steps."
-        elif j in (725,726,727):
-            flux = 125
-            reason = "Carry the three pendants down to the sunken crossing."
-        elif j in (366,367):
-            flux = 63
-            reason = "Lift the two flames above the raised threshold."
-        elif 342<=j<=349 or j in (410,411,429,430,715,716,354,355,260,261):
-            flux = 53
-            reason = "Read the turn beyond the brazier."
-        elif 235<=j<=242:
-            flux = 34
-            reason = "Light the landings from the raised bowls."
-        high = model=="torch_hang.md3" or j in (366,367)
-        g = dict(l["geometry"],start=p+[0,0,18],end=p+[0,0,66 if high else 54])
-        changes.append(dict(id=l["id"],set=dict(flux=flux,geometry=g,
-                       color=[1,.48,.19] if high else [1,.355,.088]),reason=reason))
     # Soft reflected light at the seams of the passage below the tomb.
     from .review import Scene
     scene = Scene(b)
@@ -117,14 +63,10 @@ def design():
     inv = load(F/"inventory.json")
     if not (F/"before/kor1.lighting.json").exists() and not load(F/"edits.json"):
         save(F/"before/kor1.lighting.json",compose(inv,[]))
-    lights = [*fires(inv),*lava(b)]
-    edits = [SKY]+[dict(id=l["id"],add=l,reason="Steady fire spill, no duplicate FX layer." if "fxEntity" in l["owner"] else "Lava face.") for l in lights]
-    import copy
-    tuned = copy.deepcopy(edits)
-    for e in tuned:
-        if "add" in e and e["add"]["owner"].get("model","").endswith("torch_hang.md3"):
-            e["add"]["owner"]["range"] = 1550
-    for version,changes in [("reference",edits),("reviewed",tuned+review(b,lights))]:
+    # Permanent and triggered flames belong to FX, including embedded bowls.
+    lights = list(lava(b))
+    edits = [SKY]+[dict(id=l["id"],add=l,reason="Lava face.") for l in lights]
+    for version,changes in [("reference",edits.copy()),("reviewed",edits+list(review(b)))]:
         doc = compose(inv,changes)
         blocked = in_opaque_brush(raw,b.shader_cflags,np.array([center(l["geometry"]) for l in doc["lights"]]))
         print("Blocked",[l["id"] for l,bad in zip(doc["lights"],blocked) if bad])
@@ -133,8 +75,8 @@ def design():
         doc = compose(inv,changes)
         endpoints = [l["geometry"][k] for l in doc["lights"] if l["geometry"]["type"]=="line"
                      for k in ("start","end")]
-        if in_opaque_brush(raw,b.shader_cflags,np.array(endpoints)).any():
-            raise ValueError("Fire or passage emitter crosses solid geometry at an endpoint")
+        if endpoints and in_opaque_brush(raw,b.shader_cflags,np.array(endpoints)).any():
+            raise ValueError("Passage emitter crosses solid geometry at an endpoint")
         save(F/version/"edits.json",changes)
         save(F/version/"kor1.lighting.json",doc)
         save(F/version/"kor1.arealights.json",dict(lights=[x for l in doc["lights"] if (x:=to_ltc(l))]))

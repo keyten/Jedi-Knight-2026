@@ -3,7 +3,6 @@ import sys
 import numpy as np
 from tools.rend2.relight_probe.bspdata import in_opaque_brush
 from .pipeline import WORK, Bsp, compose, center, lamp, load, save, unit, to_ltc, read_member, digest
-from .kor1 import fires
 from .panels import frame
 from . import route_checks
 
@@ -85,10 +84,6 @@ def changes(m,b,inv):
         l=lamp(f"fixture-{i}","shader",g,[1,.73,.41] if m=="yavin2" else [.68,.84,1],power,
                dict(surface=i,shader=shader,range=1850 if power>50 else 680),"fill")
         yield dict(id=l["id"],add=l,reason="One emitting surface per physical fixture.")
-    if m=="yavin2":
-        for l in fires(inv):
-            l.update(flux=60 if l["owner"]["fxEntity"] in (504,530,532,541) else 35,color=[1,.364,.093])
-            yield dict(id=l["id"],add=l,reason="One steady spill per active flame.")
     for key,p,n,size,power,rgb,reach in fills(m):
         g=dict(type="rect",center=p,direction=unit(np.array(n,float)),right=[1,0,0],size=size)
         l=lamp("return-"+key,"manual",g,rgb,power,dict(range=reach),"fill")

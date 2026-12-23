@@ -42,37 +42,26 @@ class Tests(unittest.TestCase):
         for name in MAPS[3:]:
             self.assertEqual(list(fills(name))[:3],list(fills("academy2")))
 
-    def test_kor2_embedded_pendant(self):
-        from types import SimpleNamespace
-        from .kor2 import sources, review
-        b = SimpleNamespace(world_first=0,world_surface_count=1,
-            shader_names=["models/korriban/torch_hang"],surfs=[dict(shader=0,fv=0,nv=2)],
-            verts={"xyz":np.array([[-10,-10,-8],[10,10,8]],float)})
-        inv = dict(entries={},references=[dict(index=489,entity=dict(
-            fxFile="env/small_fire",spawnflags="4",origin="0 0 0"))])
-        light, = sources(b,inv)
-        self.assertEqual(light["owner"]["surface"],0)
-        edit, = (e for e in review(b,[light]) if e["id"]==light["id"])
-        for source in (light,edit["set"]):
-            self.assertLess(source["geometry"]["end"][2]+source["geometry"]["radius"],44)
-        with self.assertRaises(ValueError):
-            list(sources(b,dict(entries={},references=[])))
+    def test_campaign_fx_ownership(self):
+        from .export_lightscene import HERE
+        from .pipeline import load
+        for m in load(HERE/"sky_review.json"):
+            doc = load(HERE/"maps"/(m+".lighting.json"))
+            for light in doc["lights"]:
+                self.assertFalse({"fxEntity","effect"} & light["owner"].keys(),(m,light["id"]))
+            for edit in load(HERE/"maps"/(m+".edits.json")):
+                self.assertFalse(edit.get("id","").startswith(("fire-","pour-")),(m,edit.get("id")))
+                owner = edit.get("add", {}).get("owner", {})
+                self.assertFalse({"fxEntity","effect"} & owner.keys(),(m,edit.get("id")))
 
-    def test_kor_fire_ownership(self):
-        from .kor1 import fires
-        def runner(i,x,flags=4):
-            return dict(index=i,entity=dict(fxFile="env/small_fire",spawnflags=str(flags),origin=f"{x} 0 0"))
-        fixture = dict(owner=dict(model="models/map_objects/korriban/brazier.md3",entity=10),
-                       geometry=dict(type="point",center=[0,0,9],radius=7))
-        inv = dict(entries={"fixture":dict(light=fixture)},
-                   references=[runner(2,0),runner(3,64),runner(4,90,1),runner(5,128,2)])
-        pair,free = list(fires(inv))
-        self.assertEqual(pair["owner"]["entity"],10)
-        self.assertEqual(free["owner"]["fxEntity"],3)
-        self.assertNotIn("entity",free["owner"])
-        inv["references"].append(runner(6,1))
-        with self.assertRaises(ValueError):
-            list(fires(inv))
+    def test_static_export_rejects_fx_owners(self):
+        from .export_lightscene import source, HERE
+        from .pipeline import load
+        light = load(HERE/"maps/kor1.lighting.json")["lights"][0]
+        for owner in (dict(fxEntity=1),dict(entity=2,effect="env/lava_flow2")):
+            with self.subTest(owner=owner):
+                with self.assertRaisesRegex(ValueError,"FX-owned"):
+                    source(dict(light,owner=owner))
 
     def test_taspir2_lava_wall(self):
         from types import SimpleNamespace

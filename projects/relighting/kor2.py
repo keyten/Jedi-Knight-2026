@@ -1,10 +1,10 @@
-"""Korriban finale: match baked-in fixtures to live flames."""
+"""Static Korriban lighting. Flames are owned by EFX."""
 import sys
 import numpy as np
 from tools.rend2.relight_probe.bspdata import in_opaque_brush
 from .pipeline import WORK, Bsp, load, save, compose, lamp, center, read_member, to_ltc, unit
 from .panels import frame
-from .kor1 import SKY, fires
+from .kor1 import SKY
 from .taspir2 import lava
 from . import route_checks
 
@@ -12,41 +12,7 @@ F = WORK/"kor2"
 CHECK = [124,39,57,99,86,104,81,189]
 
 
-def sources(b, inv):
-    bowls = {}
-    for i,s in enumerate(b.surfs):
-        key = b.shader_names[s["shader"]]
-        if key.endswith(("/brazier","/torch_hang")):
-            pts = b.verts["xyz"][s["fv"]:s["fv"]+s["nv"]]
-            bowls[i] = (key,(pts.min(0)+pts.max(0))*.5)
-    for l in fires(inv):
-        o = l["owner"]
-        p = o["origin"]
-        for i,(key,q) in bowls.items():
-            if np.linalg.norm(q-p)<12:
-                o.update(surface=i,shader=key)
-                if key.endswith("/torch_hang"):
-                    l["geometry"]["end"] = p+[0,0,28]
-                del bowls[i]
-                break
-        yield l
-    if bowls:
-        raise ValueError(bowls)
-    yield from lava(b)
-
-
-def review(b, lights):
-    for l in lights:
-        o = l["owner"]
-        if "fxEntity" not in o:
-            continue
-        p = o["origin"]
-        high = o.get("shader","").endswith("/torch_hang")
-        flux = 210 if high else (70 if p[0]>9000 else 40)
-        g = dict(l["geometry"],start=p+[0,0,18],end=p+[0,0,28 if high else 54])
-        yield dict(id=l["id"],set=dict(flux=flux,geometry=g,
-                   color=[1,.48,.19] if high else [1,.355,.088]),
-                   reason="Carry the pendants down to the curved gallery." if high else "Warm bowl spill.")
+def review(b):
     for i,s in enumerate(b.surfs):
         key = b.shader_names[s["shader"]]
         if not key.endswith(("/light_whited","/doortrim01d","/light_blue")):
@@ -96,14 +62,10 @@ def design():
     assert survey["views"][188]==ship
     if not (F/"before/kor2.lighting.json").exists() and not load(F/"edits.json"):
         save(F/"before/kor2.lighting.json",compose(inv,[]))
-    lights = list(sources(b,inv))
-    edits = [SKY]+[dict(id=l["id"],add=l,reason="One spill per permanent flame." if "fxEntity" in l["owner"] else "Lava face.") for l in lights]
-    import copy
-    tuned = copy.deepcopy(edits)
-    for e in tuned:
-        if "add" in e and e["add"]["owner"].get("shader","").endswith("/torch_hang"):
-            e["add"]["owner"]["range"] = 1550
-    for version,changes in [("reference",edits),("reviewed",tuned+list(review(b,lights)))]:
+    # Permanent and triggered flames belong to FX, including embedded bowls.
+    lights = list(lava(b))
+    edits = [SKY]+[dict(id=l["id"],add=l,reason="Lava face.") for l in lights]
+    for version,changes in [("reference",edits.copy()),("reviewed",edits+list(review(b)))]:
         doc = compose(inv,changes)
         blocked = in_opaque_brush(raw,b.shader_cflags,np.array([center(l["geometry"]) for l in doc["lights"]]))
         print("Blocked",[l["id"] for l,bad in zip(doc["lights"],blocked) if bad])
@@ -112,8 +74,8 @@ def design():
         doc = compose(inv,changes)
         endpoints = [l["geometry"][k] for l in doc["lights"] if l["geometry"]["type"]=="line"
                      for k in ("start","end")]
-        if in_opaque_brush(raw,b.shader_cflags,np.array(endpoints)).any():
-            raise ValueError("Fire crosses solid geometry at an endpoint")
+        if endpoints and in_opaque_brush(raw,b.shader_cflags,np.array(endpoints)).any():
+            raise ValueError("Emitter crosses solid geometry at an endpoint")
         save(F/version/"edits.json",changes)
         save(F/version/"kor2.lighting.json",doc)
         save(F/version/"kor2.arealights.json",dict(lights=[x for l in doc["lights"] if (x:=to_ltc(l))]))
