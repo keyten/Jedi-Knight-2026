@@ -1,0 +1,26 @@
+{
+  "binaries_from_campaign19": true,
+  "renderer_27h": "c49321116",
+  "sha256": {
+    "build/campaign19/sp/install/base/assets0.pk3": "ffea9e7489bad7175411d122e0652b4272efb67c0e71805d1f4d8058084b5939",
+    "build/campaign19/sp/install/base/assets1.pk3": "5f196826e226b1115bd46f54697334ca970c8261dd76864c1600179ff38e4c4f",
+    "build/campaign19/sp/install/base/assets2.pk3": "8f21cdd89afe78fdf916d103117f4b2621c6f4781dee003716057dc705ef98af",
+    "build/campaign19/sp/install/base/assets3.pk3": "0f542dccb6858fc10a8083ca71f581c9eba93173386e03a9e5e05d3a56118f78",
+    "build/campaign19/sp/install/base/improv_10_materials.pk3": "1c96996462b36f40a218658b6731d224878ebc666a21b8603f51bf85362d33a3",
+    "build/campaign19/sp/install/base/improv_11_materials.pk3": "627d33d868e2b24109224a7f7c02a1e7c94b5e5af092587593e691378abece7d",
+    "build/campaign19/sp/install/base/improv_12_materials.pk3": "1d88d5a9ed580cad5a97e47e4581ef27e6d7fd01e357679319d95f167e8dc5f1",
+    "build/campaign19/sp/install/base/improv_13_materials.pk3": "986af95a416e1b06cf8fe5f69a424ffb34d144e3db111504ad8b61ad1a8b343e",
+    "build/campaign19/sp/install/base/improv_30_content.pk3": "b517dd1d8cc8a9fe2e2b893aee76b6c361f4bb0952bd886e57b39ab5ed8d63b4",
+    "build/campaign19/sp/main/SDL2.dll": "aae1e2c1a5a2a360be4d849a503ced184425913f89b5f5967ac7231281970d0b",
+    "build/campaign19/sp/main/home/base/jagamex86_64.dll": "ab3cd3352de83022338c9b231bc3fb3793a01f166444d2e69b627343929eedf2",
+    "build/campaign19/sp/main/openjk_sp.x86_64.exe": "578533126c0ed16ea5aeed46b0abb2cb34baa2c101d101fe5f5a9a440fda59ba",
+    "build/campaign19/sp/main/rend2_glslc.exe": "a25fa5874953e75a80472052ed175769ef1e57dd2ecd06cdf47d101eb1d391e3",
+    "build/fog27h/msvc/Release/rdsp-rend2_x86_64.dll": "34f0e346a3cfe4cb205c8b9d71af8e78b1063eeb969625ebef9b66a934a3c4f1",
+    "build/lighting-rc/fog_lighting/profile.json": "31c2e66669045143c2925ec7fd97d0c82be1fd0a46d103137d090e5d4af1ca33",
+    "build/lighting-rc/improv_20_lightscene.pk3": "ea34873b5bab50cdc5149608b7c6f8afcb0e7d88f3b87d7d978abdb92311a802",
+    "build/rc32-warm.bin": "9a41f371e68cd2d1838c758a048ab5a36b67b99b3015ad7edea2d1b1fdcd39c6",
+    "build/relighting/rooms19/zz_rooms19_korriban_fx.pk3": "5ac483d7101ad4f704aca804abeb59b912b2b790fd4ed4a56b2958d51c25d674",
+    "build/relighting/tube11/capsfixed/home/TubeReview/zz_t1_fatal_caps.pk3": "b35b577f82d614b0180993b30681a7e6cb5c9876fbf14b67f6411ed58a8cf920"
+  },
+  "source_base": "7f1944026"
+}

@@ -1,0 +1,47 @@
+run,map,stage,samples,median_ms,p95_ms,p99_ms
+1-mounted-off,hoth2,CPU (com_speeds all),320,84.0,138,214
+1-mounted-off,hoth2,Main View,320,35.9985,37.29,37.485
+1-mounted-off,hoth2,Froxel fog light lists,320,0.373,0.389,0.392
+1-mounted-off,hoth2,Froxel fog inject,320,12.714,13.132,13.165
+1-mounted-off,hoth2,Froxel fog integrate,320,0.207,0.213,0.217
+1-mounted-off,hoth2,Froxel fog composite,320,0.293,0.3,0.303
+1-mounted-off,hoth2,Forward+ cluster build,320,0.18,0.186,0.187
+1-mounted-off,hoth2,Post processing,320,0.221,0.226,0.229
+1-mounted-off,kor2,CPU (com_speeds all),320,4.0,4,5
+1-mounted-off,kor2,Main View,320,0.738,0.766,0.778
+1-mounted-off,kor2,Forward+ cluster build,320,0.035,0.037,0.039
+1-mounted-off,kor2,Post processing,320,0.15,0.153,0.156
+2-rc,hoth2,CPU (com_speeds all),320,10.0,17,24
+2-rc,hoth2,Main View,320,3.57,3.806,3.836
+2-rc,hoth2,Froxel fog inject,320,0.295,0.311,0.314
+2-rc,hoth2,Froxel fog integrate,320,0.1,0.102,0.105
+2-rc,hoth2,Froxel fog composite,320,0.106,0.11,0.115
+2-rc,hoth2,Forward+ cluster build,320,0.088,0.094,0.096
+2-rc,hoth2,Post processing,320,0.109,0.112,0.113
+2-rc,kor2,CPU (com_speeds all),320,4.0,6,7
+2-rc,kor2,Main View,320,0.293,0.312,0.322
+2-rc,kor2,Forward+ cluster build,320,0.029,0.031,0.036
+2-rc,kor2,Post processing,320,0.032,0.033,0.037
+3-rc,hoth2,CPU (com_speeds all),320,25.0,135,690
+3-rc,hoth2,Main View,320,6.767,13.282,13.557
+3-rc,hoth2,Froxel fog inject,320,0.5385,1.01,1.02
+3-rc,hoth2,Froxel fog integrate,320,0.214,0.236,0.242
+3-rc,hoth2,Froxel fog composite,320,0.287,0.308,0.315
+3-rc,hoth2,Forward+ cluster build,320,0.156,0.312,0.313
+3-rc,hoth2,Post processing,320,0.225,0.298,0.302
+3-rc,kor2,CPU (com_speeds all),320,4.0,5,6
+3-rc,kor2,Main View,320,0.8855,0.953,0.974
+3-rc,kor2,Forward+ cluster build,320,0.066,0.072,0.076
+3-rc,kor2,Post processing,320,0.152,0.155,0.159
+4-mounted-off,hoth2,CPU (com_speeds all),320,164.0,390,642
+4-mounted-off,hoth2,Main View,320,38.403999999999996,151.88,267.611
+4-mounted-off,hoth2,Froxel fog light lists,320,0.397,0.914,0.922
+4-mounted-off,hoth2,Froxel fog inject,320,13.5275,29.254,29.442
+4-mounted-off,hoth2,Froxel fog integrate,320,0.207,0.233,0.239
+4-mounted-off,hoth2,Froxel fog composite,320,0.292,6.297,14.795
+4-mounted-off,hoth2,Forward+ cluster build,320,0.187,0.39,0.393
+4-mounted-off,hoth2,Post processing,320,0.217,0.3,0.303
+4-mounted-off,kor2,CPU (com_speeds all),320,10.0,15,18
+4-mounted-off,kor2,Main View,320,1.7,1.754,1.766
+4-mounted-off,kor2,Forward+ cluster build,320,0.065,0.068,0.07
+4-mounted-off,kor2,Post processing,320,0.391,0.397,0.399
