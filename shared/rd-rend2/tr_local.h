@@ -257,6 +257,7 @@ extern cvar_t	*r_volumetricFogLightTile;
 extern cvar_t	*r_volumetricFogLightIsolation;
 extern cvar_t	*r_volumetricFogAudit;
 extern cvar_t	*r_volumetricFogLocalPhotometry;
+extern cvar_t	*r_volumetricFogL2;
 extern cvar_t	*r_volumetricFogLightCompute;
 extern cvar_t	*r_volumetricFogRectLOD;
 extern cvar_t	*r_volumetricFogStaticScale;
@@ -2175,6 +2176,7 @@ enum
 	// and debug. Unit 13 holds their unsigned local-volume index buffer, so
 	// the 3D media sampler needs a distinct unit even when a branch skips it.
 	TB_FROXELMEDIA       = 17,
+	TB_FOG_L2 = 21,          // LTC amplitude is unused by the froxel injection
 	TB_FROXELAREASHADOW  = 20, // cached area visibility; LTC LUTs are unused by fog
 
 	// in volumetric_inject; red / green use TB_SPECULARMAP / TB_SSAOMAP there
@@ -3285,6 +3287,9 @@ typedef enum
 	UNIFORM_FROXELHISTORY,	// previous frame injected volume
 	UNIFORM_FROXELDYNAMIC,	// dynamic light in-scattering volume (current frame only)
 	UNIFORM_FROXELCARRY,	// integration state of the previous slice
+	UNIFORM_FOGL2FIELD,
+	UNIFORM_FOGL2ORIGIN,
+	UNIFORM_FOGL2SETTINGS,
 	UNIFORM_VOLUMETRICSTATICGRID,	// baked light grid without the sun
 	UNIFORM_VOLUMETRICSUNGRID,		// baked sun part of the light grid
 	UNIFORM_VOLUMETRICLEGACYGRID,	// merged legacy light grid (debug view 25)
@@ -7314,6 +7319,11 @@ void R_VolumetricFog_f(void);
 void R_VolumetricLightStats_f(void);
 void R_VolumetricLightVerify_f(void);
 void R_VolumetricProbe_f( void );
+void R_BuildFogL2_f( void );
+void R_ClearFogL2(bool shutdown);
+int R_FogL2Mode();
+unsigned R_FogL2Generation();
+void RB_BindFogL2(shaderProgram_t *program, int mode);
 void RB_UpdateVolumetricConstants(struct gpuFrame_t *frame, const trRefdef_t *refdef);
 UniformBlockBinding RB_GetVolumetricFogBlockUniformBinding(void);
 void RB_VolumetricBeginView(void);

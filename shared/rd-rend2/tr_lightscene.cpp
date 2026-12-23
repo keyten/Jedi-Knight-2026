@@ -192,6 +192,7 @@ void RB_LightSceneBackgroundNote(bool skyPortal, const char *reason)
 
 void R_LightSceneClear()
 {
+	R_ClearFogL2(false);
 	SceneGrid::current = {};
 	SceneGrid::captured = 0;
 	publication.clear();

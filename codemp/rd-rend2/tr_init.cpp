@@ -157,6 +157,7 @@ cvar_t	*r_volumetricFogLightTile;
 cvar_t	*r_volumetricFogLightIsolation;
 cvar_t	*r_volumetricFogAudit;
 cvar_t	*r_volumetricFogLocalPhotometry;
+cvar_t	*r_volumetricFogL2;
 cvar_t	*r_volumetricFogLightCompute;
 cvar_t	*r_volumetricFogRectLOD;
 cvar_t	*r_volumetricFogStaticScale;
@@ -2145,6 +2146,7 @@ static consoleCommand_t	commands[] = {
 	{ "r_forwardPlusVerify",	R_ForwardPlusVerify_f },
 	{ "r_vfogLightVerify",	R_VolumetricLightVerify_f },
 	{ "r_vfogProbe",	R_VolumetricProbe_f },
+	{ "r_vfogBuildL2", R_BuildFogL2_f },
 	{ "r_pomSilhouetteInfo",	R_PomSilhouetteInfo_f },
 	{ "r_autoPOMSilhouette",	R_AutoPomSilhouette_f },
 	{ "r_forwardPlusSpawnTestLights",	R_SpawnTestLights_f },
@@ -3272,6 +3274,8 @@ void R_Register( void )
 		"Froxel source isolation after selection: 0 normal, 1 no baked baseline, 2 baked only, 3 authored only, 4 mute authored");
 	r_volumetricFogLocalPhotometry = R_CvarInt("r_volumetricFogLocalPhotometry", "0", 0, 0, 1,
 		"Normalize the phase response of LightScene point and spot lights in froxel fog");
+	r_volumetricFogL2 = R_CvarInt("r_volumetricFogL2", "0", CVAR_CHEAT, 0, 3,
+		"Froxel LightScene field: 0 BSP, 1 SH DC, 2 SH L2, 3 coverage diagnostic; build with r_vfogBuildL2");
 	r_volumetricFogLightCompute = R_Cvar("r_volumetricFogLightCompute", "1", CVAR_NONE, "Build froxel dynamic-light cluster lists on GL 4.3 compute");
 	r_volumetricFogRectLOD = R_Cvar("r_volumetricFogRectLOD", "0", CVAR_ARCHIVE, "Froxel fog: approximate small distant unshadowed rectangles with a single phase sample");
 	r_volumetricFogStaticScale = R_Cvar("r_volumetricFogStaticScale", "1", CVAR_ARCHIVE, "Froxel fog: baked (light grid) scattering multiplier");

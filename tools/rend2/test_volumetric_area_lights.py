@@ -15,7 +15,7 @@ void main()
     if (u_TestPoint.w > 0.5)
         g_froxelCompare[RC_VOLUMETRICAREALIGHTS >> 5] = 1 << (RC_VOLUMETRICAREALIGHTS & 31);
     vec3 a, b, c, d;
-    DynamicLights(1u << 24, u_TestPoint.xyz, vec3(0, 0, 1), vec4(u_TestG), 0.0, vec2(0), a, b, c, d);
+    DynamicLights(1u << 24, u_TestPoint.xyz, vec3(0, 0, 1), vec4(u_TestG), 0.0, vec2(0), false, a, b, c, d);
     FroxelStaticLight lamp = FroxelStaticLight(vec3(2.0), vec3(0), vec3(0), vec4(1));
     FroxelMediumSample medium = FroxelMediumSample(vec3(0.002), vec3(0), vec3(0),
         vec3(u_TestG), 0.004, 1.0, 0.0);
