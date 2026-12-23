@@ -25,7 +25,8 @@ class ShaderLogTest(unittest.TestCase):
     def test_shader_asset_name_is_not_a_failure(self):
         self.assertIsNone(SHADER_ERROR.search('[map load] slow shader 1: 217 ms textures/skies/t1_fatal'))
         self.assertIsNotNone(SHADER_ERROR.search('GLSL program link failed'))
-        self.assertIsNotNone(SHADER_ERROR.search('ERROR: 0:92: syntax error'))
+        self.assertIsNotNone(SHADER_ERROR.search("Couldn't compile shader"))
+        self.assertIsNotNone(SHADER_ERROR.search('2026-12-23 17:03:01 ERROR: 0:92: syntax error'))
 
 class TimingTest(unittest.TestCase):
     def test_cpu_and_gpu_have_separate_samples(self):

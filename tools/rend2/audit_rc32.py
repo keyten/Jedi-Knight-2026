@@ -35,8 +35,11 @@ CAP_ORIGINS = [(x + dx, y + dy, z + 24)
 SAFE_SEED = re.compile(r'[A-Za-z]\w*', re.ASCII)
 NUMBER = re.compile(r'[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?', re.I)
 SHADER_ERROR = re.compile(
-    r'(?:GLSL|shader).*(?:compile failed|link failed|compilation failed|error:|\bfatal\b)'
-    r'|(?:error|failed).*(?:compiling|linking).*(?:GLSL|shader)|^ERROR: \d+:\d+:',
+    r"(?:GLSL|shader).*(?:compile failed|link failed|compilation failed|"
+    r"failed to (?:compile|link)|error:|\bfatal\b)"
+    r"|(?:could not|couldn't|failed to) (?:compile|link).*\bshader\b"
+    r"|compute program .*?failed to (?:compile|link)"
+    r"|(?:error|failed).*(?:compiling|linking).*(?:GLSL|shader)|(?:^|\s)ERROR:\s+\d+:\d+:",
     re.I)
 
 
@@ -442,6 +445,12 @@ def run(args, data, out):
     console = home / 'qconsole.log'
     log = console.read_text(errors='replace') if console.is_file() else ''
     result = inspect_log(log, out, args.maps, mode, data)
+    if args.perf:
+        for row in result['maps']:
+            cpu_count = (row['timing'].get('cpu_ms') or {}).get('n', 0)
+            main_gpu = row['timing'].get('gpu_ms', {}).get('Main View') or {}
+            if min(cpu_count, main_gpu.get('n', 0)) < 300:
+                result['problems'].append(f'{row["map"]}: fewer than 300 CPU or GPU samples')
     result.update(returncode=returncode, elapsed_seconds=time.perf_counter() - started)
     (out / 'results.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
     if args.cache:
