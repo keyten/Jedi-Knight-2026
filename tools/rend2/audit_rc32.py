@@ -18,10 +18,10 @@ from audit_fog27a import CONTENT, LOCKED, POSES, RC, digest, digest_bytes, setti
 
 EFFECTS = ('row', 'pair', 'hall', 'vault')
 SETTLED_POSES = {
-    'academy4': (-1503, -991, 664, -56, 0),
+    'academy4': (-1570, -1005, 760, -66, 10),
     't1_inter': (-34, -290, 199, -143, 22),
     't1_surprise': (6864, -5120, 560, 247, 0),
-    't2_dpred': (-364, 1195, 57, 205, 0),
+    't2_dpred': (-319, 1267, 97, 205, 5),
     't2_wedge': (7835, -3051, 877, 154, 0),
 }
 CAPS = 'maps/t1_fatal.ent'
