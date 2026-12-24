@@ -10,6 +10,7 @@ from summarize_fog27t import read, summarize_timing, write_csv
 
 NEUTRAL = (('legacy', 'neutral'), ('legacy', 'cvars'), ('corridor-base', 'corridor-art'))
 TOLERANCE = 5e-4
+ATMOSPHERE = re.compile(r'Fog atmosphere: map=(\S+) .* mode=(\d+) ')
 COST = re.compile(
     r'Fog atmosphere cost: add=(\d+) grade=(\d+) zoneClusterRefs=(\d+) maskBytes=(\d+) '
     r'localBuildMs=([\d.]+) dropped=(\d+)'
@@ -80,8 +81,15 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     log = (args.run / 'home/base/qconsole.log').read_text(errors='replace')
     rows = []
-    for match in COST.finditer(log):
-        rows.append(dict(zip(('add', 'grade', 'zone_cluster_refs', 'mask_bytes', 'build_ms', 'dropped'), match.groups())))
+    map_name, mode = '', ''
+    for line in log.splitlines():
+        atmosphere = ATMOSPHERE.search(line)
+        if atmosphere:
+            map_name, mode = atmosphere.groups()
+        match = COST.search(line)
+        if match:
+            rows.append(dict(map=map_name, mode=mode, **dict(zip(
+                ('add', 'grade', 'zone_cluster_refs', 'mask_bytes', 'build_ms', 'dropped'), match.groups()))))
     write_csv(args.output / 'cost.csv', rows)
     if args.timing:
         manifest = json.loads((args.run / 'manifest.json').read_text())
