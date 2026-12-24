@@ -185,6 +185,7 @@ typedef struct traceWork_s {
 
 	vec3_t		modelOrigin;// origin of the model tracing through
 	int			contents;	// ored contents of the model tracing through
+	const cbrush_t *beamMount; // exact world brush, only for the optical trace
 	qboolean	isPoint;	// optimized case
 	sphere_t	sphere;		// sphere for oriendted capsule collision
 

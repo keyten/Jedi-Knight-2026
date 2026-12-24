@@ -542,8 +542,8 @@ void CM_TraceToLeaf( traceWork_t *tw, cLeaf_t *leaf, clipMap_t *local ) {
 		brushnum = local->leafbrushes[leaf->firstLeafBrush+k];
 
 		b = &local->brushes[brushnum];
-		if ( b->checkcount == local->checkcount ) {
-			continue;	// already checked this brush in another leaf
+		if ( b->checkcount == local->checkcount || b == tw->beamMount ) {
+			continue;
 		}
 		b->checkcount = local->checkcount;
 
@@ -749,9 +749,9 @@ void CM_CalcExtents(const vec3_t start, const vec3_t end, const traceWork_t *tw,
 CM_BoxTrace
 ==================
 */
-void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
-						  const vec3_t mins, const vec3_t maxs,
-						  clipHandle_t model, int brushmask) {
+static void CM_BoxTraceInternal(trace_t *results, const vec3_t start, const vec3_t end,
+	const vec3_t mins, const vec3_t maxs, clipHandle_t model, int brushmask, const cbrush_t *beamMount)
+{
 	int			i;
 	traceWork_t	tw;
 	vec3_t		offset;
@@ -783,6 +783,7 @@ void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
 
 	// set basic parms
 	tw.contents = brushmask;
+	tw.beamMount = beamMount;
 
 	// adjust so that mins and maxs are always symetric, which
 	// avoids some complications with plane expanding of rotated
@@ -889,6 +890,58 @@ void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
 	*results = tw.trace;
 }
 
+
+void CM_BoxTrace(trace_t *results, const vec3_t start, const vec3_t end,
+	const vec3_t mins, const vec3_t maxs, clipHandle_t model, int brushmask)
+{
+	CM_BoxTraceInternal(results, start, end, mins, maxs, model, brushmask, nullptr);
+}
+
+bool CM_TraceBeamMount(trace_t *trace, const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit)
+{
+	if (!cmg.numNodes || brushIndex < 0 || brushIndex >= cmg.numBrushes)
+		return false;
+	const auto &brush = cmg.brushes[brushIndex];
+	const auto &shader = cmg.shaders[brush.shaderNum];
+	if (!(brush.contents & CONTENTS_SOLID) || !(shader.surfaceFlags & SURF_NODRAW) ||
+		Q_stricmp(shader.shader, "textures/system/physics_clip"))
+		return false;
+
+	// Only a brush in the world BSP at the actual transformed mouth qualifies.
+	const auto &leaf = cmg.leafs[CM_PointLeafnum(mouth)];
+	bool inLeaf = false;
+	for (int i = 0; i < leaf.numLeafBrushes; ++i)
+		if (cmg.leafbrushes[leaf.firstLeafBrush + i] == brushIndex)
+		{
+			inLeaf = true;
+			break;
+		}
+	if (!inLeaf)
+		return false;
+
+	// Clip the ray to the convex mount. Advance past the exit plane by the
+	// collision epsilon so grazing samples have an unambiguous outside point.
+	vec3_t delta;
+	VectorSubtract(tip, mouth, delta);
+	float leave = 1.f;
+	for (int i = 0; i < brush.numsides; ++i)
+	{
+		const auto &plane = *brush.sides[i].plane;
+		const float inside = plane.dist - DotProduct(mouth, plane.normal);
+		if (inside < 0.f)
+			return false;
+		const float outward = DotProduct(delta, plane.normal);
+		if (outward > 0.f)
+			leave = Q_min(leave, (inside + float(SURFACE_CLIP_EPSILON)) / outward);
+	}
+	if (leave >= 1.f || leave * VectorLength(delta) > 8.f)
+		return false;
+	*exit = leave;
+	// A convex brush cannot be entered again after this exit. Every other
+	// brush and patch is traced from the original mouth, including the prefix.
+	CM_BoxTraceInternal(trace, mouth, tip, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, &brush);
+	return true;
+}
 
 /*
 ==================

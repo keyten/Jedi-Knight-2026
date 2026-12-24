@@ -835,7 +835,10 @@ passEntityNum and entities owned by passEntityNum are explicitly not checked.
 /*
 Ghoul2 Insert Start
 */
-void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, const int passEntityNum, const int contentmask, const EG2_Collision eG2TraceType, const int useLod ) {
+static bool SV_TraceInternal(trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs,
+	const vec3_t end, int passEntityNum, int contentmask, EG2_Collision eG2TraceType, int useLod,
+	int beamMount, float *mountExit)
+{
 /*
 Ghoul2 Insert End
 */
@@ -866,13 +869,15 @@ Ghoul2 Insert End
 	//doors, etc.  This prevents us from being able to shorten the trace so that we can
 	//ignore all ents past this endpoint... perhaps need to check the entityNum in this
 	//BoxTrace or have it not clip against entity brushes here.
-	CM_BoxTrace( &clip.trace, start, end, mins, maxs, 0, contentmask );
+	if (beamMount < 0)
+		CM_BoxTrace(&clip.trace, start, end, mins, maxs, 0, contentmask);
+	else if (!CM_TraceBeamMount(&clip.trace, start, end, beamMount, mountExit))
+		return false;
 	clip.trace.entityNum = clip.trace.fraction != 1.0 ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 	if ( clip.trace.fraction == 0 )
 	{// blocked immediately by the world
 		*results = clip.trace;
-//		goto addtime;
-		return;
+		return true;
 	}
 
 	clip.contentmask = contentmask;
@@ -937,15 +942,57 @@ Ghoul2 Insert End
 	clip.trace.fraction *= world_frac;
 	*results = clip.trace;
 
-/*
-addtime:
-	endMS = Sys_Milliseconds ();
-
-	timeInTrace += endMS - startMS;
-*/
+	return true;
 }
 
+void SV_Trace(trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs,
+	const vec3_t end, const int passEntityNum, const int contentmask, const EG2_Collision eG2TraceType,
+	const int useLod)
+{
+	SV_TraceInternal(results, start, mins, maxs, end, passEntityNum, contentmask, eG2TraceType, useLod,
+		-1, nullptr);
+}
 
+bool SV_TraceBeamMount(trace_t *trace, const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit)
+{
+	return brushIndex >= 0 && sv.state == SS_GAME &&
+		SV_TraceInternal(trace, mouth, vec3_origin, vec3_origin, tip, ENTITYNUM_NONE,
+			CONTENTS_SOLID, G2_NOCOLLIDE, 0, brushIndex, exit);
+}
+
+uint64_t SV_BeamSolidRevision(const vec3_t mins, const vec3_t maxs)
+{
+	// Match the server trace margin and include solid entities even when they
+	// were not submitted to the renderer this frame.
+	gentity_t *entities[MAX_GENTITIES];
+	vec3_t lo, hi;
+	for (int i = 0; i < 3; ++i)
+	{
+		lo[i] = mins[i] - 1.f;
+		hi[i] = maxs[i] + 1.f;
+	}
+	const int count = SV_AreaEntities(lo, hi, entities, MAX_GENTITIES);
+	uint64_t revision = 0;
+	auto add = [&](uint32_t value) { revision = (revision ^ value) * 1099511628211ull; };
+	for (int i = 0; i < count; ++i)
+	{
+		const auto &entity = *entities[i];
+		if (!(entity.contents & CONTENTS_SOLID))
+			continue;
+		add(entity.s.number + 1);
+		add(entity.s.modelindex);
+		add(entity.contents);
+		add(entity.bmodel);
+		for (const auto *vector : {entity.currentOrigin, entity.currentAngles, entity.mins, entity.maxs})
+			for (int component = 0; component < 3; ++component)
+			{
+				uint32_t bits;
+				memcpy(&bits, vector + component, sizeof(bits));
+				add(bits);
+			}
+	}
+	return revision;
+}
 
 /*
 =============

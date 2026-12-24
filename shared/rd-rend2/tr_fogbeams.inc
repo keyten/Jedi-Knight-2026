@@ -28,11 +28,19 @@ struct BeamPlacement {
 	std::string model;
 	BeamPoint origin;
 };
+struct BeamRayStats {
+	int startSolid = 0, open = 0, clear = 0;
+};
 struct BeamReport {
 	const BeamShape *shape;
 	int entity;
 	std::string id;
 	const char *reason;
+	BeamRayStats original{}, visible{};
+	int mountBrush = -1;
+	float mountExit = 0.f;
+	const char *mountResult = nullptr;
+	bool sampled = false;
 };
 struct BeamHull {
 	std::array<BeamPlane, BeamTexels> texels;
@@ -53,7 +61,11 @@ struct BeamShadow {
 	std::array<BeamPlane, 6> rim;
 	std::array<BeamPlane, BeamShadowSize * BeamShadowSize / 4> depth;
 	uint64_t occluders = 0;
-	float start = 0.f;
+	float start = 0.f, mountExit = 0.f;
+	int mountBrush = -1;
+	const char *mountResult = nullptr;
+	BeamRayStats original{}, visible{};
+	bool usable = false;
 };
 struct BeamBrush {
 	BeamPoint center;
@@ -61,7 +73,9 @@ struct BeamBrush {
 	uint64_t revision;
 };
 
-cvar_t *beamDust, *beamHideOnly;
+cvar_t *beamDust, *beamHideOnly, *beamMountExit;
+refBeamMountImport_t beamMountImports{};
+int beamMountModeRevision = -1;
 bool beamLibraryRead;
 const char *beamLibraryStatus = "not loaded";
 std::map<std::string, BeamAsset> beamAssets;
@@ -505,56 +519,181 @@ void BeamClearTaspir2Mount(BeamChoice &choice, const trRefdef_t *refdef, const L
 	choice.shadowStart = mountClearance / length;
 }
 
-bool BeamVisibility(BeamChoice &choice)
+int BeamMountBrush(const BeamChoice &choice, const trRefdef_t *refdef, const LightScene::View &scene)
+{
+	if (!beamMountExit->integer || !beamMountImports.trace || !beamMountImports.solidRevision ||
+		choice.slot == REFENTITYNUM_WORLD || scene->world.map != "hoth2" ||
+		scene->world.bspSha256 != "3fc5d0a469c7246d09cb9d0be4500fc0f9a5923ca9a23fdee51aba9eceb3f71d" ||
+		choice.source->origin.model != "models/map_objects/cairn/floorlight.md3" ||
+		(choice.shape->surface != 5 && choice.shape->surface != 6))
+		return -1;
+	struct Mount { int entity, brush; vec3_t origin; float yaw; };
+	static constexpr Mount mounts[] = {
+		{1233, 11336, {-3752, -3408, 1000}, 135},
+		{1234, 11339, {-5370, -3564, 1000}, 225},
+		{1235, 11341, {-4704, 8, 956}, 315},
+		{432, 11345, {5664, -2020, 928}, 180},
+	};
+	for (const auto &mount : mounts)
+	{
+		if (choice.entity != mount.entity)
+			continue;
+		const auto &entity = refdef->entities[choice.slot].e;
+		if (!(entity.renderfx & RF_STATIC_MODEL) || DistanceSquared(entity.origin, mount.origin) > .0001f)
+			return -1;
+		vec3_t angles = {0, mount.yaw, 0}, axes[3];
+		AnglesToAxis(angles, axes);
+		for (int i = 0; i < 3; ++i)
+			if (DistanceSquared(entity.axis[i], axes[i]) > .000001f)
+				return -1;
+		const auto asset = beamAssets.find(choice.source->origin.model);
+		if (asset == beamAssets.end() ||
+			asset->second.hash != "d110c6f9019f24c41cd647a81eb0b1fda7b7a1cfc5cf879931ad8a4809f7be7f" ||
+			choice.source->id != "model-" + std::to_string(mount.entity) +
+				(choice.shape->surface == 5 ? "-0" : "-1"))
+			return -1;
+		return mount.brush;
+	}
+	return -1;
+}
+
+using BeamDepths = decltype(BeamShadow::depth);
+
+bool BeamUsable(const BeamDepths &depths, float start)
+{
+	auto depth = [&](int x, int y) {
+		const int i = y * BeamShadowSize + x;
+		return depths[i/4][i%4];
+	};
+	for (int y = 0; y + 1 < BeamShadowSize; ++y)
+		for (int x = 0; x + 1 < BeamShadowSize; ++x)
+			if (Q_min(Q_min(depth(x, y), depth(x+1, y)),
+				Q_min(depth(x, y+1), depth(x+1, y+1))) > Q_max(.05f, start))
+				return true;
+	return false;
+}
+
+void BeamCountRay(BeamRayStats &stats, const trace_t &trace, float depth)
+{
+	stats.startSolid += trace.startsolid != qfalse;
+	stats.open += depth > .05f;
+	stats.clear += !trace.startsolid && trace.fraction == 1.f;
+}
+
+void BeamTryMountExit(BeamShadow &shadow, const BeamPlane *rim)
+{
+	if (shadow.mountBrush < 0 || shadow.usable || shadow.original.startSolid != BeamShadowSize * BeamShadowSize)
+		return;
+	BeamDepths corrected;
+	BeamRayStats stats{};
+	float exit = 0.f, firstHit = 1.f;
+	for (int y = 0; y < BeamShadowSize; ++y)
+		for (int x = 0; x < BeamShadowSize; ++x)
+		{
+			const float u = float(x) / (BeamShadowSize-1), v = float(y) / (BeamShadowSize-1);
+			vec3_t mouth, tip;
+			BeamVertex(rim, u, v, mouth);
+			BeamVertex(rim + 3, u, v, tip);
+			trace_t trace{};
+			float rayExit;
+			shadow.mountResult = "mouth or exit differs from audited mount";
+			if (!beamMountImports.trace(&trace, mouth, tip, shadow.mountBrush, &rayExit))
+				return;
+			shadow.mountResult = "another solid overlaps mount exit";
+			if (trace.startsolid)
+				return;
+			const int i = y * BeamShadowSize + x;
+			corrected[i/4][i%4] = trace.fraction;
+			BeamCountRay(stats, trace, trace.fraction);
+			exit = Q_max(exit, rayExit);
+			firstHit = Q_min(firstHit, trace.fraction);
+		}
+	// Start after every exit. Keep the original shell if the new start
+	// would cross any other hit, even on a single sample.
+	if (firstHit <= exit)
+		return;
+	shadow.mountResult = "cleared verified mount";
+	shadow.mountExit = exit;
+	shadow.visible = stats;
+	shadow.depth = corrected;
+	shadow.usable = BeamUsable(shadow.depth, exit);
+}
+
+bool BeamVisibility(BeamChoice &choice, int mountBrush, BeamReport &report)
 {
 	const auto key = std::make_pair(choice.entity, choice.shape->surface);
 	const auto *rim = choice.hull.texels.data() + BeamPlanes;
 	auto &shadow = beamShadows[key];
 	uint64_t occluders = 0;
-	for (const auto &brush : beamBrushes)
+	if (mountBrush >= 0)
 	{
-		const float radius = brush.radius + choice.hull.radius;
-		if (DistanceSquared(brush.center.data(), choice.hull.center.data()) < radius * radius)
-			occluders = (occluders ^ brush.revision) * 1099511628211ull;
+		vec3_t mins, maxs;
+		ClearBounds(mins, maxs);
+		// The shadow grid uses parallelograms even for warped authored rims.
+		// Bound its actual rays, including the reconstructed fourth corners.
+		for (int end = 0; end < 2; ++end)
+			for (int corner = 0; corner < 4; ++corner)
+			{
+				vec3_t point;
+				BeamVertex(rim + 3 * end, float(corner & 1), float(corner >> 1), point);
+				AddPointToBounds(point, mins, maxs);
+			}
+		occluders = beamMountImports.solidRevision(mins, maxs);
 	}
+	else
+		for (const auto &brush : beamBrushes)
+		{
+			const float radius = brush.radius + choice.hull.radius;
+			if (DistanceSquared(brush.center.data(), choice.hull.center.data()) < radius * radius)
+				occluders = (occluders ^ brush.revision) * 1099511628211ull;
+		}
 	if (shadow.start != choice.shadowStart || shadow.occluders != occluders ||
-		!std::equal(rim, rim + 6, shadow.rim.begin()))
+		shadow.mountBrush != mountBrush || !std::equal(rim, rim + 6, shadow.rim.begin()))
 	{
 		++beamShadowBuilds;
 		shadow.occluders = occluders;
 		shadow.start = choice.shadowStart;
+		shadow.mountBrush = mountBrush;
+		shadow.mountExit = 0.f;
+		shadow.mountResult = nullptr;
+		shadow.original = {};
 		std::copy_n(rim, 6, shadow.rim.begin());
 		for (int y = 0; y < BeamShadowSize; ++y)
 			for (int x = 0; x < BeamShadowSize; ++x)
 			{
 				const float u = float(x) / (BeamShadowSize-1), v = float(y) / (BeamShadowSize-1);
-				vec3_t mouth, tip, start;
+				vec3_t mouth, tip, start, delta;
 				BeamVertex(rim, u, v, mouth);
 				BeamVertex(rim + 3, u, v, tip);
-				// Start at the open mouth or at the verified external lens.
-				vec3_t delta;
 				VectorSubtract(tip, mouth, delta);
 				VectorMA(mouth, choice.shadowStart, delta, start);
 				trace_t trace{};
 				ri.SV_Trace(&trace, start, vec3_origin, vec3_origin, tip, ENTITYNUM_NONE,
 					CONTENTS_SOLID, G2_NOCOLLIDE, 0);
 				const int i = y * BeamShadowSize + x;
-				shadow.depth[i/4][i%4] = trace.startsolid ? 0.f :
+				const float depth = trace.startsolid ? 0.f :
 					choice.shadowStart + (1.f - choice.shadowStart) * trace.fraction;
+				shadow.depth[i/4][i%4] = depth;
+				BeamCountRay(shadow.original, trace, depth);
 			}
+		shadow.visible = shadow.original;
+		shadow.usable = BeamUsable(shadow.depth, 0.f);
+		BeamTryMountExit(shadow, rim);
 	}
-	std::copy(shadow.depth.begin(), shadow.depth.end(),
-		choice.hull.texels.begin() + BeamPlanes + 6);
-	auto depth = [&](int x, int y) {
-		const int i = y * BeamShadowSize + x;
-		return shadow.depth[i/4][i%4];
-	};
-	for (int y = 0; y + 1 < BeamShadowSize; ++y)
-		for (int x = 0; x + 1 < BeamShadowSize; ++x)
-			if (Q_min(Q_min(depth(x, y), depth(x+1, y)),
-				Q_min(depth(x, y+1), depth(x+1, y+1))) > .05f)
-				return true;
-	return false;
+	report.sampled = true;
+	report.original = shadow.original;
+	report.visible = shadow.visible;
+	report.mountBrush = mountBrush;
+	report.mountExit = shadow.mountExit;
+	report.mountResult = shadow.mountResult;
+	if (!shadow.usable)
+	{
+		report.reason = shadow.original.startSolid ? "solid at beam mouth" : "no open beam footprint";
+		return false;
+	}
+	choice.shadowStart = Q_max(choice.shadowStart, shadow.mountExit);
+	std::copy(shadow.depth.begin(), shadow.depth.end(), choice.hull.texels.begin() + BeamPlanes + 6);
+	return true;
 }
 
 void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_t *shader,
@@ -650,6 +789,11 @@ void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_
 	report.reason = "candidate";
 	beamCandidates.push_back(std::move(choice));
 }
+}
+
+extern "C" Q_EXPORT void SetRefBeamMountImportsV1(const refBeamMountImport_t &imports)
+{
+	beamMountImports = imports;
 }
 
 void R_FogBeamLoadMD3(const char *path, const mdvModel_t *model)
@@ -779,6 +923,11 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 	const vec4_t heightFog, float heightTop)
 {
 	BeamResetView();
+	if (beamMountModeRevision != beamMountExit->modificationCount)
+	{
+		beamMountModeRevision = beamMountExit->modificationCount;
+		beamShadows.clear();
+	}
 	if (R_FogMixGain(FogInputModelBeams) <= 0.f || beamWorld != tr.world ||
 		view->isPortal || R_CompareSplit(RC_VOLUMETRICFOG) || r_spotLightDebug->integer >= 3 ||
 		r_volumetricFogDebug->integer != 0)
@@ -873,9 +1022,8 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 		if (!R_VolumetricLightRange(view, projection, &bounds, qfalse, tile, x, y, &range) ||
 			!BeamTightenRange(choice.hull, view, projection, tile, x, y, range))
 			continue;
-		report.reason = "solid at beam mouth";
 		BeamClearTaspir2Mount(choice, refdef, scene);
-		if (!BeamVisibility(choice))
+		if (!BeamVisibility(choice, BeamMountBrush(choice, refdef, scene), report))
 			continue;
 		choice.hull.texels[BeamPlanes][3] = beamDust->value;
 		choice.hull.texels[BeamPlanes + 1][3] = scene->worldUnitsPerMeter;
@@ -891,10 +1039,20 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 	beamFrame = backEndData->realFrameNumber;
 	beamHistory = scene ? unsigned(scene->generation) : 0;
 	for (const auto &choice : beamChosen)
+	{
 		beamHistory = (beamHistory ^ unsigned(choice.entity + 2) ^
 			unsigned(choice.shape->surface + 1) * 31337u) * 16777619u;
+		const auto &report = beamReports[choice.report];
+		if (report.mountExit > 0.f)
+		{
+			uint32_t exitBits;
+			Com_Memcpy(&exitBits, &report.mountExit, sizeof(exitBits));
+			beamHistory = (beamHistory ^ exitBits) * 16777619u;
+		}
+	}
 	beamHistory = (beamHistory ^ unsigned(beamDust->modificationCount) ^
 		unsigned(beamHideOnly->modificationCount) * 31337u) * 16777619u;
+	beamHistory = (beamHistory ^ unsigned(beamMountModeRevision)) * 16777619u;
 	beamMsec = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - start).count();
 }
@@ -952,10 +1110,18 @@ void BeamStatus()
 	if (!live)
 		return;
 	for (const auto &report : beamReports)
+	{
 		ri.Printf(PRINT_ALL, "Fog beam %s entity=%d surface=%d id=%s: %s\n",
 			!strcmp(report.reason, "uploaded") ? "replaced" :
 			!strcmp(report.reason, "hidden control") ? "matched" : "fallback",
 			report.entity, report.shape->surface, report.id.empty() ? "-" : report.id.c_str(), report.reason);
+		if (report.sampled)
+			ri.Printf(PRINT_ALL, "Fog beam rays id=%s original(solid/open/clear)=%d/%d/%d "
+				"visible=%d/%d/%d mount=%d exit=%.5f %s\n",
+				report.id.c_str(), report.original.startSolid, report.original.open, report.original.clear,
+				report.visible.startSolid, report.visible.open, report.visible.clear, report.mountBrush,
+				report.mountExit, report.mountResult ? report.mountResult : "-");
+	}
 }
 
 void BeamRegister(cvar_t *(*get)(const char *, const char *, int, const char *))
@@ -965,6 +1131,9 @@ void BeamRegister(cvar_t *(*get)(const char *, const char *, int, const char *))
 	beamHideOnly = get("r_vfogModelBeamHideOnly", "0", CVAR_CHEAT,
 		"Diagnostic: hide eligible beam shells without injecting their replacement");
 	R_CvarRange(beamHideOnly, 0, 1, qtrue);
+	beamMountExit = get("r_vfogModelBeamMountExit", "0", 0,
+		"Allow beams to exit their audited Hoth2 fixture clips (SP, 0 off)");
+	R_CvarRange(beamMountExit, 0, 1, qtrue);
 	ri.Cmd_AddCommand("r_vfogBeamStatus", BeamStatus);
 }
 
