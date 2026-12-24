@@ -1215,13 +1215,16 @@ float FroxelRectangleSolidAngle(in vec3 delta, in vec3 right, in vec3 up)
 	return FroxelTriangleSolidAngle(a, b, c) + FroxelTriangleSolidAngle(a, c, d);
 }
 
-float FroxelRectangleShadow(in vec3 L, in float farPlane, in int cube)
+float FroxelRectangleShadow(in vec3 L, in float raySq, in float farPlane, in int cube, in int dynamicCube)
 {
-	float dist = max(length(L), 1e-4);
+	float dist = max(sqrt(raySq), 1e-4);
 	vec3 biased = L - L / dist * min(2.0 + 0.02 * dist, 0.5 * dist);
 	vec3 coord = FroxelSampleCube(normalize(biased));
-	return texture(u_LtcShadowMap, vec4(coord.xy, coord.z + float(cube * 6),
-		FroxelLightDepth(biased, farPlane)));
+	float depth = FroxelLightDepth(biased, farPlane);
+	float visibility = texture(u_LtcShadowMap, vec4(coord.xy, coord.z + float(cube * 6), depth));
+	if (dynamicCube >= 0)
+		visibility = min(visibility, texture(u_LtcShadowMap, vec4(coord.xy, coord.z + float(dynamicCube * 6), depth)));
+	return visibility;
 }
 
 vec3 FroxelRectangleRay(in vec3 center, in vec3 right, in vec3 up, in int tap)
@@ -1431,7 +1434,8 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
 			if (accent)
 				solidAngle *= accentFade;
-			bool phaseOnly = !geometryShadowed && !mediaShadowed && !liquidPath;
+			bool directQuadrature = !mediaShadowed && !liquidPath;
+			bool phaseOnly = !geometryShadowed && directQuadrature;
 			float spread = 1.0;
 			if (phaseOnly && u_FroxelMultiScatter2.w > 0.5)
 			{
@@ -1461,18 +1465,32 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				float safeSq = max(raySq, 1e-4);
 				float weight = abs(dot(normal, normalize(ray))) / safeSq;
 				totalWeight += weight;
-				tapWeights[k] = weight;
-				if (phaseOnly)
-					weightedPhase += weight * FroxelPhases(g, dot(ray * inversesqrt(safeSq), viewDir));
+				if (directQuadrature)
+				{
+					float visibility = 1.0;
+					if (geometryShadowed)
+					{
+						int dynamicCube = physical.z >= 0.0 ? int(physical.z) + k : -1;
+						visibility = FroxelRectangleShadow(ray, raySq, physical.w, shadowLayer * 4 + k, dynamicCube);
+						if (visibility <= 0.0)
+							continue;
+					}
+					vec3 dir = phaseOnly ? ray * inversesqrt(safeSq) : ray / sqrt(safeSq);
+					weightedPhase += (weight * visibility) * FroxelPhases(g, dot(dir, viewDir));
+				}
+				else
+					tapWeights[k] = weight;
 			}
 			rectangleScale = solidAngle / max(totalWeight, 1e-20);
-			if (phaseOnly)
+			if (directQuadrature)
 			{
+				// Normalize once after accumulating the four visible phase samples.
 				vec4 phase = weightedPhase * rectangleScale;
 				light0 += colorLayer.rgb * phase.x;
 				light1 += colorLayer.rgb * phase.y;
 				light2 += colorLayer.rgb * phase.z;
-				lightGlobal += colorLayer.rgb * phase.w;
+				if (!accent)
+					lightGlobal += colorLayer.rgb * phase.w;
 				continue;
 			}
 		}
@@ -1486,7 +1504,8 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			if (lineLight)
 				source += spot.xyz * clamp(dot(p - source, spot.xyz), -spot2.x, spot2.x);
 			vec3 L = rectangle ? FroxelRectangleRay(centerRay, tapRight, tapUp, sampleIndex) : source - p;
-			float sqrDist = max(dot(L, L), 1e-4);
+			float raySq = dot(L, L);
+			float sqrDist = max(raySq, 1e-4);
 			float attenuation;
 			if (rectangle)
 				attenuation = rectangleScale * tapWeights[sampleIndex];
@@ -1553,9 +1572,8 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			{
 				if (rectangle)
 				{
-					shadow = FroxelRectangleShadow(L, physical.w, shadowLayer * 4 + sampleIndex);
-					if (physical.z >= 0.0)
-						shadow = min(shadow, FroxelRectangleShadow(L, physical.w, int(physical.z) + sampleIndex));
+					int dynamicCube = physical.z >= 0.0 ? int(physical.z) + sampleIndex : -1;
+					shadow = FroxelRectangleShadow(L, raySq, physical.w, shadowLayer * 4 + sampleIndex, dynamicCube);
 				}
 				else if (lineLight)
 				{
