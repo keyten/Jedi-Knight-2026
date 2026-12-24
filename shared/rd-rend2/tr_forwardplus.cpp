@@ -73,7 +73,7 @@ slot from the light data instead of assuming slot == light index.
 
 #define FPLUS_LIGHT_TEXELS		5	// must match lightall.glsl
 #define FPLUS_MAX_VIEWS			ARRAY_LEN(tr.cameraUboOffsets)
-#define FPLUS_LIGHT_CAPACITY	(MAX_SCENES * MAX_RENDER_DLIGHTS * FPLUS_LIGHT_TEXELS)
+#define FPLUS_LIGHT_CAPACITY	(MAX_SCENES * MAX_RENDER_DLIGHTS * (FPLUS_LIGHT_TEXELS + 1))
 #define FPLUS_GRID_CAPACITY		(1 << 19)	// clusters per frame (all scenes / views)
 #define FPLUS_INDEX_CAPACITY	(1 << 21)	// light indexes per frame
 #define FPLUS_STATS_FRAMES		64
@@ -90,6 +90,7 @@ enum
 struct fplusView_t
 {
 	qboolean enabled;
+	int rainParams; // -1: no eligible fixture, 0: pilot, positive: library texels
 	int grid[4];
 	vec4_t params;
 	vec4_t params2;
@@ -1350,19 +1351,30 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 	}
 
 	// light data of the scene, shared by its views
-	vec4_t lightData[MAX_RENDER_DLIGHTS * FPLUS_LIGHT_TEXELS];
+	vec4_t lightData[MAX_RENDER_DLIGHTS * (FPLUS_LIGHT_TEXELS + 1)];
+	const int surfaceTexels = s_fp.numLights * FPLUS_LIGHT_TEXELS;
+	vec4_t *rainData = lightData + surfaceTexels;
 	const qboolean cookiesActive = R_LightCookiesActive();
 	const bool motionTrace = R_LightSceneMotionTraceEnabled();
-	const bool rainPilot = r_rainLightScene && r_rainLightScene->integer &&
-		r_rainDynamicLighting->integer && !(refdef->rdflags & RDF_NOWORLDMODEL);
-	const auto rainScene = rainPilot ? R_LightSceneSnapshot() : LightScene::View{};
-	const bool traceRain = rainPilot && r_speeds->integer == 100 &&
-		frame->currentScene == 0 && tr.frameCount % 60 == 0;
+	const bool worldRainLighting = r_rainDynamicLighting->integer && !(refdef->rdflags & RDF_NOWORLDMODEL);
+	const bool libraryMode = r_rainLightSceneLibrary && r_rainLightSceneLibrary->integer;
+	const bool rainPilot = worldRainLighting && !libraryMode && r_rainLightScene && r_rainLightScene->integer;
+	const bool rainLibrary = worldRainLighting && libraryMode && R_IsRaining();
+	const auto rainScene = (rainPilot || rainLibrary) ? R_LightSceneSnapshot() : LightScene::View{};
+	const auto *library = rainLibrary ? R_LocalRainFixtureLibrary(rainScene) : nullptr;
+	const bool traceRain = (rainPilot || (rainLibrary && R_RainLightingStatsEnabled())) &&
+		r_speeds->integer == 100 && frame->currentScene == 0 && tr.frameCount % 60 == 0;
+	const bool matchLibrary = library && !library->entries.empty();
+	const bool traceLibrary = traceRain && matchLibrary;
+	std::vector<const char *> libraryStatus;
+	if (traceLibrary)
+		libraryStatus.resize(library->entries.size());
+	bool hasRainFixture = false;
 	const LightScenePilot *rainPilots[ARRAY_LEN(lightScenePilots)];
 	const LightScene::Source *rainSources[ARRAY_LEN(lightScenePilots)];
 	const char *rainStatus[ARRAY_LEN(lightScenePilots)];
 	int rainCount = 0;
-	if (rainScene)
+	if (rainPilot && rainScene)
 	{
 		for (const auto &pilot : lightScenePilots)
 		{
@@ -1407,25 +1419,48 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 				dl->areaType == DLIGHT_RECT ? (float)dl->areaShadowSlot : (float)s_fp.shadowSlot[i],
 				float(dl->areaFlags & ~(FogFxLight | FogPlacedLight)), dl->halfWidth, dl->halfHeight);
 
-		if (rainCount && (dl->areaFlags & LS_LOCAL))
+		if ((rainCount || matchLibrary) && (dl->areaFlags & LS_LOCAL))
 		{
 			const auto *source = R_LocalFogSource(rainScene, *dl);
-			const auto end = rainSources + rainCount;
-			const auto match = source ? std::find(rainSources, end, source) : end;
-			if (match != end)
+			int entryIndex = -1;
+			if (source && matchLibrary)
+				entryIndex = library->bySource[source - rainScene->sources.data()];
+			else if (source && rainCount)
 			{
-				const int pilotIndex = int(match - rainSources);
-				// In particular, a local spot has no independent scene shadow.
-				// Never use a point or cone in place of an authored mask or 27K shape.
+				const auto end = rainSources + rainCount;
+				const auto match = std::find(rainSources, end, source);
+				if (match != end)
+					entryIndex = int(match - rainSources);
+			}
+			if (entryIndex >= 0)
+			{
+				const char *status;
 				if (dl->areaType != DLIGHT_RECT || !source->cookiePath.empty())
-					rainStatus[pilotIndex] = "unsupported shape or mask";
+					status = "unsupported shape or mask";
 				else if (!tr.ltcShadowArrayImage || dl->areaShadowSlot < 0 || dl->noShadow)
-					rainStatus[pilotIndex] = "no resident world shadow";
+					status = "no resident world shadow";
 				else
 				{
 					t[9] = float(int(t[9]) | WEATHER_LIGHTSCENE_RECT);
-					rainStatus[pilotIndex] = "eligible in Forward+ buffer";
+					if (matchLibrary && !hasRainFixture)
+						Com_Memset(rainData, 0, s_fp.numLights * sizeof(*rainData));
+					hasRainFixture = true;
+					status = "eligible in Forward+ buffer";
+					if (matchLibrary)
+					{
+						const auto &entry = library->entries[entryIndex];
+						const float reach = Q_min(entry.reach, dl->radius - dl->areaHalfDiagonal);
+						const float outerRadius = reach + dl->areaHalfDiagonal;
+						VectorSet4(rainData[i], reach, entry.weight, outerRadius * outerRadius, 0.0f);
+					}
 				}
+				if (matchLibrary)
+				{
+					if (traceLibrary)
+						libraryStatus[entryIndex] = status;
+				}
+				else
+					rainStatus[entryIndex] = status;
 			}
 		}
 		if ( dl->areaType != DLIGHT_POINT )
@@ -1447,13 +1482,32 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 				(float)(R_RtShadowsLightChannel(i) + 1), R_PackDynamicFxFlags(dl->areaFlags));
 		}
 	}
+	// The weather-only data is appended to this scene in the same upload.
+	// Surface and cluster shaders keep their original five-texel records.
+	const bool uploadRain = hasRainFixture && matchLibrary;
 	const int lightBase = RB_ForwardPlusUpload(fb, FPLUS_BUFFER_LIGHTS, lightData,
-		s_fp.numLights * FPLUS_LIGHT_TEXELS);
+		surfaceTexels + (uploadRain ? s_fp.numLights : 0));
+	int rainParams = -1;
+	if (hasRainFixture && lightBase >= 0)
+		rainParams = uploadRain ? lightBase + surfaceTexels : 0;
 	if (traceRain)
+	{
 		for (int i = 0; i < rainCount; ++i)
 			ri.Printf(PRINT_ALL, "Rain LightScene %s/%s: %s (frame %d, %d scene lights)\n",
 				rainPilots[i]->map, rainPilots[i]->id,
 				lightBase < 0 ? "Forward+ upload unavailable" : rainStatus[i], tr.frameCount, s_fp.numLights);
+		if (traceLibrary)
+			for (size_t i = 0; i < library->entries.size(); ++i)
+			{
+				const auto &entry = library->entries[i];
+				const char *status = entry.rejection ? entry.rejection : libraryStatus[i];
+				if (!status)
+					status = R_LocalRainFixtureStatus(rainScene, entry.source);
+				ri.Printf(PRINT_ALL, "Rain library %s/%s: %s (frame %d, %d scene lights)\n",
+					rainScene->world.map.c_str(), entry.id.c_str(),
+					lightBase < 0 ? "Forward+ upload unavailable" : status, tr.frameCount, s_fp.numLights);
+			}
+	}
 	if ( lightBase < 0 )
 		return;
 
@@ -1474,6 +1528,7 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 
 		RB_ForwardPlusBuildView(fb, view, refdef, lightBase,
 			(qboolean)(mainScene && view->viewParmType == VPT_MAIN));
+		s_fp.views[view->currentViewParm].rainParams = rainParams;
 	}
 
 	if ( mainScene )
@@ -1503,6 +1558,11 @@ qboolean RB_ForwardPlusViewEnabled( int viewParm )
 	if ( !s_fp.active || viewParm < 0 || viewParm >= (int)FPLUS_MAX_VIEWS )
 		return qfalse;
 	return s_fp.views[viewParm].enabled;
+}
+
+int RB_ForwardPlusRainParams(int viewParm)
+{
+	return RB_ForwardPlusViewEnabled(viewParm) ? s_fp.views[viewParm].rainParams : -1;
 }
 
 void RB_ForwardPlusBindTextures( SamplerBindingsWriter& samplers )
