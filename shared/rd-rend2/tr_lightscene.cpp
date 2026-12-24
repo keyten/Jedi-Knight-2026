@@ -166,18 +166,21 @@ void report()
 }
 } // namespace
 
-LightScene::FogAccentLibrary R_ReadFogAccentLibrary(const LightScene::Snapshot &scene, std::string &status)
+static LightScene::FixtureLibrary ReadFixtureLibrary(const LightScene::Snapshot &scene,
+	std::string &status, bool rain)
 {
-	const std::string path = "lighting/accents/" + scene.world.map + ".json";
+	const char *label = rain ? "Rain fixture" : "Fog accent";
+	const std::string path = (rain ? "lighting/rain/" : "lighting/accents/") + scene.world.map + ".json";
 	try
 	{
-		const auto bytes = readFile(path, LightScene::MaxFogAccentBytes, true);
+		const auto bytes = readFile(path, LightScene::MaxFixtureLibraryBytes, true);
 		if (!bytes.empty())
 		{
-			auto library = LightScene::DecodeFogAccents(scene, bytes.data(), bytes.size());
+			auto library = rain ? LightScene::DecodeRainFixtures(scene, bytes.data(), bytes.size()) :
+				LightScene::DecodeFogAccents(scene, bytes.data(), bytes.size());
 			status = library.entries.empty() ? "empty" : "loaded";
-			ri.Printf(PRINT_ALL, "Fog accent library %s: %s (%d entries)\n",
-				path.c_str(), status.c_str(), int(library.entries.size()));
+			ri.Printf(PRINT_ALL, "%s library %s: %s (%d entries)\n",
+				label, path.c_str(), status.c_str(), int(library.entries.size()));
 			return library;
 		}
 		status = "file missing";
@@ -186,8 +189,18 @@ LightScene::FogAccentLibrary R_ReadFogAccentLibrary(const LightScene::Snapshot &
 	{
 		status = e.what();
 	}
-	ri.Printf(PRINT_ALL, "Fog accent library %s: %s\n", path.c_str(), status.c_str());
+	ri.Printf(PRINT_ALL, "%s library %s: %s\n", label, path.c_str(), status.c_str());
 	return {};
+}
+
+LightScene::FogAccentLibrary R_ReadFogAccentLibrary(const LightScene::Snapshot &scene, std::string &status)
+{
+	return ReadFixtureLibrary(scene, status, false);
+}
+
+LightScene::FixtureLibrary R_ReadRainFixtureLibrary(const LightScene::Snapshot &scene, std::string &status)
+{
+	return ReadFixtureLibrary(scene, status, true);
 }
 
 LightScene::View R_LightSceneSnapshot()

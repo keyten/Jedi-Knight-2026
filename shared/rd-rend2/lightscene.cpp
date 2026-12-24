@@ -515,25 +515,26 @@ View Decode(const World &world, uint64_t generation, const char *data, size_t by
 	}
 	return result;
 }
-FogAccentLibrary DecodeFogAccents(const Snapshot &scene, const char *data, size_t bytes)
+static FixtureLibrary DecodeFixtures(const Snapshot &scene, const char *data, size_t bytes, bool rain)
 {
-	require(data && bytes && bytes <= MaxFogAccentBytes, "invalid accent library length");
+	require(data && bytes && bytes <= MaxFixtureLibraryBytes, "invalid fixture library length");
 	yyjson_read_err error{};
 	std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> doc(
 		yyjson_read_opts(const_cast<char *>(data), bytes, YYJSON_READ_NUMBER_AS_RAW,
 			nullptr, &error), yyjson_doc_free);
 	if (!doc) throw std::runtime_error(string("JSON: ") + error.msg + " at byte " + std::to_string(error.pos));
 
-	FogAccentLibrary library;
+	FixtureLibrary library;
+	const char *arrayKey = rain ? "fixtures" : "accents";
 	auto *root = yyjson_doc_get_root(doc.get());
-	object(root, {"version", "map", "sceneSha256", "accents"}, [&](const string &key, yyjson_val *v) {
-		if (key == "version") require(integer(v) == 1, "unsupported accent library version");
-		if (key == "map") require(str(v) == scene.world.map, "accent map mismatch");
-		if (key == "sceneSha256") require(str(v) == scene.sha256, "accent sceneSha256 mismatch");
+	object(root, {"version", "map", "sceneSha256", arrayKey}, [&](const string &key, yyjson_val *v) {
+		if (key == "version") require(integer(v) == 1, "unsupported fixture library version");
+		if (key == "map") require(str(v) == scene.world.map, "fixture map mismatch");
+		if (key == "sceneSha256") require(str(v) == scene.sha256, "fixture sceneSha256 mismatch");
 	});
 
-	auto *rows = yyjson_obj_get(root, "accents");
-	require(yyjson_is_arr(rows) && yyjson_arr_size(rows) <= MaxSources, "invalid accent array");
+	auto *rows = yyjson_obj_get(root, arrayKey);
+	require(yyjson_is_arr(rows) && yyjson_arr_size(rows) <= MaxSources, "invalid fixture array");
 	library.bySource.assign(scene.sources.size(), -1);
 	library.entries.reserve(yyjson_arr_size(rows));
 	Keys ids;
@@ -541,18 +542,18 @@ FogAccentLibrary DecodeFogAccents(const Snapshot &scene, const char *data, size_
 	yyjson_val *row;
 	yyjson_arr_foreach(rows, i, count, row)
 	{
-		FogAccent entry;
+		FixtureEntry entry;
 		object(row, {"id", "weight", "reachWorld"}, [&](const string &key, yyjson_val *v) {
 			if (key == "id") { entry.id = str(v); identifier(entry.id); }
 			if (key == "weight")
 			{
 				const double weight = number(v);
-				require(weight > 0 && weight <= 1, "accent weight outside (0, 1]");
+				require(float(weight) > 0 && weight <= 1, "fixture weight outside (0, 1]");
 				entry.weight = float(weight);
 			}
 			if (key == "reachWorld") entry.reach = positive(v);
 		});
-		require(ids.insert(entry.id).second, "duplicate accent ID");
+		require(ids.insert(entry.id).second, "duplicate fixture ID");
 		const auto found = scene.byId.find(entry.id);
 		if (found == scene.byId.end())
 			entry.rejection = "ID absent from LightScene";
@@ -562,16 +563,28 @@ FogAccentLibrary DecodeFogAccents(const Snapshot &scene, const char *data, size_
 			const auto &s = scene.sources[entry.source];
 			if (s.fogProxy || s.origin.fxEntity >= 0 || !s.origin.effect.empty() || !s.fxBounceEntities.empty())
 				entry.rejection = "excluded proxy or non-emitter";
-			else if (!s.channels[Fog] || s.fogScale <= 0)
+			else if (!rain && (!s.channels[Fog] || s.fogScale <= 0))
 				entry.rejection = "no Fog channel or zero fogScale";
+			else if (rain && !s.cookiePath.empty())
+				entry.rejection = "masked emitter";
 			else if (s.kind != "rect")
-				entry.rejection = "shape has no supported accent shadow";
+				entry.rejection = "shape has no supported rectangular shadow";
 			if (!entry.rejection)
 				library.bySource[entry.source] = int(library.entries.size());
 		}
 		library.entries.push_back(std::move(entry));
 	}
 	return library;
+}
+
+FogAccentLibrary DecodeFogAccents(const Snapshot &scene, const char *data, size_t bytes)
+{
+	return DecodeFixtures(scene, data, bytes, false);
+}
+
+FixtureLibrary DecodeRainFixtures(const Snapshot &scene, const char *data, size_t bytes)
+{
+	return DecodeFixtures(scene, data, bytes, true);
 }
 
 void Publication::prepare(Attempt &attempt, const char *data, size_t bytes, CookieHash cookie) const

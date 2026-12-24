@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "map": "vjun1",
+  "sceneSha256": "d89aad56a5e6ecebf25d27be72dc51092575b7cf5f0298570d09f85cec3295eb",
+  "fixtures": [
+    {
+      "id": "panel-12784-0",
+      "weight": 1,
+      "reachWorld": 224
+    },
+    {
+      "id": "panel-12785-0",
+      "weight": 1,
+      "reachWorld": 224
+    },
+    {
+      "id": "panel-11364-0",
+      "weight": 1,
+      "reachWorld": 224
+    }
+  ]
+}

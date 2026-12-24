@@ -24,7 +24,10 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 // Weather-only bit in the existing Forward+ area flags texel.
 constexpr int WEATHER_LIGHTSCENE_RECT = 1 << 14;
-extern cvar_t *r_rainLightScene;
+extern cvar_t *r_rainLightScene, *r_rainLightSceneLibrary;
+bool R_IsRaining();
+bool R_RainLightingStatsEnabled();
+int RB_ForwardPlusRainParams(int viewParm); // -1: off, 0: pilot, >0: library texel base
 #ifdef REND2_SP
 bool R_ConfigureRainLightingStats();
 void RB_RainLightingStats(bool begin, bool splash);
