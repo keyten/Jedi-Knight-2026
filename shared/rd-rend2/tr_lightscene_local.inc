@@ -1,6 +1,14 @@
 // Included by tr_arealights.cpp. Convert once per publication, before the
 // existing LTC tree is built. A non-null empty view still owns the map list.
 static LightScene::View s_localScene;
+static LightScene::FogAccentLibrary localFogAccents;
+static std::string localFogAccentStatus;
+
+static void LoadLocalFogAccents()
+{
+	if (s_localScene && r_vfogAccentLibrary && r_vfogAccentLibrary->integer && localFogAccentStatus.empty())
+		localFogAccents = R_ReadFogAccentLibrary(*s_localScene, localFogAccentStatus);
+}
 namespace {
 struct LocalCount {
 	int total, visible, submitted, unsupported;
@@ -128,6 +136,8 @@ void ResetLocalLights()
 {
 	if (s_localScene) R_LocalSceneReleaseCookies();
 	s_localScene.reset();
+	localFogAccents = {};
+	localFogAccentStatus.clear();
 	localPoints.clear();
 	localVisible.clear();
 	localVisibility.clear();
@@ -243,6 +253,7 @@ void BuildLocalLights()
 	ResetLocalLights();
 	s_localScene = R_LightSceneSnapshot();
 	if (!s_localScene) return;
+	LoadLocalFogAccents();
 	localVisibility.resize(s_localScene->sources.size(), "awaiting view");
 	// Stable ID order is also the final tie breaker for both selectors.
 	for (const auto &entry : s_localScene->byId)
@@ -335,6 +346,17 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 	}
 }
 } // namespace
+
+const LightScene::FogAccentLibrary *R_LocalFogAccentLibrary(const LightScene::View &scene, const char **status)
+{
+	if (!scene || scene != s_localScene || localFogAccentStatus.empty())
+	{
+		*status = "awaiting local LightScene";
+		return nullptr;
+	}
+	*status = localFogAccentStatus.c_str();
+	return &localFogAccents;
+}
 
 const LightScene::Source *R_LocalFogSource(const LightScene::View &scene, const dlight_t &light)
 {

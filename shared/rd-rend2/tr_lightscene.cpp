@@ -166,6 +166,30 @@ void report()
 }
 } // namespace
 
+LightScene::FogAccentLibrary R_ReadFogAccentLibrary(const LightScene::Snapshot &scene, std::string &status)
+{
+	const std::string path = "lighting/accents/" + scene.world.map + ".json";
+	try
+	{
+		const auto bytes = readFile(path, LightScene::MaxFogAccentBytes, true);
+		if (!bytes.empty())
+		{
+			auto library = LightScene::DecodeFogAccents(scene, bytes.data(), bytes.size());
+			status = library.entries.empty() ? "empty" : "loaded";
+			ri.Printf(PRINT_ALL, "Fog accent library %s: %s (%d entries)\n",
+				path.c_str(), status.c_str(), int(library.entries.size()));
+			return library;
+		}
+		status = "file missing";
+	}
+	catch (const std::exception &e)
+	{
+		status = e.what();
+	}
+	ri.Printf(PRINT_ALL, "Fog accent library %s: %s\n", path.c_str(), status.c_str());
+	return {};
+}
+
 LightScene::View R_LightSceneSnapshot()
 {
 	return r_lightScene && r_lightScene->integer == 2 ? publication.acquire() : LightScene::View();

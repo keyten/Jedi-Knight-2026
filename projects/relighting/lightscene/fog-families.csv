@@ -1,0 +1,66 @@
+index,asset,weight,reachWorld,reviewLegacyCone,intent
+0,models/map_objects/bounty/light.md3,0.28,150,1,Слабый нижний луч над проходом
+1,models/map_objects/bounty/light_base.md3,0.20,110,1,Короткий свет от основания
+2,models/map_objects/bounty/light_wall.md3,0.30,165,1,Читаемый настенный конус
+3,models/map_objects/cairn/floorlight.md3,0.32,190,1,Разделить две головы прожектора
+4,models/map_objects/factory/ceiling_light_b.md3,0.15,105,0,Две близкие панели под общей рамой
+5,models/map_objects/factory/light_post.md3,0.23,135,0,Одинокий фонарь над полом
+6,models/map_objects/factory/light_post_base_16.md3,0.09,55,0,Малый огонь у основания стойки
+7,models/map_objects/factory/s_light_b.md3,0.16,135,0,Яркая решётка Stamp — сохранить просветы
+8,models/map_objects/hoth/bed_lamp.md3,0.10,42,0,Интимный свет у койки
+9,models/map_objects/hoth/light_wall.md3,0.22,78,0,Белая кромка на холодном фоне
+10,models/map_objects/imperial/archway.md3,0.06,52,0,Подсветка свода внутри проёма
+11,models/map_objects/imperial/cell_door_frame_all.md3,0,0,1,Рама двери — оставить свет отдельной вставке
+12,models/map_objects/imperial/cell_door_light.md3,0.11,64,1,Узкий акцент над камерой
+13,models/map_objects/imperial/floorlight.md3,0.40,210,1,Выраженные лучи напольного прожектора Академии
+14,models/map_objects/imperial/imp_light.md3,0.18,94,0,Под козырьком без засветки стены
+15,models/map_objects/imperial/light.md3,0.14,85,1,Малый потолочный прибор
+16,models/map_objects/rocky_ruins/floor_light.md3,0.09,54,0,Подсветка ступени у самого пола
+17,models/map_objects/rocky_ruins/floor_light_top.md3,0.12,65,0,Пятно решётки на верхней грани
+18,models/map_objects/rocky_ruins/light_ceiling.md3,0.22,108,0,Рассеиватель с мягкой тёплой каймой
+19,models/map_objects/rocky_ruins/light_rancor.md3,0.21,130,0,Подвесной фонарь — сохранить тёмные рёбра
+20,models/map_objects/roof_top/lamp.md3,0.25,170,1,Вертикальный столб уличного света
+21,models/map_objects/roof_top/lamp_ground.md3,0.21,132,1,Короткий наклонный уличный луч
+22,models/map_objects/taspir/lamp.md3,0.20,100,1,Холодная лампа на тёплой стене
+23,models/map_objects/taspir/lamp2_double.md3,0.24,155,1,Двойной прибор — сдержать пересечение конусов
+24,models/map_objects/taspir/lamp_rotated.md3,0.30,122,1,Выделить белый свет на фоне лавы
+25,models/map_objects/vjun/block_light_ceiling.md3,0.18,93,0,Небольшая решётка в массивной раме
+26,models/map_objects/vjun/block_light_wall.md3,0.16,70,0,Свет у стены под козырьком
+27,models/map_objects/vjun/ceiling_light.md3,0.12,118,0,Огромный плафон Vjun — сохранить контраст потолка
+28,models/map_objects/wedge/tank_lamp.md3,0.08,86,1,Проверить синий конус старого материала
+29,textures/hoth/light_01b,0.22,73,0,Локальный ореол трёх линз
+30,textures/hoth/light_ceiling,0.10,74,0,Большой матовый рассеиватель
+31,textures/hoth/lights_tube,0.20,96,0,Белая полоса внутри синей дымки
+32,textures/impdetention/light_blue,0.10,50,0,Ледяной квадрат у стены
+33,textures/impdetention/light_red,0.13,52,0,Красный сигнал без заливки пола
+34,textures/impdetention/light_white,0.08,42,0,Малая белая вставка
+35,textures/impdetention/lightnew,0.13,76,0,Единый ореол трёх секций
+36,textures/impdetention/lightnewglow2,0.11,79,0,Крупная тройная панель
+37,textures/impdetention/lpanel6tuw,0.04,40,0,Тонкое свечение через прорези
+38,textures/impdetention/metalpanel1f1dark,0,0,0,Перфорация облицовки
+39,textures/impdetention/mp_b_trimlight,0,0,0,Маркер на окантовке
+40,textures/imperial/light_hanger,0.22,116,0,Длинная белая лампа ангара
+41,textures/imperial/light_prison,0.10,53,0,Малый плафон камеры
+42,textures/imperial/light_tie,0.14,98,0,Широкое заполнение под шестигранником
+43,textures/rail/light_purple,0.11,50,0,Узкая сиреневая кайма
+44,textures/rail/rail_console5,0,0,0,Дисплей пульта
+45,textures/rail/rail_light_inside_noclip,0.04,36,0,Очень слабая синяя полоска внутри вагона
+46,textures/rail/rail_tracklight,0.07,53,0,Приглушённая путевая подсветка
+47,textures/rail/railtrim4,0,0,0,Повторяющаяся красная разметка
+48,textures/rail/railtrim4_blue,0,0,0,Повторяющаяся синяя разметка
+49,textures/rift/env_crystal,0.14,95,0,Лиловый акцент у кристалла
+50,textures/rocky_ruins/grate_light,0.04,39,0,Сотни решёток — сохранить тёмные промежутки
+51,textures/taspir/lamp2_bulb,0.10,64,0,Тёплый локальный свет парных вставок
+52,textures/taspir/light_ceiling,0.11,74,0,Мягкая тройная панель над проходом
+53,textures/vjun/circle_light,0.28,97,0,Круглый фонарь на тёмной опоре
+54,textures/vjun/grate_light_amber,0.06,50,0,Сдержанная янтарная решётка
+55,textures/vjun/light2,0.09,65,0,Холодные колбы — единое пятно
+56,textures/vjun/light_strip,0,0,0,Декоративная непрерывная полоса
+57,textures/vjun/light_vjun,0.07,64,0,Ряд потолочных трубок — не заливать пролёт
+58,textures/vjun/light_vjun_amber,0.08,62,0,Тёплая полоса с коротким спадом
+59,textures/vjun/lightground,0.06,38,0,Синий акцент у пола
+60,textures/vjun/lights3,0.05,47,0,Пары янтарных прорезей
+61,textures/vjun/redgrate_light,0.13,68,0,Редкая аварийная решётка
+62,textures/vjun/redlight_strip,0,0,0,Красная разметка коридора
+63,textures/vjun/redlight_vjun,0.06,44,0,Локальный красный свет за стеклом
+64,textures/vjun/redlights3,0.05,42,0,Группа узких аварийных вставок
