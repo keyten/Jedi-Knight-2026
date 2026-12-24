@@ -57,7 +57,7 @@ def main():
         f"improv_{i}_materials.pk3" for i in range(10, 14))
     runner.POSES[MAP] = views[args.tags[0]]
     maps = [MAP]
-    if args.case == "campaign":
+    if args.case == "campaign" or args.maps:
         air = json.loads((ROOT / "build/air11/views.json").read_bytes())
         stamp = json.loads((ROOT / "build/air10/views.json").read_bytes())["t3_stamp"]
         hoth = json.loads((ROOT / "build/hoth3-atmos/air2/manifest.json").read_bytes())["poses"]
@@ -67,6 +67,11 @@ def main():
                     "t3_bounty": [-3216, -832, 159, -90, 0]}
         maps = args.maps or list(campaign)
         runner.POSES.update(campaign)
+        if args.case != "campaign":
+            if len(maps) != 1 or args.case not in ("baseline", "compare-off", "missing"):
+                parser.error("a single --maps level is supported for a baseline comparison")
+            args.tags = ["world"]
+            views = {"world": campaign[maps[0]]}
 
     def prepare(home):
         if args.paused:
@@ -120,7 +125,8 @@ def main():
             sequence += ["r_vfogMapMode 0", "r_vfogModelBeams 0", "wait 16", "r_vfogStatus",
                          f"screenshot_tga {MAP}-independent", "wait 8"]
         elif args.paused:
-            sequence += ["uimenu fixture_pause", "wait 24", "cl_paused", "sv_paused"]
+            sequence += ["d_npcfreeze 1", "fx_freeze 2", "uimenu fixture_pause",
+                         "wait 24", "cl_paused", "sv_paused"]
             if args.static_world:
                 sequence += ["r_drawEntities 0", "r_vfogScene 0", "wait 12"]
             for tag in args.tags:
@@ -129,10 +135,10 @@ def main():
                         settings = [f"r_vfogReplaceBspBeams {replacement}", "r_volumetricFogReset 1"]
                         if args.case != "baseline":
                             settings += [f"r_vfogFixtureBeams {mode}"]
-                        sequence += shot(MAP, f"{tag}-frozen{replacement}-{index}", views[tag], settings)
+                        sequence += shot(map_name, f"{tag}-frozen{replacement}-{index}", views[tag], settings)
                     if args.case == "visual":
                         for suffix, scale in (("zero", 0), ("high", 4)):
-                            sequence += shot(MAP, f"{tag}-frozen{replacement}-{suffix}", views[tag],
+                            sequence += shot(map_name, f"{tag}-frozen{replacement}-{suffix}", views[tag],
                                              ["r_vfogFixtureBeams 1", f"r_vfogFixtureBeamScale {scale}",
                                               "r_volumetricFogReset 1"])
                         sequence += ["r_vfogFixtureBeamScale 1"]
