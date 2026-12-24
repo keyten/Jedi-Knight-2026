@@ -4158,7 +4158,7 @@ static void R_MergeLeafSurfaces(world_t *worldData)
 
 			shader1 = surf1->shader;
 #ifdef REND2_SP
-			const bool shaft = R_FogAtmosphereBspSurface(worldData, surfNum1);
+			const int shaftGroup = R_FogAtmosphereBspGroup(worldData, surfNum1);
 #endif
 
 			if(shader1->isSky)
@@ -4208,7 +4208,7 @@ static void R_MergeLeafSurfaces(world_t *worldData)
 				if (shader1 != shader2 || surf1->waterKey != surf2->waterKey)
 					continue;
 #ifdef REND2_SP
-				if (shaft != R_FogAtmosphereBspSurface(worldData, surfNum2))
+				if (shaftGroup != R_FogAtmosphereBspGroup(worldData, surfNum2))
 					continue;
 #endif
 

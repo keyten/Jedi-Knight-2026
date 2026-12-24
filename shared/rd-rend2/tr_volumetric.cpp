@@ -123,7 +123,7 @@ struct froxelState_t
 
 	// frozen froxel camera (r_volumetricFogFreeze)
 	qboolean frozen;
-	bool shaftGroupReady;
+	unsigned shaftGroupsReady, frozenShaftGroups;
 	VolumetricFogBlock frozenBlock;
 };
 
@@ -3479,7 +3479,7 @@ viewOrigin.w = 0.
 */
 void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 {
-	s_vf.shaftGroupReady = false;
+	s_vf.shaftGroupsReady = 0;
 	tr.volumetricFogUboOffset = -1;
 	tr.volParticlesUboOffset = -1;
 	tr.liquidsUboOffset = -1;
@@ -3587,7 +3587,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	VectorNormalize(up);
 
 	// the frozen volume keeps its camera (r_volumetricFogFreeze)
-	const qboolean freeze = (qboolean)(r_volumetricFogFreeze->integer && s_vf.hasVolume && s_vf.world == tr.world);
+	const qboolean freeze = (qboolean)(r_volumetricFogFreeze->integer && s_vf.hasVolume && s_vf.world == tr.world && !s_vf.frozenShaftGroups);
 	if ( freeze && !s_vf.frozen )
 	{
 		s_vf.frozen = qtrue;
@@ -4026,7 +4026,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// Like the height fog they are outside the BSP fog volumes: transparent
 	// surfaces without a fog volume look the volume up too.
 	const int numLocalVolumes = R_FogVolumesBuild(&block, view, refdef, forward, nearZ, farZ, s_vf.depth,
-		(noiseMask & 8) ? qtrue : qfalse, s_vf.shaftGroupReady);
+		(noiseMask & 8) ? qtrue : qfalse, s_vf.shaftGroupsReady);
 
 	// FX particle media: culled, capped, per slice lists (tr_volparticle.cpp),
 	// in their own block (the VolumetricFog block is near the UBO minimum)
@@ -4054,6 +4054,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 #ifdef REND2_SP
 	if (beamHistory)
 		mediumKey = (mediumKey ^ beamHistory) * 16777619u;
+	if (s_vf.shaftGroupsReady)
+		mediumKey = (mediumKey ^ s_vf.shaftGroupsReady) * 16777619u;
 #endif
 	if (fogAccentHistory)
 		mediumKey = (mediumKey ^ fogAccentHistory) * 16777619u;
@@ -4078,6 +4080,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// Use the spare analytic-tail component; 27Z owns the local cluster parameters.
 	block.tailFogs[2] = fogMixCounts[FogInputModelBeams].uploaded > 0 ? 1 : 0;
 	s_vf.frozenBlock = block;
+	s_vf.frozenShaftGroups = s_vf.shaftGroupsReady;
 	tr.volumetricFogUboOffset = RB_AppendConstantsData(frame, &block, sizeof(block));
 }
 
@@ -4746,14 +4749,15 @@ qboolean RB_VolumetricCompositeActive( void )
 }
 
 #ifdef REND2_SP
-bool RB_FogAtmosphereShaftsAdmitted()
+unsigned RB_FogAtmosphereShaftsAdmitted()
 {
-	return s_vf.shaftGroupReady && s_vf.built && !s_vf.frozen;
+	return s_vf.built && !s_vf.frozen ? s_vf.shaftGroupsReady : 0;
 }
 
-bool RB_FogAtmosphereShaftsActive()
+unsigned RB_FogAtmosphereShaftsActive()
 {
-	return RB_FogAtmosphereShaftsAdmitted() && RB_VolumetricCompositeActive();
+	const unsigned admitted = RB_FogAtmosphereShaftsAdmitted();
+	return admitted && RB_VolumetricCompositeActive() ? admitted : 0;
 }
 #endif
 

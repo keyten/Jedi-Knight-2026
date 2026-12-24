@@ -85,7 +85,7 @@ layout(std140) uniform VolumetricFog
 	vec4 u_FroxelLocalColor[MAX_GPU_FOG_VOLUMES];		// rgb albedo, a: extinction (0: gone this frame)
 	vec4 u_FroxelLocalShape[MAX_GPU_FOG_VOLUMES];		// shape (0 ellipsoid, 1 box), inner, 1 / (1 - inner), noisy + 2 * palette index + 32 * history break
 	vec4 u_FroxelLocalMotion[MAX_GPU_FOG_VOLUMES];		// changed: 0 no, else 1 + previous shape; previous extinction, inner, 1 / (1 - inner)
-	vec4 u_FroxelLocalEmission[MAX_GPU_FOG_VOLUMES];	// rgb emission per unit at full density, w: anisotropy g
+	vec4 u_FroxelLocalEmission[MAX_GPU_FOG_VOLUMES];	// rgb emission per unit at full density, w: anisotropy g (shaft: base gain)
 	vec4 u_FroxelLocalClusters;					// tile size, tiles X, tiles Y, words per cluster
 
 	// BSP fog volumes that may touch a slice (CPU culled): bit i = fog i
@@ -334,12 +334,40 @@ float FroxelLocalShapeDensity(in vec4 rx, in vec4 ry, in vec4 rz, in float shape
 }
 
 // A shaft uses its actual BSP half-spaces. Their normals point inward.
-float FroxelShaftWeight(in vec4 shape, in vec3 p)
+bool FroxelShaftClip(in vec4 shape, in vec3 origin, in vec3 ray, inout float enter, inout float leave)
+{
+	int first = int(shape.y);
+	int last = first + int(shape.z);
+	for (int i = first; i < last; ++i)
+	{
+		vec4 plane = u_FroxelLocalShafts[i];
+		float offset = dot(plane, vec4(origin, 1.0));
+		float slope = dot(plane.xyz, ray);
+		if (abs(slope) < 1e-6)
+		{
+			if (offset < 0.0)
+				return false;
+			continue;
+		}
+		float depth = -offset / slope;
+		if (slope > 0.0)
+			enter = max(enter, depth);
+		else
+			leave = min(leave, depth);
+		if (leave <= enter)
+			return false;
+	}
+	return true;
+}
+
+// p is world space for point sampling and view-origin-relative for interval sampling.
+float FroxelShaftWeight(in vec4 shape, in vec3 p, in float baseGain)
 {
 	int first = int(shape.y);
 	int last = first + int(shape.z);
 	vec4 point = vec4(p, 1.0);
-	float edge = 12.0;
+	float edgeWidth = shape.w == 0.0 ? 12.0 : abs(shape.w);
+	float edge = edgeWidth;
 	for (int i = first; i < last; ++i)
 	{
 		float distance = dot(u_FroxelLocalShafts[i], point);
@@ -348,7 +376,11 @@ float FroxelShaftWeight(in vec4 shape, in vec3 p)
 		edge = min(edge, distance);
 	}
 	float gradient = clamp(dot(u_FroxelLocalShafts[first - 1], point), 0.0, 1.0);
-	return smoothstep(0.0, 12.0, edge) * mix(1.0, 0.2, gradient);
+	float remaining = 1.0 - gradient;
+	// A narrow lens needs more emission per unit near its mouth to make up for
+	// the short path through it. Keep the added light away from the wide end.
+	float ramp = baseGain > 1.0 ? mix(0.2, baseGain, remaining * remaining * remaining) : mix(1.0, 0.2, gradient);
+	return smoothstep(0.0, edgeWidth, edge) * ramp;
 }
 
 // local volumes fade out before the last slice: the tail beyond far (FroxelTailMedium) does not
