@@ -172,10 +172,10 @@ static int FogReadShaft(const FogJson &json, const char *obj, FogAtmosphereZone 
 		"Shaft needs an axis-aligned bound and emission only");
 
 	auto &data = zone.shaft;
-	data.edgeWidth = 12.0f;
 	json.scalar(shaft, "edgeWidth", 0.25f, 64.0f, data.edgeWidth);
 	data.baseGain = 1.0f;
-	json.scalar(shaft, "baseGain", 1.0f, 16.0f, data.baseGain);
+	if (json.scalar(shaft, "baseGain", 1.0f, 16.0f, data.baseGain))
+		FogRequire(data.edgeWidth > 0.0f, "Shaft baseGain requires edgeWidth");
 	FogRequire(json.vector(shaft, "gradient", -131072.0f, 131072.0f, data.gradient), "Shaft gradient");
 	const auto planes = json.array(shaft, "planes", MAX_FOG_SHAFT_PLANES);
 	FogRequire(planes.size() >= 4, "Shaft planes");
@@ -586,8 +586,9 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 			};
 			json << ", \"Shaft\": {\"gradient\": ";
 			vec4(z.shaft.gradient);
-			json << ", \"edgeWidth\": " << z.shaft.edgeWidth
-				<< ", \"baseGain\": " << z.shaft.baseGain << ", \"planes\": [";
+			if (z.shaft.edgeWidth > 0.0f)
+				json << ", \"edgeWidth\": " << z.shaft.edgeWidth << ", \"baseGain\": " << z.shaft.baseGain;
+			json << ", \"planes\": [";
 			for (int plane = 0; plane < z.shaft.count; ++plane)
 			{
 				json << (plane ? ", {\"p\": " : "{\"p\": ");
@@ -731,7 +732,7 @@ void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, con
 		"Replace verified BSP shaft faces in the main view when the full atmosphere group is admitted");
 	R_CvarRange(fogReplaceBspBeams, 0, 1, qtrue);
 	fogShaftIntegration = get("r_vfogShaftIntegration", "0", CVAR_ARCHIVE,
-		"SP shaft sampling: 0 legacy, 1 slice coverage and authored shaft profile, 2 coverage with legacy edge, 3 point sample with authored edge");
+		"SP shaft sampling for volumes with authored edgeWidth: 0 legacy, 1 slice coverage and authored shaft profile, 2 coverage with legacy edge, 3 point sample with authored edge");
 	R_CvarRange(fogShaftIntegration, 0, 3, qtrue);
 	fogArtDensity = get("r_vfogArtDensity", "1", CVAR_ARCHIVE, "Atmosphere PK3 density gain (mode 1), 1 neutral");
 	fogArtScatter = get("r_vfogArtScatter", "1", CVAR_ARCHIVE, "Atmosphere PK3 scattering gain (mode 1), 1 neutral");

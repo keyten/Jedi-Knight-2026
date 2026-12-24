@@ -984,7 +984,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 			shaftVectors = first + shaft->count;
 			// The shaft has no scattering/history flags. Its fourth component selects
 			// interval coverage (>0), a diagnostic point sample (<0), or the legacy sample (0).
-			const int mode = fogShaftIntegration->integer;
+			const int mode = shaft->edgeWidth > 0.0f ? fogShaftIntegration->integer : 0;
 			const float edge = mode == 1 ? shaft->edgeWidth : mode == 2 ? 12.0f :
 				mode == 3 ? -shaft->edgeWidth : 0.0f;
 			VectorSet4(block->localShape[n], FOG_SHADER_SHAFT, float(first), float(shaft->count), edge);
@@ -993,8 +993,8 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 				// Put the plane offsets in camera space once per view, not once per froxel.
 				for (int plane = first - 1; plane < shaftVectors; ++plane)
 				{
-					auto &p = block->localShafts[plane];
-					p[3] += DotProduct(p, block->viewOrigin);
+					auto &coefficients = block->localShafts[plane];
+					coefficients[3] += DotProduct(coefficients, block->viewOrigin);
 				}
 			}
 			emissionExtra = mode == 1 ? shaft->baseGain : 1.0f;
