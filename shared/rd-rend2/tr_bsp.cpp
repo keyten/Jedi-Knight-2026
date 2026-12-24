@@ -4157,6 +4157,9 @@ static void R_MergeLeafSurfaces(world_t *worldData)
 			}
 
 			shader1 = surf1->shader;
+#ifdef REND2_SP
+			const bool shaft = R_FogAtmosphereBspSurface(worldData, surfNum1);
+#endif
 
 			if(shader1->isSky)
 				continue;
@@ -4204,6 +4207,10 @@ static void R_MergeLeafSurfaces(world_t *worldData)
 
 				if (shader1 != shader2 || surf1->waterKey != surf2->waterKey)
 					continue;
+#ifdef REND2_SP
+				if (shaft != R_FogAtmosphereBspSurface(worldData, surfNum2))
+					continue;
+#endif
 
 				if (surf2->pomShell)
 					continue;
@@ -4399,6 +4406,9 @@ static void R_MergeLeafSurfaces(world_t *worldData)
 
 		mergedSurf->cullinfo.type = CULLINFO_BOX;
 		mergedSurf->data          = (surfaceType_t *)vboSurf;
+#ifdef REND2_SP
+		R_FogAtmosphereAddMergedShaftSurface(worldData, i, mergedSurf->data);
+#endif
 		mergedSurf->fogIndex      = surf1->fogIndex;
 		mergedSurf->cubemapIndex  = surf1->cubemapIndex;
 		mergedSurf->shader        = surf1->shader;
@@ -5642,6 +5652,9 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::Attempt *scene)
 	{
 		R_MergeLeafSurfaces(worldData);
 	}
+#ifdef REND2_SP
+	R_FogAtmosphereFinalizeShaftSurfaces(worldData);
+#endif
 	R_LoadProfilePrint("BSP leaf surface merging", stageStart);
 
 	worldData->dataSize = (const byte *)Hunk_Alloc(0, h_low) - startMarker;

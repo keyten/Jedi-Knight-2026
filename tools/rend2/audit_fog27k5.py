@@ -16,6 +16,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument("label")
 parser.add_argument("--renderer", type=Path, required=True)
 parser.add_argument("--maps", nargs="+")
+parser.add_argument("--replace", action="store_true")
 parser.add_argument("--probe", action="store_true")
 parser.add_argument("--extended", action="store_true")
 parser.add_argument("--motion", action="store_true",
@@ -52,6 +53,8 @@ def sequence(_, name, _game):
                 "r_vfogArtScatter 1", "r_volumetricFogCompare 0", "r_vfogBsp 1",
                 "r_pbrPhysical", "r_mergeLeafSurfaces", "r_sunlightMode", "r_forceSun",
                 "r_lightReconInfo"]
+    if args.replace:
+        commands += ["r_vfogReplaceBspBeams 1"]
     if args.perf:
         commands += fog.runner.settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
         for index, mode in enumerate((0, 1, 1, 0, 1, 0, 0, 1)):
@@ -83,11 +86,21 @@ def sequence(_, name, _game):
                      ("zones", 1, 1, 1), ("repeat", 0, 0, 1)]
         if args.extended and tag == "cross":
             cases += [("density0", 1, 0, 0), ("repeat", 0, 0, 1)]
+        if args.replace:
+            cases += [("replace", 1, 0, 1)]
+            if tag == "cross":
+                cases += [("zero-gain", 1, 0, 0), ("emission-off", 1, 0, 1),
+                          ("fog-off", 1, 0, 1), ("fallback-mode0", 0, 0, 1)]
         commands += fog.camera(pose)
         for label, zones, probe, strength in cases:
+            if args.replace:
+                replace = int(label not in ("stock", "zones"))
+                commands += [f"r_vfogReplaceBspBeams {replace}",
+                             f"r_volumetricEmission {int(label != 'emission-off')}",
+                             f"r_drawfog {int(label != 'fog-off')}"]
             shot = f"{name}-{tag}-{label}"
             if args.probe:
-                commands += [f"r_academyDustProbe {probe}"]
+                commands += [f"set r_academyDustProbe {probe}"]
             commands += [f"r_vfogMapMode {zones}", f"r_vfogArtDensity {strength}",
                          "r_volumetricFogReset 1", "wait 12", *fog.camera(pose), "wait 2",
                          f"echo 27K5 {shot}", "r_vfogStatus", f"screenshot_tga {shot}", "wait 8"]
@@ -105,4 +118,3 @@ fog.runner.run(options, sequence, (), prepare_home=prepare,
                     "r_pbrPhysical": int(not args.legacy), "r_mergeLeafSurfaces": args.merge,
                     "r_gl43": int(not args.raster), "r_volumetricFogLightCompute": int(not args.raster),
                     "r_sunlightMode": int(args.sun), "r_drawSun": int(args.sun)})
-

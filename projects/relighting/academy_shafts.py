@@ -75,7 +75,7 @@ def shaft_hulls(bsp, first_surface):
         raise ValueError("expected three levels in five windows, with the first lower shaft split")
     for pieces in columns.values():
         pieces.sort(key=lambda shaft: shaft[0][2])
-    return columns
+    return ids, columns
 
 
 def shaft_gradient(hulls):
@@ -93,7 +93,7 @@ def shaft_gradient(hulls):
 def update(doc, bsp, first):
     if sha256(bsp).hexdigest() != doc["bspSha256"]:
         raise ValueError("atmosphere and BSP checksums disagree")
-    columns = shaft_hulls(bsp, first)
+    surfaces, columns = shaft_hulls(bsp, first)
     zones = {zone["id"]: zone for zone in doc["zones"]}
     for column, hulls in sorted(columns.items()):
         split = column == 0
@@ -112,6 +112,7 @@ def update(doc, bsp, first):
                             Size=[(hi - lo) / 2 + .125 for lo, hi in zip(mins, maxs)],
                             Shaft=dict(planes=[{"p": [-x, -y, -z, d]} for x, y, z, d in planes],
                                        gradient=gradient))
+    doc["BspShafts"] = dict(material=DUST, surfaces=surfaces)
     return doc
 
 

@@ -93,7 +93,7 @@ public:
 		return true;
 	}
 
-	std::vector<const char *> array(const char *obj, const char *key, int limit) const
+	std::vector<const char *> array(const char *obj, const char *key, int limit, bool objects = true) const
 	{
 		const char *v = field(obj, key);
 		if (!v) return {};
@@ -102,7 +102,8 @@ public:
 		FogRequire(size <= unsigned(limit), key);
 		std::vector<const char *> items(size);
 		JSON_ArrayGetIndex(v, end, items.data(), size);
-		for (const char *item : items) object(item, key);
+		if (objects)
+			for (const char *item : items) object(item, key);
 		return items;
 	}
 };
@@ -307,6 +308,7 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 			FogReadAppearance(json, obj, zone);
 			FogCheckAdd(zone);
 			shaftVectors += FogReadShaft(json, obj, zone);
+			parsed.shaftCount += zone.shaft.count > 0;
 			FogRequire(shaftVectors <= MAX_FOG_SHAFT_VECTORS, "Shaft vector budget");
 
 			unsigned key = 2166136261u;
@@ -315,6 +317,34 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 			for (const auto &other : zones)
 				FogRequire(zone.volume.id != other.volume.id, "duplicate or colliding zone id");
 			zones.push_back(zone);
+		}
+		if (const char *group = json.field(root, "BspShafts"))
+		{
+			json.object(group, "BspShafts");
+			FogRequire(parsed.shaftCount > 0 && json.string(group, "material", parsed.shaftMaterial) &&
+				parsed.shaftMaterial[0], "BspShafts material or zones");
+			std::vector<int> indices;
+			for (const char *item : json.array(group, "surfaces", 1024, false))
+			{
+				const float value = json.number(item, "BspShafts surface", 0, world->numWorldSurfaces - 1);
+				FogRequire(floorf(value) == value, "BspShafts surface index");
+				const auto &surface = world->surfaces[int(value)];
+				FogRequire(surface.shader && surface.data && *surface.data == SF_FACE &&
+					!Q_stricmp(surface.shader->name, parsed.shaftMaterial) &&
+					surface.shader->sort > SS_OPAQUE, "BspShafts surface material or type");
+				indices.push_back(int(value));
+			}
+			std::sort(indices.begin(), indices.end());
+			FogRequire(!indices.empty() && std::adjacent_find(indices.begin(), indices.end()) == indices.end(),
+				"BspShafts surface list");
+			parsed.shaftSurfaceCount = int(indices.size());
+			int *surfaces = static_cast<int *>(Hunk_Alloc(indices.size() * sizeof(int), h_low));
+			std::copy(indices.begin(), indices.end(), surfaces);
+			parsed.shaftSurfaces = surfaces;
+			// At most one merged identity per original face. Both identities are
+			// kept because a face can still be used via an unmerged leaf.
+			parsed.shaftDraws = static_cast<const surfaceType_t **>(
+				Hunk_Alloc(2 * indices.size() * sizeof(*parsed.shaftDraws), h_low));
 		}
 		parsed.count = int(zones.size());
 		if (parsed.count)
@@ -331,6 +361,39 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 		ri.Printf(PRINT_WARNING, "%s: ignored atmosphere file (%s)\n", path, e.what());
 	}
 	ri.FS_FreeFile(buffer);
+}
+
+bool R_FogAtmosphereBspSurface(const world_t *world, int index)
+{
+	const auto *map = world->fogAtmosphere;
+	return map && map->shaftSurfaceCount &&
+		std::binary_search(map->shaftSurfaces, map->shaftSurfaces + map->shaftSurfaceCount, index);
+}
+
+void R_FogAtmosphereAddMergedShaftSurface(world_t *world, int source, const surfaceType_t *surface)
+{
+	if (R_FogAtmosphereBspSurface(world, source))
+	{
+		auto &map = *world->fogAtmosphere;
+		map.shaftDraws[map.shaftDrawCount++] = surface;
+	}
+}
+
+void R_FogAtmosphereFinalizeShaftSurfaces(world_t *world)
+{
+	auto *map = world->fogAtmosphere;
+	if (!map || !map->shaftSurfaceCount) return;
+	for (int i = 0; i < map->shaftSurfaceCount; ++i)
+		map->shaftDraws[map->shaftDrawCount++] = world->surfaces[map->shaftSurfaces[i]].data;
+	std::sort(map->shaftDraws, map->shaftDraws + map->shaftDrawCount, std::less<const surfaceType_t *>());
+}
+
+bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader)
+{
+	const auto *map = R_ActiveFogAtmosphere();
+	return map && map->shaftDrawCount && !Q_stricmp(shader->name, map->shaftMaterial) &&
+		std::binary_search(map->shaftDraws, map->shaftDraws + map->shaftDrawCount,
+			surface, std::less<const surfaceType_t *>());
 }
 
 bool R_FogAtmosphereHeightSetting(int component, float *value, const char **source)
@@ -405,6 +468,10 @@ void R_FogAtmosphereStatus()
 		tr.world->baseName, path, tr.world->fogAtmosphere ? "verified" : "absent-or-invalid", R_FogMapMode(),
 		map ? map->count : 0, R_FogArtGain(fogArtDensity), R_FogArtGain(fogArtScatter));
 	if (!map) return;
+	if (map->shaftSurfaceCount)
+		ri.Printf(PRINT_ALL, "Fog BSP shafts: hulls=%d faces=%d drawIdentities=%d replace=%d admitted=%d\n",
+			map->shaftCount, map->shaftSurfaceCount, map->shaftDrawCount,
+			fogReplaceBspBeams->integer, s_fv.statShaftGroupReady);
 	ri.Printf(PRINT_ALL, "Fog atmosphere cost: add=%d grade=%d zoneClusterRefs=%d maskBytes=%d localBuildMs=%.4f dropped=%d\n",
 		s_fv.statArtAdd, s_fv.statArtGrade, s_fv.statArtRefs, s_fv.statArtMaskBytes,
 		s_fv.statArtBuildMsec, s_fv.statDropped);
@@ -486,6 +553,13 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 				first = false;
 			}
 		json << '}';
+	}
+	if (map.shaftSurfaceCount)
+	{
+		json << ",\n  \"BspShafts\": {\"material\": \"" << map.shaftMaterial << "\", \"surfaces\": [";
+		for (int i = 0; i < map.shaftSurfaceCount; ++i)
+			json << (i ? ", " : "") << map.shaftSurfaces[i];
+		json << "]}";
 	}
 	json << ",\n  \"zones\": [";
 	auto vector = [&](const char *key, const vec3_t v) {
@@ -648,6 +722,9 @@ void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, con
 		"SP froxel art fog: 0 legacy env.json; 1 atmosphere PK3 over env.json/cvars; "
 		"2 height from cvars, suppress atmosphere zones and env.json FogVolumes/HeightFog. "
 		"All modes keep BSP fog brushes, liquids, live FX, waterfall mist and r_fogvol.");
+	fogReplaceBspBeams = get("r_vfogReplaceBspBeams", "0", CVAR_ARCHIVE,
+		"Replace verified BSP shaft faces in the main view when the full atmosphere group is admitted");
+	R_CvarRange(fogReplaceBspBeams, 0, 1, qtrue);
 	fogArtDensity = get("r_vfogArtDensity", "1", CVAR_ARCHIVE, "Atmosphere PK3 density gain (mode 1), 1 neutral");
 	fogArtScatter = get("r_vfogArtScatter", "1", CVAR_ARCHIVE, "Atmosphere PK3 scattering gain (mode 1), 1 neutral");
 	R_CvarRange(fogMapMode, 0, 2, qtrue);
@@ -659,7 +736,7 @@ void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, con
 void R_UnregisterFogAtmosphere()
 {
 	if (fogMapMode) ri.Cmd_RemoveCommand("r_vfogZone");
-	fogMapMode = fogArtDensity = fogArtScatter = nullptr;
+	fogMapMode = fogArtDensity = fogArtScatter = fogReplaceBspBeams = nullptr;
 	fogBoundsId[0] = '\0';
 	fogBoundsShader = 0;
 }

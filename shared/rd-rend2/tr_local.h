@@ -7595,11 +7595,16 @@ void R_UnregisterFogAtmosphere();
 bool R_FogAtmosphereHeightSetting(int component, float *value, const char **source = nullptr);
 unsigned R_FogAtmosphereHistory(unsigned key);
 void R_FogAtmosphereStatus();
+bool R_FogAtmosphereBspSurface(const world_t *world, int index);
+void R_FogAtmosphereAddMergedShaftSurface(world_t *world, int source, const surfaceType_t *surface);
+void R_FogAtmosphereFinalizeShaftSurfaces(world_t *world);
+bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader);
+bool RB_FogAtmosphereShaftsActive();
 #endif
 void R_LoadFogVolumesJson(world_t *world, const char *json, const char *jsonEnd, const char *filename);
 qboolean R_FogVolumesInFrustum(const viewParms_t *view, const trRefdef_t *refdef, float farZ);
 int R_FogVolumesBuild(VolumetricFogBlock *block, const viewParms_t *view, const trRefdef_t *refdef,
-	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise);
+	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise, bool &shaftGroupReady);
 void R_FogVolume_f(void);
 qboolean R_FogVolumeSphereInFrustum(const viewParms_t *view, const vec3_t forward,
 	const vec3_t center, float radius, float maxDepth, float *depth);
