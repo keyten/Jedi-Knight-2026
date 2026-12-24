@@ -446,6 +446,12 @@ static void DrawSkySide( struct image_s *image, const int mins[2], const int max
 	if (gain != 1.0f)
 		colorScale *= gain;
 	uniformDataWriter.Start(sp);
+	// Weather classification shares this program. The sky must sample its
+	// texture even when the last user of the program wrote a material ID.
+	static const cvar_t *weatherIsolation = R_Cvar("r_skyWeatherIsolation", "1", CVAR_ARCHIVE,
+		"Isolate the skybox from weather impact material IDs (0: legacy sky state)");
+	if (weatherIsolation->integer)
+		uniformDataWriter.SetUniformFloat(UNIFORM_WEATHERIMPACTCLASS, -1.0f);
 	RB_SetFoliageMotionUniforms(uniformDataWriter, FOLIAGE_NONE);
 	uniformDataWriter.SetUniformVec4(
 		UNIFORM_BASECOLOR, colorScale, colorScale, colorScale, 1.0f);

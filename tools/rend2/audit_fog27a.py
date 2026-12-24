@@ -174,7 +174,8 @@ def verify_cfg(archives):
 
 
 def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed_overrides=None,
-        game_override=None, shader_cache=True, prepare_home=None, engine_override=None):
+        game_override=None, shader_cache=True, prepare_home=None, engine_override=None,
+        renderer_name="rdsp-rend2"):
     main, out = args.main.absolute().resolve(), args.output.absolute().resolve()
     if not main.is_absolute() or not out.is_absolute():
         raise RuntimeError("Hidden SP requires absolute isolated paths")
@@ -194,10 +195,14 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
         raise RuntimeError(f'Replay needs a new directory and {minimum_free // 1024**2} MiB free')
     if b'r_hiddenWindow' not in exe.read_bytes():
         raise RuntimeError('SP must support hidden SDL windows')
+    if renderer_name != 'rdsp-rend2' and (renderer_name != 'rdsp-vanilla' or args.profile != 'stock'):
+        raise RuntimeError('The vanilla reference requires the stock profile')
+    required_markers = (b'r_offscreenPresent', *renderer_markers)
+    if renderer_name == 'rdsp-rend2':
+        required_markers += (b'r_volumetricFogLightIsolation', b'r_lightSceneFogOwner', b'r_lightSceneGrid')
     dll_bytes = dll.read_bytes()
-    if any(x not in dll_bytes for x in (b'r_offscreenPresent', b'r_volumetricFogLightIsolation',
-                                         b'r_lightSceneFogOwner', b'r_lightSceneGrid', *renderer_markers)):
-        raise RuntimeError('Missing 27A renderer or offscreen support')
+    if any(marker not in dll_bytes for marker in required_markers):
+        raise RuntimeError('Missing requested renderer features or offscreen support')
     verify_cfg(pack_files)
     home, base = out / 'home/base', out / 'data/base'
     home.mkdir(parents=True)
@@ -277,7 +282,7 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
     startup += ['echo FOG27_COMPLETE', 'quit']
     (home / 'autoexec_sp.cfg').write_text('\n'.join(startup) + '\n', encoding='ascii')
     flags = dict(LOCKED, fs_basepath=base.parent, fs_homepath=home.parent,
-                 cl_renderer='rdsp-rend2', logfile=1 if args.mode == 'perf' else 2, com_bootlogo=0, s_initsound=0,
+                 cl_renderer=renderer_name, logfile=1 if args.mode == 'perf' else 2, com_bootlogo=0, s_initsound=0,
                  r_mode=-1, r_customwidth=width, r_customheight=height)
     launch = [str(out / exe.name)]
     for key, val in flags.items():
