@@ -2106,7 +2106,7 @@ static void RB_SubmitDrawSurfs(
 	drawSurf_t *drawSurf = drawSurfs;
 	const bool beamView = RB_FogBeamViewActive();
 #ifdef REND2_SP
-	const unsigned shaftGroups = RB_FogAtmosphereShaftsActive();
+	const auto &shaftGroups = RB_FogAtmosphereShaftsActive();
 #endif
 	for ( int i = 0; i < numDrawSurfs; i++, drawSurf++ )
 	{
@@ -2122,7 +2122,7 @@ static void RB_SubmitDrawSurfs(
 		if (beamView && RB_FogBeamHide(drawSurf->surface, shader, entityNum))
 			continue;
 #ifdef REND2_SP
-		if (shaftGroups && entityNum == REFENTITYNUM_WORLD && shader->sort > SS_OPAQUE &&
+		if (shaftGroups.any() && entityNum == REFENTITYNUM_WORLD && shader->sort > SS_OPAQUE &&
 			R_FogAtmosphereIsShaftSurface(drawSurf->surface, shader, shaftGroups))
 			continue;
 #endif

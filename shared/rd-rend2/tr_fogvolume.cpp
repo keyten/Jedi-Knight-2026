@@ -64,13 +64,14 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <stdexcept>
 
 std::vector<char> R_LightSceneReadBsp(const char *name);
-unsigned RB_FogAtmosphereShaftsAdmitted();
+const FogShaftGroups &RB_FogAtmosphereShaftsAdmitted();
 
 constexpr unsigned FOGVOLUME_ID_ATMOSPHERE = 0x50000000u;
 constexpr int MAX_ATMOSPHERE_ZONES = 64;
 // Bounds live in volume. The gradient and clip planes are in world space.
 constexpr int MAX_FOG_SHAFT_PLANES = 12;
-constexpr int MAX_FOG_SHAFT_GROUPS = 8;
+constexpr int MAX_FOG_SHAFT_GROUPS = int(FogShaftGroups{}.size());
+constexpr int MAX_AUTHORED_SHAFT_ZONES = 256;
 constexpr int FOG_SHADER_SHAFT = 2;
 struct FogShaft
 {
@@ -100,6 +101,12 @@ struct FogShaftGroup
 	const surfaceType_t **draws;
 };
 
+struct FogShaftDraw
+{
+	const surfaceType_t *surface;
+	int group;
+};
+
 struct FogAtmosphere
 {
 	char bspHash[65];
@@ -108,7 +115,10 @@ struct FogAtmosphere
 	unsigned revision;
 	FogAtmosphereZone *zones;
 	int version, shaftGroupCount;
-	FogShaftGroup shaftGroups[MAX_FOG_SHAFT_GROUPS];
+	FogShaftGroup *shaftGroups;
+	int *surfaceGroups;
+	FogShaftDraw *shaftDraws;
+	int shaftDrawCount;
 	bool replaces[MAX_REF_FOG_VOLUMES];
 };
 
@@ -738,7 +748,7 @@ qboolean R_FogVolumesInFrustum( const viewParms_t *view, const trRefdef_t *refde
 #ifdef REND2_SP
 	if (const auto *map = R_ActiveFogAtmosphere())
 	{
-		const bool skipGrouped = map->version == 2 && !fogReplaceBspBeams->integer;
+		const bool skipGrouped = map->version >= 2 && !fogReplaceBspBeams->integer;
 		const bool hasEmissionOrDensity = R_FogArtGain(fogArtDensity) > 0.0f;
 		for (int i = 0; hasEmissionOrDensity && i < map->count; ++i)
 		{
@@ -789,21 +799,26 @@ Returns the number of uploaded volumes.
 =================
 */
 int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const trRefdef_t *refdef,
-	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise, unsigned &shaftGroupsReady )
+	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise, FogShaftGroups &shaftGroupsReady )
 {
-	static fogVolumeCandidate_t candidates[MAX_REF_FOG_VOLUMES * 2];
-	static fogVolumeEval_t current[MAX_REF_FOG_VOLUMES];
+	#ifdef REND2_SP
+	constexpr int candidateLimit = MAX_REF_FOG_VOLUMES * 2 + MAX_AUTHORED_SHAFT_ZONES;
+#else
+	constexpr int candidateLimit = MAX_REF_FOG_VOLUMES * 2;
+#endif
+	static fogVolumeCandidate_t candidates[candidateLimit];
 	static qboolean previousMatched[MAX_REF_FOG_VOLUMES];
-	static int order[MAX_REF_FOG_VOLUMES * 2];
+	static int order[candidateLimit];
 
-	shaftGroupsReady = 0;
+	shaftGroupsReady.reset();
 	VectorSet4(block->localParams, 0.0f, 0.0f, 0.0f, 0.0f);
 	Com_Memset(block->localArt, 0, sizeof(block->localArt));
 #ifdef REND2_SP
 	const auto *atmosphere = R_ActiveFogAtmosphere();
 	const int zoneCount = atmosphere ? atmosphere->count : 0;
 	const int groupCount = atmosphere ? atmosphere->shaftGroupCount : 0;
-	const bool strictReplacement = atmosphere && atmosphere->version == 2;
+	const bool streamedShafts = atmosphere && atmosphere->version >= 3;
+	const bool strictReplacement = atmosphere && atmosphere->version >= 2;
 	const bool replacementEnabled = groupCount && fogReplaceBspBeams->integer;
 	const bool replaceShafts = replacementEnabled &&
 		!view->isPortal && !view->isSkyPortal && !r_volumetricFogDebug->integer &&
@@ -871,9 +886,25 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	Com_Memset(previousMatched, 0, sizeof(previousMatched));
 	int numCurrent = 0;
 	int numCandidates = 0;
-	for ( int i = 0; i < refdef->num_fogVolumes + zoneCount && numCurrent < MAX_REF_FOG_VOLUMES; i++ )
+	#ifdef REND2_SP
+	const vec3_t absForward = {fabsf(forward[0]), fabsf(forward[1]), fabsf(forward[2])};
+	vec3_t absFrustum[4];
+	if (replaceShafts && strictReplacement)
+		for (int p = 0; p < 4; ++p)
+			for (int axis = 0; axis < 3; ++axis)
+				absFrustum[p][axis] = fabsf(view->frustum[p].normal[axis]);
+#endif
+	for (int i = 0; i < refdef->num_fogVolumes + zoneCount; ++i)
 	{
-		fogVolumeEval_t *e = &current[numCurrent];
+		bool streamed = false;
+		fogVolumeEval_t eval;
+		auto *e = &eval;
+		if (numCurrent >= MAX_REF_FOG_VOLUMES
+#ifdef REND2_SP
+			&& !streamedShafts
+#endif
+			)
+			break;
 		if (i < refdef->num_fogVolumes)
 		{
 			if (!R_FogVolumeEvaluate(&refdef->fogVolumes[i], noise, e))
@@ -887,16 +918,41 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		{
 			const auto &zone = atmosphere->zones[i - refdef->num_fogVolumes];
 			const int group = zone.shaft.group;
+			streamed = streamedShafts && group;
+			if (!streamed && numCurrent >= MAX_REF_FOG_VOLUMES)
+				continue;
 			if (group)
 				++fogShaftFrame[group].submitted;
-			if ((group && groupOnly && (!replaceShafts || !emissionEnabled)) ||
-				(zone.grade && block->heightFog[0] <= 0.0f) || !R_FogAtmosphereEvaluate(zone, noise, e))
+			if (group && groupOnly && (!replaceShafts || !emissionEnabled))
+				continue;
+			if (streamed)
+			{
+				// Authored hulls are axis-aligned, static and emissive only.
+				// Offscreen hulls consume neither a candidate nor a history lookup.
+				const auto &v = zone.volume;
+				const vec3_t extents = {MAX(1.0f, v.extents[0]), MAX(1.0f, v.extents[1]), MAX(1.0f, v.extents[2])};
+				vec3_t delta;
+				VectorSubtract(v.origin, view->ori.origin, delta);
+				bool inView = DotProduct(delta, forward) + DotProduct(extents, absForward) >= 0.0f;
+				for (int p = 0; inView && p < 4; ++p)
+				{
+					const auto &plane = view->frustum[p];
+					inView = DotProduct(v.origin, plane.normal) + DotProduct(extents, absFrustum[p]) >= plane.dist;
+				}
+				if (!inView)
+				{
+					++fogShaftFrame[group].evaluated;
+					continue;
+				}
+			}
+			if ((zone.grade && block->heightFog[0] <= 0.0f) || !R_FogAtmosphereEvaluate(zone, noise, e))
 				continue;
 			if (group)
 				++fogShaftFrame[group].evaluated;
 		}
 #endif
-		numCurrent++;
+		if (!streamed)
+			++numCurrent;
 
 		fogVolumeCandidate_t *c = &candidates[numCandidates++];
 		c->current = *e;
@@ -926,7 +982,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 
 	// vanished since the previous frame: one more frame with no density, so
 	// the history of their old place is dropped
-	for ( int j = 0; j < s_fv.numPrevious && numCandidates < MAX_REF_FOG_VOLUMES * 2; j++ )
+	for ( int j = 0; j < s_fv.numPrevious && numCandidates < candidateLimit; j++ )
 	{
 		if ( previousMatched[j] )
 			continue;
@@ -964,14 +1020,6 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	// Frustum and importance: projected coverage times optical opacity.
 	// Explicit glow remains selectable even without extinction.
 	int numVisible = 0;
-#ifdef REND2_SP
-	const vec3_t absForward = {fabsf(forward[0]), fabsf(forward[1]), fabsf(forward[2])};
-	vec3_t absFrustum[4];
-	if (replaceShafts && strictReplacement)
-		for (int p = 0; p < 4; ++p)
-			for (int axis = 0; axis < 3; ++axis)
-				absFrustum[p][axis] = fabsf(view->frustum[p].normal[axis]);
-#endif
 	for ( int i = 0; i < numCandidates; i++ )
 	{
 		fogVolumeCandidate_t *c = &candidates[i];
@@ -991,13 +1039,13 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 			if (c->depth + c->depthRadius < 0.0f)
 				continue;
 			int p = 0;
-			for (; p < 4; ++p)
+			for (; !streamedShafts && p < 4; ++p)
 			{
 				const auto &plane = view->frustum[p];
 				if (DotProduct(c->center, plane.normal) + DotProduct(c->current.extents, absFrustum[p]) < plane.dist)
 					break;
 			}
-			if (p < 4)
+			if (!streamedShafts && p < 4)
 				continue;
 		}
 		else
@@ -1095,7 +1143,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 						group.reason = FogShaftAdmission::Ready;
 						reservedSlots += group.visible;
 						vectors += group.vectors;
-						shaftGroupsReady |= 1u << (groupIndex - 1);
+						shaftGroupsReady.set(groupIndex - 1);
 					}
 				}
 				if (group.reason != FogShaftAdmission::Ready)
@@ -1144,7 +1192,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	qboolean anyEmission = qfalse;
 #ifdef REND2_SP
 	int shaftVectors = 0;
-	const bool clipShaftTiles = strictReplacement && shaftGroupsReady && fogShaftClusterCull->integer;
+	const bool clipShaftTiles = strictReplacement && shaftGroupsReady.any() && fogShaftClusterCull->integer;
 	static FogShaftTilePlanes shaftTilePlanes[MAX_GPU_FOG_VOLUMES];
 #endif
 	for ( int n = 0; n < numUploaded; n++ )
@@ -1317,9 +1365,9 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	if (numUploaded > 0)
 		R_FogVolumesUploadClusters();
 #ifdef REND2_SP
-	if (shaftGroupsReady && !(s_fvc.buffers[s_fvc.slot] && s_fvc.images[s_fvc.slot].texnum))
+	if (shaftGroupsReady.any() && !(s_fvc.buffers[s_fvc.slot] && s_fvc.images[s_fvc.slot].texnum))
 	{
-		shaftGroupsReady = 0;
+		shaftGroupsReady.reset();
 		for (int i = 1; i <= groupCount; ++i)
 			if (fogShaftFrame[i].reason == FogShaftAdmission::Ready)
 				fogShaftFrame[i].reason = FogShaftAdmission::Cluster;
