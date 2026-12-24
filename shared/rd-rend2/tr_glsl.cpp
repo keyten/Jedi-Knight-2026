@@ -6102,6 +6102,18 @@ static int GLSL_LoadGPUProgramForwardPlusCluster( Allocator& scratchAlloc )
 }
 
 static bool s_volumetricNormalView = false;
+#ifdef REND2_SP
+// First index selects raster or compute, second the bounded liquid loop.
+static shaderProgram_t s_fogFixtureInject[2][2];
+
+shaderProgram_t *GLSL_FogFixtureInject(bool compute, bool bounded)
+{
+	auto *programs = s_fogFixtureInject[compute];
+	if (bounded && programs[1].program)
+		return &programs[1];
+	return programs[0].program ? &programs[0] : nullptr;
+}
+#endif
 
 static int GLSL_LoadGPUProgramVolumetric(
 	ShaderProgramBuilder& builder,
@@ -6276,6 +6288,28 @@ static int GLSL_LoadGPUProgramVolumetric(
 		}
 		else load(&tr.volumetricInjectSmallShader, "volumetric_inject_small", injectDesc, smallDefines);
 	}
+#ifdef REND2_SP
+	// Older custom injection shaders cannot decode fixture records.
+	bool fixtureSource = false;
+	for (size_t i = 0; i < injectDesc->numShaders; ++i)
+		fixtureSource |= strstr(injectDesc->shaders[i].source, "USE_FIXTURE_BEAMS") != nullptr;
+	if (R_LocalSceneRequested() && fixtureSource)
+	{
+		const bool bounded = liquidLibrary && s_volumetricNormalView;
+		for (int boundedIndex = 0; boundedIndex <= int(bounded); ++boundedIndex)
+		{
+			char defines[576];
+			Com_sprintf(defines, sizeof(defines), "%s#define USE_FIXTURE_BEAMS\n%s",
+				injectDefines, boundedIndex ? "#define LIQUID_QUERY_LIMIT 2\n" : "");
+			auto *program = &s_fogFixtureInject[compute][boundedIndex];
+			if (compute)
+				loadCompute(program, boundedIndex ? "volumetric_fixture_small_compute" : "volumetric_fixture_compute",
+					injectDesc, defines, "");
+			else
+				load(program, boundedIndex ? "volumetric_fixture_small" : "volumetric_fixture", injectDesc, defines);
+		}
+	}
+#endif
 	load(&tr.volumetricCompositeShader, "volumetric_composite",
 		LoadProgramSource("volumetric_composite", allocator, fallback_volumetric_compositeProgram), "");
 	load(&tr.volumetricDebugShader, "volumetric_debug",
@@ -7481,7 +7515,12 @@ void GLSL_UpdateVolumetricDebug( void )
 	shaderProgram_t *programs[] = { &tr.volumetricInjectShader, &tr.volumetricIntegrateShader,
 		&tr.volumetricInjectSmallShader, &tr.volumetricInjectSmallComputeShader, &tr.volumetricMediaSmallComputeShader,
 		&tr.volumetricInjectComputeShader, &tr.volumetricMediaComputeShader,
-		&tr.volumetricIntegrateComputeShader, &tr.volumetricCompositeShader, &tr.volumetricDebugShader };
+		&tr.volumetricIntegrateComputeShader, &tr.volumetricCompositeShader, &tr.volumetricDebugShader,
+#ifdef REND2_SP
+		&s_fogFixtureInject[0][0], &s_fogFixtureInject[0][1],
+		&s_fogFixtureInject[1][0], &s_fogFixtureInject[1][1],
+#endif
+	};
 	for (shaderProgram_t *program : programs) GLSL_DeleteGPUShader(program);
 	s_glslPrograms.erase(std::remove_if(s_glslPrograms.begin(), s_glslPrograms.end(),
 		[](const shaderProgram_t *program) { return !program->program; }), s_glslPrograms.end());
@@ -8422,6 +8461,11 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_DeleteGPUShader(&tr.fxParticleSimShader);
 
 	GLSL_DeleteGPUShader(&tr.volumetricInjectShader);
+#ifdef REND2_SP
+	for (auto &programs : s_fogFixtureInject)
+		for (auto &program : programs)
+			GLSL_DeleteGPUShader(&program);
+#endif
 	GLSL_DeleteGPUShader(&tr.volumetricIntegrateShader);
 	GLSL_DeleteGPUShader(&tr.smokeShadowShader);
 	GLSL_DeleteGPUShader(&tr.volumetricInjectComputeShader);
