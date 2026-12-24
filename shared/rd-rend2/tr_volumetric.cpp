@@ -325,6 +325,8 @@ void R_FogMixStatus_f();
 #ifdef REND2_SP
 void BeamRegister(cvar_t *(*get)(const char *, const char *, int, const char *));
 void BeamShutdown();
+void FixtureBeamRegister(cvar_t *(*get)(const char *, const char *, int, const char *));
+void FixtureBeamShutdown();
 #endif
 
 
@@ -383,6 +385,7 @@ void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char
 	ri.Cmd_AddCommand("r_vfogStatus", R_FogMixStatus_f);
 #ifdef REND2_SP
 	BeamRegister(get);
+	FixtureBeamRegister(get);
 	R_RegisterFogAtmosphere(get);
 #endif
 }
@@ -1242,6 +1245,7 @@ void R_ShutdownVolumetric( void )
 {
 #ifdef REND2_SP
 	BeamShutdown();
+	FixtureBeamShutdown();
 #endif
 	if (fogMix) ri.Cmd_RemoveCommand("r_vfogStatus");
 #ifdef REND2_SP
@@ -2069,6 +2073,7 @@ static void FogAppendLibraryAccents(const LightScene::View &scene, const LightSc
 }
 
 #include "tr_fogbeams.inc"
+#include "tr_fogfixturebeams.inc"
 
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
 	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit, bool tagStatic,
@@ -2076,6 +2081,10 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	float accentWeight, int probeInput )
 {
 	const bool mixed = R_FogMixActive();
+#ifdef REND2_SP
+	fixtureBeamFrame = {};
+	const auto *fixtures = FixtureBeamsForView(view, refdef);
+#endif
 	for (auto &counts : fogMixCounts) counts = {};
 	block->lightTileSize = 0;
 	block->lightTilesX = 0;
@@ -2263,7 +2272,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		for (int i = 0; i < int(privateAreas.size()); ++i)
 		{
 			const auto &dl = privateAreas[i];
+#ifdef REND2_SP
+			const auto input = (dl.areaFlags & LS_LOCAL) ? FogInputScene : FogInput(-1 - dl.areaId);
+#else
 			const auto input = FogInput(-1 - dl.areaId);
+#endif
 			candidateFor(&dl, originalCount + extra + i, -1, input,
 				input == FogInputScene ? FogAuthored : FogMap);
 		}
@@ -2309,7 +2322,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	static_assert(FROXEL_LIGHT_TEXELS == 5 && sizeof(vec4_t) == 16, "froxel RGBA32F layout");
 	static vec4_t lightData[MAX_RENDER_DLIGHTS * FROXEL_LIGHT_TEXELS
 #ifdef REND2_SP
-		+ BeamLimit * BeamTexels
+		+ BeamLimit * BeamTexels + FixtureBeamLimit * FixtureBeamTexels + FixtureDustBoundsTexels
 #endif
 	];
 	static float fogScale[MAX_RENDER_DLIGHTS];
@@ -2446,6 +2459,10 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				ri.Printf(PRINT_ALL, "Fog probe light id=%d shape=%d scale=%.9g\n",
 					dl->areaId, candidate.shape, scaleFog ? dl->localFogScale : 1.f);
 		}
+#ifdef REND2_SP
+		if (fixtures && candidate.source == FogAuthored)
+			FixtureBeamConsider(*fixtures, *dl, view, fogShadows, int(t[7]), candidate.score, numLights);
+#endif
 		if (mixed)
 		{
 			VectorScale(t + 4, candidate.gain, t + 4);
@@ -2642,6 +2659,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int texels = numLights * FROXEL_LIGHT_TEXELS;
 #ifdef REND2_SP
 	texels = BeamPackShapes(lightData, numLights, beamLights);
+	if (fixtures && fixtureBeamFrame.count)
+		texels = FixtureBeamPack(lightData, texels, fixtures, hasLibrary ? library : nullptr);
 #endif
 	qglBindBuffer(GL_TEXTURE_BUFFER, s_vfl.lightBuffers[slot]);
 	qglBufferData(GL_TEXTURE_BUFFER, texels * sizeof(vec4_t), lightData, GL_STREAM_DRAW);
@@ -2774,6 +2793,7 @@ void R_FogMixStatus_f()
 {
 #ifdef REND2_SP
 	R_FogAtmosphereStatus();
+	FixtureBeamStatus();
 #endif
 	const bool mixed = R_FogMixActive();
 	const bool live = mixed && FogUploadCurrent() && s_vf.frozenBlock.hybridParams[3] > 0.f;
@@ -4052,6 +4072,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit, l2Mode != 0 && !mixed,
 		hybridMode, particles, numLiquids ? &liquids : nullptr, accentWeight, probeInput);
 #ifdef REND2_SP
+	if (fixtureBeamFrame.history)
+		mediumKey = (mediumKey ^ fixtureBeamFrame.history) * 16777619u;
 	if (beamHistory)
 		mediumKey = (mediumKey ^ beamHistory) * 16777619u;
 	if (s_vf.shaftGroupsReady)
@@ -4079,6 +4101,14 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 
 	// Use the spare analytic-tail component; 27Z owns the local cluster parameters.
 	block.tailFogs[2] = fogMixCounts[FogInputModelBeams].uploaded > 0 ? 1 : 0;
+#ifdef REND2_SP
+	if (fixtureBeamFrame.dust)
+	{
+		block.tailFogs[2] |= 2;
+		block.tailFogs[3] = fixtureBeamFrame.dustBounds;
+		s_vf.frameHeightFog = qtrue;
+	}
+#endif
 	s_vf.frozenBlock = block;
 	s_vf.frozenShaftGroups = s_vf.shaftGroupsReady;
 	tr.volumetricFogUboOffset = RB_AppendConstantsData(frame, &block, sizeof(block));

@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "map": "t1_rail",
+  "sceneSha256": "392b90e47d175aa3e7a987aecd5b5c62a1c368ecf952abb6c54c76278ec8adb2",
+  "bspSha256": "56d4a5e115592160404ba770366ea6055ed9ae494fc4ff12c776c6c6ef3df5db",
+  "fixtures": [
+    {
+      "id": "rail-122",
+      "surface": 122,
+      "shellSurface": -1,
+      "family": "textures/rail/rail_light_inside_noclip",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 3.0,
+      "reachWorld": 165.0,
+      "edgeWorld": 7,
+      "strength": 1.25,
+      "spread": 0.105,
+      "density": 3.5e-05
+    },
+    {
+      "id": "rail-182",
+      "surface": 182,
+      "shellSurface": -1,
+      "family": "textures/rail/light_purple",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 3.0,
+      "reachWorld": 165.0,
+      "edgeWorld": 7,
+      "strength": 1.25,
+      "spread": 0.105,
+      "density": 4.5e-05
+    },
+    {
+      "id": "rail-4637",
+      "surface": 4637,
+      "shellSurface": -1,
+      "family": "textures/impdetention/light_blue",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 3.0,
+      "reachWorld": 165.0,
+      "edgeWorld": 7,
+      "strength": 1.25,
+      "spread": 0.105,
+      "density": 4.5e-05
+    },
+    {
+      "id": "rail-4638",
+      "surface": 4638,
+      "shellSurface": -1,
+      "family": "textures/impdetention/light_blue",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 3.0,
+      "reachWorld": 165.0,
+      "edgeWorld": 7,
+      "strength": 1.25,
+      "spread": 0.105,
+      "density": 4.5e-05
+    },
+    {
+      "id": "rail-4641",
+      "surface": 4641,
+      "shellSurface": -1,
+      "family": "textures/impdetention/light_blue",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 3.0,
+      "reachWorld": 165.0,
+      "edgeWorld": 7,
+      "strength": 1.25,
+      "spread": 0.105,
+      "density": 4.5e-05
+    },
+    {
+      "id": "rail-4645",
+      "surface": 4645,
+      "shellSurface": -1,
+      "family": "textures/impdetention/light_blue",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 3.0,
+      "reachWorld": 165.0,
+      "edgeWorld": 7,
+      "strength": 1.25,
+      "spread": 0.105,
+      "density": 4.5e-05
+    }
+  ]
+}

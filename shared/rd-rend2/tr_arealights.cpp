@@ -1840,7 +1840,14 @@ void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &li
 			if (light.cookieLayer >= 0 && (!R_LightCookiesActive() || R_CompareOff(RC_SPOTCOOKIES)))
 				continue;
 			light.localFogScale = s.fogScale;
-			append(light, FogInputScene);
+	#ifdef REND2_SP
+		// Keep source identity on the private LightScene record. Other private
+		// inputs still carry their input class in areaId.
+		light.areaId = -2 - int(entry.second);
+		lights.push_back(light);
+#else
+		append(light, FogInputScene);
+#endif
 		}
 	}
 
