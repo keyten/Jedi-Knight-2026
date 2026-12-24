@@ -424,6 +424,15 @@ bool FroxelRainVisibleInView(in int debugView)
 		!FroxelLiquidOnlyView(debugView);
 }
 
+uvec2 FroxelDryArtMask(in vec3 p, in uvec2 mask)
+{
+#if defined(USE_LIQUIDS)
+	if (u_LiquidParams.x > 0.5 && any(notEqual(mask, uvec2(0u))) && LiquidAnyInside(p, 0.0))
+		return mask;
+#endif
+	return uvec2(0u);
+}
+
 FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugView, in bool wantChange, out float noisyFraction,
 	out float localFraction, out float localChange, out float particleFraction, out float particleChange)
 {
@@ -453,6 +462,9 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 	uvec2 localMask = (u_FroxelLocalParams.x > 0.5 && debugView != 11 && debugView != 12 && debugView != 26 &&
 		!FroxelLiquidOnlyView(debugView) && !FroxelRainOnlyView(debugView) && !FroxelOriginal(RC_FOGVOLUMES)) ?
 		FroxelLocalCluster(p, var_Slice) : uvec2(0u);
+	localMask &= ~FroxelDryArtMask(p, localMask & (u_FroxelLocalArt.xy | u_FroxelLocalArt.zw));
+	uvec2 gradeMask = localMask & u_FroxelLocalArt.xy;
+	localMask &= ~gradeMask;
 	if (any(notEqual(localMask, uvec2(0u))))
 	{
 		float fade = FroxelLocalFade(dot(p - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz));
@@ -608,11 +620,36 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 	}
 #endif
 
-	// the height fog has no metadata: the global g
+	// Grade the height layer before it contributes to the shared medium.
 	if (u_FroxelHeightFog.x > 0.0 && debugView != 11 && debugView != 16 && debugView != 26 &&
 		!FroxelLiquidOnlyView(debugView) && !FroxelRainOnlyView(debugView) && !FroxelOriginal(RC_HEIGHTFOG))
 	{
-		float e = heightSample.x;
+		float densityScale = 1.0;
+		vec3 scatterScale = vec3(1.0);
+		float heightG = globalG;
+		if (heightSample.x > 0.0 && any(notEqual(gradeMask, uvec2(0u))))
+		{
+			float fade = FroxelLocalFade(dot(p - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz));
+			float remaining = 1.0;
+			// CPU orders grade slots from highest priority to lowest. A fully
+			// covered point needs no texture/shape work for lower grades.
+			while (remaining > 0.0 && any(notEqual(gradeMask, uvec2(0u))))
+			{
+				int i = FroxelLocalNext(gradeMask);
+				vec4 shape = u_FroxelLocalShape[i];
+				float coverage = fade * FroxelLocalShapeDensity(u_FroxelLocalX[i], u_FroxelLocalY[i],
+					u_FroxelLocalZ[i], shape.x, shape.y, shape.z, p);
+				float weight = remaining * coverage;
+				if (weight <= 0.0)
+					continue;
+				vec4 grade = u_FroxelLocalColor[i];
+				densityScale += weight * (grade.a - 1.0);
+				scatterScale += weight * (grade.rgb - vec3(1.0));
+				heightG += weight * (u_FroxelLocalEmission[i].w - globalG);
+				remaining *= 1.0 - coverage;
+			}
+		}
+		float e = heightSample.x * max(0.0, densityScale);
 		float plain = e;
 		if (noise && u_FroxelNoiseMacroOffset.w > 0.5)
 		{
@@ -642,9 +679,9 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 		extinction += e;
 #if defined(USE_FROXEL_RGB)
 		extinctionRGB += e * u_FroxelHeightFogTop.yzw;
-		FroxelAddScattering(lobes, e, u_FroxelHeightFogColor.rgb * u_FroxelHeightFogTop.yzw, globalG);
+		FroxelAddScattering(lobes, e, u_FroxelHeightFogColor.rgb * u_FroxelHeightFogTop.yzw * max(scatterScale, vec3(0.0)), heightG);
 #else
-		FroxelAddScattering(lobes, e, u_FroxelHeightFogColor.rgb, globalG);
+		FroxelAddScattering(lobes, e, u_FroxelHeightFogColor.rgb * max(scatterScale, vec3(0.0)), heightG);
 #endif
 	}
 
@@ -768,6 +805,7 @@ vec3 FroxelEmission(in vec3 p, in int debugView)
 		return emission;
 
 	uvec2 localMask = (u_FroxelLocalParams.x > 0.5 && u_FroxelLocalParams.w > 0.5 && debugView != 26 && !FroxelLiquidOnlyView(debugView)) ? FroxelLocalCluster(p, var_Slice) : uvec2(0u);
+	localMask &= ~(u_FroxelLocalArt.xy | FroxelDryArtMask(p, localMask & u_FroxelLocalArt.zw));
 	if (any(notEqual(localMask, uvec2(0u))))
 	{
 		float fade = FroxelLocalFade(dot(p - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz));

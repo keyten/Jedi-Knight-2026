@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "map": "hoth2",
+  "bspSha256": "3fc5d0a469c7246d09cb9d0be4500fc0f9a5923ca9a23fdee51aba9eceb3f71d",
+  "profiles": [
+    {
+      "id": "cold-steam",
+      "Opaque": 230,
+      "Color": [0.66, 0.79, 0.92],
+      "Noise": 0,
+      "Anisotropy": 0.16,
+      "Extinction": [1.08, 1.0, 0.92],
+      "Softness": 0.42
+    }
+  ],
+  "zones": [
+    {
+      "id": "airlock-steam",
+      "action": "add",
+      "profile": "cold-steam",
+      "Shape": "box",
+      "Origin": [6200, -2910, 1528],
+      "Size": [38, 174, 65],
+      "Angles": [0, 2, 0]
+    }
+  ]
+}
