@@ -124,13 +124,12 @@ def main():
     files = {}
     with ZipFile(args.assets) as assets, ZipFile(args.atmosphere) as old:
         for name in old.namelist():
-            data = old.read(name)
-            level = name.rsplit("/", 1)[-1][:-5]
-            if level in ACADEMY:
-                bsp = assets.read(f"maps/{level}.bsp")
-                data = json.dumps(update(json.loads(data), bsp, ACADEMY[level]),
-                                  indent=2).encode("ascii") + b"\n"
-            files[name] = data
+            files[name] = old.read(name)
+        for level, first in ACADEMY.items():
+            name = f"lighting/atmosphere/{level}.json"
+            bsp = assets.read(f"maps/{level}.bsp")
+            doc = update(json.loads(files[name]), bsp, first)
+            files[name] = json.dumps(doc, indent=2).encode("ascii") + b"\n"
     with ZipFile(args.output, "x", ZIP_DEFLATED) as out:
         for name, data in files.items():
             out.writestr(name, data)

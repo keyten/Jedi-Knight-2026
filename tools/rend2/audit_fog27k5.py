@@ -18,6 +18,8 @@ parser.add_argument("--renderer", type=Path, required=True)
 parser.add_argument("--maps", nargs="+")
 parser.add_argument("--probe", action="store_true")
 parser.add_argument("--extended", action="store_true")
+parser.add_argument("--motion", action="store_true",
+                    help="Capture a round trip across a lower shaft with temporal fog enabled")
 parser.add_argument("--raster", action="store_true")
 parser.add_argument("--legacy", action="store_true")
 parser.add_argument("--merge", type=int, choices=(0, 1), default=1)
@@ -57,6 +59,15 @@ def sequence(_, name, _game):
                          *fog.camera(views[name]["cross"]), "wait 45", "r_vfogStatus"]
             commands += fog.runner.timing_windows(name, f"{mode}-{index}", 90)
         return commands
+    if args.motion and name in views:
+        commands += ["r_vfogMapMode 1", "r_volumetricFogTemporal 1", "r_volumetricFogReset 1",
+                     *fog.camera([-1480, -1040, 805, 270, -12]), "wait 80"]
+        route = list(range(-1480, -1335, 8))
+        route += list(reversed(route[:-1]))
+        for frame, x in enumerate(route):
+            commands += [f"setviewpos {x} -1040 805 270 -12", "wait 5",
+                         f"screenshot_tga {name}-motion-{frame:02d}", "wait 5"]
+        return commands + ["fixedtime 16"]
     poses = views.get(name, {"entry": fog.runner.POSES[name]})
     if args.extended and name in views:
         poses = dict(poses)
