@@ -226,6 +226,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--repo", required=True, type=Path)
     p.add_argument("--out", required=True, type=Path)
+    p.add_argument("--rc-package", type=Path, help="Use an isolated RC candidate archive")
     p.add_argument("--renderer", required=True, type=Path)
     p.add_argument("--revision", required=True)
     p.add_argument("--cases", nargs="+", choices=("pilot", *VISUAL_CASES, *PERF_CASES),
@@ -291,7 +292,10 @@ def main():
     if args.hdr_shots and b"r_cameraCaptureHDR" not in binary:
         raise SystemExit("Renderer lacks linear HDR capture")
 
-    packages = [source / "install/base" / name for name in ASSETS] + [rc / "improv_20_lightscene.pk3"]
+    rc_package = (args.rc_package or rc / "improv_20_lightscene.pk3").resolve()
+    if rc_package.name != "improv_20_lightscene.pk3":
+        p.error("The RC candidate must retain the package name improv_20_lightscene.pk3")
+    packages = [source / "install/base" / name for name in ASSETS] + [rc_package]
     for package in packages:
         with zipfile.ZipFile(package) as archive:
             for entry in archive.namelist():
