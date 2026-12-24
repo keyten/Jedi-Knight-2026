@@ -74,6 +74,7 @@ constexpr int FOG_SHADER_SHAFT = 2;
 struct FogShaft
 {
 	int count;
+	float edgeWidth, baseGain;
 	vec4_t gradient;
 	vec4_t planes[MAX_FOG_SHAFT_PLANES];
 };
@@ -104,7 +105,7 @@ struct FogAtmosphere
 	bool replaces[MAX_REF_FOG_VOLUMES];
 };
 
-static cvar_t *fogMapMode, *fogArtDensity, *fogArtScatter, *fogReplaceBspBeams;
+static cvar_t *fogMapMode, *fogArtDensity, *fogArtScatter, *fogReplaceBspBeams, *fogShaftIntegration;
 static char fogBoundsId[48];
 static qhandle_t fogBoundsShader;
 static int R_FogMapMode() { return fogMapMode ? fogMapMode->integer : 0; }
@@ -972,6 +973,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		}
 		VectorSet4(block->localShape[n], (float)e->shape, e->inner, e->invWidth,
 			(e->noisy ? 1.0f : 0.0f) + 2.0f * (float)palette + (c->historyBreak ? 32.0f : 0.0f));
+		float emissionExtra = e->anisotropy;
 #ifdef REND2_SP
 		if (const auto *shaft = e->shaft)
 		{
@@ -980,7 +982,22 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 			VectorCopy4(shaft->gradient, block->localShafts[shaftVectors]);
 			memcpy(block->localShafts + first, shaft->planes, shaft->count * sizeof(vec4_t));
 			shaftVectors = first + shaft->count;
-			VectorSet4(block->localShape[n], FOG_SHADER_SHAFT, float(first), float(shaft->count), 0.0f);
+			// The shaft has no scattering/history flags. Its fourth component selects
+			// interval coverage (>0), a diagnostic point sample (<0), or the legacy sample (0).
+			const int mode = fogShaftIntegration->integer;
+			const float edge = mode == 1 ? shaft->edgeWidth : mode == 2 ? 12.0f :
+				mode == 3 ? -shaft->edgeWidth : 0.0f;
+			VectorSet4(block->localShape[n], FOG_SHADER_SHAFT, float(first), float(shaft->count), edge);
+			if (edge > 0.0f)
+			{
+				// Put the plane offsets in camera space once per view, not once per froxel.
+				for (int plane = first - 1; plane < shaftVectors; ++plane)
+				{
+					auto &p = block->localShafts[plane];
+					p[3] += DotProduct(p, block->viewOrigin);
+				}
+			}
+			emissionExtra = mode == 1 ? shaft->baseGain : 1.0f;
 		}
 #endif
 		float gain = emissionScale;
@@ -989,7 +1006,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 			gain = 0.0f; // Fall back as a group, without adding glow to the original planes.
 #endif
 		VectorSet4(block->localEmission[n], e->emission[0] * gain,
-			e->emission[1] * gain, e->emission[2] * gain, e->anisotropy);
+			e->emission[1] * gain, e->emission[2] * gain, emissionExtra);
 		if ( gain > 0.0f && !VectorCompare(e->emission, vec3_origin) )
 			anyEmission = qtrue;
 		// x: 0 unchanged, else 1 + the shape of the previous state (the id may change shape)
