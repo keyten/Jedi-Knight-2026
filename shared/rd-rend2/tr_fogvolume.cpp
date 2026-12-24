@@ -97,6 +97,7 @@ struct FogShaftGroup
 {
 	char id[48], material[MAX_QPATH];
 	int hullCount, surfaceCount, drawCount;
+	bool patch;
 	const int *surfaces;
 	const surfaceType_t **draws;
 };
@@ -833,7 +834,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		auto reason = FogShaftAdmission::Unchecked;
 		if (!replacementEnabled)
 			reason = FogShaftAdmission::Disabled;
-		else if (!replaceShafts)
+		else if (!replaceShafts || (atmosphere->shaftGroups[i - 1].patch && r_nocurves->integer))
 			reason = FogShaftAdmission::View;
 		else if (!emissionEnabled)
 			reason = FogShaftAdmission::Emission;
@@ -923,7 +924,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 				continue;
 			if (group)
 				++fogShaftFrame[group].submitted;
-			if (group && groupOnly && (!replaceShafts || !emissionEnabled))
+			if (group && groupOnly && fogShaftFrame[group].reason != FogShaftAdmission::Unchecked)
 				continue;
 			if (streamed)
 			{

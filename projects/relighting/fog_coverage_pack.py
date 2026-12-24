@@ -3,10 +3,11 @@ import argparse
 from collections import defaultdict
 from hashlib import sha256
 import json
+from math import cos, pi, sin, sqrt
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from .academy_shafts import DUST, dot, hull_corners, records
+from .academy_shafts import DUST, cross, dot, hull_corners, records
 
 LARGE_MAPS = {
     "taspir1": (113, 452),
@@ -42,7 +43,8 @@ def planes_and_bounds(planes):
             planes, corners = faces, reduced
     if len(planes) > 12:
         raise ValueError(f"shaft requires {len(planes)} planes")
-    low, high = map(list, (map(min, zip(*corners)), map(max, zip(*corners))))
+    low = [min(axis) for axis in zip(*corners)]
+    high = [max(axis) for axis in zip(*corners)]
     center = [(a + b) / 2 for a, b in zip(low, high)]
     size = [max(1, (b - a) / 2 + .125) for a, b in zip(low, high)]
     return planes, center, size, low[2], high[2]
@@ -92,7 +94,7 @@ def replace_brushes(doc, bsp, full=False):
         buckets = defaultdict(set)
         for _, _, surface in sides:
             material = materials.get(surface)
-            if full and material == DUST or not full and surface in old_surfaces:
+            if (full and material == DUST) or (not full and surface in old_surfaces):
                 buckets[material].add(surface)
         for material, ids in buckets.items():
             zone_id = f"shaft-{min(ids)}-{max(ids)}"
@@ -123,6 +125,112 @@ def replace_brushes(doc, bsp, full=False):
             doc["zones"].extend(dict(zone, shaftGroup=group) for _, zone in component)
 
 
+PATCH_MAPS = {"t1_surprise": "warm", "t2_rancor": "stall", "t1_fatal": "coldbeam"}
+
+
+def subtract(a, b):
+    return tuple(x - y for x, y in zip(a, b))
+
+
+def unit(v):
+    length = sqrt(dot(v, v))
+    if length < 1e-6:
+        raise ValueError("degenerate patch section")
+    return tuple(x / length for x in v)
+
+
+def weights(t):
+    return (1 - t) ** 2, 2 * t * (1 - t), t * t
+
+
+def patch_sections(controls):
+    for row in range(17):
+        vertical = weights(row / 16)
+        ring = []
+        for offset in range(0, 8, 2):
+            for step in range(16):
+                horizontal = weights(step / 16)
+                ring.append(tuple(sum(vertical[v] * horizontal[u]
+                                      * controls[v * 9 + offset + u][axis]
+                                      for v in range(3) for u in range(3))
+                                  for axis in range(3)))
+        yield ring
+
+
+def patch_zone(surface, controls, profile):
+    rings = list(patch_sections(controls))
+    centers = [tuple(sum(column) / len(ring) for column in zip(*ring)) for ring in rings]
+    u = unit(subtract(controls[4], controls[0]))
+    n = unit(cross(u, subtract(controls[2], controls[6])))
+    if dot(n, subtract(centers[-1], centers[0])) < 0:
+        n = tuple(-x for x in n)
+    v = cross(n, u)
+    ends = [dot(n, center) for center in (centers[0], centers[-1])]
+    length = ends[1] - ends[0]
+    if length < 2:
+        raise ValueError("patch has no axial extent")
+    if any(abs(dot(n, point) - end) > .125
+           for ring, end in zip((rings[0], rings[-1]), ends) for point in ring):
+        raise ValueError("patch end is not planar and parallel")
+    planes = [(*(-x for x in n), -ends[0]), (*n, ends[1])]
+    # Fit ten supporting planes to the evaluated tube, including its taper.
+    # The budget allows ten sides and two caps per convex shaft.
+    for k in range(10):
+        angle = 2 * pi * k / 10
+        radial = tuple(cos(angle) * a + sin(angle) * b for a, b in zip(u, v))
+        low = max(dot(radial, point) for point in rings[0])
+        high = max(dot(radial, point) for point in rings[-1])
+        slope = (high - low) / length
+        normal = unit(tuple(r - slope * t for r, t in zip(radial, n)))
+        supports = [max(dot(normal, point) for point in ring) for ring in rings]
+        offset = max(supports)
+        if offset - min(supports) > 3:
+            raise ValueError("patch taper departs from a single convex shaft by over 3 units")
+        planes.append((*normal, offset + .025))
+    _, origin, size, _, _ = planes_and_bounds(planes)
+    # The narrower end is the aperture. The gradient is strongest there.
+    if max(dot(subtract(point, centers[0]), subtract(point, centers[0])) for point in rings[0]) < \
+       max(dot(subtract(point, centers[-1]), subtract(point, centers[-1])) for point in rings[-1]):
+        gradient = [-x / length for x in n] + [ends[1] / length]
+    else:
+        gradient = [x / length for x in n] + [-ends[0] / length]
+    return dict(id=f"patch-{surface}", action="add", profile=profile, Origin=origin,
+                Size=size, Shape="box", shaftGroup=f"grid-{surface}",
+                Shaft=dict(planes=[{"p": [-x, -y, -z, d]} for x, y, z, d in planes],
+                           gradient=gradient, edgeWidth=4))
+
+
+def replace_patches(doc, bsp):
+    profile = PATCH_MAPS[doc["map"]]
+    shaders = [name.split(bytes(1), 1)[0].decode("ascii")
+               for name, *_ in records(bsp, 1, "<64sii")]
+    faces = records(bsp, 13, "<23i12f2i")
+    points = records(bsp, 10, "<3f68x")
+    world = records(bsp, 7, "<6f4i")[0]
+    doc["version"] = 3
+    groups = doc.setdefault("BspShaftGroups", [])
+    zones = doc["zones"]
+    for i in range(world[6], world[6] + world[7]):
+        face = faces[i]
+        if face[2] != 2 or shaders[face[0]] != DUST:
+            continue
+        try:
+            if tuple(face[-2:]) != (9, 3) or face[4] != 27:
+                raise ValueError("expected a closed 9 by 3 quadratic control grid")
+            controls = points[face[3]:face[3] + face[4]]
+            if any(dot(subtract(controls[row], controls[row + 8]),
+                       subtract(controls[row], controls[row + 8])) > .125 ** 2
+                   for row in (0, 9, 18)):
+                raise ValueError("patch is an open shell")
+            zone = patch_zone(i, controls, profile)
+        except ValueError as error:
+            print(f"{doc['map']} grid-{i}: stock ({error})")
+            continue
+        zones[:] = [z for z in zones if z["id"] != f"beam-{i}" or "shaftGroup" in z]
+        zones.append(zone)
+        groups.append(dict(id=zone["shaftGroup"], material=DUST, surfaceType="grid", surfaces=[i]))
+
+
 def write_pack(path, documents):
     with ZipFile(path, "x") as pack:
         for name, doc in sorted(documents.items()):
@@ -131,15 +239,20 @@ def write_pack(path, documents):
             pack.writestr(entry, json.dumps(doc, allow_nan=False, separators=(",", ":")) + "\n")
 
 
-def build(assets, air11, output):
+def build(assets, air11, output, stage="a"):
     documents = {}
     with ZipFile(assets) as stock, ZipFile(air11) as previous:
-        for name in (*LARGE_MAPS, "vjun1", "vjun2", "vjun3", "hoth2"):
+        planar = (*LARGE_MAPS, "vjun1", "vjun2", "vjun3", "hoth2")
+        maps = planar if stage == "a" else PATCH_MAPS if stage == "b" else (*planar, *PATCH_MAPS)
+        for name in maps:
             bsp = stock.read(f"maps/{name}.bsp")
             doc = json.loads(previous.read(f"lighting/atmosphere/{name}.json"))
             if sha256(bsp).hexdigest() != doc["bspSha256"]:
                 raise ValueError(f"{name}: BSP does not match AIR11")
-            replace_brushes(doc, bsp, name in LARGE_MAPS)
+            if name in PATCH_MAPS:
+                replace_patches(doc, bsp)
+            else:
+                replace_brushes(doc, bsp, name in LARGE_MAPS)
             documents[name] = doc
             print(name, len(doc["BspShaftGroups"]), len(doc["zones"]),
                   sum(len(g["surfaces"]) for g in doc["BspShaftGroups"]))
@@ -151,8 +264,9 @@ def main():
     parser.add_argument("assets", type=Path, help="stock assets0.pk3")
     parser.add_argument("air11", type=Path, help="original AIR11 archive")
     parser.add_argument("output", type=Path, help="new overlay archive")
+    parser.add_argument("--stage", choices=("a", "b", "ab"), default="a")
     args = parser.parse_args()
-    build(args.assets, args.air11, args.output)
+    build(args.assets, args.air11, args.output, args.stage)
 
 
 if __name__ == "__main__":

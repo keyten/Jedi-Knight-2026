@@ -214,7 +214,7 @@ static std::vector<int> FogReadBspShaftSurfaces(const FogJson &json, const char 
 		const double value = json.number(item, "surface", 0, world->numWorldSurfaces - 1);
 		FogRequire(floor(value) == value, "surface index");
 		const auto &surface = world->surfaces[int(value)];
-		FogRequire(surface.shader && surface.data && *surface.data == SF_FACE &&
+		FogRequire(surface.shader && surface.data && *surface.data == (group.patch ? SF_GRID : SF_FACE) &&
 			!Q_stricmp(surface.shader->name, group.material) && surface.shader->sort > SS_OPAQUE,
 			"surface material or type");
 		indices.push_back(int(value));
@@ -295,6 +295,13 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 
 			try
 			{
+				char surfaceType[16];
+				if (json.field(obj, "surfaceType"))
+				{
+					FogRequire(version >= 3 && json.string(obj, "surfaceType", surfaceType) &&
+						!strcmp(surfaceType, "grid"), "surfaceType requires a version 3 grid binding");
+					group.patch = true;
+				}
 				auto indices = FogReadBspShaftSurfaces(json, obj, group, world);
 				for (const auto &other : groups)
 					FogRequire(strcmp(other.id, group.id) != 0, "duplicate group id");
@@ -683,6 +690,8 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 			json << (i ? ", {" : "{");
 			if (map.version >= 2)
 				json << "\"id\": \"" << group.id << "\", ";
+			if (group.patch)
+				json << "\"surfaceType\": \"grid\", ";
 			json << "\"material\": \"" << group.material << "\", \"surfaces\": [";
 			for (int j = 0; j < group.surfaceCount; ++j)
 				json << (j ? ", " : "") << group.surfaces[j];
