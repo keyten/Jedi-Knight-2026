@@ -11,7 +11,9 @@ def main():
     parser.add_argument("label")
     parser.add_argument("--renderer", type=Path, required=True)
     parser.add_argument("--cache", type=Path)
-    parser.add_argument("--perf", choices=("both", "lamp15", "lamp20"))
+    case = parser.add_mutually_exclusive_group()
+    case.add_argument("--perf", choices=("both", "lamp15", "lamp20"))
+    case.add_argument("--repeat-only", action="store_true", help="repeat the lamp20 A/B shots")
     parser.add_argument("--size", nargs=2, type=int, default=(768, 432))
     opts = parser.parse_args()
     views = read(ROOT / "build/air10/views.json")[MAP]
@@ -34,23 +36,25 @@ def main():
                              f"echo 27K7_CLUSTER_PERF {mode}-{index}", "r_vfogShaftClusterCull", "r_vfogStatus"]
                 sequence += runner.timing_windows(MAP, f"{mode}-{index}", 96)
         else:
-            views["inside"] = (-1918, -40, -131, 180, -15)
-            for sampling in (1, 0):
-                for tag in ("lamp14", "lamp15", "lamp20", "inside", "lamp18"):
-                    for mode in (0, 1):
-                        sequence += shot(MAP, f"{tag}-sample{sampling}-{mode}", views[tag],
-                                         [f"r_vfogShaftIntegration {sampling}", f"r_vfogShaftClusterCull {mode}",
-                                          "r_volumetricFogReset 1"])
+            if not opts.repeat_only:
+                views["inside"] = (-1918, -40, -131, 180, -15)
+                for sampling in (1, 0):
+                    for tag in ("lamp14", "lamp15", "lamp20", "inside", "lamp18"):
+                        for mode in (0, 1):
+                            sequence += shot(MAP, f"{tag}-sample{sampling}-{mode}", views[tag],
+                                             [f"r_vfogShaftIntegration {sampling}", f"r_vfogShaftClusterCull {mode}",
+                                              "r_volumetricFogReset 1"])
             # Keep the camera fixed for an A/B/B/A check of intermittent pixels.
             for index, mode in enumerate((0, 1, 1, 0)):
                 sequence += shot(MAP, f"repeat-{index}", views["lamp20"],
                                  [f"r_vfogShaftClusterCull {mode}", "r_vfogShaftIntegration 1",
                                   "r_volumetricFogReset 1"])
-            sequence += ["r_volumetricFogTemporal 1"]
-            for mode in (0, 1):
-                sequence += shot(MAP, f"temporal-{mode}", views["lamp20"],
-                                 [f"r_vfogShaftClusterCull {mode}", "r_vfogShaftIntegration 1",
-                                  "r_volumetricFogReset 1"], wait=96)
+            if not opts.repeat_only:
+                sequence += ["r_volumetricFogTemporal 1"]
+                for mode in (0, 1):
+                    sequence += shot(MAP, f"temporal-{mode}", views["lamp20"],
+                                     [f"r_vfogShaftClusterCull {mode}", "r_vfogShaftIntegration 1",
+                                      "r_volumetricFogReset 1"], wait=96)
         return [cmd for cmd in sequence if cmd != "developer 0"]
 
     output = ROOT / "build/beam27k7-clusters" / opts.label
@@ -59,7 +63,7 @@ def main():
                            size=opts.size, timeout=2100, commit="27K7 cluster plane test",
                            mode="perf" if opts.perf else "visual", profile="rc", force_height=False,
                            force_sun=False, warmup=80, frames=96, paired=True, fx=False, repeats=1)
-    runner.run(args, commands, (b"r_vfogShaftClusterCull",), minimum_free=100 * 1024**2,
+    runner.run(args, commands, (b"r_vfogShaftClusterCull",), minimum_free=(48 if opts.repeat_only else 100) * 1024**2,
                prepare_home=lambda home: prepare(home, "both"),
                engine_override=ROOT / "build/campaign19/sp/main/openjk_sp.x86_64.exe",
                seed_overrides=dict(r_vfogMix=1, r_lightSceneFogScaleEnable=1, r_bloom=1,
