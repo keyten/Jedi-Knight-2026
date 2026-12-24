@@ -44,6 +44,17 @@ PHASES = [
 BLOCKS = [(REFERENCE, [], []), ('all_blocks', ['r_volumetricFogBlocks 0'], ['r_volumetricFogBlocks 1'])] * 2 + [
     (REFERENCE, [], [])]
 
+# parts of the lamp cost. ablate_* need --glsl with a volumetric_inject.glsl that reads r_spotLightDebug 10-14
+LAMPS = [(REFERENCE, [], []),
+    ('no_lights', ['r_volumetricFogDlightScale 0'], ['r_volumetricFogDlightScale 1']),
+    ('no_shadows', ['r_volumetricFogDlightShadows 0'], ['r_volumetricFogDlightShadows 1']),
+    ('no_media_march', ['r_volumetricSelfShadow 1'], ['r_volumetricSelfShadow 2']),
+    ('rect_lod', ['r_volumetricFogRectLOD 1'], ['r_volumetricFogRectLOD 0']),
+    ('emitters_16', ['r_volumetricEmitterMaxLights 16'], ['r_volumetricEmitterMaxLights 64']),
+    (REFERENCE, [], [])] + [(f'ablate_{name}', [f'r_spotLightDebug {value}'], ['r_spotLightDebug 0'])
+    for value, name in ((10, 'cheap_solid_angle'), (11, 'one_tap'), (12, 'four_phases_no_shadow'),
+                        (13, 'one_phase_no_shadow'), (14, 'solid_angle_only'))] + [(REFERENCE, [], [])]
+
 
 def summarize(timers):
     # A hot laptop GPU alternates between clocks. The integration does constant
@@ -67,6 +78,8 @@ def main():
     ap.add_argument('--image-check', action='store_true', help='fixed-time screenshots instead of timing')
     ap.add_argument('--no-stats', action='store_true', help='binary without r_vfogStats')
     ap.add_argument('--blocks', action='store_true', help='time r_volumetricFogBlocks 1 against 0 only')
+    ap.add_argument('--lamps', action='store_true', help='time parts of the lamp cost')
+    ap.add_argument('--glsl', type=Path, help='external GLSL files (r_externalGLSL 1)')
     ap.add_argument('--verify', action='store_true', help='r_vfogBlockVerify in every view, still and turning')
     ap.add_argument('--views', nargs='+', help='only these views of the maps')
     ap.add_argument('--cache-from', type=Path)
@@ -95,6 +108,9 @@ def main():
         r_specularAA=0, r_waterTessellation=0, r_autoGrass=0, r_cubeMapping=0, r_bloom=0, r_smaa=0,
         r_foliageTransmission=0, r_foliageWind=0, r_foliageInteraction=0, r_foliageForceWaves=0,
         r_foliageSaberCut=0, r_materialDDCWorld=0, r_materialDDCObjects=0, r_waterSurface=0, r_weatherWetness=0, r_clouds=0)
+    if args.glsl:
+        shutil.copytree(args.glsl, home / 'glsl')
+        fixed['r_externalGLSL'] = 1
     fixed.update(item.split('=', 1) for item in args.override)
     user = [line for line in args.config.read_text(errors='replace').splitlines()
             if line.startswith('seta ') and line.split()[1] not in fixed]
@@ -125,7 +141,7 @@ def main():
                     '-left', f'echo FOGVERIFY {case} end']
                 continue
             commands += ['r_vfogLightStats', 'r_volparticles']
-            for number, (phase, enter, leave) in enumerate(BLOCKS if args.blocks else PHASES):
+            for number, (phase, enter, leave) in enumerate(LAMPS if args.lamps else BLOCKS if args.blocks else PHASES):
                 commands += enter + [f'wait {args.settle}', f'echo FOGPHASE_BEGIN {case} {number} {phase}'] + stats
                 commands += ['wait 4', 'r_speeds 100', f'wait {args.samples}', 'r_speeds 0',
                              f'echo FOGPHASE_END {case} {number}'] + leave
