@@ -64,6 +64,8 @@ slot from the light data instead of assuming slot == light index.
 #include "tr_local.h"
 #include "tr_fogmix.h"
 #include "tr_lightscene.h"
+#include "tr_lightscene_pilot.h"
+#include "tr_weather.h"
 
 #include <algorithm>
 #include <chrono>
@@ -1351,6 +1353,29 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 	vec4_t lightData[MAX_RENDER_DLIGHTS * FPLUS_LIGHT_TEXELS];
 	const qboolean cookiesActive = R_LightCookiesActive();
 	const bool motionTrace = R_LightSceneMotionTraceEnabled();
+	const bool rainPilot = r_rainLightScene && r_rainLightScene->integer &&
+		r_rainDynamicLighting->integer && !(refdef->rdflags & RDF_NOWORLDMODEL);
+	const auto rainScene = rainPilot ? R_LightSceneSnapshot() : LightScene::View{};
+	const bool traceRain = rainPilot && r_speeds->integer == 100 &&
+		frame->currentScene == 0 && tr.frameCount % 60 == 0;
+	const LightScenePilot *rainPilots[ARRAY_LEN(lightScenePilots)];
+	const LightScene::Source *rainSources[ARRAY_LEN(lightScenePilots)];
+	const char *rainStatus[ARRAY_LEN(lightScenePilots)];
+	int rainCount = 0;
+	if (rainScene)
+	{
+		for (const auto &pilot : lightScenePilots)
+		{
+			if (Q_stricmp(pilot.map, rainScene->world.map.c_str()))
+				continue;
+			const auto found = rainScene->byId.find(pilot.id);
+			if (found == rainScene->byId.end() && !traceRain)
+				continue;
+			rainPilots[rainCount] = &pilot;
+			rainSources[rainCount] = found == rainScene->byId.end() ? nullptr : &rainScene->sources[found->second];
+			rainStatus[rainCount++] = found == rainScene->byId.end() ? "missing ID" : "not submitted to Forward+";
+		}
+	}
 	if (motionTrace)
 		ri.Printf(PRINT_ALL, "MotionLights %d time=%d count=%d\n", tr.frameCount, refdef->time, s_fp.numLights);
 	for ( int i = 0; i < s_fp.numLights; i++ )
@@ -1381,6 +1406,28 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 			VectorSet4(t + 8,
 				dl->areaType == DLIGHT_RECT ? (float)dl->areaShadowSlot : (float)s_fp.shadowSlot[i],
 				float(dl->areaFlags & ~(FogFxLight | FogPlacedLight)), dl->halfWidth, dl->halfHeight);
+
+		if (rainCount && (dl->areaFlags & LS_LOCAL))
+		{
+			const auto *source = R_LocalFogSource(rainScene, *dl);
+			const auto end = rainSources + rainCount;
+			const auto match = source ? std::find(rainSources, end, source) : end;
+			if (match != end)
+			{
+				const int pilotIndex = int(match - rainSources);
+				// In particular, a local spot has no independent scene shadow.
+				// Never use a point or cone in place of an authored mask or 27K shape.
+				if (dl->areaType != DLIGHT_RECT || !source->cookiePath.empty())
+					rainStatus[pilotIndex] = "unsupported shape or mask";
+				else if (!tr.ltcShadowArrayImage || dl->areaShadowSlot < 0 || dl->noShadow)
+					rainStatus[pilotIndex] = "no resident world shadow";
+				else
+				{
+					t[9] = float(int(t[9]) | WEATHER_LIGHTSCENE_RECT);
+					rainStatus[pilotIndex] = "eligible in Forward+ buffer";
+				}
+			}
+		}
 		if ( dl->areaType != DLIGHT_POINT )
 		{
 			// the window reaches range = cull radius - half diagonal
@@ -1402,6 +1449,11 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 	}
 	const int lightBase = RB_ForwardPlusUpload(fb, FPLUS_BUFFER_LIGHTS, lightData,
 		s_fp.numLights * FPLUS_LIGHT_TEXELS);
+	if (traceRain)
+		for (int i = 0; i < rainCount; ++i)
+			ri.Printf(PRINT_ALL, "Rain LightScene %s/%s: %s (frame %d, %d scene lights)\n",
+				rainPilots[i]->map, rainPilots[i]->id,
+				lightBase < 0 ? "Forward+ upload unavailable" : rainStatus[i], tr.frameCount, s_fp.numLights);
 	if ( lightBase < 0 )
 		return;
 
