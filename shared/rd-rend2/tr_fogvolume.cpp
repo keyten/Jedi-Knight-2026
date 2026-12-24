@@ -51,6 +51,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "json.h"
 
 #include <algorithm>
+#include <functional>
 #include <vector>
 
 #ifdef REND2_SP
@@ -63,11 +64,23 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <stdexcept>
 
 std::vector<char> R_LightSceneReadBsp(const char *name);
+bool RB_FogAtmosphereShaftsAdmitted();
 
 constexpr unsigned FOGVOLUME_ID_ATMOSPHERE = 0x50000000u;
 constexpr int MAX_ATMOSPHERE_ZONES = 64;
+// Bounds live in volume. The gradient and clip planes are in world space.
+constexpr int MAX_FOG_SHAFT_PLANES = 12;
+constexpr int FOG_SHADER_SHAFT = 2;
+struct FogShaft
+{
+	int count;
+	vec4_t gradient;
+	vec4_t planes[MAX_FOG_SHAFT_PLANES];
+};
+
 struct FogAtmosphereZone
 {
+	FogShaft shaft;
 	char id[48];
 	refFogVolume_t volume;
 	vec3_t angles;
@@ -84,10 +97,14 @@ struct FogAtmosphere
 	int heightMask, count;
 	unsigned revision;
 	FogAtmosphereZone *zones;
+	int shaftCount, shaftSurfaceCount, shaftDrawCount;
+	char shaftMaterial[MAX_QPATH];
+	const int *shaftSurfaces;
+	const surfaceType_t **shaftDraws;
 	bool replaces[MAX_REF_FOG_VOLUMES];
 };
 
-static cvar_t *fogMapMode, *fogArtDensity, *fogArtScatter;
+static cvar_t *fogMapMode, *fogArtDensity, *fogArtScatter, *fogReplaceBspBeams;
 static char fogBoundsId[48];
 static qhandle_t fogBoundsShader;
 static int R_FogMapMode() { return fogMapMode ? fogMapMode->integer : 0; }
@@ -147,6 +164,7 @@ struct fogVolumeEval_t
 	float radius;				// bounding sphere around origin
 #ifdef REND2_SP
 	const char *zoneId;			// null for existing local media
+	const FogShaft *shaft;
 	bool grade;
 	int priority;
 	float densityScale;
@@ -162,7 +180,8 @@ struct fogVolumeCandidate_t
 	qboolean historyBreak;
 	vec3_t center;				// bounding sphere, current and previous state
 	float radius;
-	float depth;				// view depth of the sphere center
+	float depth;				// view depth of the bound center
+	float depthRadius;			// projected half-extent for z-slice assignment
 	float sortKey;
 	int tiles[4];				// projected XY bounds, reused when building the masks
 };
@@ -265,23 +284,29 @@ static void R_FogVolumesUploadClusters( void )
 	qglBindBuffer(GL_TEXTURE_BUFFER, 0);
 }
 
-// Project the world AABB of the current/previous union sphere. A sphere
-// touching the camera plane conservatively occupies the whole screen.
+// Project the immutable shaft bounds, or the current/previous union
+// sphere's AABB for other volumes. A bound crossing the eye plane keeps
+// the whole screen to cover a camera moving through the medium.
 static void R_FogVolumeTileBounds( const VolumetricFogBlock *block,
 	const fogVolumeCandidate_t *c, int tilesX, int tilesY, int bounds[4] )
 {
 	bounds[0] = bounds[2] = 0;
 	bounds[1] = tilesX - 1;
 	bounds[3] = tilesY - 1;
-	if (c->depth - c->radius <= 1.0f)
+	if (c->depth - c->depthRadius <= 1.0f)
 		return;
+	vec3_t extents = {c->radius, c->radius, c->radius};
+#ifdef REND2_SP
+	if (c->current.shaft)
+		VectorCopy(c->current.extents, extents);
+#endif
 	const float *m = block->viewProjection;
 	float lo[2] = { 1e30f, 1e30f }, hi[2] = { -1e30f, -1e30f };
 	for (int corner = 0; corner < 8; corner++)
 	{
 		vec3_t p;
 		for (int a = 0; a < 3; a++)
-			p[a] = c->center[a] + ((corner & (1 << a)) ? c->radius : -c->radius);
+			p[a] = c->center[a] + ((corner & (1 << a)) ? extents[a] : -extents[a]);
 		float w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
 		if (w <= 1e-4f)
 			return;
@@ -458,6 +483,7 @@ static qboolean R_FogAtmosphereEvaluate(const FogAtmosphereZone &zone, qboolean 
 	if (!R_FogVolumeEvaluate(&zone.volume, noise, out, zone.grade))
 		return qfalse;
 	out->zoneId = zone.id;
+	out->shaft = zone.shaft.count ? &zone.shaft : nullptr;
 	out->grade = zone.grade;
 	out->priority = zone.priority;
 	if (zone.grade)
@@ -637,23 +663,31 @@ Returns the number of uploaded volumes.
 =================
 */
 int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const trRefdef_t *refdef,
-	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise )
+	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise, bool &shaftGroupReady )
 {
 	static fogVolumeCandidate_t candidates[MAX_REF_FOG_VOLUMES * 2];
 	static fogVolumeEval_t current[MAX_REF_FOG_VOLUMES];
 	static qboolean previousMatched[MAX_REF_FOG_VOLUMES];
 	static int order[MAX_REF_FOG_VOLUMES * 2];
 
+	shaftGroupReady = false;
 	VectorSet4(block->localParams, 0.0f, 0.0f, 0.0f, 0.0f);
 	Com_Memset(block->localArt, 0, sizeof(block->localArt));
 #ifdef REND2_SP
 	const auto *atmosphere = R_ActiveFogAtmosphere();
 	const int zoneCount = atmosphere ? atmosphere->count : 0;
+	const bool replaceShafts = atmosphere && atmosphere->shaftSurfaceCount && fogReplaceBspBeams->integer &&
+		!view->isPortal && !view->isSkyPortal && !r_volumetricFogDebug->integer &&
+		!R_CompareMode(RC_VOLUMETRICFOG) && !R_CompareMode(RC_FOGVOLUMES) && !R_CompareMode(RC_EMISSION);
+	int shaftEvaluated = 0;
+	const float emissionScale = r_pbrPhysical->integer ? r_pbrLegacyReference->value : 1.0f;
+	bool shaftGroupFits = replaceShafts && block->temporalParams[2] > 0.0f && emissionScale > 0.0f;
 	const auto atmosphereStart = zoneCount ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 	s_fv.statArtAdd = s_fv.statArtGrade = s_fv.statArtRefs = s_fv.statArtMaskBytes = 0;
 	s_fv.statArtBuildMsec = 0.0;
 #else
 	const int zoneCount = 0;
+	const float emissionScale = r_pbrPhysical->integer ? r_pbrLegacyReference->value : 1.0f;
 #endif
 	Com_Memset(block->extinctionPalette, 0, sizeof(block->extinctionPalette));
 	VectorSet4(block->extinctionPalette[0], 1.0f, 1.0f, 1.0f, 0.0f);
@@ -712,6 +746,8 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 			const auto &zone = atmosphere->zones[i - refdef->num_fogVolumes];
 			if ((zone.grade && block->heightFog[0] <= 0.0f) || !R_FogAtmosphereEvaluate(zone, noise, e))
 				continue;
+			if (e->shaft)
+				++shaftEvaluated;
 		}
 #endif
 		numCurrent++;
@@ -779,8 +815,28 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	for ( int i = 0; i < numCandidates; i++ )
 	{
 		fogVolumeCandidate_t *c = &candidates[i];
-		if ( !R_FogVolumeSphereInFrustum(view, forward, c->center, c->radius, fadeEnd, &c->depth) )
+		float cullEnd = fadeEnd;
+#ifdef REND2_SP
+		const bool replacing = replaceShafts && c->current.shaft &&
+			!VectorCompare(c->current.emission, vec3_origin);
+		if (replacing)
+			cullEnd = 1e20f; // Check the far limit separately before suppressing any old draw.
+#endif
+		if ( !R_FogVolumeSphereInFrustum(view, forward, c->center, c->radius, cullEnd, &c->depth) )
 			continue;
+		c->depthRadius = c->radius;
+#ifdef REND2_SP
+		if (c->current.shaft)
+		{
+			// Shaft clip planes are immutable and the declared box is world-aligned.
+			const vec3_t absForward = {fabsf(forward[0]), fabsf(forward[1]), fabsf(forward[2])};
+			c->depthRadius = DotProduct(absForward, c->current.extents);
+		}
+		if (replacing && c->depth + c->depthRadius > fadeEnd)
+			shaftGroupFits = false;
+		if (c->depth - c->depthRadius > fadeEnd)
+			continue;
+#endif
 		int *b = c->tiles;
 		R_FogVolumeTileBounds(block, c, tilesX, tilesY, b);
 		const float area = (float)((b[1]-b[0]+1) * (b[3]-b[2]+1));
@@ -813,6 +869,20 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 
 	const int numUploaded = MIN(numVisible, MAX_GPU_FOG_VOLUMES);
 #ifdef REND2_SP
+	if (replaceShafts && shaftGroupFits && shaftEvaluated == atmosphere->shaftCount)
+	{
+		int visible = 0, uploaded = 0;
+		for (int n = 0; n < numVisible; ++n)
+		{
+			const auto &e = candidates[order[n]].current;
+			if (e.shaft && !VectorCompare(e.emission, vec3_origin))
+			{
+				++visible;
+				uploaded += n < numUploaded;
+			}
+		}
+		shaftGroupReady = visible > 0 && visible == uploaded;
+	}
 	if (zoneCount)
 	{
 		// Keep add order and budget. Only the relative order of uploaded grades
@@ -843,6 +913,9 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 
 	// volume data
 	qboolean anyEmission = qfalse;
+#ifdef REND2_SP
+	int shaftVectors = 0;
+#endif
 	for ( int n = 0; n < numUploaded; n++ )
 	{
 		const fogVolumeCandidate_t *c = &candidates[order[n]];
@@ -899,10 +972,25 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		}
 		VectorSet4(block->localShape[n], (float)e->shape, e->inner, e->invWidth,
 			(e->noisy ? 1.0f : 0.0f) + 2.0f * (float)palette + (c->historyBreak ? 32.0f : 0.0f));
-		const float emissionScale = r_pbrPhysical->integer ? r_pbrLegacyReference->value : 1.0f;
-		VectorSet4(block->localEmission[n], e->emission[0] * emissionScale,
-			e->emission[1] * emissionScale, e->emission[2] * emissionScale, e->anisotropy);
-		if ( !VectorCompare(e->emission, vec3_origin) )
+#ifdef REND2_SP
+		if (const auto *shaft = e->shaft)
+		{
+			// Each active map validates the total capacity at load time.
+			const int first = shaftVectors + 1;
+			VectorCopy4(shaft->gradient, block->localShafts[shaftVectors]);
+			memcpy(block->localShafts + first, shaft->planes, shaft->count * sizeof(vec4_t));
+			shaftVectors = first + shaft->count;
+			VectorSet4(block->localShape[n], FOG_SHADER_SHAFT, float(first), float(shaft->count), 0.0f);
+		}
+#endif
+		float gain = emissionScale;
+#ifdef REND2_SP
+		if (e->shaft && replaceShafts && !shaftGroupReady)
+			gain = 0.0f; // Fall back as a group, without adding glow to the original planes.
+#endif
+		VectorSet4(block->localEmission[n], e->emission[0] * gain,
+			e->emission[1] * gain, e->emission[2] * gain, e->anisotropy);
+		if ( gain > 0.0f && !VectorCompare(e->emission, vec3_origin) )
 			anyEmission = qtrue;
 		// x: 0 unchanged, else 1 + the shape of the previous state (the id may change shape)
 		VectorSet4(block->localMotion[n],
@@ -940,7 +1028,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		for ( int n = 0; n < numUploaded; n++ )
 		{
 			const fogVolumeCandidate_t *c = &candidates[order[n]];
-			if ( c->depth + c->radius < sliceNear || c->depth - c->radius > sliceFar )
+			if ( c->depth + c->depthRadius < sliceNear || c->depth - c->depthRadius > sliceFar )
 				continue;
 			const int *b = c->tiles;
 #ifdef REND2_SP
@@ -966,6 +1054,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	if (numUploaded > 0)
 		R_FogVolumesUploadClusters();
 #ifdef REND2_SP
+	shaftGroupReady = shaftGroupReady && s_fvc.buffers[s_fvc.slot] && s_fvc.images[s_fvc.slot].texnum;
 	if (zoneCount)
 	{
 		s_fv.statArtMaskBytes = numUploaded ? int(s_fvc.masks.size() * sizeof(uint32_t)) : 0;

@@ -123,6 +123,7 @@ struct froxelState_t
 
 	// frozen froxel camera (r_volumetricFogFreeze)
 	qboolean frozen;
+	bool shaftGroupReady;
 	VolumetricFogBlock frozenBlock;
 };
 
@@ -3478,6 +3479,7 @@ viewOrigin.w = 0.
 */
 void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 {
+	s_vf.shaftGroupReady = false;
 	tr.volumetricFogUboOffset = -1;
 	tr.volParticlesUboOffset = -1;
 	tr.liquidsUboOffset = -1;
@@ -4024,7 +4026,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// Like the height fog they are outside the BSP fog volumes: transparent
 	// surfaces without a fog volume look the volume up too.
 	const int numLocalVolumes = R_FogVolumesBuild(&block, view, refdef, forward, nearZ, farZ, s_vf.depth,
-		(noiseMask & 8) ? qtrue : qfalse);
+		(noiseMask & 8) ? qtrue : qfalse, s_vf.shaftGroupReady);
 
 	// FX particle media: culled, capped, per slice lists (tr_volparticle.cpp),
 	// in their own block (the VolumetricFog block is near the UBO minimum)
@@ -4742,6 +4744,18 @@ qboolean RB_VolumetricCompositeActive( void )
 		!backEnd.refractionFill &&
 		(s_vf.built || s_vf.frozen));
 }
+
+#ifdef REND2_SP
+bool RB_FogAtmosphereShaftsAdmitted()
+{
+	return s_vf.shaftGroupReady && s_vf.built && !s_vf.frozen;
+}
+
+bool RB_FogAtmosphereShaftsActive()
+{
+	return RB_FogAtmosphereShaftsAdmitted() && RB_VolumetricCompositeActive();
+}
+#endif
 
 /*
 =================

@@ -474,6 +474,8 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 			int i = FroxelLocalNext(localMask);
 			vec4 shape = u_FroxelLocalShape[i];
 			vec4 color = u_FroxelLocalColor[i];
+			if (shape.x == 2.0) // emission only
+				continue;
 			float density = FroxelLocalShapeDensity(u_FroxelLocalX[i], u_FroxelLocalY[i],
 				u_FroxelLocalZ[i], shape.x, shape.y, shape.z, p);
 			float e = color.a * fade * density;
@@ -816,8 +818,10 @@ vec3 FroxelEmission(in vec3 p, in int debugView)
 			if (max(e.r, max(e.g, e.b)) <= 0.0)
 				continue;
 			vec4 shape = u_FroxelLocalShape[i];
-			emission += e * fade * FroxelLocalShapeDensity(u_FroxelLocalX[i], u_FroxelLocalY[i],
-				u_FroxelLocalZ[i], shape.x, shape.y, shape.z, p);
+			float weight = shape.x == 2.0 ? FroxelShaftWeight(shape, p) :
+				FroxelLocalShapeDensity(u_FroxelLocalX[i], u_FroxelLocalY[i], u_FroxelLocalZ[i],
+					shape.x, shape.y, shape.z, p);
+			emission += e * fade * weight;
 		}
 	}
 

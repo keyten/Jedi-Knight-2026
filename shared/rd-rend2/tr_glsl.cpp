@@ -852,6 +852,8 @@ static size_t GLSL_GetShaderHeader(
 			MAX_G2_BONES));
 
 	GLSL_HeaderCat(dest, size,
+		va("#define MAX_FOG_SHAFT_VECTORS %i\n", MAX_FOG_SHAFT_VECTORS));
+	GLSL_HeaderCat(dest, size,
 		va("#define MAX_GPU_FOGS %i\n",
 			MAX_GPU_FOGS));
 

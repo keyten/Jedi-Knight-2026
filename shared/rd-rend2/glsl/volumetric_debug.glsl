@@ -161,6 +161,30 @@ vec4 LocalVolumeOutline(in int i, in vec3 origin, in vec3 dir, in float sceneDis
 	vec3 hue = IndexHue(i);
 	float dd = max(dot(d, d), 1e-12);
 
+	if (u_FroxelLocalShape[i].x == 2.0)
+	{
+		int first = int(u_FroxelLocalShape[i].y);
+		int last = first + int(u_FroxelLocalShape[i].z);
+		float enter = 0.0, leave = 1e20;
+		for (int plane = first; plane < last; ++plane)
+		{
+			vec4 clip = u_FroxelLocalShafts[plane];
+			float offset = dot(clip.xyz, origin) + clip.w;
+			float slope = dot(clip.xyz, dir);
+			if (abs(slope) < 1e-6)
+			{
+				if (offset < 0.0) return vec4(0.0);
+				continue;
+			}
+			float t = -offset / slope;
+			if (slope > 0.0) enter = max(enter, t);
+			else leave = min(leave, t);
+		}
+		if (leave <= enter) return vec4(0.0);
+		float visible = enter < sceneDistance ? 1.0 : 0.35;
+		return vec4(hue, mix(0.6, 0.08, smoothstep(0.0, 24.0, leave - enter)) * visible);
+	}
+
 	if (u_FroxelLocalShape[i].x < 0.5)
 	{
 		// closest approach of the ray to the center in the unit sphere space: rims at 1 and inner

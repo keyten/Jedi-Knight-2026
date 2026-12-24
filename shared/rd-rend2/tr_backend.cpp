@@ -2105,6 +2105,9 @@ static void RB_SubmitDrawSurfs(
 
 	drawSurf_t *drawSurf = drawSurfs;
 	const bool beamView = RB_FogBeamViewActive();
+#ifdef REND2_SP
+	const bool shaftView = RB_FogAtmosphereShaftsActive();
+#endif
 	for ( int i = 0; i < numDrawSurfs; i++, drawSurf++ )
 	{
 		shader_t *shader;
@@ -2118,6 +2121,11 @@ static void RB_SubmitDrawSurfs(
 		assert(shader != nullptr);
 		if (beamView && RB_FogBeamHide(drawSurf->surface, shader, entityNum))
 			continue;
+#ifdef REND2_SP
+		if (shaftView && entityNum == REFENTITYNUM_WORLD && shader->sort > SS_OPAQUE &&
+			R_FogAtmosphereIsShaftSurface(drawSurf->surface, shader))
+			continue;
+#endif
         if ((backEnd.viewParms.flags & VPF_FOLIAGE_OPAQUE_SHADOW) &&
             (drawSurf->foliage.cls != FOLIAGE_NONE || (shader->foliageHint != FOLIAGE_NONE && shader->alphaShadow && !(shader->foliageSignals & FOLIAGE_NEGATIVE)) ||
              (*drawSurf->surface == SF_SPRITES && ((srfSprites_t*)drawSurf->surface)->sprite->foliageClass != FOLIAGE_NONE)))
