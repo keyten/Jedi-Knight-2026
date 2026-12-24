@@ -14,8 +14,11 @@ def main():
     case = parser.add_mutually_exclusive_group()
     case.add_argument("--perf", choices=("both", "lamp15", "lamp20"))
     case.add_argument("--repeat-only", action="store_true", help="repeat the lamp20 A/B shots")
+    parser.add_argument("--mask-cpu", action="store_true", help="compare mask reuse with plane clipping enabled")
     parser.add_argument("--size", nargs=2, type=int, default=(768, 432))
     opts = parser.parse_args()
+    if opts.mask_cpu and not opts.perf:
+        parser.error("--mask-cpu requires a --perf camera")
     views = read(ROOT / "build/air10/views.json")[MAP]
     views["both"] = COMBINED
     runner = fog.runner
@@ -30,11 +33,20 @@ def main():
                     "r_vfogMapMode 1", "r_vfogModelBeams 1", "r_vfogReplaceBspBeams 1",
                     "r_vfogShaftIntegration 1"]
         if opts.perf:
+            cvar = "r_vfogShaftMaskReuse" if opts.mask_cpu else "r_vfogShaftClusterCull"
             sequence += runner.settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
             for index, mode in enumerate((0, 1, 1, 0, 1, 0, 0, 1)):
-                sequence += [f"r_vfogShaftClusterCull {mode}", *fog.camera(views[opts.perf]), "wait 48",
-                             f"echo 27K7_CLUSTER_PERF {mode}-{index}", "r_vfogShaftClusterCull", "r_vfogStatus"]
+                sequence += [f"{cvar} {mode}", *fog.camera(views[opts.perf]), "wait 48",
+                             f"echo 27K7_CLUSTER_PERF {mode}-{index}", cvar, "r_vfogStatus"]
                 sequence += runner.timing_windows(MAP, f"{mode}-{index}", 96)
+            if opts.mask_cpu:
+                sequence += runner.settings(dict(com_maxfps=125, com_maxfpsUnfocused=125, com_maxfpsMinimized=125))
+                for index, mode in enumerate((0, 1, 1, 0)):
+                    # Approach the test pose from the other area to exercise cache invalidation.
+                    other = "both" if opts.perf == "lamp20" else "lamp20"
+                    sequence += [*fog.camera(views[other]), "wait 7"]
+                    sequence += shot(MAP, f"mask-{index}-{mode}", views[opts.perf],
+                                     [f"{cvar} {mode}", "r_volumetricFogReset 1"])
         else:
             if not opts.repeat_only:
                 views["inside"] = (-1918, -40, -131, 180, -15)
@@ -57,13 +69,16 @@ def main():
                                       "r_volumetricFogReset 1"], wait=96)
         return [cmd for cmd in sequence if cmd != "developer 0"]
 
-    output = ROOT / "build/beam27k7-clusters" / opts.label
+    study = "beam27k7-mask-cpu" if opts.mask_cpu else "beam27k7-clusters"
+    output = ROOT / "build" / study / opts.label
+    output.parent.mkdir(parents=True, exist_ok=True)
     args = SimpleNamespace(main=ROOT, output=output, maps=[MAP], renderer=opts.renderer,
                            cache=opts.cache, seed=ROOT / "build/od25/finalbody/profile.json",
                            size=opts.size, timeout=2100, commit="27K7 cluster plane test",
                            mode="perf" if opts.perf else "visual", profile="rc", force_height=False,
                            force_sun=False, warmup=80, frames=96, paired=True, fx=False, repeats=1)
-    runner.run(args, commands, (b"r_vfogShaftClusterCull",), minimum_free=(48 if opts.repeat_only else 100) * 1024**2,
+    marker = b"r_vfogShaftMaskReuse" if opts.mask_cpu else b"r_vfogShaftClusterCull"
+    runner.run(args, commands, (marker,), minimum_free=(48 if opts.repeat_only else 100) * 1024**2,
                prepare_home=lambda home: prepare(home, "both"),
                engine_override=ROOT / "build/campaign19/sp/main/openjk_sp.x86_64.exe",
                seed_overrides=dict(r_vfogMix=1, r_lightSceneFogScaleEnable=1, r_bloom=1,
