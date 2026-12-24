@@ -125,6 +125,7 @@ struct FogShaftFrame
 
 static FogShaftFrame fogShaftFrame[MAX_FOG_SHAFT_GROUPS + 1];
 static cvar_t *fogMapMode, *fogArtDensity, *fogArtScatter, *fogReplaceBspBeams, *fogShaftIntegration;
+static cvar_t *fogShaftClusterCull;
 static char fogBoundsId[48];
 static qhandle_t fogBoundsShader;
 static int R_FogMapMode() { return fogMapMode ? fogMapMode->integer : 0; }
@@ -346,6 +347,109 @@ static void R_FogVolumeTileBounds( const VolumetricFogBlock *block,
 		bounds[2*a+1] = Com_Clampi(0, tiles-1, (int)floorf((hi[a]*0.5f+0.5f)*scale + 1.0f / block->localClusters[0]));
 	}
 }
+
+#ifdef REND2_SP
+struct FogShaftTilePlane
+{
+	float x, y, base, cameraOffset;
+};
+
+struct FogShaftTilePlanes
+{
+	int count;
+	FogShaftTilePlane planes[MAX_FOG_SHAFT_PLANES];
+};
+
+static void R_FogShaftTilePlanes(const VolumetricFogBlock &block, const FogShaft &shaft, FogShaftTilePlanes &out)
+{
+	const float tile = block.localClusters[0];
+	const float padX = 2.0f / block.gridSize[0];
+	const float padY = 2.0f / block.gridSize[1];
+	out.count = shaft.count;
+	for (int i = 0; i < shaft.count; ++i)
+	{
+		const auto &normal = shaft.planes[i];
+		const float right = DotProduct(normal, block.rayRight);
+		const float up = DotProduct(normal, block.rayUp);
+		auto &plane = out.planes[i];
+		plane.x = right * padX * tile;
+		plane.y = up * padY * tile;
+		// Maximum of dot(normal, ray) over the tile, including one froxel
+		// of XY margin for jitter and projection error at tile boundaries.
+		plane.base = DotProduct(normal, block.rayForward) - right - up +
+			MAX(0.0f, plane.x) + MAX(0.0f, plane.y) +
+			fabsf(right) * padX + fabsf(up) * padY + 1e-5f;
+		// Keep grazing cells despite roundoff when the shader subtracts
+		// the camera and transforms its world-space clip planes.
+		plane.cameraOffset = normal[3] + DotProduct(normal, block.viewOrigin) + 0.125f;
+	}
+}
+
+struct FogShaftTileRowPlane
+{
+	float x, y, limit, inverseX;
+};
+
+static int R_FogMarkShaftTiles(const FogShaftTilePlanes &shaft, const int bounds[4],
+	float inverseNear, float inverseFar, uint32_t *slice, int tilesX, int words, int volume)
+{
+	FogShaftTileRowPlane rowPlanes[MAX_FOG_SHAFT_PLANES];
+	int numRowPlanes = 0;
+	for (int i = 0; i < shaft.count; ++i)
+	{
+		const auto &p = shaft.planes[i];
+		if (inverseNear == 0.0f && p.cameraOffset >= 0.0f)
+			continue; // The first slice includes the camera.
+		// At depth z the plane requires dot(normal, ray) >= -offset/z.
+		// Use the less restrictive endpoint of the slice for each plane.
+		const float limit = -p.cameraOffset * (p.cameraOffset < 0.0f ? inverseFar : inverseNear) - p.base;
+		const float xMin = p.x * bounds[p.x < 0.0f];
+		const float xMax = p.x * bounds[p.x >= 0.0f];
+		const float yMin = p.y * bounds[2 + (p.y < 0.0f)];
+		const float yMax = p.y * bounds[2 + (p.y >= 0.0f)];
+		if (xMax + yMax < limit)
+			return 0;
+		if (xMin + yMin < limit)
+		{
+			// Almost horizontal clip edges can use the maximum X support
+			// for the whole row, keeping the reciprocal well behaved.
+			if (fabsf(p.x) < 1e-7f)
+				rowPlanes[numRowPlanes++] = {0.0f, p.y, limit - xMax, 0.0f};
+			else
+				rowPlanes[numRowPlanes++] = {p.x, p.y, limit, 1.0f / p.x};
+		}
+	}
+
+	const uint32_t bit = uint32_t(1) << (volume & 31);
+	int refs = 0;
+	for (int y = bounds[2]; y <= bounds[3]; ++y)
+	{
+		float left = float(bounds[0]), right = float(bounds[1]);
+		for (int i = 0; i < numRowPlanes; ++i)
+		{
+			const auto &p = rowPlanes[i];
+			const float rowLimit = p.limit - p.y * y;
+			if (p.x > 0.0f)
+				left = MAX(left, rowLimit * p.inverseX);
+			else if (p.x < 0.0f)
+				right = MIN(right, rowLimit * p.inverseX);
+			else if (rowLimit > 0.0f)
+				right = left - 1.0f;
+			if (left > right)
+				break;
+		}
+		if (left > right)
+			continue;
+
+		const int first = int(ceilf(left)), last = int(floorf(right));
+		uint32_t *row = slice + words * (y * tilesX) + (volume >> 5);
+		for (int x = first; x <= last; ++x)
+			row[words * x] |= bit;
+		refs += last - first + 1;
+	}
+	return refs;
+}
+#endif
 
 /*
 ============================================================
@@ -1040,6 +1144,8 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	qboolean anyEmission = qfalse;
 #ifdef REND2_SP
 	int shaftVectors = 0;
+	const bool clipShaftTiles = strictReplacement && shaftGroupsReady && fogShaftClusterCull->integer;
+	static FogShaftTilePlanes shaftTilePlanes[MAX_GPU_FOG_VOLUMES];
 #endif
 	for ( int n = 0; n < numUploaded; n++ )
 	{
@@ -1101,6 +1207,8 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 #ifdef REND2_SP
 		if (const auto *shaft = e->shaft)
 		{
+			if (clipShaftTiles && shaft->group)
+				R_FogShaftTilePlanes(*block, *shaft, shaftTilePlanes[n]);
 			// Each active map validates the total capacity at load time.
 			const int first = shaftVectors + 1;
 			VectorCopy4(shaft->gradient, block->localShafts[shaftVectors]);
@@ -1155,10 +1263,15 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 
 	// per slice lists, near to far; the last slice has none (see the fade)
 	int poolUsed = 0;
+	float sliceFar = 0.0f;
 	for ( int k = 0; k < numSlices - 1; k++ )
 	{
-		const float sliceNear = R_FogVolumeSliceDistance(k, nearZ, farZ, numSlices);
-		const float sliceFar = R_FogVolumeSliceDistance(k + 1, nearZ, farZ, numSlices);
+		const float sliceNear = sliceFar;
+		sliceFar = R_FogVolumeSliceDistance(k + 1, nearZ, farZ, numSlices);
+#ifdef REND2_SP
+		const float inverseNear = clipShaftTiles && sliceNear > 0.0f ? 1.0f / sliceNear : 0.0f;
+		const float inverseFar = clipShaftTiles ? 1.0f / sliceFar : 0.0f;
+#endif
 		const int first = poolUsed;
 		int count = 0;
 
@@ -1169,12 +1282,25 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 				continue;
 			const int *b = c->tiles;
 #ifdef REND2_SP
-			if (c->current.zoneId)
-				s_fv.statArtRefs += (b[1] - b[0] + 1) * (b[3] - b[2] + 1);
+			if (clipShaftTiles && c->current.shaft && c->current.shaft->group)
+			{
+				const int refs = R_FogMarkShaftTiles(shaftTilePlanes[n], b, inverseNear, inverseFar,
+					s_fvc.masks.data() + words * k * tilesY * tilesX, tilesX, words, n);
+				if (!refs)
+					continue;
+				s_fv.statArtRefs += refs;
+			}
+			else
 #endif
-			for (int y = b[2]; y <= b[3]; y++)
-				for (int x = b[0]; x <= b[1]; x++)
-					s_fvc.masks[words * ((k * tilesY + y) * tilesX + x) + (n >> 5)] |= uint32_t(1) << (n & 31);
+			{
+#ifdef REND2_SP
+				if (c->current.zoneId)
+					s_fv.statArtRefs += (b[1] - b[0] + 1) * (b[3] - b[2] + 1);
+#endif
+				for (int y = b[2]; y <= b[3]; y++)
+					for (int x = b[0]; x <= b[1]; x++)
+						s_fvc.masks[words * ((k * tilesY + y) * tilesX + x) + (n >> 5)] |= uint32_t(1) << (n & 31);
+			}
 			if ( poolUsed >= FROXEL_LOCAL_POOL )
 			{
 				s_fv.statPoolOverflow++;

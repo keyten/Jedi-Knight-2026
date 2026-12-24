@@ -842,6 +842,9 @@ void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, con
 	fogReplaceBspBeams = get("r_vfogReplaceBspBeams", "0", CVAR_ARCHIVE,
 		"Replace verified BSP shaft faces in the main view when the full atmosphere group is admitted");
 	R_CvarRange(fogReplaceBspBeams, 0, 1, qtrue);
+	fogShaftClusterCull = get("r_vfogShaftClusterCull", "1", CVAR_CHEAT,
+		"Clip version 2 BSP shaft cluster masks against the shaft planes (0 for comparison)");
+	R_CvarRange(fogShaftClusterCull, 0, 1, qtrue);
 	fogShaftIntegration = get("r_vfogShaftIntegration", "0", CVAR_ARCHIVE,
 		"SP shaft sampling for volumes with authored edgeWidth: 0 legacy, 1 slice coverage and authored shaft profile, 2 coverage with legacy edge, 3 point sample with authored edge");
 	R_CvarRange(fogShaftIntegration, 0, 3, qtrue);
@@ -856,7 +859,7 @@ void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, con
 void R_UnregisterFogAtmosphere()
 {
 	if (fogMapMode) ri.Cmd_RemoveCommand("r_vfogZone");
-	fogMapMode = fogArtDensity = fogArtScatter = fogReplaceBspBeams = fogShaftIntegration = nullptr;
+	fogMapMode = fogArtDensity = fogArtScatter = fogReplaceBspBeams = fogShaftIntegration = fogShaftClusterCull = nullptr;
 	fogBoundsId[0] = '\0';
 	fogBoundsShader = 0;
 }
