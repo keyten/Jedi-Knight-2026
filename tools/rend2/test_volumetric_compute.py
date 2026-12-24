@@ -607,7 +607,7 @@ void main()
         'u_FroxelGridSize': [16, 8, 1, 0],
         'u_FroxelViewForward': [0, 0, 1, 0],
         'u_FroxelLocalParams': [64, 1000, 1, 1],
-        'u_FroxelLocalClusters': [8, 2, 1, 0],
+        'u_FroxelLocalClusters': [8, 2, 1, 2],
         'u_FroxelTemporalParams': [0, 0, 1, 4],
     }
     for i, shape, sigma in [(31, 0, 1), (63, 1, 2)]:

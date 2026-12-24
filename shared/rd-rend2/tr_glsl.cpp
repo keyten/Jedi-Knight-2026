@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 // tr_glsl.c
 #include "tr_local.h"
+#include "tr_weather.h"
 #include "tr_lightscene.h"
 #include "tr_volparticle_storage.h"
 #include "tr_bevel.h"
@@ -745,7 +746,8 @@ static size_t GLSL_GetShaderHeader(
 	dest[0] = '\0';
 
 	const bool modernStage = shaderType == GL_COMPUTE_SHADER ||
-		shaderType == GL_TESS_CONTROL_SHADER || shaderType == GL_TESS_EVALUATION_SHADER;
+		shaderType == GL_TESS_CONTROL_SHADER || shaderType == GL_TESS_EVALUATION_SHADER ||
+		(extra && strstr(extra, "#define USE_RAIN_LIGHTING_STATS"));
 	GLSL_HeaderCat(dest, size, modernStage ? "#version 430 core\n" : "#version 150 core\n");
 
 	GLSL_HeaderCat(dest, size,
@@ -6729,14 +6731,21 @@ static int GLSL_LoadGPUProgramWeather(
 	Allocator allocator(scratchAlloc.Base(), scratchAlloc.GetSize());
 	// r_volumetricWater: rain, snow and splashes are dropped inside liquids
 	// (RB_LiquidWeatherSetupDraw); the define only with the liquid programs
-	const char *liquidDefines = R_LiquidsAvailable() ? "#define USE_LIQUIDS\n" : nullptr;
+	char weatherDefines[128] = {};
+	if (R_LiquidsAvailable())
+		Q_strcat(weatherDefines, sizeof(weatherDefines), "#define USE_LIQUIDS\n");
+#ifdef REND2_SP
+	Q_strcat(weatherDefines, sizeof(weatherDefines), "#define USE_RAIN_LIGHTSCENE\n");
+	if (R_ConfigureRainLightingStats())
+		Q_strcat(weatherDefines, sizeof(weatherDefines), "#define USE_RAIN_LIGHTING_STATS\n");
+#endif
 	const GPUShaderDesc *weatherLightingLibrary = LoadGeometryLibrary(allocator,
 		"weather_lighting", fallback_weather_lightingProgram);
 
 	const GPUProgramDesc *weatherDesc = LoadProgramSource("weather", allocator,
 		fallback_weatherProgram);
 	if (!GLSL_LoadGPUShader(builder, &tr.weatherShader, "weather",
-			ATTR_POSITION | ATTR_COLOR, NO_XFB_VARS, liquidDefines, *weatherDesc,
+			ATTR_POSITION | ATTR_COLOR, NO_XFB_VARS, weatherDefines, *weatherDesc,
 			nullptr, nullptr, weatherLightingLibrary))
 		ri.Error(ERR_FATAL, "Could not load weather shader!");
 
@@ -6750,7 +6759,10 @@ static int GLSL_LoadGPUProgramWeather(
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_FPLUSLIGHTS, TB_FPLUS_LIGHTS);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_FPLUSGRID, TB_FPLUS_GRID);
 	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_FPLUSINDICES, TB_FPLUS_INDICES);
-	if (liquidDefines)
+#ifdef REND2_SP
+	GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_LTCSHADOWMAP, TB_LTC_SHADOW);
+#endif
+	if (R_LiquidsAvailable())
 		GLSL_SetUniformInt(&tr.weatherShader, UNIFORM_LIQUIDPLANES, TB_LIQUIDPLANES);
 	qglUseProgram(0);
 	GLSL_FinishGPUShader(&tr.weatherShader);
@@ -6795,7 +6807,7 @@ static int GLSL_LoadGPUProgramWeather(
 	const GPUProgramDesc *splashDesc = LoadProgramSource("weatherSplash", allocator,
 		fallback_weatherSplashProgram);
 	if (!GLSL_LoadGPUShader(builder, &tr.weatherSplashShader, "weatherSplash",
-			ATTR_POSITION | ATTR_COLOR | ATTR_TEXCOORD0, NO_XFB_VARS, liquidDefines,
+			ATTR_POSITION | ATTR_COLOR | ATTR_TEXCOORD0, NO_XFB_VARS, weatherDefines,
 			*splashDesc, nullptr, nullptr, weatherLightingLibrary))
 		ri.Error(ERR_FATAL, "Could not load weatherSplash shader!");
 
@@ -6806,18 +6818,20 @@ static int GLSL_LoadGPUProgramWeather(
 	GLSL_SetUniformInt(&tr.weatherSplashShader, UNIFORM_FPLUSLIGHTS, TB_FPLUS_LIGHTS);
 	GLSL_SetUniformInt(&tr.weatherSplashShader, UNIFORM_FPLUSGRID, TB_FPLUS_GRID);
 	GLSL_SetUniformInt(&tr.weatherSplashShader, UNIFORM_FPLUSINDICES, TB_FPLUS_INDICES);
-	if (liquidDefines)
+#ifdef REND2_SP
+	GLSL_SetUniformInt(&tr.weatherSplashShader, UNIFORM_LTCSHADOWMAP, TB_LTC_SHADOW);
+#endif
+	if (R_LiquidsAvailable())
 		GLSL_SetUniformInt(&tr.weatherSplashShader, UNIFORM_LIQUIDPLANES, TB_LIQUIDPLANES);
 	qglUseProgram(0);
 	GLSL_FinishGPUShader(&tr.weatherSplashShader);
 
 	// Kept separate so mode 0 links and executes the original splash shader
 	// without a class texture, branch, or changed response.
+	Q_strcat(weatherDefines, sizeof(weatherDefines), "#define USE_SURFACE_RESPONSE\n");
 	if (!GLSL_LoadGPUShader(builder, &tr.weatherSplashSurfaceShader,
 			"weatherSplashSurface", ATTR_POSITION | ATTR_COLOR | ATTR_TEXCOORD0,
-			NO_XFB_VARS,
-			liquidDefines ? "#define USE_LIQUIDS\n#define USE_SURFACE_RESPONSE\n" :
-				"#define USE_SURFACE_RESPONSE\n",
+			NO_XFB_VARS, weatherDefines,
 			*splashDesc, nullptr, nullptr, weatherLightingLibrary))
 		ri.Error(ERR_FATAL, "Could not load weatherSplashSurface shader!");
 
@@ -6828,8 +6842,11 @@ static int GLSL_LoadGPUProgramWeather(
 	GLSL_SetUniformInt(&tr.weatherSplashSurfaceShader, UNIFORM_FPLUSLIGHTS, TB_FPLUS_LIGHTS);
 	GLSL_SetUniformInt(&tr.weatherSplashSurfaceShader, UNIFORM_FPLUSGRID, TB_FPLUS_GRID);
 	GLSL_SetUniformInt(&tr.weatherSplashSurfaceShader, UNIFORM_FPLUSINDICES, TB_FPLUS_INDICES);
+#ifdef REND2_SP
+	GLSL_SetUniformInt(&tr.weatherSplashSurfaceShader, UNIFORM_LTCSHADOWMAP, TB_LTC_SHADOW);
+#endif
 	GLSL_SetUniformInt(&tr.weatherSplashSurfaceShader, UNIFORM_WEATHERIMPACTMAP, TB_NORMALMAP);
-	if (liquidDefines)
+	if (R_LiquidsAvailable())
 		GLSL_SetUniformInt(&tr.weatherSplashSurfaceShader, UNIFORM_LIQUIDPLANES, TB_LIQUIDPLANES);
 	qglUseProgram(0);
 	GLSL_FinishGPUShader(&tr.weatherSplashSurfaceShader);

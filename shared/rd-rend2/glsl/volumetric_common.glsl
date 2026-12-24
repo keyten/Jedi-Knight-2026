@@ -86,7 +86,7 @@ layout(std140) uniform VolumetricFog
 	vec4 u_FroxelLocalShape[MAX_GPU_FOG_VOLUMES];		// shape (0 ellipsoid, 1 box), inner, 1 / (1 - inner), noisy + 2 * palette index + 32 * history break
 	vec4 u_FroxelLocalMotion[MAX_GPU_FOG_VOLUMES];		// changed: 0 no, else 1 + previous shape; previous extinction, inner, 1 / (1 - inner)
 	vec4 u_FroxelLocalEmission[MAX_GPU_FOG_VOLUMES];	// rgb emission per unit at full density, w: anisotropy g
-	vec4 u_FroxelLocalClusters;					// tile size, tiles X, tiles Y, unused
+	vec4 u_FroxelLocalClusters;					// tile size, tiles X, tiles Y, words per cluster
 
 	// BSP fog volumes that may touch a slice (CPU culled): bit i = fog i
 	ivec4 u_FroxelFogSlices[FROXEL_MAX_SLICES / 4];
@@ -101,6 +101,7 @@ layout(std140) uniform VolumetricFog
 	vec4 u_FroxelCompareSplit; // y = LightScene owns static medium scattering
 	ivec4 u_FroxelCompareMask;
 	vec4 u_FroxelHybridParams; // BSP solar mask, 27H mode, independent SH gain, mix/probe selector
+	uvec4 u_FroxelLocalArt; // xy: height grades, zw: atmosphere add volumes
 };
 
 // the compare mask of this froxel column (FroxelCompareSetup), FroxelOriginal(RC_x)
@@ -165,14 +166,17 @@ uniform usamplerBuffer u_FPlusIndexMap;
 
 uvec2 FroxelLocalCluster(in vec3 p, in int slice)
 {
+	if (slice < 0)
+		return uvec2(0u); // analytic tail has no local entries
 	vec4 clip = u_FroxelViewProjection * vec4(p, 1.0);
 	vec2 uv = clamp(clip.xy / max(clip.w, 1e-4) * 0.5 + 0.5, 0.0, 1.0);
 	ivec2 size = ivec2(u_FroxelGridSize.xy);
 	ivec2 tile = min(ivec2(uv * vec2(size)), size - 1) / int(u_FroxelLocalClusters.x);
 	ivec2 tiles = ivec2(u_FroxelLocalClusters.yz);
-	int offset = 2 * ((slice * tiles.y + tile.y) * tiles.x + tile.x);
+	int words = int(u_FroxelLocalClusters.w);
+	int offset = words * ((slice * tiles.y + tile.y) * tiles.x + tile.x);
 	return uvec2(texelFetch(u_FPlusIndexMap, offset).r,
-		texelFetch(u_FPlusIndexMap, offset + 1).r);
+		words == 2 ? texelFetch(u_FPlusIndexMap, offset + 1).r : 0u);
 }
 
 // GLSL 1.50 has no findLSB; binary search and clear the lowest set bit.

@@ -1959,7 +1959,7 @@ struct VolumetricFogBlock
 	vec4_t localShape[MAX_GPU_FOG_VOLUMES];		// shape (0 ellipsoid, 1 box), inner, 1 / (1 - inner), noisy + 2 * extinction palette index + 32 * history break
 	vec4_t localMotion[MAX_GPU_FOG_VOLUMES];	// changed: 0 no, else 1 + previous shape; previous extinction, inner, 1 / (1 - inner)
 	vec4_t localEmission[MAX_GPU_FOG_VOLUMES];	// rgb emission per unit at full density (emissive * density), w: anisotropy g
-	vec4_t localClusters;				// tile size, tiles X, tiles Y, unused
+	vec4_t localClusters;				// tile size, tiles X, tiles Y, words per cluster
 
 	// BSP fog volumes that may touch each slice (bit i = fog i, MAX_GPU_FOGS <= 32)
 	int fogSlices[FROXEL_MAX_SLICES];			// ivec4[32]
@@ -1976,6 +1976,7 @@ struct VolumetricFogBlock
 	vec4_t compareSplit;
 	int compareMask[4];
 	vec4_t hybridParams; // x: CSM masks the tagged BSP sun; y: effective mode
+	uint32_t localArt[4]; // xy: height grades, zw: atmosphere add volumes
 };
 
 // below the 16 384 of GL_MAX_UNIFORM_BLOCK_SIZE guaranteed by GL 3.2 (13 760 with
@@ -4324,6 +4325,9 @@ typedef struct {
 	// tr_fogvolume.cpp), added to every world scene
 	int			numFogVolumes;
 	refFogVolume_t	*fogVolumes;
+#ifdef REND2_SP
+	struct FogAtmosphere *fogAtmosphere;
+#endif
 
 	// lens water sources of the map ("LensWaterEmitters" of env.json,
 	// tr_rainlens.cpp): waterfalls and other spray near the camera
@@ -6362,6 +6366,7 @@ void RE_ClearScene( void );
 void RE_AddRefEntityToScene( const refEntity_t *ent );
 void RE_AddMiniRefEntityToScene( const miniRefEntity_t *miniRefEnt );
 void RE_AddPolyToScene(qhandle_t hShader, int numVerts, const polyVert_t *verts, int num = 1);
+void R_AddDebugSegment(const refdef_t *fd, qhandle_t shader, const vec3_t a, const vec3_t b, const byte *rgba, float width);
 void RE_AddLightToScene( const vec3_t org, float intensity, float r, float g, float b );
 void RE_AddAdditiveLightToScene( const vec3_t org, float intensity, float r, float g, float b );
 void R_RegisterCharacterCullCvars();
@@ -7582,6 +7587,14 @@ void R_FogVolumesBindClusters(void);
 void R_FogVolumesShutdown(void);
 void RE_AddFogVolumeToScene(const refFogVolume_t *volume);
 void R_FogVolumesBeginScene(const refdef_t *fd);
+#ifdef REND2_SP
+void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, const char *));
+void R_LoadFogAtmosphere(world_t *world, const char *knownHash);
+void R_UnregisterFogAtmosphere();
+bool R_FogAtmosphereHeightSetting(int component, float *value, const char **source = nullptr);
+unsigned R_FogAtmosphereHistory(unsigned key);
+void R_FogAtmosphereStatus();
+#endif
 void R_LoadFogVolumesJson(world_t *world, const char *json, const char *jsonEnd, const char *filename);
 qboolean R_FogVolumesInFrustum(const viewParms_t *view, const trRefdef_t *refdef, float farZ);
 int R_FogVolumesBuild(VolumetricFogBlock *block, const viewParms_t *view, const trRefdef_t *refdef,

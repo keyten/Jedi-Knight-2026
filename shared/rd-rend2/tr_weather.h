@@ -22,6 +22,14 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include "qcommon/qcommon.h"
 #include "tr_local.h"
 
+// Weather-only bit in the existing Forward+ area flags texel.
+constexpr int WEATHER_LIGHTSCENE_RECT = 1 << 14;
+extern cvar_t *r_rainLightScene;
+#ifdef REND2_SP
+bool R_ConfigureRainLightingStats();
+void RB_RainLightingStats(bool begin, bool splash);
+#endif
+
 #define MAX_WINDOBJECTS 10
 #define MAX_WEATHER_ZONES 100
 
