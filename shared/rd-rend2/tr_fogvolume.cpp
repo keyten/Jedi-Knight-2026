@@ -125,6 +125,7 @@ struct FogShaftFrame
 
 static FogShaftFrame fogShaftFrame[MAX_FOG_SHAFT_GROUPS + 1];
 static cvar_t *fogMapMode, *fogArtDensity, *fogArtScatter, *fogReplaceBspBeams, *fogShaftIntegration;
+static cvar_t *fogShaftClusterCull, *fogShaftMaskReuse;
 static char fogBoundsId[48];
 static qhandle_t fogBoundsShader;
 static int R_FogMapMode() { return fogMapMode ? fogMapMode->integer : 0; }
@@ -242,9 +243,73 @@ static struct
 	unsigned int statKeys[MAX_GPU_FOG_VOLUMES];
 #ifdef REND2_SP
 	int statArtAdd, statArtGrade, statArtRefs, statArtMaskBytes;
-	double statArtBuildMsec;
+	double statArtBuildMsec, statMaskBuildMsec;
+	bool statMaskReused, statMaskUploaded;
 #endif
 } s_fv;
+
+#ifdef REND2_SP
+struct FogClusterMaskInput
+{
+	const FogShaft *shaft;
+	float minDepth, maxDepth;
+	int tiles[4];
+	bool art;
+};
+
+static struct
+{
+	bool valid;
+	int count, slices, tilesX, tilesY;
+	float nearZ, farZ, gridX, gridY, tileSize;
+	vec3_t camera[4];
+	FogClusterMaskInput volumes[MAX_GPU_FOG_VOLUMES];
+} s_fogMaskInput;
+
+static bool R_FogClusterMaskMatches(const VolumetricFogBlock &block, int count, int slices,
+	int tilesX, int tilesY, float nearZ, float farZ, const fogVolumeCandidate_t *candidates, const int *order)
+{
+	auto &last = s_fogMaskInput;
+	bool matches = last.valid && last.count == count && last.slices == slices &&
+		last.tilesX == tilesX && last.tilesY == tilesY && last.nearZ == nearZ && last.farZ == farZ &&
+		last.gridX == block.gridSize[0] && last.gridY == block.gridSize[1] &&
+		last.tileSize == block.localClusters[0];
+	const float *axes[] = {block.viewOrigin, block.rayForward, block.rayRight, block.rayUp};
+	for (int i = 0; i < 4; ++i)
+	{
+		matches = matches && VectorCompare(last.camera[i], axes[i]);
+		VectorCopy(axes[i], last.camera[i]);
+	}
+	for (int n = 0; n < count; ++n)
+	{
+		const auto &candidate = candidates[order[n]];
+		const auto *shaft = candidate.current.shaft;
+		const FogClusterMaskInput input = {
+			shaft && shaft->group ? shaft : nullptr,
+			candidate.depth - candidate.depthRadius, candidate.depth + candidate.depthRadius,
+			{candidate.tiles[0], candidate.tiles[1], candidate.tiles[2], candidate.tiles[3]},
+			candidate.current.zoneId != nullptr
+		};
+		auto &cached = last.volumes[n];
+		// The order matters: bit n refers to slot n in the current UBO.
+		matches = matches && cached.shaft == input.shaft && cached.minDepth == input.minDepth &&
+			cached.maxDepth == input.maxDepth && cached.art == input.art &&
+			std::equal(cached.tiles, cached.tiles + 4, input.tiles);
+		cached = input;
+	}
+	last.valid = true;
+	last.count = count;
+	last.slices = slices;
+	last.tilesX = tilesX;
+	last.tilesY = tilesY;
+	last.nearZ = nearZ;
+	last.farZ = farZ;
+	last.gridX = block.gridSize[0];
+	last.gridY = block.gridSize[1];
+	last.tileSize = block.localClusters[0];
+	return matches;
+}
+#endif
 
 // One or two R32UI texels per 8x8x1 cluster: one bit per uploaded volume.
 // No per-cluster cap or index-pool overflow; shared by GL3.2 and compute.
@@ -254,6 +319,9 @@ static struct
 	image_t images[MAX_FRAMES];
 	int slot;
 	std::vector<uint32_t> masks;
+#ifdef REND2_SP
+	bool uploaded[MAX_FRAMES]; // each buffer has its own copy of the current masks
+#endif
 } s_fvc;
 
 void R_FogVolumesBindClusters( void )
@@ -276,6 +344,10 @@ void R_FogVolumesShutdown( void )
 	qglDeleteBuffers(MAX_FRAMES, s_fvc.buffers);
 	Com_Memset(s_fvc.buffers, 0, sizeof(s_fvc.buffers));
 	s_fvc.masks.clear();
+#ifdef REND2_SP
+	s_fogMaskInput.valid = false;
+	std::fill_n(s_fvc.uploaded, MAX_FRAMES, false);
+#endif
 	s_fv.numPrevious = 0;
 }
 
@@ -298,6 +370,12 @@ static void R_FogVolumesUploadClusters( void )
 		}
 	}
 	s_fvc.slot = backEndData->realFrameNumber % MAX_FRAMES;
+#ifdef REND2_SP
+	if (s_fvc.uploaded[s_fvc.slot])
+		return;
+	s_fv.statMaskUploaded = true;
+	s_fvc.uploaded[s_fvc.slot] = s_fvc.buffers[s_fvc.slot] && s_fvc.images[s_fvc.slot].texnum;
+#endif
 	qglBindBuffer(GL_TEXTURE_BUFFER, s_fvc.buffers[s_fvc.slot]);
 	qglBufferData(GL_TEXTURE_BUFFER, s_fvc.masks.size() * sizeof(uint32_t),
 		s_fvc.masks.data(), GL_STREAM_DRAW);
@@ -346,6 +424,109 @@ static void R_FogVolumeTileBounds( const VolumetricFogBlock *block,
 		bounds[2*a+1] = Com_Clampi(0, tiles-1, (int)floorf((hi[a]*0.5f+0.5f)*scale + 1.0f / block->localClusters[0]));
 	}
 }
+
+#ifdef REND2_SP
+struct FogShaftTilePlane
+{
+	float x, y, base, cameraOffset;
+};
+
+struct FogShaftTilePlanes
+{
+	int count;
+	FogShaftTilePlane planes[MAX_FOG_SHAFT_PLANES];
+};
+
+static void R_FogShaftTilePlanes(const VolumetricFogBlock &block, const FogShaft &shaft, FogShaftTilePlanes &out)
+{
+	const float tile = block.localClusters[0];
+	const float padX = 2.0f / block.gridSize[0];
+	const float padY = 2.0f / block.gridSize[1];
+	out.count = shaft.count;
+	for (int i = 0; i < shaft.count; ++i)
+	{
+		const auto &normal = shaft.planes[i];
+		const float right = DotProduct(normal, block.rayRight);
+		const float up = DotProduct(normal, block.rayUp);
+		auto &plane = out.planes[i];
+		plane.x = right * padX * tile;
+		plane.y = up * padY * tile;
+		// Maximum of dot(normal, ray) over the tile, including one froxel
+		// of XY margin for jitter and projection error at tile boundaries.
+		plane.base = DotProduct(normal, block.rayForward) - right - up +
+			MAX(0.0f, plane.x) + MAX(0.0f, plane.y) +
+			fabsf(right) * padX + fabsf(up) * padY + 1e-5f;
+		// Keep grazing cells despite roundoff when the shader subtracts
+		// the camera and transforms its world-space clip planes.
+		plane.cameraOffset = normal[3] + DotProduct(normal, block.viewOrigin) + 0.125f;
+	}
+}
+
+struct FogShaftTileRowPlane
+{
+	float x, y, limit, inverseX;
+};
+
+static int R_FogMarkShaftTiles(const FogShaftTilePlanes &shaft, const int bounds[4],
+	float inverseNear, float inverseFar, uint32_t *slice, int tilesX, int words, int volume)
+{
+	FogShaftTileRowPlane rowPlanes[MAX_FOG_SHAFT_PLANES];
+	int numRowPlanes = 0;
+	for (int i = 0; i < shaft.count; ++i)
+	{
+		const auto &p = shaft.planes[i];
+		if (inverseNear == 0.0f && p.cameraOffset >= 0.0f)
+			continue; // The first slice includes the camera.
+		// At depth z the plane requires dot(normal, ray) >= -offset/z.
+		// Use the less restrictive endpoint of the slice for each plane.
+		const float limit = -p.cameraOffset * (p.cameraOffset < 0.0f ? inverseFar : inverseNear) - p.base;
+		const float xMin = p.x * bounds[p.x < 0.0f];
+		const float xMax = p.x * bounds[p.x >= 0.0f];
+		const float yMin = p.y * bounds[2 + (p.y < 0.0f)];
+		const float yMax = p.y * bounds[2 + (p.y >= 0.0f)];
+		if (xMax + yMax < limit)
+			return 0;
+		if (xMin + yMin < limit)
+		{
+			// Almost horizontal clip edges can use the maximum X support
+			// for the whole row, keeping the reciprocal well behaved.
+			if (fabsf(p.x) < 1e-7f)
+				rowPlanes[numRowPlanes++] = {0.0f, p.y, limit - xMax, 0.0f};
+			else
+				rowPlanes[numRowPlanes++] = {p.x, p.y, limit, 1.0f / p.x};
+		}
+	}
+
+	const uint32_t bit = uint32_t(1) << (volume & 31);
+	int refs = 0;
+	for (int y = bounds[2]; y <= bounds[3]; ++y)
+	{
+		float left = float(bounds[0]), right = float(bounds[1]);
+		for (int i = 0; i < numRowPlanes; ++i)
+		{
+			const auto &p = rowPlanes[i];
+			const float rowLimit = p.limit - p.y * y;
+			if (p.x > 0.0f)
+				left = MAX(left, rowLimit * p.inverseX);
+			else if (p.x < 0.0f)
+				right = MIN(right, rowLimit * p.inverseX);
+			else if (rowLimit > 0.0f)
+				right = left - 1.0f;
+			if (left > right)
+				break;
+		}
+		if (left > right)
+			continue;
+
+		const int first = int(ceilf(left)), last = int(floorf(right));
+		uint32_t *row = slice + words * (y * tilesX) + (volume >> 5);
+		for (int x = first; x <= last; ++x)
+			row[words * x] |= bit;
+		refs += last - first + 1;
+	}
+	return refs;
+}
+#endif
 
 /*
 ============================================================
@@ -721,8 +902,9 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		fogShaftFrame[i] = {reason, 0, 0, 0, 0};
 	}
 	const auto atmosphereStart = zoneCount ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-	s_fv.statArtAdd = s_fv.statArtGrade = s_fv.statArtRefs = s_fv.statArtMaskBytes = 0;
-	s_fv.statArtBuildMsec = 0.0;
+	s_fv.statArtAdd = s_fv.statArtGrade = s_fv.statArtMaskBytes = 0;
+	s_fv.statArtBuildMsec = s_fv.statMaskBuildMsec = 0.0;
+	s_fv.statMaskReused = s_fv.statMaskUploaded = false;
 #else
 	const int zoneCount = 0;
 	const float emissionScale = r_pbrPhysical->integer ? r_pbrLegacyReference->value : 1.0f;
@@ -732,6 +914,10 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	if ( R_CompareOff(RC_FOGVOLUMES) )
 	{
 		s_fv.numPrevious = 0;
+#ifdef REND2_SP
+		s_fogMaskInput.valid = false;
+		s_fv.statArtRefs = 0;
+#endif
 		return 0;
 	}
 	int paletteSize = 1;
@@ -756,12 +942,9 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	s_fv.statUploaded = 0;
 	s_fv.statDropped = 0;
 	s_fv.statChanged = 0;
-	s_fv.statPoolUsed = 0;
-	s_fv.statPoolOverflow = 0;
 	s_fv.statSlices = numSlices;
 	s_fv.statNear = nearZ;
 	s_fv.statFar = farZ;
-	Com_Memset(s_fv.statSliceHeaders, 0, sizeof(s_fv.statSliceHeaders));
 
 	// convert and pair with the previous frame
 	Com_Memset(previousMatched, 0, sizeof(previousMatched));
@@ -1040,6 +1223,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	qboolean anyEmission = qfalse;
 #ifdef REND2_SP
 	int shaftVectors = 0;
+	const bool clipShaftTiles = strictReplacement && shaftGroupsReady && fogShaftClusterCull->integer;
 #endif
 	for ( int n = 0; n < numUploaded; n++ )
 	{
@@ -1108,7 +1292,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 			shaftVectors = first + shaft->count;
 			// The shaft has no scattering/history flags. Its fourth component selects
 			// interval coverage (>0), a diagnostic point sample (<0), or the legacy sample (0).
-			const int mode = fogShaftIntegration->integer;
+			const int mode = shaft->edgeWidth > 0.0f ? fogShaftIntegration->integer : 0;
 			const float edge = mode == 1 ? shaft->edgeWidth : mode == 2 ? 12.0f :
 				mode == 3 ? -shaft->edgeWidth : 0.0f;
 			VectorSet4(block->localShape[n], FOG_SHADER_SHAFT, float(first), float(shaft->count), edge);
@@ -1117,8 +1301,8 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 				// Put the plane offsets in camera space once per view, not once per froxel.
 				for (int plane = first - 1; plane < shaftVectors; ++plane)
 				{
-					auto &p = block->localShafts[plane];
-					p[3] += DotProduct(p, block->viewOrigin);
+					auto &coefficients = block->localShafts[plane];
+					coefficients[3] += DotProduct(coefficients, block->viewOrigin);
 				}
 			}
 			emissionExtra = mode == 1 ? shaft->baseGain : 1.0f;
@@ -1150,43 +1334,92 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	// XYZ cluster masks; keep the slice summaries for r_fogvol diagnostics.
 	const int words = numUploaded > 32 ? 2 : 1;
 	block->localClusters[3] = float(words);
-	if (numUploaded > 0)
-		s_fvc.masks.assign(words * tilesX * tilesY * numSlices, 0);
-
-	// per slice lists, near to far; the last slice has none (see the fade)
-	int poolUsed = 0;
-	for ( int k = 0; k < numSlices - 1; k++ )
-	{
-		const float sliceNear = R_FogVolumeSliceDistance(k, nearZ, farZ, numSlices);
-		const float sliceFar = R_FogVolumeSliceDistance(k + 1, nearZ, farZ, numSlices);
-		const int first = poolUsed;
-		int count = 0;
-
-		for ( int n = 0; n < numUploaded; n++ )
-		{
-			const fogVolumeCandidate_t *c = &candidates[order[n]];
-			if ( c->depth + c->depthRadius < sliceNear || c->depth - c->depthRadius > sliceFar )
-				continue;
-			const int *b = c->tiles;
+	bool reuseMasks = false;
 #ifdef REND2_SP
-			if (c->current.zoneId)
-				s_fv.statArtRefs += (b[1] - b[0] + 1) * (b[3] - b[2] + 1);
+	const auto maskStart = zoneCount ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+	if (clipShaftTiles && fogShaftMaskReuse->integer)
+		reuseMasks = R_FogClusterMaskMatches(*block, numUploaded, numSlices, tilesX, tilesY,
+			nearZ, farZ, candidates, order);
+	else
+		s_fogMaskInput.valid = false;
+	s_fv.statMaskReused = reuseMasks;
 #endif
-			for (int y = b[2]; y <= b[3]; y++)
-				for (int x = b[0]; x <= b[1]; x++)
-					s_fvc.masks[words * ((k * tilesY + y) * tilesX + x) + (n >> 5)] |= uint32_t(1) << (n & 31);
-			if ( poolUsed >= FROXEL_LOCAL_POOL )
+	if (!reuseMasks)
+	{
+		s_fv.statPoolOverflow = 0;
+		Com_Memset(s_fv.statSliceHeaders, 0, sizeof(s_fv.statSliceHeaders));
+#ifdef REND2_SP
+		s_fv.statArtRefs = 0;
+		std::fill_n(s_fvc.uploaded, MAX_FRAMES, false);
+#endif
+		if (numUploaded > 0)
+			s_fvc.masks.assign(words * tilesX * tilesY * numSlices, 0);
+
+#ifdef REND2_SP
+		static FogShaftTilePlanes shaftTilePlanes[MAX_GPU_FOG_VOLUMES];
+		if (clipShaftTiles)
+			for (int n = 0; n < numUploaded; ++n)
 			{
-				s_fv.statPoolOverflow++;
-				continue;
+				const auto *shaft = candidates[order[n]].current.shaft;
+				if (shaft && shaft->group)
+					R_FogShaftTilePlanes(*block, *shaft, shaftTilePlanes[n]);
+			}
+#endif
+
+		// per slice lists, near to far; the last slice has none (see the fade)
+		int poolUsed = 0;
+		float sliceFar = 0.0f;
+		for ( int k = 0; k < numSlices - 1; k++ )
+		{
+			const float sliceNear = sliceFar;
+			sliceFar = R_FogVolumeSliceDistance(k + 1, nearZ, farZ, numSlices);
+#ifdef REND2_SP
+			const float inverseNear = clipShaftTiles && sliceNear > 0.0f ? 1.0f / sliceNear : 0.0f;
+			const float inverseFar = clipShaftTiles ? 1.0f / sliceFar : 0.0f;
+#endif
+			const int first = poolUsed;
+			int count = 0;
+
+			for ( int n = 0; n < numUploaded; n++ )
+			{
+				const fogVolumeCandidate_t *c = &candidates[order[n]];
+				if ( c->depth + c->depthRadius < sliceNear || c->depth - c->depthRadius > sliceFar )
+					continue;
+				const int *b = c->tiles;
+#ifdef REND2_SP
+				if (clipShaftTiles && c->current.shaft && c->current.shaft->group)
+				{
+					const int refs = R_FogMarkShaftTiles(shaftTilePlanes[n], b, inverseNear, inverseFar,
+						s_fvc.masks.data() + words * k * tilesY * tilesX, tilesX, words, n);
+					if (!refs)
+						continue;
+					s_fv.statArtRefs += refs;
+				}
+				else
+#endif
+				{
+#ifdef REND2_SP
+					if (c->current.zoneId)
+						s_fv.statArtRefs += (b[1] - b[0] + 1) * (b[3] - b[2] + 1);
+#endif
+					for (int y = b[2]; y <= b[3]; y++)
+						for (int x = b[0]; x <= b[1]; x++)
+							s_fvc.masks[words * ((k * tilesY + y) * tilesX + x) + (n >> 5)] |= uint32_t(1) << (n & 31);
+				}
+				if ( poolUsed >= FROXEL_LOCAL_POOL )
+				{
+					s_fv.statPoolOverflow++;
+					continue;
+				}
+
+				s_fv.statPool[poolUsed] = (byte)n;
+				poolUsed++;
+				count++;
 			}
 
-			s_fv.statPool[poolUsed] = (byte)n;
-			poolUsed++;
-			count++;
+			s_fv.statSliceHeaders[k] = first | (count << 16);
 		}
-
-		s_fv.statSliceHeaders[k] = first | (count << 16);
+		s_fv.statPoolUsed = poolUsed;
 	}
 	if (numUploaded > 0)
 		R_FogVolumesUploadClusters();
@@ -1200,12 +1433,13 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	}
 	if (zoneCount)
 	{
+		s_fv.statMaskBuildMsec = std::chrono::duration<double, std::milli>(
+			std::chrono::steady_clock::now() - maskStart).count();
 		s_fv.statArtMaskBytes = numUploaded ? int(s_fvc.masks.size() * sizeof(uint32_t)) : 0;
 		s_fv.statArtBuildMsec = std::chrono::duration<double, std::milli>(
 			std::chrono::steady_clock::now() - atmosphereStart).count();
 	}
 #endif
-	s_fv.statPoolUsed = poolUsed;
 	if ( s_fv.statPoolOverflow > 0 )
 	{
 		ri.Printf(PRINT_DEVELOPER, "local fog volumes: diagnostic slice pool full, %d entries omitted (rendering unaffected)\n",

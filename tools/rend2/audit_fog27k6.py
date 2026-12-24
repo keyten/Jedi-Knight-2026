@@ -58,7 +58,11 @@ def main():
         packs = ["build/hoth3-atmos/fog-accents-v2.pk3", "build/fog-families/beam-shapes.pk3",
                  "build/air9/air-27z-v8.pk3", "build/beam27k2/27k2-wedge-lenses.pk3"]
         if "academy1" in args.maps:
-            shutil.copyfile(ROOT / "build/academy27k5/air-27k5.pk3", home / "zz-academy27k5.pk3")
+            # 27K5 predates AIR9 and also contains other maps. Override only Academy1.
+            member = "lighting/atmosphere/academy1.json"
+            with ZipFile(ROOT / "build/academy27k5/air-27k5.pk3") as original:
+                with ZipFile(home / "zz-academy27k5.pk3", "w", ZIP_DEFLATED) as academy_pack:
+                    academy_pack.writestr(member, original.read(member))
         for name in packs:
             shutil.copyfile(ROOT / name, home / Path(name).name)
         if not args.no_pack:
@@ -83,8 +87,10 @@ def main():
                          *fog.camera(pose), "wait 60"]
             for index, offset in enumerate(offsets):
                 camera = [pose[0], pose[1] + offset, *pose[2:]]
-                commands += [*fog.camera(camera), "wait 1",
-                             *screenshot(name, f"motion-{mode}-{index:03}"), "wait 2"]
+                # Let the game tick apply fxcam before asking the renderer
+                # for its asynchronous screenshot readback.
+                commands += [*fog.camera(camera), "wait 5",
+                             *screenshot(name, f"motion-{mode}-{index:03}"), "wait 5"]
         return commands
 
     def sequence(_, name, _game):
@@ -140,7 +146,10 @@ def main():
         seed=ROOT / "build/od25/finalbody/profile.json", mode="perf" if args.perf else "visual",
         profile="rc", force_height=False, force_sun=False, warmup=80, frames=120 if args.perf else 0,
         paired=args.perf, fx=False, repeats=1, size=args.size, timeout=1200, commit="27K6")
-    fog.runner.run(options, sequence, (b"r_vfogReplaceBspBeams",), prepare_home=prepare,
+    markers = (b"r_vfogReplaceBspBeams",)
+    if any(args.modes):
+        markers += (b"r_vfogShaftIntegration",)
+    fog.runner.run(options, sequence, markers, prepare_home=prepare,
         engine_override=args.engine, minimum_free=128 * 1024**2,
         seed_overrides={"r_vfogMix": 1, "r_lightSceneFogScaleEnable": 1,
                         "r_volumetricFogDlightShadows": 1, "r_bloom": 1, "r_depthPrepass": 1,
