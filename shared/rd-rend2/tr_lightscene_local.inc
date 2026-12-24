@@ -452,7 +452,7 @@ void R_LocalSceneReport()
 		ri.Printf(PRINT_ALL, "Local submission requires r_dynamiclight and no forced vertex lighting\n");
 	if (!r_specularMapping->integer)
 		ri.Printf(PRINT_ALL, "Local surface highlights require r_specularMapping\n");
-	ri.Printf(PRINT_ALL, "Local capabilities: no local point shadows, water or weather proxies. Fog requires r_volumetricFog 2, LTC fog requires r_volumetricAreaLights 1\n");
+	ri.Printf(PRINT_ALL, "Local capabilities: local point shadows unavailable. SP rain uses eligible shadowed Forward+ rectangles. Fog requires r_volumetricFog 2, LTC fog requires r_volumetricAreaLights 1\n");
 	if (localCookieFailures)
 		ri.Printf(PRINT_ALL, "Local cookie unavailable: check r_lightSceneCookies, r_spotLightCookies, exact path, image decode and 16-layer limit\n");
 	const char *types[] = {"rect", "tube", "point", "spot"};

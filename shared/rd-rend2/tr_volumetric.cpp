@@ -45,6 +45,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // legacy fog path.
 
 #include "tr_local.h"
+#include "tr_lightscene_pilot.h"
 #include "tr_lightscene.h"
 #include "tr_volparticle_storage.h"
 #include "tr_weather.h"
@@ -232,29 +233,13 @@ struct FogHybridCounts
 };
 FogHybridCounts fogHybridCounts;
 constexpr int FogHybridMaxLights = 4;
-struct FogAccentPilot {
-	const char *map, *id;
-	float reach;
-};
-// Deliberately local to the pilot. Reach is in BSP units from the emitter.
-constexpr FogAccentPilot fogAccentPilots[] = {
-	{"academy6", "model-50-0", 224},
-	{"hoth2", "panel-5864-0", 192},
-	{"hoth2", "panel-5904-0", 112},
-	{"hoth3", "bay-ltc-39dc9f4d4f901784", 144},
-	{"t3_stamp", "model-695-0", 224},
-	{"taspir1", "panel-9613-0", 144},
-	{"taspir2", "model-1025-0", 144},
-	{"vjun1", "panel-11199-0", 128},
-	{"vjun3", "panel-8339-4", 192},
-};
 struct FogAccentReport {
-	const FogAccentPilot *pilot;
+	const LightScenePilot *pilot;
 	const char *reason;
 	int gpu;
 	float scale;
 };
-FogAccentReport fogAccentReports[ARRAY_LEN(fogAccentPilots)];
+FogAccentReport fogAccentReports[ARRAY_LEN(lightScenePilots)];
 int numFogAccentReports;
 unsigned fogAccentHistory;
 const char *fogAccentMode;
@@ -1804,7 +1789,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			!accentScene ? "LightScene local publication unavailable" : "map outside pilot";
 	if (accentScene)
 	{
-		for (const auto &pilot : fogAccentPilots)
+		for (const auto &pilot : lightScenePilots)
 			if (accentScene->world.map == pilot.map)
 				fogAccentReports[numFogAccentReports++] = {&pilot, "not evaluated", -1, 0.f};
 		if (numFogAccentReports)
