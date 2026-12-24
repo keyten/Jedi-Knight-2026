@@ -361,63 +361,36 @@ static void MakeSkyVec( float s, float t, int axis, float outSt[2], vec3_t outXY
 static vec3_t	s_skyPoints[SKY_SUBDIVISIONS+1][SKY_SUBDIVISIONS+1];
 static float	s_skyTexCoords[SKY_SUBDIVISIONS+1][SKY_SUBDIVISIONS+1][2];
 
-static void DrawSkySide( struct image_s *image, const int mins[2], const int maxs[2], float gain )
+static void DrawSkySide( image_t *image, int face, const int mins[2], const int maxs[2], float gain )
 {
 	const uint32_t SKY_BOX_VERTEX_ATTRIBUTES = ATTR_POSITION | ATTR_TEXCOORD0 | ATTR_COLOR | ATTR_NORMAL;
-	int s, t;
-	int firstVertex = tess.numVertexes;
-	int minIndex = tess.minIndex;
-	int maxIndex = tess.maxIndex;
+	const int firstVertex = tess.numVertexes;
+	const int minIndex = tess.minIndex;
+	const int maxIndex = tess.maxIndex;
+	constexpr int cornerOrder[] = { 0, 2, 1, 1, 2, 3 };
+
+	if (firstVertex + 4 >= SHADER_MAX_VERTEXES || tess.numIndexes + ARRAY_LEN(cornerOrder) >= SHADER_MAX_INDEXES)
+		ri.Error(ERR_DROP, "Skybox face exceeds the tessellation buffer");
 
 	tess.firstIndex = tess.numIndexes;
 
-	for ( t = mins[1]+HALF_SKY_SUBDIVISIONS;
-			t <= maxs[1]+HALF_SKY_SUBDIVISIONS; t++ )
+	// Each outer face has affine positions and UVs. Keep the old snapped
+	// bounds and winding, but emit only the corners of that rectangle.
+	for (int t : { mins[1], maxs[1] })
 	{
-		for ( s = mins[0]+HALF_SKY_SUBDIVISIONS;
-				s <= maxs[0]+HALF_SKY_SUBDIVISIONS; s++ )
+		for (int s : { mins[0], maxs[0] })
 		{
-			tess.xyz[tess.numVertexes][0] = s_skyPoints[t][s][0];
-			tess.xyz[tess.numVertexes][1] = s_skyPoints[t][s][1];
-			tess.xyz[tess.numVertexes][2] = s_skyPoints[t][s][2];
-			tess.xyz[tess.numVertexes][3] = 1.0;
-
-			tess.texCoords[tess.numVertexes][0][0] = s_skyTexCoords[t][s][0];
-			tess.texCoords[tess.numVertexes][0][1] = s_skyTexCoords[t][s][1];
-
-			VectorSet4(tess.vertexColors[tess.numVertexes], 1.0f, 1.0f, 1.0f, 1.0f);
-			tess.normal[tess.numVertexes] = 0;
-
-			tess.numVertexes++;
-
-			if(tess.numVertexes >= SHADER_MAX_VERTEXES)
-			{
-				ri.Error(ERR_DROP, "SHADER_MAX_VERTEXES hit in DrawSkySideVBO()");
-			}
+			const int vertex = tess.numVertexes++;
+			MakeSkyVec(s / float(HALF_SKY_SUBDIVISIONS), t / float(HALF_SKY_SUBDIVISIONS),
+				face, tess.texCoords[vertex][0], tess.xyz[vertex]);
+			tess.xyz[vertex][3] = 1.0f;
+			VectorSet4(tess.vertexColors[vertex], 1.0f, 1.0f, 1.0f, 1.0f);
+			tess.normal[vertex] = 0;
 		}
 	}
 
-	float ssize = maxs[0] - mins[0];
-	float tsize = maxs[1] - mins[1];
-	float ssizePlusOne = ssize + 1.0f;
-	for ( t = 0; t < tsize; t++ )
-	{
-		for ( s = 0; s < ssize; s++ )
-		{
-			if ((tess.numIndexes + 6) >= SHADER_MAX_INDEXES)
-			{
-				ri.Error(ERR_DROP, "SHADER_MAX_INDEXES hit in DrawSkySideVBO()");
-			}
-
-			tess.indexes[tess.numIndexes++] =  s +       t      * ssizePlusOne + firstVertex;
-			tess.indexes[tess.numIndexes++] =  s +      (t + 1) * ssizePlusOne + firstVertex;
-			tess.indexes[tess.numIndexes++] = (s + 1) +  t      * ssizePlusOne + firstVertex;
-
-			tess.indexes[tess.numIndexes++] = (s + 1) +  t      * ssizePlusOne + firstVertex;
-			tess.indexes[tess.numIndexes++] =  s +      (t + 1) * ssizePlusOne + firstVertex;
-			tess.indexes[tess.numIndexes++] = (s + 1) + (t + 1) * ssizePlusOne + firstVertex;
-		}
-	}
+	for (int corner : cornerOrder)
+		tess.indexes[tess.numIndexes++] = firstVertex + corner;
 
 	tess.minIndex = firstVertex;
 	tess.maxIndex = tess.numVertexes;
@@ -512,74 +485,25 @@ static void DrawSkySide( struct image_s *image, const int mins[2], const int max
 
 static void DrawSkyBox( shader_t *shader, float gain )
 {
-	int		i;
-
 	sky_min = 0;
 	sky_max = 1;
 
-	Com_Memset( s_skyTexCoords, 0, sizeof( s_skyTexCoords ) );
-
-	for (i=0 ; i<6 ; i++)
+	for (int face = 0; face < 6; ++face)
 	{
-		int sky_mins_subd[2], sky_maxs_subd[2];
-		int s, t;
-
-		sky_mins[0][i] = floor( sky_mins[0][i] * HALF_SKY_SUBDIVISIONS ) / HALF_SKY_SUBDIVISIONS;
-		sky_mins[1][i] = floor( sky_mins[1][i] * HALF_SKY_SUBDIVISIONS ) / HALF_SKY_SUBDIVISIONS;
-		sky_maxs[0][i] = ceil( sky_maxs[0][i] * HALF_SKY_SUBDIVISIONS ) / HALF_SKY_SUBDIVISIONS;
-		sky_maxs[1][i] = ceil( sky_maxs[1][i] * HALF_SKY_SUBDIVISIONS ) / HALF_SKY_SUBDIVISIONS;
-
-		if ( ( sky_mins[0][i] >= sky_maxs[0][i] ) ||
-			 ( sky_mins[1][i] >= sky_maxs[1][i] ) )
+		int mins[2], maxs[2];
+		for (int axis = 0; axis < 2; ++axis)
 		{
-			continue;
+			const float minSubdiv = floorf(sky_mins[axis][face] * HALF_SKY_SUBDIVISIONS);
+			const float maxSubdiv = ceilf(sky_maxs[axis][face] * HALF_SKY_SUBDIVISIONS);
+			sky_mins[axis][face] = minSubdiv / HALF_SKY_SUBDIVISIONS;
+			sky_maxs[axis][face] = maxSubdiv / HALF_SKY_SUBDIVISIONS;
+			mins[axis] = Com_Clampi(-HALF_SKY_SUBDIVISIONS, HALF_SKY_SUBDIVISIONS, int(minSubdiv));
+			maxs[axis] = Com_Clampi(-HALF_SKY_SUBDIVISIONS, HALF_SKY_SUBDIVISIONS, int(maxSubdiv));
 		}
 
-		sky_mins_subd[0] = sky_mins[0][i] * HALF_SKY_SUBDIVISIONS;
-		sky_mins_subd[1] = sky_mins[1][i] * HALF_SKY_SUBDIVISIONS;
-		sky_maxs_subd[0] = sky_maxs[0][i] * HALF_SKY_SUBDIVISIONS;
-		sky_maxs_subd[1] = sky_maxs[1][i] * HALF_SKY_SUBDIVISIONS;
-
-		if ( sky_mins_subd[0] < -HALF_SKY_SUBDIVISIONS )
-			sky_mins_subd[0] = -HALF_SKY_SUBDIVISIONS;
-		else if ( sky_mins_subd[0] > HALF_SKY_SUBDIVISIONS )
-			sky_mins_subd[0] = HALF_SKY_SUBDIVISIONS;
-		if ( sky_mins_subd[1] < -HALF_SKY_SUBDIVISIONS )
-			sky_mins_subd[1] = -HALF_SKY_SUBDIVISIONS;
-		else if ( sky_mins_subd[1] > HALF_SKY_SUBDIVISIONS )
-			sky_mins_subd[1] = HALF_SKY_SUBDIVISIONS;
-
-		if ( sky_maxs_subd[0] < -HALF_SKY_SUBDIVISIONS )
-			sky_maxs_subd[0] = -HALF_SKY_SUBDIVISIONS;
-		else if ( sky_maxs_subd[0] > HALF_SKY_SUBDIVISIONS )
-			sky_maxs_subd[0] = HALF_SKY_SUBDIVISIONS;
-		if ( sky_maxs_subd[1] < -HALF_SKY_SUBDIVISIONS )
-			sky_maxs_subd[1] = -HALF_SKY_SUBDIVISIONS;
-		else if ( sky_maxs_subd[1] > HALF_SKY_SUBDIVISIONS )
-			sky_maxs_subd[1] = HALF_SKY_SUBDIVISIONS;
-
-		//
-		// iterate through the subdivisions
-		//
-		for ( t = sky_mins_subd[1]+HALF_SKY_SUBDIVISIONS;
-				t <= sky_maxs_subd[1]+HALF_SKY_SUBDIVISIONS; t++ )
-		{
-			for ( s = sky_mins_subd[0]+HALF_SKY_SUBDIVISIONS;
-					s <= sky_maxs_subd[0]+HALF_SKY_SUBDIVISIONS; s++ )
-			{
-				MakeSkyVec( ( s - HALF_SKY_SUBDIVISIONS ) / ( float ) HALF_SKY_SUBDIVISIONS,
-							( t - HALF_SKY_SUBDIVISIONS ) / ( float ) HALF_SKY_SUBDIVISIONS,
-							i,
-							s_skyTexCoords[t][s],
-							s_skyPoints[t][s] );
-			}
-		}
-
-		DrawSkySide( shader->sky.outerbox[i],
-			         sky_mins_subd,
-					 sky_maxs_subd, gain );
+		if (mins[0] < maxs[0] && mins[1] < maxs[1])
+			DrawSkySide(shader->sky.outerbox[face], face, mins, maxs, gain);
 	}
-
 }
 
 static void FillCloudySkySide( const int mins[2], const int maxs[2], qboolean addIndexes )
