@@ -1,0 +1,97 @@
+"""Replay the 27K5 A/B and CPU/GPU timing windows in hidden SP."""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import sys
+from types import SimpleNamespace
+
+WORK = Path(__file__).resolve().parents[2]
+ROOT = WORK if (WORK / "build/air6").is_dir() else WORK.parents[1]
+OUT = ROOT / "build/academy27k5"
+sys.path.insert(0, str(WORK / "tools/rend2"))
+import audit_fog27f as fog
+
+parser = argparse.ArgumentParser()
+parser.add_argument("label")
+parser.add_argument("--renderer", type=Path, required=True)
+parser.add_argument("--maps", nargs="+")
+parser.add_argument("--probe", action="store_true")
+parser.add_argument("--extended", action="store_true")
+parser.add_argument("--raster", action="store_true")
+parser.add_argument("--legacy", action="store_true")
+parser.add_argument("--merge", type=int, choices=(0, 1), default=1)
+parser.add_argument("--perf", action="store_true")
+parser.add_argument("--sun", action="store_true")
+parser.add_argument("--engine", type=Path,
+                    default=ROOT / "build/beam27k4/msvc/Release/openjk_sp.x86_64.exe")
+parser.add_argument("--pack", type=Path, default=ROOT / "build/air6/air-27z-v5.pk3")
+args = parser.parse_args()
+if args.renderer.name != "rdsp-rend2_x86_64.dll":
+    parser.error("--renderer must point to a DLL named rdsp-rend2_x86_64.dll")
+views = json.loads((ROOT / "build/air6/shafts/views.json").read_bytes())
+maps = args.maps or list(views)
+for name in maps:
+    if name in views:
+        fog.runner.POSES[name] = views[name]["cross" if args.perf else "entry"]
+
+fog.runner.CONTENT = tuple(f"assets{i}.pk3" for i in range(4)) + tuple(
+    f"improv_{i}_materials.pk3" for i in range(10, 14)
+)
+
+def prepare(home):
+    shutil.copyfile(args.pack, home / args.pack.name)
+
+def sequence(_, name, _game):
+    commands = ["developer 1", "fixedtime 100", "cam_disable", "exitview", "wait 210",
+                "fixedtime 1", "cam_disable", "r_volumetricFogTemporal 0",
+                "r_volumetricFogHybrid 0", "r_volumetricFogL2 0", "r_volumetricFogHeight 0",
+                "r_vfogAccentLibrary 0", "r_vfogModelBeams 0", "r_vfogArtDensity 1",
+                "r_vfogArtScatter 1", "r_volumetricFogCompare 0", "r_vfogBsp 1",
+                "r_pbrPhysical", "r_mergeLeafSurfaces", "r_sunlightMode", "r_forceSun",
+                "r_lightReconInfo"]
+    if args.perf:
+        commands += fog.runner.settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
+        for index, mode in enumerate((0, 1, 1, 0, 1, 0, 0, 1)):
+            commands += [f"r_vfogMapMode {mode}",
+                         *fog.camera(views[name]["cross"]), "wait 45", "r_vfogStatus"]
+            commands += fog.runner.timing_windows(name, f"{mode}-{index}", 90)
+        return commands
+    poses = views.get(name, {"entry": fog.runner.POSES[name]})
+    if args.extended and name in views:
+        poses = dict(poses)
+        for x in range(-1472, -1343, 16):
+            poses[f"move{abs(x)}"] = [x, -1040, 805, 270, -12]
+        poses["wall"] = [-1408, -1450, 900, 270, -18]
+    for tag, pose in poses.items():
+        if not args.extended and tag not in ("entry", "steps", "cross", "high", "profile", "up"):
+            continue
+        cases = [("stock", 0, 0, 1), ("zones", 1, 0, 1)]
+        if args.probe:
+            cases = [("stock", 0, 0, 1), ("stack", 1, 0, 1), ("empty", 0, 1, 1),
+                     ("zones", 1, 1, 1), ("repeat", 0, 0, 1)]
+        if args.extended and tag == "cross":
+            cases += [("density0", 1, 0, 0), ("repeat", 0, 0, 1)]
+        commands += fog.camera(pose)
+        for label, zones, probe, strength in cases:
+            shot = f"{name}-{tag}-{label}"
+            if args.probe:
+                commands += [f"r_academyDustProbe {probe}"]
+            commands += [f"r_vfogMapMode {zones}", f"r_vfogArtDensity {strength}",
+                         "r_volumetricFogReset 1", "wait 12", *fog.camera(pose), "wait 2",
+                         f"echo 27K5 {shot}", "r_vfogStatus", f"screenshot_tga {shot}", "wait 8"]
+    return commands + ["r_vfogLightVerify", "wait 10", "fixedtime 16"]
+
+options = SimpleNamespace(main=ROOT, output=OUT / args.label, maps=maps, renderer=args.renderer,
+    cache=ROOT / "build/beam27k3/final-sp/home/base/glslcache",
+    seed=ROOT / "build/od25/finalbody/profile.json", mode="perf" if args.perf else "visual",
+    profile="rc", force_height=False, force_sun=args.sun, warmup=80,
+    frames=90 if args.perf else 0, paired=args.perf, fx=False, repeats=1,
+    size=(768, 432), timeout=1500, commit="27K5")
+fog.runner.run(options, sequence, (), prepare_home=prepare,
+    engine_override=args.engine,
+    seed_overrides={"r_vfogMix": 1, "r_bloom": 1, "r_volumetricFog": 2,
+                    "r_pbrPhysical": int(not args.legacy), "r_mergeLeafSurfaces": args.merge,
+                    "r_gl43": int(not args.raster), "r_volumetricFogLightCompute": int(not args.raster),
+                    "r_sunlightMode": int(args.sun), "r_drawSun": int(args.sun)})
+

@@ -79,15 +79,16 @@ public:
 		return true;
 	}
 
-	bool vector(const char *obj, const char *key, float lo, float hi, vec3_t out) const
+	template <size_t N>
+	bool vector(const char *obj, const char *key, float lo, float hi, float (&out)[N]) const
 	{
 		const char *v = field(obj, key);
 		if (!v) return false;
-		const char *items[3];
+		const char *items[N];
 		FogRequire(JSON_ValueGetType(v, end) == JSONTYPE_ARRAY &&
-			JSON_ArrayGetIndex(v, end, nullptr, 0) == 3 &&
-			JSON_ArrayGetIndex(v, end, items, 3) == 3, key);
-		for (int i = 0; i < 3; ++i)
+			JSON_ArrayGetIndex(v, end, nullptr, 0) == N &&
+			JSON_ArrayGetIndex(v, end, items, N) == N, key);
+		for (size_t i = 0; i < N; ++i)
 			out[i] = number(items[i], key, lo, hi);
 		return true;
 	}
@@ -159,6 +160,29 @@ static void FogReadAppearance(const FogJson &json, const char *obj, FogAtmospher
 		v.flags |= FOGVOLUME_EXTINCTION;
 }
 
+static int FogReadShaft(const FogJson &json, const char *obj, FogAtmosphereZone &zone)
+{
+	const char *shaft = json.field(obj, "Shaft");
+	if (!shaft) return 0;
+	json.object(shaft, "Shaft");
+	FogRequire(!zone.grade && zone.legacyIndex < 0 && zone.volume.shape == FOGVOLUME_BOX &&
+		json.field(obj, "Size") && VectorCompare(zone.angles, vec3_origin) && zone.volume.depthForOpaque == 0.0f &&
+		!(zone.volume.flags & FOGVOLUME_NOISE) && R_FogVolumeEmitsAlone(&zone.volume),
+		"Shaft needs an axis-aligned bound and emission only");
+
+	auto &data = zone.shaft;
+	FogRequire(json.vector(shaft, "gradient", -131072.0f, 131072.0f, data.gradient), "Shaft gradient");
+	const auto planes = json.array(shaft, "planes", MAX_FOG_SHAFT_PLANES);
+	FogRequire(planes.size() >= 4, "Shaft planes");
+	for (const char *plane : planes)
+	{
+		auto &p = data.planes[data.count++];
+		FogRequire(json.vector(plane, "p", -131072.0f, 131072.0f, p) &&
+			fabsf(DotProduct(p, p) - 1.0f) < 0.002f, "Shaft unit plane");
+	}
+	return data.count + 1;
+}
+
 static void FogCheckAdd(const FogAtmosphereZone &zone)
 {
 	const auto &v = zone.volume;
@@ -219,6 +243,7 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 		}
 
 		std::vector<FogAtmosphereZone> zones;
+		int shaftVectors = 0;
 		for (const char *obj : json.array(root, "zones", MAX_ATMOSPHERE_ZONES))
 		{
 			FogAtmosphereZone zone = {};
@@ -281,6 +306,8 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 			FogReadShape(json, obj, zone);
 			FogReadAppearance(json, obj, zone);
 			FogCheckAdd(zone);
+			shaftVectors += FogReadShaft(json, obj, zone);
+			FogRequire(shaftVectors <= MAX_FOG_SHAFT_VECTORS, "Shaft vector budget");
 
 			unsigned key = 2166136261u;
 			for (const char *s = zone.id; *s; ++s) key = (key ^ byte(*s)) * 16777619u;
@@ -344,6 +371,15 @@ unsigned R_FogAtmosphereHistory(unsigned key)
 
 static float FogZoneCoverage(const fogVolumeEval_t &eval, const vec3_t point)
 {
+	if (const auto *shaft = eval.shaft)
+	{
+		float distance = 12.0f;
+		for (int i = 0; i < shaft->count; ++i)
+			distance = MIN(distance, DotProduct(shaft->planes[i], point) + shaft->planes[i][3]);
+		const float t = Com_Clamp(0.0f, 1.0f, distance / 12.0f);
+		const float ramp = Com_Clamp(0.0f, 1.0f, DotProduct(shaft->gradient, point) + shaft->gradient[3]);
+		return t * t * (3.0f - 2.0f * t) * (1.0f - 0.8f * ramp);
+	}
 	vec3_t q;
 	for (int i = 0; i < 3; ++i) q[i] = DotProduct(eval.rows[i], point) + eval.rows[i][3];
 	auto edge = [&](float radius) {
@@ -396,7 +432,14 @@ void R_FogAtmosphereStatus()
 			grades[count++] = &zone;
 		else if (R_FogVolumeEvaluate(&zone.volume, qtrue, &eval))
 		{
+			eval.shaft = zone.shaft.count ? &zone.shaft : nullptr;
 			const float weight = FogZoneCoverage(eval, point);
+			if (eval.shaft)
+			{
+				ri.Printf(PRINT_ALL, "  %s shaft coverage=%.6f planes=%d emissionGain=%g\n",
+					zone.id, weight, eval.shaft->count, R_FogArtGain(fogArtDensity));
+				continue;
+			}
 			ri.Printf(PRINT_ALL, "  %s add coverage=%.6f sigma=%g scatterGain=%g g=%g\n",
 				zone.id, weight, eval.extinction * R_FogArtGain(fogArtDensity) * weight,
 				R_FogArtGain(fogArtScatter), eval.anisotropy);
@@ -458,6 +501,22 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 		vector("Origin", v.origin);
 		vector("Size", v.extents);
 		vector("Angles", z.angles);
+		if (z.shaft.count)
+		{
+			auto vec4 = [&](const vec4_t value) {
+				json << '[' << value[0] << ", " << value[1] << ", " << value[2] << ", " << value[3] << ']';
+			};
+			json << ", \"Shaft\": {\"gradient\": ";
+			vec4(z.shaft.gradient);
+			json << ", \"planes\": [";
+			for (int plane = 0; plane < z.shaft.count; ++plane)
+			{
+				json << (plane ? ", {\"p\": " : "{\"p\": ");
+				vec4(z.shaft.planes[plane]);
+				json << '}';
+			}
+			json << "]}";
+		}
 		if (z.grade)
 		{
 			json << ", \"layer\": \"height\", \"priority\": " << z.priority <<
@@ -539,6 +598,8 @@ static void R_FogAtmosphereCommand()
 		};
 		try
 		{
+			FogRequire(!zone.shaft.count || !strcmp(field, "Emissive") ||
+				!strcmp(field, "EmissiveDensity"), "shaft geometry is fixed to the BSP");
 			FogRequire(contains(common, ARRAY_LEN(common)) ||
 				(zone.grade ? contains(grade, ARRAY_LEN(grade)) : contains(add, ARRAY_LEN(add))), "unknown field");
 			const bool vector = !strcmp(field, "Origin") || !strcmp(field, "Size") || !strcmp(field, "Angles") ||

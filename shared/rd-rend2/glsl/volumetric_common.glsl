@@ -102,6 +102,7 @@ layout(std140) uniform VolumetricFog
 	ivec4 u_FroxelCompareMask;
 	vec4 u_FroxelHybridParams; // BSP solar mask, 27H mode, independent SH gain, mix/probe selector
 	uvec4 u_FroxelLocalArt; // xy: height grades, zw: atmosphere add volumes
+	vec4 u_FroxelLocalShafts[MAX_FOG_SHAFT_VECTORS];
 };
 
 // the compare mask of this froxel column (FroxelCompareSetup), FroxelOriginal(RC_x)
@@ -330,6 +331,24 @@ float FroxelLocalShapeDensity(in vec4 rx, in vec4 ry, in vec4 rz, in float shape
 	vec3 t = clamp((a - vec3(inner)) * invWidth, 0.0, 1.0);
 	vec3 f = 1.0 - t * t * (3.0 - 2.0 * t);
 	return f.x * f.y * f.z;
+}
+
+// A shaft uses its actual BSP half-spaces. Their normals point inward.
+float FroxelShaftWeight(in vec4 shape, in vec3 p)
+{
+	int first = int(shape.y);
+	int last = first + int(shape.z);
+	vec4 point = vec4(p, 1.0);
+	float edge = 12.0;
+	for (int i = first; i < last; ++i)
+	{
+		float distance = dot(u_FroxelLocalShafts[i], point);
+		if (distance <= 0.0)
+			return 0.0;
+		edge = min(edge, distance);
+	}
+	float gradient = clamp(dot(u_FroxelLocalShafts[first - 1], point), 0.0, 1.0);
+	return smoothstep(0.0, 12.0, edge) * mix(1.0, 0.2, gradient);
 }
 
 // local volumes fade out before the last slice: the tail beyond far (FroxelTailMedium) does not

@@ -33,6 +33,10 @@
   "$defs": {
     "id": { "type": "string", "pattern": "^[a-z0-9_-]{1,47}$" },
     "vector": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "plane": {
+      "type": "array", "minItems": 4, "maxItems": 4,
+      "items": { "type": "number", "minimum": -131072, "maximum": 131072 }
+    },
     "appearance": {
       "properties": {
         "Softness": { "type": "number", "minimum": 0, "maximum": 1 },
@@ -66,11 +70,41 @@
             "Origin": { "$ref": "#/$defs/vector", "items": { "minimum": -131072, "maximum": 131072 } },
             "Size": { "$ref": "#/$defs/vector", "items": { "minimum": 1, "maximum": 32768 } },
             "Radius": { "type": "number", "minimum": 1, "maximum": 32768 },
-            "Angles": { "$ref": "#/$defs/vector", "items": { "minimum": -360, "maximum": 360 } }
+            "Angles": { "$ref": "#/$defs/vector", "items": { "minimum": -360, "maximum": 360 } },
+            "Shaft": {
+              "type": "object",
+              "required": ["gradient", "planes"],
+              "properties": {
+                "gradient": { "$ref": "#/$defs/plane" },
+                "planes": {
+                  "type": "array", "minItems": 4, "maxItems": 12,
+                  "items": {
+                    "type": "object", "required": ["p"],
+                    "properties": { "p": { "$ref": "#/$defs/plane" } },
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "additionalProperties": false
+            }
           }
         },
         { "anyOf": [{ "required": ["Origin"] }, { "required": ["legacyIndex"] }] },
         { "not": { "required": ["Size", "Radius"] } },
+        {
+          "if": { "required": ["Shaft"] },
+          "then": {
+            "required": ["Shape", "Origin", "Size"],
+            "properties": {
+              "action": { "const": "add" },
+              "Shape": { "const": "box" },
+              "Angles": { "const": [0, 0, 0] },
+              "Opaque": { "const": 0 },
+              "Noise": { "const": 0 }
+            },
+            "not": { "required": ["legacyIndex"] }
+          }
+        },
         {
           "if": { "properties": { "action": { "const": "grade" } } },
           "then": {

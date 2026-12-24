@@ -82,6 +82,7 @@ typedef unsigned int glIndex_t;
 // XYZ membership masks are in an R32UI buffer, slice lists are CPU diagnostics.
 #define FROXEL_MAX_SLICES     128
 #define MAX_REF_FOG_VOLUMES   256
+#define MAX_FOG_SHAFT_VECTORS 152
 #define MAX_GPU_FOG_VOLUMES   64	// two 32-bit membership masks, UBO budget (see VolumetricFogBlock)
 #define FROXEL_LOCAL_POOL     8192	// CPU-only slice diagnostics: 64 volumes x 128 slices
 #define FROXEL_EXTINCTION_PALETTE 16	// distinct local volume extinction colors per frame (UBO budget)
@@ -1977,10 +1978,10 @@ struct VolumetricFogBlock
 	int compareMask[4];
 	vec4_t hybridParams; // x: CSM masks the tagged BSP sun; y: effective mode
 	uint32_t localArt[4]; // xy: height grades, zw: atmosphere add volumes
+	vec4_t localShafts[MAX_FOG_SHAFT_VECTORS]; // gradient followed by the inward clip planes of each shaft
 };
 
-// below the 16 384 of GL_MAX_UNIFORM_BLOCK_SIZE guaranteed by GL 3.2 (13 760 with
-// the extinction palette and the tail fog mask)
+// GL_MAX_UNIFORM_BLOCK_SIZE guaranteed by GL 3.2
 static_assert(sizeof(VolumetricFogBlock) <= 16384, "VolumetricFog block above the GL 3.2 minimum UBO size");
 
 // Volumetric FX particles of the froxel injection (tr_volparticle.cpp). Same
