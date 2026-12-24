@@ -73,7 +73,7 @@ def sequence(_, name, _game):
         route = list(range(-1480, -1335, 8))
         route += list(reversed(route[:-1]))
         for frame, x in enumerate(route):
-            commands += [f"setviewpos {x} -1040 805 270 -12", "wait 5",
+            commands += [*fog.camera([x, -1040, 805, 270, -12]), "wait 5",
                          f"screenshot_tga {name}-motion-{frame:02d}", "wait 5"]
         return commands + ["fixedtime 16"]
     poses = views.get(name, {"entry": fog.runner.POSES[name]})
