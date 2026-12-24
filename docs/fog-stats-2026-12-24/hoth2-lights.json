@@ -1,0 +1,604 @@
+{
+ "renderer": [
+  "NVIDIA GeForce RTX 2060/PCIe/SSE2"
+ ],
+ "gl_errors": [],
+ "cases": {
+  "hoth2.yard": [
+   {
+    "phase": "reference",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "366"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "361316",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "614136"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "7370",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "97",
+      "refs": "19146344",
+      "activeRefs": "14176768",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {
+     "Froxel fog light lists": {
+      "median": 0.426,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog media": {
+      "median": 0.102,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog inject": {
+      "median": 135.015,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog integrate": {
+      "median": 0.055,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog composite": {
+      "median": 0.0445,
+      "samples": 30,
+      "throttled": 0
+     }
+    }
+   },
+   {
+    "phase": "no_light_march",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "430"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "361390",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "614136"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "7370",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "94",
+      "refs": "19146344",
+      "activeRefs": "14176768",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {
+     "Froxel fog light lists": {
+      "median": 0.43,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog media": {
+      "median": 0.102,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog inject": {
+      "median": 144.5815,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog integrate": {
+      "median": 0.055,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog composite": {
+      "median": 0.045,
+      "samples": 30,
+      "throttled": 0
+     }
+    }
+   },
+   {
+    "phase": "no_light_shadows",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "494"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "368020",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "614136"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "7370",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "96",
+      "refs": "19146344",
+      "activeRefs": "14176768",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {
+     "Froxel fog light lists": {
+      "median": 0.4255,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog media": {
+      "median": 0.102,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog inject": {
+      "median": 100.15950000000001,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog integrate": {
+      "median": 0.055,
+      "samples": 30,
+      "throttled": 0
+     },
+     "Froxel fog composite": {
+      "median": 0.044,
+      "samples": 30,
+      "throttled": 0
+     }
+    }
+   },
+   {
+    "phase": "no_emitters",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "558"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "2",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "371248"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "6157",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "15",
+      "refs": "720880",
+      "activeRefs": "714792",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {
+     "Froxel fog light lists": {
+      "median": 0.158,
+      "samples": 28,
+      "throttled": 0
+     },
+     "Froxel fog media": {
+      "median": 0.107,
+      "samples": 28,
+      "throttled": 0
+     },
+     "Froxel fog inject": {
+      "median": 37.343999999999994,
+      "samples": 28,
+      "throttled": 0
+     },
+     "Froxel fog integrate": {
+      "median": 0.057,
+      "samples": 28,
+      "throttled": 0
+     },
+     "Froxel fog composite": {
+      "median": 0.0545,
+      "samples": 28,
+      "throttled": 0
+     }
+    }
+   },
+   {
+    "phase": "reference",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "622"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "361321",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "614136"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "7370",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "94",
+      "refs": "19146344",
+      "activeRefs": "14176768",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {
+     "Froxel fog light lists": {
+      "median": 0.445,
+      "samples": 12,
+      "throttled": 18
+     },
+     "Froxel fog media": {
+      "median": 0.106,
+      "samples": 12,
+      "throttled": 18
+     },
+     "Froxel fog inject": {
+      "median": 154.054,
+      "samples": 12,
+      "throttled": 18
+     },
+     "Froxel fog integrate": {
+      "median": 0.059,
+      "samples": 12,
+      "throttled": 18
+     },
+     "Froxel fog composite": {
+      "median": 0.0575,
+      "samples": 12,
+      "throttled": 18
+     }
+    }
+   },
+   {
+    "phase": "no_selfshadow",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "686"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "361390",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "614136"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "7370",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "97",
+      "refs": "19146344",
+      "activeRefs": "14176768",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {}
+   },
+   {
+    "phase": "no_lights",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "750"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "0",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "0"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "0",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "0",
+      "refs": "0",
+      "activeRefs": "0",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {}
+   },
+   {
+    "phase": "reference",
+    "counters": {
+     "grid": {
+      "grid": "160x90x48",
+      "cells": "691200",
+      "blocks": "11520",
+      "far": "4096",
+      "frame": "814"
+     },
+     "depth": {
+      "columns": "14400",
+      "sky": "0",
+      "nearest": "135.414",
+      "deepest": "465.605",
+      "viewport": "0,0,640x360",
+      "zFar": "3204.2",
+      "inverseFailed": "0"
+     },
+     "cells": {
+      "medium": "673760",
+      "visibleMedium": "403035",
+      "dynamic": "361320",
+      "behind": "248176",
+      "active": "443024",
+      "lit": "614136"
+     },
+     "blocks": {
+      "medium": "11200",
+      "behind": "4150",
+      "behindNoMargin": "4630",
+      "active": "7370",
+      "activeLit": "7370",
+      "particles": "0",
+      "slicesMedium": "48"
+     },
+     "particles": {
+      "uploaded": "0",
+      "emissive": "0",
+      "slices": "0",
+      "maxSlice": "0",
+      "maxBlock": "0",
+      "testsSlice": "0",
+      "testsBlock": "0",
+      "testsActive": "0"
+     },
+     "lights": {
+      "uploaded": "64",
+      "refs": "19146344",
+      "activeRefs": "14176768",
+      "liquids": "0",
+      "liquidRefs": "0",
+      "bspFogs": "1",
+      "particleLight": "0"
+     }
+    },
+    "timers": {}
+   }
+  ]
+ }
+}

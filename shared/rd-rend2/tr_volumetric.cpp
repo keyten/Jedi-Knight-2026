@@ -2916,6 +2916,8 @@ void R_VolumetricProbe_f( void )
 	fogProbeFrame = backEndData->realFrameNumber;
 }
 
+#include "tr_volumetric_stats.inc"
+
 /*
 =================
 R_VolumetricHeightFog
@@ -3567,6 +3569,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 
 	s_vf.builtFrameNumber = frameNumber;
 	s_vf.frameScene = frame->currentScene;
+	if ( R_VolumetricStatsPending() )
+		R_VolumetricStatsBegin(frameNumber);
 	s_vf.frameHeightFog = heightFogOn;
 
 	// projection of the rendered view; the froxel camera drops the SMAA T2x
@@ -4041,6 +4045,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		numLiquids = R_LiquidsBuild(&liquids, view, forward, farZ, s_vf.depth, R_VolumetricDepthSlice,
 			cameraLiquid, refdef->floatTime);
 		s_viewLiquidCount = numLiquids;
+		if ( R_VolumetricStatsPending() )
+			Com_Memcpy(s_fogStats.liquidSlices, liquids.slices, s_vf.depth * sizeof(int));
 		// world size of a froxel per unit of view depth: lod of the caustics in the volume
 		liquids.view[2] = 2.0f * tanf(DEG2RAD(view->fovY * 0.5f)) / (float)MAX(1, s_vf.height);
 		tr.liquidsUboOffset = RB_AppendConstantsData(frame, &liquids, sizeof(liquids));
@@ -4976,6 +4982,7 @@ void RB_VolumetricComposite( void )
 		if (readColor) RB_ReadFogProbeColor(after);
 		RB_FogProbe(sp, readColor ? before : nullptr, readColor ? after : nullptr);
 	}
+	RB_FogStats();
 
 	FBO_Bind(oldFbo);
 	RB_VolumetricViewViewport();

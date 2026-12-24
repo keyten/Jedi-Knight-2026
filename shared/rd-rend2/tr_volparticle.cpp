@@ -906,6 +906,15 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 			s_vp.statChanged++;
 	}
 
+	// r_vfogStats: the bounds of the uploaded media
+	if ( R_VolumetricStatsPending() )
+		for ( int n = 0; n < numUploaded; n++ )
+		{
+			const volParticleCandidate_t *c = &candidates[order[n]];
+			R_VolumetricStatsParticle(c->center, c->radius, c->depth,
+				!VectorCompare(c->current.emission, vec3_origin));
+		}
+
 	// per slice lists, near to far (a full pool drops the far slices); the
 	// last slice has none (see the fade)
 	int poolUsed = 0;
