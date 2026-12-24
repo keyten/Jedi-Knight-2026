@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "map": "taspir1",
+  "bspSha256": "42e022cc643416a6687c7cf2596b7f0d4353f0a072b958c224281790e1cfe263",
+  "profiles": [
+    {
+      "id": "furnace-haze",
+      "layer": "height",
+      "densityScale": 3.5,
+      "scatterScale": 1.6,
+      "tint": [1.26, 0.8, 0.53],
+      "Softness": 0.54
+    }
+  ],
+  "zones": [
+    {
+      "id": "lava-gallery",
+      "action": "grade",
+      "profile": "furnace-haze",
+      "priority": 20,
+      "Shape": "ellipsoid",
+      "Origin": [-1450, 1740, 1368],
+      "Size": [104, 164, 94]
+    }
+  ]
+}

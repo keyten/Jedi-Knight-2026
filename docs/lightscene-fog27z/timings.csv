@@ -1,0 +1,33 @@
+map,case,measure,frames,windows,p50,p95,p99
+hoth2,m0,Froxel fog composite,192,16,0.047,0.276,0.285
+hoth2,m0,Froxel fog inject,192,16,0.181,0.454,0.469
+hoth2,m0,Froxel fog integrate,192,16,0.0405,0.217,0.225
+hoth2,m0,Froxel fog light lists,192,16,0.0,0,0
+hoth2,m0,Froxel fog media,192,16,0.0,0,0
+hoth2,m0,engine frame,192,16,12.5,33,45
+hoth2,m0,froxel GPU total,192,16,0.27,0.9490000000000001,0.963
+hoth2,m0,render CPU back end,192,16,0.0,1,1
+hoth2,m1,Froxel fog composite,192,16,0.05,0.278,0.282
+hoth2,m1,Froxel fog inject,192,16,0.237,0.576,0.584
+hoth2,m1,Froxel fog integrate,192,16,0.043,0.221,0.229
+hoth2,m1,Froxel fog light lists,192,16,0.0,0,0
+hoth2,m1,Froxel fog media,192,16,0.0,0,0
+hoth2,m1,engine frame,192,16,13.0,21,132
+hoth2,m1,froxel GPU total,192,16,0.33,1.0699999999999998,1.084
+hoth2,m1,render CPU back end,192,16,0.0,1,1
+taspir1,m0,Froxel fog composite,192,16,0.075,0.337,0.346
+taspir1,m0,Froxel fog inject,192,16,0.223,0.618,0.627
+taspir1,m0,Froxel fog integrate,192,16,0.04,0.204,0.213
+taspir1,m0,Froxel fog light lists,192,16,0.0,0,0
+taspir1,m0,Froxel fog media,192,16,0.0,0,0
+taspir1,m0,engine frame,192,16,18.5,47,78
+taspir1,m0,froxel GPU total,192,16,0.3375,1.1560000000000001,1.18
+taspir1,m0,render CPU back end,192,16,0.0,1,4
+taspir1,m1,Froxel fog composite,192,16,0.081,0.336,0.342
+taspir1,m1,Froxel fog inject,192,16,0.272,0.633,0.646
+taspir1,m1,Froxel fog integrate,192,16,0.043,0.206,0.21
+taspir1,m1,Froxel fog light lists,192,16,0.0,0,0
+taspir1,m1,Froxel fog media,192,16,0.0,0,0
+taspir1,m1,engine frame,192,16,17.0,23,28
+taspir1,m1,froxel GPU total,192,16,0.3955,1.167,1.187
+taspir1,m1,render CPU back end,192,16,0.0,1,1

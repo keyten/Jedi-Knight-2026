@@ -538,6 +538,9 @@ sigma(p)   = rho * extinction * fade(view depth)
 
 ### Authoring routes
 
+SP can also load map-bound atmosphere zones from a separate PK3. See [27Z map atmosphere](lightscene-fog27z/README.md)
+for the `r_vfogMapMode` controls, additive media, spatial height-fog grades and the authoring commands.
+
 1. **Runtime scene API** (game / FX code). Volumes are added per scene, like a dynamic light, through the optional
    renderer extension `GetRefFogVolumeAPI` (`rd-common/tr_public.h`). It follows the same pattern as
    `GetRefAreaLightAPI` and `GetRefFoliageAPI`: `refexport_t` and `REF_API_VERSION` are unchanged, so an old engine

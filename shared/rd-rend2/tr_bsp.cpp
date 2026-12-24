@@ -5572,6 +5572,10 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::Attempt *scene)
 	if (bspIndex == nullptr)
 		R_LoadEnvironmentJson(worldData,
 			(r_cubeMapping->integer || r_diffuseIBL->integer) ? qtrue : qfalse);
+#ifdef REND2_SP
+	if (bspIndex == nullptr)
+		R_LoadFogAtmosphere(worldData, scene ? scene->world.bspSha256.c_str() : "");
+#endif
 	if (bspIndex == nullptr)
 		R_WaterfallEmittersFinalize(worldData);
 

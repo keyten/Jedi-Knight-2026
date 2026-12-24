@@ -1,0 +1,5 @@
+map,mode,add,grade,zone_cluster_refs,mask_bytes,build_ms,dropped
+hoth2,1,1,0,1680,11520,0.0264,0
+hoth2,1,1,0,1680,11520,0.0261,0
+taspir1,1,0,1,900,11520,0.0176,0
+taspir1,1,0,1,900,11520,0.0364,0

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rend2 SP map atmosphere v1",
+  "type": "object",
+  "required": ["version", "map", "bspSha256", "zones"],
+  "properties": {
+    "version": { "const": 1 },
+    "map": { "$ref": "#/$defs/id" },
+    "bspSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "HeightFog": {
+      "type": "object",
+      "properties": {
+        "base": { "type": "number", "minimum": -1e20, "maximum": 1e20 },
+        "opaqueDistance": { "type": "number", "minimum": 0, "maximum": 1000000 },
+        "falloff": { "type": "number", "minimum": 1, "maximum": 65536 },
+        "top": { "type": "number", "minimum": 0, "maximum": 65536 }
+      },
+      "additionalProperties": false
+    },
+    "profiles": {
+      "type": "array", "maxItems": 64,
+      "items": {
+        "allOf": [
+          { "$ref": "#/$defs/appearance" },
+          { "required": ["id"], "properties": { "id": { "$ref": "#/$defs/id" } } }
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "zones": { "type": "array", "maxItems": 64, "items": { "$ref": "#/$defs/zone" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-z0-9_-]{1,47}$" },
+    "vector": { "type": "array", "minItems": 3, "maxItems": 3, "items": { "type": "number" } },
+    "appearance": {
+      "properties": {
+        "Softness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "Opaque": { "type": "number", "minimum": 0, "maximum": 1000000 },
+        "Noise": { "enum": [0, 1] },
+        "Color": { "$ref": "#/$defs/vector", "items": { "minimum": 0, "maximum": 1 } },
+        "Extinction": { "$ref": "#/$defs/vector", "items": { "minimum": 0, "maximum": 16 } },
+        "Emissive": { "$ref": "#/$defs/vector", "items": { "minimum": 0, "maximum": 65536 } },
+        "EmissiveDensity": { "type": "number", "minimum": 0, "maximum": 16 },
+        "Anisotropy": { "type": "number", "minimum": -0.9, "maximum": 0.9 },
+        "layer": { "const": "height" },
+        "densityScale": { "type": "number", "minimum": 0, "maximum": 8 },
+        "scatterScale": { "type": "number", "minimum": 0, "maximum": 8 },
+        "tint": { "$ref": "#/$defs/vector", "items": { "minimum": 0, "maximum": 8 } },
+        "g": { "type": "number", "minimum": -0.9, "maximum": 0.9 }
+      }
+    },
+    "zone": {
+      "allOf": [
+        { "$ref": "#/$defs/appearance" },
+        {
+          "type": "object",
+          "required": ["id", "action"],
+          "properties": {
+            "id": { "$ref": "#/$defs/id" },
+            "action": { "enum": ["add", "grade"] },
+            "profile": { "$ref": "#/$defs/id" },
+            "priority": { "type": "integer", "minimum": -32768, "maximum": 32767 },
+            "legacyIndex": { "type": "integer", "minimum": 0, "maximum": 255 },
+            "Shape": { "enum": ["box", "sphere", "ellipsoid"] },
+            "Origin": { "$ref": "#/$defs/vector", "items": { "minimum": -131072, "maximum": 131072 } },
+            "Size": { "$ref": "#/$defs/vector", "items": { "minimum": 1, "maximum": 32768 } },
+            "Radius": { "type": "number", "minimum": 1, "maximum": 32768 },
+            "Angles": { "$ref": "#/$defs/vector", "items": { "minimum": -360, "maximum": 360 } }
+          }
+        },
+        { "anyOf": [{ "required": ["Origin"] }, { "required": ["legacyIndex"] }] },
+        { "not": { "required": ["Size", "Radius"] } },
+        {
+          "if": { "properties": { "action": { "const": "grade" } } },
+          "then": {
+            "anyOf": [{ "required": ["layer"] }, { "required": ["profile"] }],
+            "not": { "required": ["legacyIndex"] }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  }
+}

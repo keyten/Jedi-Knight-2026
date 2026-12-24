@@ -338,6 +338,9 @@ void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char
 		R_CvarRange(fogGeometry[i], 0, 1, qtrue);
 	}
 	ri.Cmd_AddCommand("r_vfogStatus", R_FogMixStatus_f);
+#ifdef REND2_SP
+	R_RegisterFogAtmosphere(get);
+#endif
 }
 
 void R_PrintLocalFogUpload()
@@ -1194,6 +1197,9 @@ void R_CreateVolumetricFBOs( void )
 void R_ShutdownVolumetric( void )
 {
 	if (fogMix) ri.Cmd_RemoveCommand("r_vfogStatus");
+#ifdef REND2_SP
+	R_UnregisterFogAtmosphere();
+#endif
 	R_ClearFogL2(true);
 	R_VolParticleStorageShutdown();
 	R_FogVolumesShutdown();
@@ -2424,6 +2430,9 @@ r_vfogLightStats: the froxel light lists of the last main view with lights
 namespace {
 void R_FogMixStatus_f()
 {
+#ifdef REND2_SP
+	R_FogAtmosphereStatus();
+#endif
 	const bool mixed = R_FogMixActive();
 	const bool live = mixed && FogUploadCurrent() && s_vf.frozenBlock.hybridParams[3] > 0.f;
 	const auto &block = s_vf.frozenBlock;
@@ -2563,8 +2572,14 @@ False (and a zero base extinction) when off.
 */
 static float R_VolumetricHeightSetting(int component, const cvar_t *cvar)
 {
+#ifdef REND2_SP
+	float mapValue;
+	if (R_FogAtmosphereHeightSetting(component, &mapValue))
+		return mapValue;
+#else
 	if (tr.world && (tr.world->heightFogSettingsMask & (1 << component)))
 		return tr.world->heightFogSettings[component];
+#endif
 	if (component == 0 && !Q_stricmp(cvar->string, "auto"))
 		return tr.world ? tr.world->heightFogAutoBase : 0.0f;
 	return cvar->value;
@@ -2654,11 +2669,19 @@ static void R_VolumetricFogPrint( void )
 	ri.Printf(PRINT_ALL, "  opaque  %g\n", R_VolumetricHeightSetting(1, r_volumetricFogHeightOpaqueDistance));
 	ri.Printf(PRINT_ALL, "  falloff %g\n", R_VolumetricHeightSetting(2, r_volumetricFogHeightFalloff));
 	ri.Printf(PRINT_ALL, "  color   %s\n", r_volumetricFogHeightColor->string);
-	ri.Printf(PRINT_ALL, "  base    %g (%s)\n", R_VolumetricHeightSetting(0, r_volumetricFogHeightBase),
-		tr.world && (tr.world->heightFogSettingsMask & 1) ? "env.json" : r_volumetricFogHeightBase->string);
+	const char *baseSource = r_volumetricFogHeightBase->string;
+#ifdef REND2_SP
+	float mapBase;
+	R_FogAtmosphereHeightSetting(0, &mapBase, &baseSource);
+#else
+	if (tr.world && (tr.world->heightFogSettingsMask & 1)) baseSource = "env.json";
+#endif
+	ri.Printf(PRINT_ALL, "  base    %g (%s)\n", R_VolumetricHeightSetting(0, r_volumetricFogHeightBase), baseSource);
 	ri.Printf(PRINT_ALL, "  top     %g\n", R_VolumetricHeightSetting(3, r_volumetricFogHeightTopHeight));
+#ifndef REND2_SP
 	if (tr.world && tr.world->heightFogSettingsMask)
 		ri.Printf(PRINT_ALL, "  env.json HeightFog overrides the corresponding cvars\n");
+#endif
 	ri.Printf(PRINT_ALL, "  max     %g\n", r_volumetricFogHeightMaxDensity->value);
 
 	if ( r_volumetricFog->integer != 2 || !s_vf.resources )
@@ -3253,6 +3276,9 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		return probeInput < 0 || probeInput == input ? R_FogMixGain(input) : 0.f;
 	};
 	unsigned int mediumKey = R_VolumetricMediumKey(refdef, rainActive);
+#ifdef REND2_SP
+	mediumKey = R_FogAtmosphereHistory(mediumKey);
+#endif
 	if (mixed)
 	{
 		auto mix = [&](unsigned value) { mediumKey = (mediumKey ^ value) * 16777619u; };

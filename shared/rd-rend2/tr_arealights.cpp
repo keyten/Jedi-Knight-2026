@@ -1109,7 +1109,7 @@ the other views are in lightall (LtcDebugColor)
 
 qhandle_t RE_RegisterShaderFromImage( const char *name, const int *lightmapIndexes, const byte *styles, image_t *image, qboolean mipRawImage );
 
-static void R_DebugSegment( const refdef_t *fd, const vec3_t a, const vec3_t b, const byte *rgba, float width )
+void R_AddDebugSegment( const refdef_t *fd, qhandle_t shader, const vec3_t a, const vec3_t b, const byte *rgba, float width )
 {
 	vec3_t dir, toEye, side;
 	VectorSubtract(b, a, dir);
@@ -1130,7 +1130,12 @@ static void R_DebugSegment( const refdef_t *fd, const vec3_t a, const vec3_t b, 
 		verts[i].st[0] = verts[i].st[1] = 0.5f;
 		Com_Memcpy(verts[i].modulate, rgba, 4);
 	}
-	RE_AddPolyToScene(s_al.debugShader, 4, verts, 1);
+	RE_AddPolyToScene(shader, 4, verts, 1);
+}
+
+static void R_DebugSegment( const refdef_t *fd, const vec3_t a, const vec3_t b, const byte *rgba, float width )
+{
+	R_AddDebugSegment(fd, s_al.debugShader, a, b, rgba, width);
 }
 
 static void R_AreaLightsDebugPolys( const refdef_t *fd )
