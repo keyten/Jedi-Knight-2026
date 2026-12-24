@@ -123,7 +123,7 @@ struct froxelState_t
 
 	// frozen froxel camera (r_volumetricFogFreeze)
 	qboolean frozen;
-	unsigned shaftGroupsReady, frozenShaftGroups;
+	FogShaftGroups shaftGroupsReady, frozenShaftGroups;
 	VolumetricFogBlock frozenBlock;
 };
 
@@ -3479,7 +3479,7 @@ viewOrigin.w = 0.
 */
 void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 {
-	s_vf.shaftGroupsReady = 0;
+	s_vf.shaftGroupsReady.reset();
 	tr.volumetricFogUboOffset = -1;
 	tr.volParticlesUboOffset = -1;
 	tr.liquidsUboOffset = -1;
@@ -3587,7 +3587,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	VectorNormalize(up);
 
 	// the frozen volume keeps its camera (r_volumetricFogFreeze)
-	const qboolean freeze = (qboolean)(r_volumetricFogFreeze->integer && s_vf.hasVolume && s_vf.world == tr.world && !s_vf.frozenShaftGroups);
+	const qboolean freeze = (qboolean)(r_volumetricFogFreeze->integer && s_vf.hasVolume && s_vf.world == tr.world && s_vf.frozenShaftGroups.none());
 	if ( freeze && !s_vf.frozen )
 	{
 		s_vf.frozen = qtrue;
@@ -4054,8 +4054,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 #ifdef REND2_SP
 	if (beamHistory)
 		mediumKey = (mediumKey ^ beamHistory) * 16777619u;
-	if (s_vf.shaftGroupsReady)
-		mediumKey = (mediumKey ^ s_vf.shaftGroupsReady) * 16777619u;
+	historyValid = qboolean(historyValid && s_vf.frozenShaftGroups == s_vf.shaftGroupsReady &&
+		!R_FogAtmosphereHasMovingShafts(s_vf.shaftGroupsReady));
 #endif
 	if (fogAccentHistory)
 		mediumKey = (mediumKey ^ fogAccentHistory) * 16777619u;
@@ -4749,15 +4749,17 @@ qboolean RB_VolumetricCompositeActive( void )
 }
 
 #ifdef REND2_SP
-unsigned RB_FogAtmosphereShaftsAdmitted()
+const FogShaftGroups &RB_FogAtmosphereShaftsAdmitted()
 {
-	return s_vf.built && !s_vf.frozen ? s_vf.shaftGroupsReady : 0;
+	static const FogShaftGroups empty;
+	return s_vf.built && !s_vf.frozen ? s_vf.shaftGroupsReady : empty;
 }
 
-unsigned RB_FogAtmosphereShaftsActive()
+const FogShaftGroups &RB_FogAtmosphereShaftsActive()
 {
-	const unsigned admitted = RB_FogAtmosphereShaftsAdmitted();
-	return admitted && RB_VolumetricCompositeActive() ? admitted : 0;
+	static const FogShaftGroups empty;
+	const auto &admitted = RB_FogAtmosphereShaftsAdmitted();
+	return admitted.any() && RB_VolumetricCompositeActive() ? admitted : empty;
 }
 #endif
 
