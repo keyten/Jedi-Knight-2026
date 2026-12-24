@@ -2074,6 +2074,9 @@ static void FogAppendLibraryAccents(const LightScene::View &scene, const LightSc
 
 #include "tr_fogbeams.inc"
 #include "tr_fogfixturebeams.inc"
+#ifdef REND2_SP
+shaderProgram_t *GLSL_FogFixtureInject(bool compute, bool bounded);
+#endif
 
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
 	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit, bool tagStatic,
@@ -2084,6 +2087,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 #ifdef REND2_SP
 	fixtureBeamFrame = {};
 	const auto *fixtures = FixtureBeamsForView(view, refdef);
+	static std::vector<int> fixtureSources;
 #endif
 	for (auto &counts : fogMixCounts) counts = {};
 	block->lightTileSize = 0;
@@ -2268,15 +2272,17 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			candidateFor(mixedMaterials + i, originalCount + i, -1,
 				FogMaterialInput(mixedMaterials[i].areaFlags), FogMaterial);
 		privateAreas.clear();
+#ifdef REND2_SP
+		fixtureSources.clear();
+		R_GatherFogMixAreaLights(refdef, privateAreas, fixtures ? fixtures->scene.get() : nullptr,
+			fixtures ? &fixtureSources : nullptr);
+#else
 		R_GatherFogMixAreaLights(refdef, privateAreas);
+#endif
 		for (int i = 0; i < int(privateAreas.size()); ++i)
 		{
 			const auto &dl = privateAreas[i];
-#ifdef REND2_SP
-			const auto input = (dl.areaFlags & LS_LOCAL) ? FogInputScene : FogInput(-1 - dl.areaId);
-#else
 			const auto input = FogInput(-1 - dl.areaId);
-#endif
 			candidateFor(&dl, originalCount + extra + i, -1, input,
 				input == FogInputScene ? FogAuthored : FogMap);
 		}
@@ -2461,7 +2467,13 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		}
 #ifdef REND2_SP
 		if (fixtures && candidate.source == FogAuthored)
-			FixtureBeamConsider(*fixtures, *dl, view, fogShadows, int(t[7]), candidate.score, numLights);
+		{
+			const size_t index = size_t(candidate.light - originalCount - extra);
+			const LightScene::Source *source = mixed ?
+				(index < fixtureSources.size() ? &fixtures->scene->sources[fixtureSources[index]] : nullptr) :
+				R_LocalFogSource(fixtures->scene, *dl);
+			FixtureBeamConsider(*fixtures, source, *dl, view, fogShadows, int(t[7]), candidate.score, numLights);
+		}
 #endif
 		if (mixed)
 		{
@@ -2659,7 +2671,9 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int texels = numLights * FROXEL_LIGHT_TEXELS;
 #ifdef REND2_SP
 	texels = BeamPackShapes(lightData, numLights, beamLights);
-	if (fixtures && fixtureBeamFrame.count)
+	const bool fixtureCompute = s_vf.computeAvailable && tr.volumetricInjectComputeShader.program &&
+		tr.volumetricIntegrateComputeShader.program;
+	if (fixtures && fixtureBeamFrame.count && GLSL_FogFixtureInject(fixtureCompute, false))
 		texels = FixtureBeamPack(lightData, texels, fixtures, hasLibrary ? library : nullptr);
 #endif
 	qglBindBuffer(GL_TEXTURE_BUFFER, s_vfl.lightBuffers[slot]);
@@ -4589,6 +4603,11 @@ void RB_VolumetricBuild( void )
 			shaderProgram_t *boundedProgram = compute ? &tr.volumetricInjectSmallComputeShader : &tr.volumetricInjectSmallShader;
 			if (boundedProgram->program) sp = boundedProgram;
 		}
+#ifdef REND2_SP
+		if (fixtureBeamFrame.uploaded)
+			if (auto *fixture = GLSL_FogFixtureInject(compute, r_liquidSpatialCache->integer && s_viewLiquidCount <= 2))
+				sp = fixture;
+#endif
 		if ( !compute )
 			FBO_Bind(tr.froxelInjectFbo);
 		GL_SetViewportAndScissor(0, 0, s_vf.width, s_vf.height);

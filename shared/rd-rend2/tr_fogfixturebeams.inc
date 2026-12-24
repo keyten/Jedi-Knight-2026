@@ -189,10 +189,9 @@ const FixtureBeams *FixtureBeamsForView(const viewParms_t *view, const trRefdef_
 	return fixtureBeams.entries.empty() ? nullptr : &fixtureBeams;
 }
 
-void FixtureBeamConsider(const FixtureBeams &library, const dlight_t &light, const viewParms_t *view,
-	bool fogShadows, int shadowLayer, float score, int lightIndex)
+void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *source,
+	const dlight_t &light, const viewParms_t *view, bool fogShadows, int shadowLayer, float score, int lightIndex)
 {
-	const auto *source = R_LocalFogSource(library.scene, light);
 	if (!source || !(light.localFogScale > 0.f))
 		return;
 	const int index = library.bySource[source - library.scene->sources.data()];

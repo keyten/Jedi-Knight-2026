@@ -1800,7 +1800,8 @@ static dlight_t FogAreaRecord(const mapAreaLight_t &area)
 	return light;
 }
 
-void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &lights)
+void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &lights,
+	const LightScene::Snapshot *fixtureScene, std::vector<int> *fixtureSources)
 {
 	const auto append = [&](dlight_t light, FogInput input) {
 		// Only the private records use this field to carry their input.
@@ -1840,14 +1841,9 @@ void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &li
 			if (light.cookieLayer >= 0 && (!R_LightCookiesActive() || R_CompareOff(RC_SPOTCOOKIES)))
 				continue;
 			light.localFogScale = s.fogScale;
-	#ifdef REND2_SP
-		// Keep source identity on the private LightScene record. Other private
-		// inputs still carry their input class in areaId.
-		light.areaId = -2 - int(entry.second);
-		lights.push_back(light);
-#else
-		append(light, FogInputScene);
-#endif
+			append(light, FogInputScene);
+		if (fixtureSources && fixtureScene == s_localScene.get())
+			fixtureSources->push_back(int(entry.second));
 		}
 	}
 

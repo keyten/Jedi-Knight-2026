@@ -31,13 +31,15 @@ def main():
     parser.add_argument("label")
     parser.add_argument("--renderer", type=Path)
     parser.add_argument("--cache", type=Path)
-    parser.add_argument("--case", choices=("visual", "scatter", "perf", "baseline", "compare-off", "art", "bad-hash", "missing", "campaign"),
+    parser.add_argument("--case", choices=("visual", "scatter", "perf", "baseline", "compare-off", "art", "bad-hash", "missing", "campaign", "motion"),
                         default="visual")
     parser.add_argument("--tags", nargs="+", default=["new122", "new182", "new4637", "new4638", "new4641", "new4645"])
     parser.add_argument("--size", nargs=2, type=int)
     parser.add_argument("--maps", nargs="+", choices=("hoth3", "t3_stamp", "t2_dpred",
                                                        "vjun1", "vjun2", "vjun3", "t3_bounty"))
     parser.add_argument("--paused", action="store_true", help="freeze SP for repeated pixel comparisons")
+    parser.add_argument("--static-world", action="store_true",
+                        help="isolate BSP geometry and fog in a frozen baseline comparison")
     parser.add_argument("--package-only", action="store_true")
     args = parser.parse_args()
     output = ROOT / "build/fixture27k9"
@@ -47,6 +49,8 @@ def main():
         return
     if not args.renderer:
         parser.error("--renderer is required for SP")
+    if args.static_world and not args.paused:
+        parser.error("--static-world requires --paused")
     views = json.loads((ROOT / "build/air11/pilot/views.json").read_bytes())[MAP]
     runner = fog.runner
     runner.CONTENT = tuple(f"assets{i}.pk3" for i in range(4)) + tuple(
@@ -60,7 +64,7 @@ def main():
         campaign = {"hoth3": hoth["hoth3"], "t3_stamp": stamp["view9"],
                     "t2_dpred": air["t2_dpred"]["lamp0"], "vjun1": air["vjun1"]["lamp13390"],
                     "vjun2": air["vjun2"]["lamp13869"], "vjun3": air["vjun3"]["lamp9950"],
-                    "t3_bounty": air["t3_bounty"]["lamp20"]}
+                    "t3_bounty": [-3216, -832, 159, -90, 0]}
         maps = args.maps or list(campaign)
         runner.POSES.update(campaign)
 
@@ -80,7 +84,7 @@ def main():
         ]
         for path in sources:
             shutil.copy2(path, home / path.name)
-        if args.case in ("visual", "scatter", "perf", "baseline", "compare-off", "bad-hash", "campaign"):
+        if args.case in ("visual", "scatter", "perf", "baseline", "compare-off", "bad-hash", "campaign", "motion"):
             make_package(home / PACKAGE, args.case == "bad-hash", args.case == "scatter")
 
     def commands(_, map_name, _exposure):
@@ -103,8 +107,22 @@ def main():
                 for stage in ("toggle", "restore"):
                     sequence += ["use upper_bluegrad", "wait 14"]
                     sequence += shot(map_name, stage, pose, ["r_vfogFixtureBeams 1"])
+        elif args.case == "motion":
+            sequence += ["fixedtime 16", "r_vfogFixtureBeams 1", "r_vfogReplaceBspBeams 1"]
+            for temporal in (0, 1):
+                sequence += [f"r_volumetricFogTemporal {temporal}", "exitview",
+                             "setviewpos 6340 0 306 0 0", "wait 24", "r_volumetricFogReset 1",
+                             "+forward"]
+                for i in range(4):
+                    sequence += ["wait 12", "viewpos", "r_vfogStatus",
+                                 f"screenshot_tga {MAP}-walk{temporal}-{i}", "wait 5"]
+                sequence += ["-forward", "wait 8"]
+            sequence += ["r_vfogMapMode 0", "r_vfogModelBeams 0", "wait 16", "r_vfogStatus",
+                         f"screenshot_tga {MAP}-independent", "wait 8"]
         elif args.paused:
             sequence += ["uimenu fixture_pause", "wait 24", "cl_paused", "sv_paused"]
+            if args.static_world:
+                sequence += ["r_drawEntities 0", "r_vfogScene 0", "wait 12"]
             for tag in args.tags:
                 for replacement in (0, 1):
                     for index, mode in enumerate((0, 1, 1, 0)):
