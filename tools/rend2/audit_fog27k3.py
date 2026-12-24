@@ -130,6 +130,10 @@ def main():
     parser.add_argument('--size', nargs=2, type=int, default=(768, 432))
     args = parser.parse_args()
     args.main = args.main.resolve()
+    if args.beam_lenses:
+        from audit_fog27k2 import VIEWS as LENS_VIEWS
+
+        VIEWS['t2_wedge']['wedge-lens'] = LENS_VIEWS['upper-side']
     if args.baseline or args.perf or args.dense:
         args.maps = ['taspir2']
     fog.runner.POSES.update({name: next(iter(VIEWS[name].values())) for name in args.maps})

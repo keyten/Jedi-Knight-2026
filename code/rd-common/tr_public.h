@@ -389,6 +389,15 @@ using RefBeamLensTrace = void (*)(trace_t *, const vec3_t, const vec3_t, int);
 using SetRefBeamLensTraceFn = void (QDECL *)(RefBeamLensTrace);
 
 #include "../../shared/fx/FxTrailExport.h"
+#include <cstdint>
+
+// Optional SP engine support for audited beam mounts. Keep the existing
+// renderer API available with older engines and renderers.
+struct refBeamMountImport_t {
+	bool (*trace)(trace_t *, const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit);
+	uint64_t (*solidRevision)(const vec3_t mins, const vec3_t maxs);
+};
+using SetRefBeamMountImportsFn = void (*)(const refBeamMountImport_t &);
 
 // Optional renderer extension (rend2 LTC area lights, r_ltcAreaLights),
 // looked up as "GetRefAreaLightAPI" next to GetRefAPI: renderers without it

@@ -1267,6 +1267,10 @@ void CL_InitRef( void ) {
 	if (setBeamLensTrace && !Cvar_VariableIntegerValue("cl_prepareSP"))
 		setBeamLensTrace(SV_TraceBeamLens);
 
+	const auto setBeamMount = (SetRefBeamMountImportsFn)Sys_LoadFunction(rendererLib, "SetRefBeamMountImportsV1");
+	if (setBeamMount && !Cvar_VariableIntegerValue("cl_prepareSP"))
+		setBeamMount({SV_TraceBeamMount, SV_BeamSolidRevision});
+
 	GetRefAreaLightAPI_t GetRefAreaLightAPI = (GetRefAreaLightAPI_t)Sys_LoadFunction( rendererLib, "GetRefAreaLightAPI" );
 	reAreaLights = GetRefAreaLightAPI ? GetRefAreaLightAPI() : NULL;
 	GetRefFoliageAPI_t GetRefFoliageAPI = (GetRefFoliageAPI_t)Sys_LoadFunction( rendererLib, "GetRefFoliageAPI" );

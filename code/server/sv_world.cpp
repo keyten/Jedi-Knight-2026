@@ -965,6 +965,49 @@ void SV_TraceBeamLens( trace_t *results, const vec3_t start, const vec3_t end, i
 		CONTENTS_SOLID, G2_NOCOLLIDE, 0, opticalMount);
 }
 
+bool SV_TraceBeamMount(trace_t *trace, const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit)
+{
+	if (sv.state != SS_GAME || !CM_BeamMountExit(mouth, tip, brushIndex, exit))
+		return false;
+	SV_TraceInternal(trace, mouth, vec3_origin, vec3_origin, tip, ENTITYNUM_NONE,
+		CONTENTS_SOLID, G2_NOCOLLIDE, 0, brushIndex);
+	return true;
+}
+
+uint64_t SV_BeamSolidRevision(const vec3_t mins, const vec3_t maxs)
+{
+	// Match the server trace margin and include solid entities even when they
+	// were not submitted to the renderer this frame.
+	gentity_t *entities[MAX_GENTITIES];
+	vec3_t lo, hi;
+	for (int i = 0; i < 3; ++i)
+	{
+		lo[i] = mins[i] - 1.f;
+		hi[i] = maxs[i] + 1.f;
+	}
+	const int count = SV_AreaEntities(lo, hi, entities, MAX_GENTITIES);
+	uint64_t revision = 0;
+	auto add = [&](uint32_t value) { revision = (revision ^ value) * 1099511628211ull; };
+	for (int i = 0; i < count; ++i)
+	{
+		const auto &entity = *entities[i];
+		if (!(entity.contents & CONTENTS_SOLID))
+			continue;
+		add(entity.s.number + 1);
+		add(entity.s.modelindex);
+		add(entity.contents);
+		add(entity.bmodel);
+		for (const auto *vector : {entity.currentOrigin, entity.currentAngles, entity.mins, entity.maxs})
+			for (int component = 0; component < 3; ++component)
+			{
+				uint32_t bits;
+				memcpy(&bits, vector + component, sizeof(bits));
+				add(bits);
+			}
+	}
+	return revision;
+}
+
 /*
 =============
 SV_PointContents

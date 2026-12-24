@@ -904,6 +904,49 @@ static void CM_BoxTraceInternal( trace_t *results, const vec3_t start, const vec
 }
 
 
+bool CM_BeamMountExit(const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit)
+{
+	if (!cmg.numNodes || brushIndex < 0 || brushIndex >= cmg.numBrushes)
+		return false;
+	const auto &brush = cmg.brushes[brushIndex];
+	const auto &shader = cmg.shaders[brush.shaderNum];
+	if (!(brush.contents & CONTENTS_SOLID) || !(shader.surfaceFlags & SURF_NODRAW) ||
+		Q_stricmp(shader.shader, "textures/system/physics_clip"))
+		return false;
+
+	// Only a brush in the world BSP at the actual transformed mouth qualifies.
+	const auto &leaf = cmg.leafs[CM_PointLeafnum(mouth)];
+	bool inLeaf = false;
+	for (int i = 0; i < leaf.numLeafBrushes; ++i)
+		if (cmg.leafbrushes[leaf.firstLeafBrush + i] == brushIndex)
+		{
+			inLeaf = true;
+			break;
+		}
+	if (!inLeaf)
+		return false;
+
+	// Clip the ray to the convex mount. Advance past the exit plane by the
+	// collision epsilon so grazing samples have an unambiguous outside point.
+	vec3_t delta;
+	VectorSubtract(tip, mouth, delta);
+	float leave = 1.f;
+	for (int i = 0; i < brush.numsides; ++i)
+	{
+		const auto &plane = *brush.sides[i].plane;
+		const float inside = plane.dist - DotProduct(mouth, plane.normal);
+		if (inside < 0.f)
+			return false;
+		const float outward = DotProduct(delta, plane.normal);
+		if (outward > 0.f)
+			leave = Q_min(leave, (inside + float(SURFACE_CLIP_EPSILON)) / outward);
+	}
+	if (leave >= 1.f || leave * VectorLength(delta) > 8.f)
+		return false;
+	*exit = leave;
+	return true;
+}
+
 /*
 ==================
 CM_TransformedBoxTrace
