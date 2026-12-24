@@ -234,7 +234,7 @@ def replace_patches(doc, bsp):
 INLINE_MODELS = {
     "t2_wedge": ((30, "hanger-beams", DUST, (1, .86, .66), False),
                  (76, "inner-shell-1", DUST, (1, .86, .66), False)),
-    "t3_byss": ((4, "claw-field", "textures/common/nightbeam_byss", (.48, .68, 1), False),),
+    "t3_byss": ((4, "claw-field", "textures/common/nightbeam_byss", (.05, .65, 1), False),),
     "t3_bounty": ((131, "upper-bluegrad", "textures/common/blue_gradient", (.38, .66, 1), True),),
 }
 
@@ -256,7 +256,7 @@ def replace_inline_models(doc, bsp):
                if shaders[faces[i][0]] == material and faces[i][2] == (2 if patch else 1)}
         if not ids:
             raise ValueError(f"{doc['map']} *{model}: empty surface binding")
-        density = .00016 if name == "hanger-beams" else .00052
+        density = {"hanger-beams": .00016, "claw-field": .12}.get(name, .00052)
         doc["profiles"].append(dict(id=name, Opaque=0, Noise=0, Softness=.46,
                                     Emissive=color, EmissiveDensity=density))
         hulls = []

@@ -28,9 +28,15 @@ def main():
     parser.add_argument("--groups", type=int, choices=(31, 32, 33), default=33)
     parser.add_argument("--far", type=int, default=4096)
     parser.add_argument("--curve-lod", type=int, help="override r_lodCurveError for patch comparison")
-    parser.add_argument("--save-reload", action="store_true", help="save and reload after the entity sequence")
+    reload_mode = parser.add_mutually_exclusive_group()
+    reload_mode.add_argument("--save-reload", action="store_true", help="save and reload after the entity sequence")
+    reload_mode.add_argument("--reload-autosave", action="store_true", help="reload the map autosave after the entity sequence")
     parser.add_argument("--size", nargs=2, type=int, default=(768, 432))
     opts = parser.parse_args()
+    if (opts.save_reload or opts.reload_autosave) and opts.mode != "entity":
+        parser.error("save/reload controls require --mode entity")
+    if opts.mode == "entity" and any(level not in ("t2_wedge", "t3_byss", "t3_bounty") for level in opts.maps):
+        parser.error("entity mode requires an inline-model map")
     if opts.mode in ("hash", "vectors", "slots", "boundary") and not opts.pack:
         parser.error("this mode requires --pack")
     poses = read(opts.views)
@@ -71,6 +77,8 @@ def main():
                         groups = doc["BspShaftGroups"]
                         selected = [g for g in groups if g["id"] != group][:opts.groups - 1]
                         selected += [g for g in groups if g["id"] == group]
+                        if len(selected) != opts.groups:
+                            raise ValueError(f"{level}: pack supplies fewer than {opts.groups} groups")
                         ids = {g["id"] for g in selected}
                         doc["BspShaftGroups"] = selected
                         doc["zones"] = [z for z in doc["zones"] if z.get("shaftGroup", group) in ids]
@@ -110,6 +118,9 @@ def main():
                 slot = f"coverage-{level}"
                 commands += ["exitview", "wait 25", f"save {slot}", "wait 42", f"load {slot}", "wait 240"]
                 commands += shot(level, "reloaded", pose)
+            if opts.reload_autosave:
+                commands += [f"load auto_{level}", "wait 400", "developer 1", "exitview", "wait 20"]
+                commands += shot(level, "autosave", pose, ["r_vfogReplaceBspBeams 1"])
             return commands
         if opts.mode == "motion":
             x, y, z, yaw, pitch = runner.POSES[level]
@@ -144,6 +155,10 @@ def main():
                seed_overrides=dict(r_vfogMix=1, r_lightSceneFogScaleEnable=1, r_bloom=1,
                                    r_depthPrepass=1, r_volumetricFog=2, r_mergeLeafSurfaces=1,
                                    r_volumetricFogFar=opts.far))
+    if opts.save_reload or opts.reload_autosave:
+        log = (args.output / "home/base/qconsole.log").read_text(errors="replace")
+        if "Failed to open savegame" in log or "Can't find saves/coverage-" in log:
+            raise RuntimeError("SP did not reload the requested save. See qconsole.log.")
 
 
 if __name__ == "__main__":
