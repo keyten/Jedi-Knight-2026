@@ -551,7 +551,8 @@ void CM_TraceToLeaf( traceWork_t *tw, cLeaf_t *leaf, clipMap_t *local ) {
 			continue;
 		}
 
-		//if (b->contents & CONTENTS_PLAYERCLIP) continue;
+		if (b == tw->opticallyIgnoredBrush)
+			continue;
 
 		CM_TraceThroughBrush( tw, b );
 		if ( !tw->trace.fraction ) {
@@ -749,9 +750,9 @@ void CM_CalcExtents(const vec3_t start, const vec3_t end, const traceWork_t *tw,
 CM_BoxTrace
 ==================
 */
-void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
+static void CM_BoxTraceInternal( trace_t *results, const vec3_t start, const vec3_t end,
 						  const vec3_t mins, const vec3_t maxs,
-						  clipHandle_t model, int brushmask) {
+						  clipHandle_t model, int brushmask, int opticalMount) {
 	int			i;
 	traceWork_t	tw;
 	vec3_t		offset;
@@ -783,6 +784,19 @@ void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
 
 	// set basic parms
 	tw.contents = brushmask;
+	if (!model && opticalMount >= 0 && opticalMount < local->numBrushes)
+	{
+		const auto &brush = local->brushes[opticalMount];
+		bool startsInside = true, leavesBrush = false;
+		for (int side = 0; side < brush.numsides; ++side)
+		{
+			const auto &plane = *brush.sides[side].plane;
+			startsInside &= DotProduct(start, plane.normal) <= plane.dist + .001f;
+			leavesBrush |= DotProduct(end, plane.normal) > plane.dist;
+		}
+		if (startsInside && leavesBrush)
+			tw.opticallyIgnoredBrush = &brush;
+	}
 
 	// adjust so that mins and maxs are always symetric, which
 	// avoids some complications with plane expanding of rotated
@@ -898,6 +912,17 @@ Handles offseting and rotation of the end points for moving and
 rotating entities
 ==================
 */
+void CM_BoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
+	const vec3_t mins, const vec3_t maxs, clipHandle_t model, int brushmask )
+{
+	CM_BoxTraceInternal(results, start, end, mins, maxs, model, brushmask, -1);
+}
+
+void CM_TraceOpticalMount( trace_t *results, const vec3_t start, const vec3_t end, int brush )
+{
+	CM_BoxTraceInternal(results, start, end, vec3_origin, vec3_origin, 0, CONTENTS_SOLID, brush);
+}
+
 void CM_TransformedBoxTrace( trace_t *results, const vec3_t start, const vec3_t end,
 						  const vec3_t mins, const vec3_t maxs,
 						  clipHandle_t model, int brushmask,

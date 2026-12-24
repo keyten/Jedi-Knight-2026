@@ -835,7 +835,10 @@ passEntityNum and entities owned by passEntityNum are explicitly not checked.
 /*
 Ghoul2 Insert Start
 */
-void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end, const int passEntityNum, const int contentmask, const EG2_Collision eG2TraceType, const int useLod ) {
+void CM_TraceOpticalMount( trace_t *, const vec3_t start, const vec3_t end, int brush );
+
+static void SV_TraceInternal( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs,
+	const vec3_t end, int passEntityNum, int contentmask, EG2_Collision eG2TraceType, int useLod, int opticalMount ) {
 /*
 Ghoul2 Insert End
 */
@@ -866,7 +869,10 @@ Ghoul2 Insert End
 	//doors, etc.  This prevents us from being able to shorten the trace so that we can
 	//ignore all ents past this endpoint... perhaps need to check the entityNum in this
 	//BoxTrace or have it not clip against entity brushes here.
-	CM_BoxTrace( &clip.trace, start, end, mins, maxs, 0, contentmask );
+	if (opticalMount >= 0)
+		CM_TraceOpticalMount(&clip.trace, start, end, opticalMount);
+	else
+		CM_BoxTrace( &clip.trace, start, end, mins, maxs, 0, contentmask );
 	clip.trace.entityNum = clip.trace.fraction != 1.0 ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 	if ( clip.trace.fraction == 0 )
 	{// blocked immediately by the world
@@ -946,6 +952,18 @@ addtime:
 }
 
 
+
+void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs,
+	const vec3_t end, int passEntityNum, int contentmask, EG2_Collision eG2TraceType, int useLod )
+{
+	SV_TraceInternal(results, start, mins, maxs, end, passEntityNum, contentmask, eG2TraceType, useLod, -1);
+}
+
+void SV_TraceBeamLens( trace_t *results, const vec3_t start, const vec3_t end, int opticalMount )
+{
+	SV_TraceInternal(results, start, vec3_origin, vec3_origin, end, ENTITYNUM_NONE,
+		CONTENTS_SOLID, G2_NOCOLLIDE, 0, opticalMount);
+}
 
 /*
 =============

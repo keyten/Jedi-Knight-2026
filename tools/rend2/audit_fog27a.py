@@ -174,7 +174,7 @@ def verify_cfg(archives):
 
 
 def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed_overrides=None,
-        game_override=None, shader_cache=True, prepare_home=None):
+        game_override=None, shader_cache=True, prepare_home=None, engine_override=None):
     main, out = args.main.absolute().resolve(), args.output.absolute().resolve()
     if not main.is_absolute() or not out.is_absolute():
         raise RuntimeError("Hidden SP requires absolute isolated paths")
@@ -184,7 +184,8 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
     pack_files = [src / 'install/base' / name for name in CONTENT]
     if args.profile != 'stock':
         pack_files.append(rc)
-    exe, dll = src / 'main/openjk_sp.x86_64.exe', renderer
+    exe = Path(engine_override).resolve() if engine_override else src / 'main/openjk_sp.x86_64.exe'
+    dll = renderer
     game = Path(game_override).resolve() if game_override else src / 'main/home/base/jagamex86_64.dll'
     binaries = [exe, dll, game, src / 'main/SDL2.dll', src / 'main/rend2_glslc.exe']
     if os.name != 'nt' or exe.name != 'openjk_sp.x86_64.exe':
