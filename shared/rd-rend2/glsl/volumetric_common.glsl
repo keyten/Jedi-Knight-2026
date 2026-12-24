@@ -91,7 +91,7 @@ layout(std140) uniform VolumetricFog
 	// BSP fog volumes that may touch a slice (CPU culled): bit i = fog i
 	ivec4 u_FroxelFogSlices[FROXEL_MAX_SLICES / 4];
 	// BSP fog volumes that may lie beyond far (CPU culled): x = mask, y = loop bound
-	ivec4 u_FroxelTailFogs;
+	ivec4 u_FroxelTailFogs; // z: beam records present
 
 	// extinction colors of the local fog volumes (r_volumetricFogRGBExtinction), entry 0 = neutral
 	vec4 u_FroxelExtinctionPalette[FROXEL_EXTINCTION_PALETTE];

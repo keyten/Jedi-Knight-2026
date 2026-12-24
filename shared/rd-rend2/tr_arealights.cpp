@@ -41,6 +41,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 */
 
 #include "tr_local.h"
+#include "tr_fogbeams.h"
 #include "lightscene_local_math.h"
 #include "tr_loadprofile.h"
 #include "tr_lightscene.h"

@@ -837,6 +837,7 @@ static void FogTransform(srfVert_t &v,const refEntity_t *entity) {
 }
 static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patch) {
     if (!surface || !surface->data || !surface->shader) return;
+    if (!entity && !s_probeEmitterCollection && R_FogBeamReplaced(surface->data, REFENTITYNUM_WORLD)) return;
     const surfaceType_t type=*surface->data;
     if (type!=SF_FACE && type!=SF_TRIANGLES && !(patch && type==SF_GRID)) return;
     const shader_t *sh=entity && entity->customShader ? R_GetShaderByHandle(entity->customShader) : surface->shader;
@@ -1102,6 +1103,7 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
         const float backlerp=Com_Clamp(0,1,e.backlerp);
         for(int s=0;s<m->numSurfaces;++s) {
             const mdvSurface_t &surface=m->surfaces[s];
+            if (!s_probeEmitterCollection && R_FogBeamReplaced(&surface, entityNum)) continue;
             const shader_t *sh=FogModelShader(e,surface);
             if (sh->remappedShader) sh=sh->remappedShader;
             const auto stages=FogEmitterStages(sh);

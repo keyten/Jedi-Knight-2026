@@ -6,6 +6,7 @@ enum FogInput {
 	FogInputBsp, FogInputSh, FogInputScene, FogInputAccent, FogInputSun,
 	FogInputFx, FogInputGameplay, FogInputPlaced, FogInputAutoLtc, FogInputMap,
 	FogInputGlow, FogInputEmissive, FogInputSurfaceLight, FogInputAdditive,
+	FogInputModelBeams,
 	FogInputCount
 };
 enum FogGeometry { FogGeometryWorld, FogGeometryPatch, FogGeometryBrush, FogGeometryModel, FogGeometryCount };

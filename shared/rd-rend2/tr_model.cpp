@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_models.c -- model loading and caching
 
 #include "tr_local.h"
+#include "tr_fogbeams.h"
 #include "tr_loadprofile.h"
 #include "tr_cache.h"
 #include <qcommon/sstring.h>
@@ -156,6 +157,8 @@ qhandle_t R_RegisterMD3(const char *name, model_t *mod)
 		{
 			case MD3_IDENT:
 				loaded = R_LoadMD3(mod, lod, buf, namebuf);
+				if (loaded)
+					R_FogBeamLoadMD3(namebuf, mod->data.mdv[lod]);
 				break;
 			case MDXA_IDENT:
 				loaded = R_LoadMDXA(mod, buf, namebuf, bAlreadyCached);
