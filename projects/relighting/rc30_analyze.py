@@ -95,7 +95,10 @@ def frames_from_log(lines, anchor):
             frames[int(capture["frame"])]["hdr_id"] = int(capture["id"])
         elif phase and line.startswith("EXPOSURE|"):
             exposure = values(line)
-            frames[int(exposure["frame"])]["exposure"] = exposure
+            frame = frames[int(exposure["frame"])]
+            frame["exposure"] = exposure
+            if "forward" in exposure:
+                frame["camera_forward"] = list(map(float, exposure["forward"].split(",")))
         elif phase and line.startswith("MotionFog "):
             frames[int(fields[1])]["fog"] = values(line)
         elif phase and line.startswith("MotionLight "):
@@ -136,10 +139,10 @@ def measure_patch(run, rows, regions):
     """Measure artist-marked rectangles covering the same model patch in linear HDR."""
     from rc29_analyze import luminance, pfm
 
-    available = {row["shot"]: row for row in rows if row["shot"]}
+    available = {f"motion-{row['hdr_id'] - 1:04d}": row for row in rows if "hdr_id" in row}
     for shot, annotation in regions.items():
         row = available.get(shot)
-        if not row or "hdr_id" not in row or row["hdr_id"] != int(shot.rsplit("-", 1)[1]) + 1:
+        if not row:
             raise ValueError(f"No frame-matched linear capture for {run.name}/{shot}")
         x0, y0, x1, y1 = annotation["rect"]
         width, height, scale, pixels = pfm(run / "base/screenshots" / f"exposure-{row['hdr_id']:06d}.pfm")
@@ -149,17 +152,20 @@ def measure_patch(run, rows, regions):
         for y in range(y0, y1):
             for x in range(x0, x1):
                 offset = ((height - 1 - y) * width + x) * 3
-                value = luminance(pixels[offset:offset + 3]) * scale
+                rgb = [value * scale for value in pixels[offset:offset + 3]]
+                value = luminance(rgb)
                 if math.isfinite(value):
-                    samples.append(value)
-        value = median(samples) if samples else 0
-        if value <= 0:
-            raise ValueError(f"Nonpositive or missing linear luminance for {run.name}/{shot}")
-        row["patch"] = {**annotation, "y": value, "pixels": len(samples)}
+                    samples.append((value, rgb))
+        if not samples:
+            raise ValueError(f"Missing linear luminance for {run.name}/{shot}")
+        value = median(y for y, _ in samples)
+        row["patch"] = {**annotation, "y": value, "rgb": [median(rgb[c] for _, rgb in samples) for c in range(3)],
+                        "pixels": len(samples)}
 
     for before, after in zip(rows, rows[1:]):
         a, b = before.get("patch"), after.get("patch")
-        if (a and b and a["name"] == b["name"] and before["phase"] == after["phase"] and
+        if (a and b and a["y"] > 0 and b["y"] > 0 and a["name"] == b["name"] and
+                before["phase"] == after["phase"] and
                 after["frame"] == before["frame"] + 1):
             after["patch_d1"] = abs(math.log2(b["y"] / a["y"]))
 
@@ -168,22 +174,25 @@ def identity(light):
     return tuple(light[key] for key in ("id", "type", "spot", "flags", "shadow", "areaShadow", "origin"))
 
 
-def strip(run, window, output):
-    paths = [list((run / "base/screenshots").glob(f"{row['shot']}.*")) for row in window]
-    if any(len(path) != 1 for path in paths):
-        return
-    canvas = Image.new("RGB", (320 * len(paths), 204), "#181818")
+def strip(rows, index, lag, shots, output):
+    before = [row for row in rows[max(0, index - 26):index] if row["shot"] in shots]
+    after = [row for row in rows[index:index + 26] if row["shot"] in shots]
+    if not before or not after:
+        return []
+    window = before[-lag - 1:] + after[:2]
+    canvas = Image.new("RGB", (320 * len(window), 204), "#181818")
     draw = ImageDraw.Draw(canvas)
-    for i, (path, row) in enumerate(zip(paths, window)):
-        with Image.open(path[0]) as image:
+    for i, row in enumerate(window):
+        with Image.open(shots[row["shot"]]) as image:
             canvas.paste(image.resize((320, 180), Image.Resampling.LANCZOS), (320 * i, 0))
         draw.text((320 * i + 5, 184), f"{row['frame']}   Y {row['y']:.4g}   EV {row['exposure']['applied']}   {row.get('path', '?')}")
     canvas.save(output, quality=92)
+    return [row["frame"] for row in window]
 
 
 def event(before, after):
-    fields = ("position", "segment", "path", "step", "support", "base", "refined", "boundary", "recovery",
-              "SunArea", "SunEdge", "dc", "eye", "model_origin", "od", "patch")
+    fields = ("position", "y", "segment", "path", "step", "support", "base", "refined", "boundary", "recovery",
+              "SunArea", "SunEdge", "dc", "eye", "camera_forward", "model_origin", "od", "patch")
     return {"frames": [before["frame"], after["frame"]],
             **{field: [before.get(field), after.get(field)] for field in fields},
             "light_set_changed": set(map(identity, before["lights"])) != set(map(identity, after["lights"])),
@@ -192,6 +201,7 @@ def event(before, after):
 
 def summarize(run, rows, output):
     summary = {}
+    shots = {path.stem: path for path in (run / "base/screenshots").glob("motion-*.jpg")}
     for phase in ("still", "orbit", "walk", "rest"):
         subset = [r for r in rows if r["phase"] == phase]
         if not subset:
@@ -207,11 +217,17 @@ def summarize(run, rows, output):
         for row in subset:
             if row.get("segment"):
                 walks[row["segment"]].append(row)
+        eyes = [row["eye"] for row in subset if "eye" in row]
         result = {"frames": len(subset), "start": start, "end": end,
                   "span": [round(max(r["position"][axis] for r in subset) - min(r["position"][axis] for r in subset), 4)
                            for axis in range(3)],
                   "steps": sorted({r.get("step", "?") for r in subset}),
                   "paths": sorted({r.get("path", "?") for r in subset}), "changes": dict(changes),
+                  "camera_max_step": max((math.dist(before["eye"], after["eye"])
+                                          for before, after in zip(subset, subset[1:])
+                                          if "eye" in before and "eye" in after and after["frame"] == before["frame"] + 1),
+                                         default=None),
+                  "camera_span": [max(axis) - min(axis) for axis in zip(*eyes)] if eyes else None,
                   "max_ev_step": max((abs(float(b["exposure"]["applied"]) - float(a["exposure"]["applied"]))
                                       for a, b in zip(subset, subset[1:])), default=0),
                   "segments": {name: {"frames": len(leg), "start": leg[0]["position"], "end": leg[-1]["position"],
@@ -225,8 +241,7 @@ def summarize(run, rows, output):
             i = max(indices, key=lambda i: subset[i][key])
             old, new = subset[i-lag], subset[i]
             result[key]["event"] = event(old, new)
-            window = subset[max(0, i-lag-1):i+2]
-            strip(run, window, output / f"{run.name}-{phase}-{key}.jpg")
+            result[key]["jpeg_frames"] = strip(subset, i, lag, shots, output / f"{run.name}-{phase}-{key}.jpg")
         switches = []
         for i, (before, after) in enumerate(zip(subset, subset[1:]), 1):
             if after["frame"] != before["frame"] + 1:
@@ -234,7 +249,8 @@ def summarize(run, rows, output):
             if any(before.get(field) != after.get(field) for field in ("path", "step", "boundary")):
                 switches.append({**event(before, after), "meter_d1": after.get("d1"), "patch_d1": after.get("patch_d1")})
                 if len(switches) <= 6:
-                    strip(run, subset[max(0, i - 2):i + 2], output / f"{run.name}-{phase}-switch-{after['frame']}.jpg")
+                    switches[-1]["jpeg_frames"] = strip(subset, i, 1, shots,
+                                                       output / f"{run.name}-{phase}-switch-{after['frame']}.jpg")
         result["selection_events"] = switches
         summary[phase] = result
     return summary
@@ -252,29 +268,54 @@ def profile(lines):
         if part:
             receiver[int(number)] += float(part)
     blocks = defaultdict(dict)
-    records = re.finditer(r"^GridSearch (\d+) (\S+) ([01]) \d+ \d+\nGridActor \1 ([\d.]+) \d+ \2$", log, re.M)
+    by_recovery = defaultdict(list)
+    records = re.finditer(r"^GridSearch (\d+) (\S+) ([01]) (\d+) \d+\nGridActor \1 ([\d.]+) \d+ \2$", log, re.M)
     for record in records:
-        frame, actor, mode, us = record.groups()
+        frame, actor, mode, retries, us = record.groups()
         number = int(frame)
+        elapsed_us = float(us)
+        by_recovery["retry" if int(retries) else "normal"].append(elapsed_us)
         block = blocks[(number // 4, actor)]
-        _, elapsed = block.get(number % 4, (int(mode), 0))
-        block[number % 4] = (int(mode), elapsed + float(us))
+        _, elapsed, calls = block.get(number % 4, (int(mode), 0, 0))
+        block[number % 4] = (int(mode), elapsed + elapsed_us, calls + 1)
     abba = defaultdict(list)
+    static_abba = defaultdict(list)
     paired_difference = []
-    for block in blocks.values():
-        if len(block) != 4 or [block[i][0] for i in range(4)] != [0, 1, 1, 0]:
+    matched = set()
+    for (group, actor), block in blocks.items():
+        if (len(block) != 4 or [block[i][0] for i in range(4)] != [0, 1, 1, 0] or
+                len({entry[2] for entry in block.values()}) != 1):
             continue
+        matched.add((group, actor))
         off, on = (block[0][1] + block[3][1]) / 2, (block[1][1] + block[2][1]) / 2
+        if re.fullmatch(r"(?:0x)?0+|\(nil\)", actor, re.I):
+            static_abba["0"].append(off)
+            static_abba["1"].append(on)
+            continue
         abba["0"].append(off)
         abba["1"].append(on)
         paired_difference.append(on - off)
+    work_by_mode = defaultdict(lambda: {"samples": 0, "traces": 0, "cache_misses": 0, "thread_cycles": 0})
+    for frame, actor, traces, misses, cycles in re.findall(r"^GridWork (\d+) (\S+) (\d+) (\d+) (\d+)", log, re.M):
+        number = int(frame)
+        key = (number // 4, actor)
+        if key not in matched:
+            continue
+        totals = work_by_mode[str(blocks[key][number % 4][0])]
+        totals["samples"] += 1
+        totals["traces"] += int(traces)
+        totals["cache_misses"] += int(misses)
+        totals["thread_cycles"] += int(cycles)
     if any(marker in walk for marker in ("SceneMeter ", "ExposureCapture ", "GridStart ", "MotionLight ", "RC30_SHOT ")):
         raise RuntimeError("Readback or detailed trace in performance window")
-    return {"status": "profiled" if gpu and cpu and (grid or abba) else "missing_profile_samples",
+    return {"status": "profiled" if gpu and cpu and (grid or abba or static_abba) else "missing_profile_samples",
             "gpu_main_ms": stats(gpu), "gpu_samples": len(gpu), "cpu_frame_ms": stats(cpu),
             "cpu_samples": len(cpu), "grid_us_per_sampled_frame": stats(list(grid.values())),
             "grid_receiver_us_inside_grid": stats(list(receiver.values())), "grid_samples": len(grid),
             "grid_abba_us_per_actor": {mode: {"blocks": len(items), **stats(items)} for mode, items in abba.items()},
+            "grid_abba_static_us_per_frame": {mode: {"blocks": len(items), **stats(items)} for mode, items in static_abba.items()},
+            "grid_abba_work": dict(work_by_mode),
+            "grid_raw_us_by_recovery": {group: {"samples": len(items), **stats(items)} for group, items in by_recovery.items()},
             "grid_abba_us_on_minus_off": stats(paired_difference)}
 
 
@@ -283,6 +324,7 @@ def main():
     p.add_argument("run", type=Path)
     p.add_argument("out", type=Path)
     p.add_argument("--patches", type=Path, help="JSON map from run to shot to a named model-patch rectangle")
+    p.add_argument("--compress-frames", action="store_true")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     inputs = json.loads((args.run / "inputs.json").read_text())
@@ -294,11 +336,14 @@ def main():
             continue
         label, case, repeat = run.name.rsplit("-", 2)
         log = read_log(run)
+        graphics = {key.lower(): next((line.split(":", 1)[1].strip() for line in reversed(log)
+                                       if line.startswith(f"GL_{key}:")), None)
+                    for key in ("RENDERER", "VERSION")}
         if "RC30_COMPLETE" not in log:
             report[run.name] = {"status": "incomplete"}
             continue
         if case.startswith("perf"):
-            report[run.name] = profile(log)
+            report[run.name] = {**profile(log), "graphics": graphics}
             continue
         rows = frames_from_log(log, inputs["routes"][label][1][:3])
         if run.name in patches:
@@ -318,9 +363,10 @@ def main():
                               "floor_distance_from_raised_start": 68 * float(fraction)}
                 point = None
         report[run.name] = {"status": nav_status or ("captured" if rows else "no_visual_trace"),
-                            "player_fit": fit, **summarize(run, rows, args.out)}
+                            "graphics": graphics, "player_fit": fit, **summarize(run, rows, args.out)}
         walks[(label, case, repeat)] = [r["position"] for r in rows if r["phase"] == "walk"]
-        with (args.out / (run.name + ".jsonl")).open("w") as f:
+        rows_path = args.out / (run.name + (".jsonl.gz" if args.compress_frames else ".jsonl"))
+        with (gzip.open(rows_path, "wt", compresslevel=3) if args.compress_frames else rows_path.open("w")) as f:
             for row in rows:
                 f.write(json.dumps(row, separators=(",", ":")) + "\n")
     for (label, case, repeat), positions in walks.items():

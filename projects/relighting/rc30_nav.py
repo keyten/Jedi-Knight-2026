@@ -14,12 +14,15 @@ def initialize(home):
     # Keep the command loop immutable while replacing its input file. A
     # transient Windows sharing violation then misses only one input update.
     (home / "rc30_nav_tick.cfg").write_text("exec rc30_nav.cfg\nwait 1\nvstr rc30_nav_continue\n")
+    (home / "rc30_nav_turn.cfg").write_text('screenshot corridor-turn\nset rc30_nav_turnshot ""\n')
     write_program(home, ())
 
 
-def write_program(home, directions, finish=None):
+def write_program(home, directions, finish=None, turn=False):
     tmp = home / "rc30_nav.tmp"
     commands = [*("-" + move for move in MOVES), *("+" + move for move in directions)]
+    if turn:
+        commands.append("vstr rc30_nav_turnshot")
     if finish:
         commands += ["screenshot corridor-end", f'set rc30_nav_continue "echo RC30_NAV_{finish}"']
     tmp.write_text("\n".join(commands) + "\n")
@@ -41,6 +44,7 @@ def play(home, process, route):
     ready = False
     last_frame = -1
     low_frames = 0
+    turn_waypoint = len(route) // 2 if route[0] == route[-1] else None
     last_progress = time.monotonic()
     deadline = last_progress + 540
     best_distance = math.inf
@@ -90,6 +94,7 @@ def play(home, process, route):
                     write_program(home, (), finish="BLOCKED")
                     return
                 continue
+            turn = False
             for frame, here in samples:
                 x, y, z = here
                 goal = route[index]
@@ -101,6 +106,7 @@ def play(home, process, route):
                     return
                 if math.dist(here[:2], goal[:2]) <= 6 and abs(z - goal[2]) <= 18:
                     print(index, frame, *here, file=trace, flush=True)
+                    turn |= index == turn_waypoint
                     index += 1
                     last_progress = time.monotonic()
                     best_distance = math.inf
@@ -120,9 +126,9 @@ def play(home, process, route):
                 write_program(home, (), finish="BLOCKED")
                 return
             axes = [move for delta, move in zip((dx, -dx, dy, -dy), MOVES) if delta > max(3, distance * .29)]
-            if tuple(axes) != directions:
+            if tuple(axes) != directions or turn:
                 directions = tuple(axes)
-                write_program(home, directions)
+                write_program(home, directions, turn=turn)
         if process.poll() is None:
             print("Replay time limit reached", index, file=trace, flush=True)
             write_program(home, (), finish="TIMEOUT")
