@@ -25,11 +25,71 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <chrono>
 #include <algorithm>
 
+cvar_t *r_rainLightScene;
+
+#ifdef REND2_SP
+static bool rainLightingStatsEnabled;
+static GLuint rainLightingStatsBuffer;
+
+bool R_ConfigureRainLightingStats()
+{
+	auto *stats = R_Cvar("r_rainLightSceneStats", "0", CVAR_CHEAT | CVAR_LATCH,
+		"Log sampled per-particle light selection in the GL 4.3 weather shaders");
+	R_CvarRange(stats, 0, 1, qtrue);
+	GLint storageBlocks = 0;
+	if (stats->integer && R_HasModernFeatures(MODERN_SSBO))
+		qglGetIntegerv(GL_MAX_GEOMETRY_SHADER_STORAGE_BLOCKS, &storageBlocks);
+	rainLightingStatsEnabled = storageBlocks > 0;
+	return rainLightingStatsEnabled;
+}
+
+static bool RainLightingStatsFrame()
+{
+	return rainLightingStatsEnabled && r_speeds->integer == 100 &&
+		backEnd.viewParms.viewParmType == VPT_MAIN && backEndData->realFrameNumber % 60 == 0;
+}
+
+void RB_RainLightingStats(bool begin, bool splash)
+{
+	if (!RainLightingStatsFrame())
+		return;
+	GLuint stats[5] = {};
+	if (begin)
+	{
+		if (!rainLightingStatsBuffer)
+			qglGenBuffers(1, &rainLightingStatsBuffer);
+		qglBindBuffer(GL_SHADER_STORAGE_BUFFER, rainLightingStatsBuffer);
+		qglBufferData(GL_SHADER_STORAGE_BUFFER, sizeof(stats), stats, GL_STREAM_READ);
+		qglBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, rainLightingStatsBuffer);
+	}
+	else
+	{
+		qglMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+		qglGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(stats), stats);
+		qglBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, 0);
+		ri.Printf(PRINT_ALL, "Rain lighting frame %u %s: particles=%u considered=%u selected=%u localConsidered=%u localSelected=%u\n",
+			backEndData->realFrameNumber, splash ? "splashes" : "streaks",
+			stats[0], stats[1], stats[2], stats[3], stats[4]);
+	}
+}
+#endif
+
 namespace
 {
 	const int CHUNK_COUNT = 9;  // in 3x3 arrangement
 	const float CHUNK_EXTENDS = 2000.f;
 	const float HALF_CHUNK_EXTENDS = CHUNK_EXTENDS * 0.5f;
+	uint32_t weatherCaptureState;
+	bool weatherCaptureSeeded;
+	bool weatherCaptureReset;
+
+	float WeatherRandom(float minimum, float maximum)
+	{
+		if (!weatherCaptureSeeded)
+			return Q_flrand(minimum, maximum);
+		weatherCaptureState = weatherCaptureState * 1664525u + 1013904223u;
+		return minimum + (maximum - minimum) * float(weatherCaptureState >> 8) * (1.0f / 16777216.0f);
+	}
 	const int WEATHER_DYNAMIC_CANDIDATES = 8; // as weather_lighting.glsl
 
 	UniformBlockBinding RB_WeatherLightsBlock()
@@ -47,6 +107,8 @@ namespace
 			RB_ForwardPlusViewEnabled(backEnd.viewParms.currentViewParm))
 		{
 			RB_ForwardPlusBindTextures(samplers);
+			if (r_rainLightScene && r_rainLightScene->integer && tr.ltcShadowArrayImage)
+				samplers.AddStaticImage(tr.ltcShadowArrayImage, TB_LTC_SHADOW);
 		}
 	}
 
@@ -60,11 +122,17 @@ namespace
 
 	void RB_WeatherDynamicUniform(UniformDataWriter& uniforms, bool active)
 	{
+		const bool local = active && r_rainLightScene && r_rainLightScene->integer && tr.ltcShadowArrayImage;
+		float flags = WEATHER_DYNAMIC_CANDIDATES + (local ? 1.0f : 0.0f);
+#ifdef REND2_SP
+		if (active && RainLightingStatsFrame())
+			flags += 2.0f;
+#endif
 		const vec4_t params = {
 			active ? (float)Com_Clampi(0, 2, r_rainDynamicLighting->integer) : 0.0f,
 			(float)Com_Clampi(1, WEATHER_DYNAMIC_CANDIDATES, r_rainDynamicMaxLights->integer),
 			active ? (float)Com_Clampi(0, 3, r_rainDynamicDebug->integer) : 0.0f,
-			(float)WEATHER_DYNAMIC_CANDIDATES
+			flags
 		};
 		uniforms.SetUniformVec4(UNIFORM_RAINDYNAMIC, params);
 	}
@@ -96,19 +164,19 @@ namespace
 	{
 		if (wo->targetVelocityTimeRemaining == 0)
 		{
-			if (Q_flrand(0.f, 1.f) < wo->chanceOfDeadTime)
+			if (WeatherRandom(0.f, 1.f) < wo->chanceOfDeadTime)
 			{
-				wo->targetVelocityTimeRemaining = Q_flrand(wo->deadTimeMinMax[0], wo->deadTimeMinMax[1]);
+				wo->targetVelocityTimeRemaining = WeatherRandom(wo->deadTimeMinMax[0], wo->deadTimeMinMax[1]);
 				VectorSet(wo->targetVelocity, 0.0f, 0.0f, 0.0f);
 			}
 			else
 			{
-				wo->targetVelocityTimeRemaining = Q_flrand(1000.f, 2500.f);
+				wo->targetVelocityTimeRemaining = WeatherRandom(1000.f, 2500.f);
 				VectorSet(
 					wo->targetVelocity,
-					Q_flrand(wo->minVelocity[0], wo->maxVelocity[0]),
-					Q_flrand(wo->minVelocity[1], wo->maxVelocity[1]),
-					Q_flrand(wo->minVelocity[2], wo->maxVelocity[2]));
+					WeatherRandom(wo->minVelocity[0], wo->maxVelocity[0]),
+					WeatherRandom(wo->minVelocity[1], wo->maxVelocity[1]),
+					WeatherRandom(wo->minVelocity[2], wo->maxVelocity[2]));
 			}
 			return;
 		}
@@ -168,12 +236,12 @@ namespace
 		for (size_t i = 0; i < count; ++i)
 		{
 			rainVertex_t& vertex = *(rainVertex_t *)(data.data() + i * stride);
-			vertex.position[0] = Q_flrand(-HALF_CHUNK_EXTENDS, HALF_CHUNK_EXTENDS);
-			vertex.position[1] = Q_flrand(-HALF_CHUNK_EXTENDS, HALF_CHUNK_EXTENDS);
-			vertex.position[2] = Q_flrand(tr.world->bmodels[0].bounds[0][2], tr.world->bmodels[0].bounds[1][2]);
-			vertex.velocity[0] = 0.0f; //Q_flrand(0.0f, 0.0f);
-			vertex.velocity[1] = 0.0f; //Q_flrand(0.0f, 0.0f);
-			vertex.velocity[2] = 0.0f; //Q_flrand(-1.0f, 0.0f);
+			vertex.position[0] = WeatherRandom(-HALF_CHUNK_EXTENDS, HALF_CHUNK_EXTENDS);
+			vertex.position[1] = WeatherRandom(-HALF_CHUNK_EXTENDS, HALF_CHUNK_EXTENDS);
+			vertex.position[2] = WeatherRandom(tr.world->bmodels[0].bounds[0][2], tr.world->bmodels[0].bounds[1][2]);
+			vertex.velocity[0] = 0.0f;
+			vertex.velocity[1] = 0.0f;
+			vertex.velocity[2] = 0.0f;
 			// rainSplashVertex_t::impact stays zero: no splash, may hit
 		}
 		return data;
@@ -752,9 +820,9 @@ namespace
 				std::fabs(envForce[2]));
 		}
 		vec4_t randomOffset = {
-			Q_flrand(-4.0f, 4.0f),
-			Q_flrand(-4.0f, 4.0f),
-			Q_flrand(0.0f, 1.0f),
+			WeatherRandom(-4.0f, 4.0f),
+			WeatherRandom(-4.0f, 4.0f),
+			WeatherRandom(0.0f, 1.0f),
 			tr.world->bmodels[0].bounds[1][2] - backEnd.viewParms.ori.origin[2]
 		};
 		uniformDataWriter.SetUniformVec2(UNIFORM_MAPZEXTENTS, mapZExtents);
@@ -1164,6 +1232,12 @@ void R_InitWeatherForMap()
 void R_InitWeatherSystem()
 {
 	Com_Printf("Initializing weather system\n");
+	weatherCaptureSeeded = weatherCaptureReset = false;
+#ifdef REND2_SP
+	r_rainLightScene = R_Cvar("r_rainLightScene", "0", CVAR_ARCHIVE,
+		"Allow selected, shadowed LightScene fixtures to light existing rain streaks and splashes (Forward+)");
+	R_CvarRange(r_rainLightScene, 0, 1, qtrue);
+#endif
 	tr.weatherSystem =
 		(weatherSystem_t *)R_Malloc(sizeof(*tr.weatherSystem), TAG_R_TERRAIN, qtrue);
 	image_t *profiles = R_FindImageFile("gfx/world/rain_streak_profiles.png", IMGTYPE_COLORALPHA,
@@ -1187,6 +1261,13 @@ void R_InitWeatherSystem()
 
 void R_ShutdownWeatherSystem()
 {
+#ifdef REND2_SP
+	if (rainLightingStatsBuffer)
+	{
+		qglDeleteBuffers(1, &rainLightingStatsBuffer);
+		rainLightingStatsBuffer = 0;
+	}
+#endif
 	if (tr.weatherSystem != nullptr)
 	{
 		Com_Printf("Shutting down weather system\n");
@@ -1309,6 +1390,18 @@ void RE_WorldEffectCommand(const char *command)
 #endif
 		return;
 	}
+
+#ifdef REND2_SP
+	// Set before spawning weather in a capture. Zero restores the normal RNG.
+	if (!Q_stricmp(token, "seed"))
+	{
+		weatherCaptureState = static_cast<uint32_t>(strtoul(COM_ParseExt(&command, qfalse), nullptr, 10));
+		weatherCaptureSeeded = weatherCaptureReset = weatherCaptureState != 0;
+		ri.Printf(PRINT_ALL, "Weather capture seed: %u\n", weatherCaptureState);
+		COM_EndParseSession();
+		return;
+	}
+#endif
 
 	//Die - clean up the whole weather system -rww
 	if (Q_stricmp(token, "die") == 0)
@@ -1931,9 +2024,11 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 				tr.weatherSystem->weatherSlots[weatherType],
 				maxWeatherTypeParticles[weatherType],
 				weatherType == WEATHER_RAIN, impacts);
-		else if (weatherObject->splashCapable && weatherObject->impactLayout != impacts &&
-			weatherObject->vboLastUpdateFrame != backEndData->realFrameNumber)
+		else if (rainSlot && (weatherCaptureReset ||
+			(weatherObject->impactLayout != impacts && weatherObject->vboLastUpdateFrame != backEndData->realFrameNumber)))
 			SwitchRainLayout(*weatherObject, impacts);
+		if (rainSlot)
+			weatherCaptureReset = false;
 		const bool splashLayout = weatherObject->impactLayout;
 
 		if (weatherObject->vboLastUpdateFrame != backEndData->realFrameNumber &&

@@ -21,6 +21,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 #include "tr_local.h"
 #include "tr_fogbeams.h"
+#include "tr_weather.h"
 #include "tr_lightscene_isolate.h"
 #include "fx/ParticleOrder.h"
 #include "tr_allocator.h"
@@ -1635,6 +1636,10 @@ static void RB_DrawItems(
 			 drawItem.program == &tr.weatherSplashShader) ? drawItem.program : nullptr;
 		if (weatherProgram != timedWeatherProgram)
 		{
+#ifdef REND2_SP
+			if (timedWeatherProgram == &tr.weatherShader || timedWeatherProgram == &tr.weatherSplashShader)
+				RB_RainLightingStats(false, timedWeatherProgram == &tr.weatherSplashShader);
+#endif
 			RB_ScreenEndTimer(weatherTimer);
 			if (timedWeatherProgram == &tr.weatherSplashShader)
 				RB_RainSplashQuery(false);
@@ -1646,6 +1651,10 @@ static void RB_DrawItems(
 				RB_ScreenBeginTimer("Weather splashes") : -1;
 			if (weatherProgram == &tr.weatherSplashShader)
 				RB_RainSplashQuery(true);
+#ifdef REND2_SP
+			if (weatherProgram == &tr.weatherShader || weatherProgram == &tr.weatherSplashShader)
+				RB_RainLightingStats(true, weatherProgram == &tr.weatherSplashShader);
+#endif
 			timedWeatherProgram = weatherProgram;
 		}
 
@@ -1780,6 +1789,10 @@ static void RB_DrawItems(
 			GL_SetViewportAndScissor(backEnd.viewParms.viewportX, backEnd.viewParms.viewportY,
 				backEnd.viewParms.viewportWidth, backEnd.viewParms.viewportHeight);
 	}
+#ifdef REND2_SP
+	if (timedWeatherProgram == &tr.weatherShader || timedWeatherProgram == &tr.weatherSplashShader)
+		RB_RainLightingStats(false, timedWeatherProgram == &tr.weatherSplashShader);
+#endif
 	RB_ScreenEndTimer(weatherTimer);
 	RB_ScreenEndTimer(spriteTimer);
 	if (timedWeatherProgram == &tr.weatherSplashShader)

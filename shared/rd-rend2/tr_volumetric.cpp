@@ -45,6 +45,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // legacy fog path.
 
 #include "tr_local.h"
+#include "tr_lightscene_pilot.h"
 #include "tr_lightscene.h"
 #include "tr_fogbeams.h"
 #ifdef REND2_SP
@@ -239,29 +240,13 @@ struct FogHybridCounts
 };
 FogHybridCounts fogHybridCounts;
 constexpr int FogHybridMaxLights = 4;
-struct FogAccentPilot {
-	const char *map, *id;
-	float reach;
-};
-// Deliberately local to the pilot. Reach is in BSP units from the emitter.
-constexpr FogAccentPilot fogAccentPilots[] = {
-	{"academy6", "model-50-0", 224},
-	{"hoth2", "panel-5864-0", 192},
-	{"hoth2", "panel-5904-0", 112},
-	{"hoth3", "bay-ltc-39dc9f4d4f901784", 144},
-	{"t3_stamp", "model-695-0", 224},
-	{"taspir1", "panel-9613-0", 144},
-	{"taspir2", "model-1025-0", 144},
-	{"vjun1", "panel-11199-0", 128},
-	{"vjun3", "panel-8339-4", 192},
-};
 struct FogAccentReport {
-	const FogAccentPilot *pilot;
+	const LightScenePilot *pilot;
 	const char *reason;
 	int gpu;
 	float scale;
 };
-FogAccentReport fogAccentReports[ARRAY_LEN(fogAccentPilots)];
+FogAccentReport fogAccentReports[ARRAY_LEN(lightScenePilots)];
 int numFogAccentReports;
 unsigned fogAccentHistory;
 const char *fogAccentMode;
@@ -367,6 +352,7 @@ void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char
 	ri.Cmd_AddCommand("r_vfogStatus", R_FogMixStatus_f);
 #ifdef REND2_SP
 	BeamRegister(get);
+	R_RegisterFogAtmosphere(get);
 #endif
 }
 
@@ -1227,6 +1213,9 @@ void R_ShutdownVolumetric( void )
 	BeamShutdown();
 #endif
 	if (fogMix) ri.Cmd_RemoveCommand("r_vfogStatus");
+#ifdef REND2_SP
+	R_UnregisterFogAtmosphere();
+#endif
 	R_ClearFogL2(true);
 	R_VolParticleStorageShutdown();
 	R_FogVolumesShutdown();
@@ -1824,7 +1813,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			!accentScene ? "LightScene local publication unavailable" : "map outside pilot";
 	if (accentScene)
 	{
-		for (const auto &pilot : fogAccentPilots)
+		for (const auto &pilot : lightScenePilots)
 			if (accentScene->world.map == pilot.map)
 				fogAccentReports[numFogAccentReports++] = {&pilot, "not evaluated", -1, 0.f};
 		if (numFogAccentReports)
@@ -2483,6 +2472,9 @@ r_vfogLightStats: the froxel light lists of the last main view with lights
 namespace {
 void R_FogMixStatus_f()
 {
+#ifdef REND2_SP
+	R_FogAtmosphereStatus();
+#endif
 	const bool mixed = R_FogMixActive();
 	const bool live = mixed && FogUploadCurrent() && s_vf.frozenBlock.hybridParams[3] > 0.f;
 	const auto &block = s_vf.frozenBlock;
@@ -2622,8 +2614,14 @@ False (and a zero base extinction) when off.
 */
 static float R_VolumetricHeightSetting(int component, const cvar_t *cvar)
 {
+#ifdef REND2_SP
+	float mapValue;
+	if (R_FogAtmosphereHeightSetting(component, &mapValue))
+		return mapValue;
+#else
 	if (tr.world && (tr.world->heightFogSettingsMask & (1 << component)))
 		return tr.world->heightFogSettings[component];
+#endif
 	if (component == 0 && !Q_stricmp(cvar->string, "auto"))
 		return tr.world ? tr.world->heightFogAutoBase : 0.0f;
 	return cvar->value;
@@ -2713,11 +2711,19 @@ static void R_VolumetricFogPrint( void )
 	ri.Printf(PRINT_ALL, "  opaque  %g\n", R_VolumetricHeightSetting(1, r_volumetricFogHeightOpaqueDistance));
 	ri.Printf(PRINT_ALL, "  falloff %g\n", R_VolumetricHeightSetting(2, r_volumetricFogHeightFalloff));
 	ri.Printf(PRINT_ALL, "  color   %s\n", r_volumetricFogHeightColor->string);
-	ri.Printf(PRINT_ALL, "  base    %g (%s)\n", R_VolumetricHeightSetting(0, r_volumetricFogHeightBase),
-		tr.world && (tr.world->heightFogSettingsMask & 1) ? "env.json" : r_volumetricFogHeightBase->string);
+	const char *baseSource = r_volumetricFogHeightBase->string;
+#ifdef REND2_SP
+	float mapBase;
+	R_FogAtmosphereHeightSetting(0, &mapBase, &baseSource);
+#else
+	if (tr.world && (tr.world->heightFogSettingsMask & 1)) baseSource = "env.json";
+#endif
+	ri.Printf(PRINT_ALL, "  base    %g (%s)\n", R_VolumetricHeightSetting(0, r_volumetricFogHeightBase), baseSource);
 	ri.Printf(PRINT_ALL, "  top     %g\n", R_VolumetricHeightSetting(3, r_volumetricFogHeightTopHeight));
+#ifndef REND2_SP
 	if (tr.world && tr.world->heightFogSettingsMask)
 		ri.Printf(PRINT_ALL, "  env.json HeightFog overrides the corresponding cvars\n");
+#endif
 	ri.Printf(PRINT_ALL, "  max     %g\n", r_volumetricFogHeightMaxDensity->value);
 
 	if ( r_volumetricFog->integer != 2 || !s_vf.resources )
@@ -3316,6 +3322,9 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		return probeInput < 0 || probeInput == input ? R_FogMixGain(input) : 0.f;
 	};
 	unsigned int mediumKey = R_VolumetricMediumKey(refdef, rainActive);
+#ifdef REND2_SP
+	mediumKey = R_FogAtmosphereHistory(mediumKey);
+#endif
 	if (mixed)
 	{
 		auto mix = [&](unsigned value) { mediumKey = (mediumKey ^ value) * 16777619u; };
@@ -3741,7 +3750,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// transparent surfaces without a BSP fog (a water surface) look the volume up
 	s_vf.frameHeightFog = (qboolean)(heightFogOn || numLocalVolumes > 0 || numParticles > 0 || numLiquids > 0);
 
-	block.localClusters[3] = fogMixCounts[FogInputModelBeams].uploaded > 0 ? 1.f : 0.f;
+	// Use the spare analytic-tail component; 27Z owns the local cluster parameters.
+	block.tailFogs[2] = fogMixCounts[FogInputModelBeams].uploaded > 0 ? 1 : 0;
 	s_vf.frozenBlock = block;
 	tr.volumetricFogUboOffset = RB_AppendConstantsData(frame, &block, sizeof(block));
 }
