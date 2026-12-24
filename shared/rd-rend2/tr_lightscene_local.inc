@@ -3,6 +3,14 @@
 static LightScene::View s_localScene;
 static LightScene::FogAccentLibrary localFogAccents;
 static std::string localFogAccentStatus;
+static LightScene::FixtureLibrary localRainFixtures;
+static std::string localRainFixtureStatus;
+
+static void LoadLocalRainFixtures()
+{
+	if (s_localScene && r_rainLightSceneLibrary && r_rainLightSceneLibrary->integer && localRainFixtureStatus.empty())
+		localRainFixtures = R_ReadRainFixtureLibrary(*s_localScene, localRainFixtureStatus);
+}
 
 static void LoadLocalFogAccents()
 {
@@ -138,6 +146,8 @@ void ResetLocalLights()
 	s_localScene.reset();
 	localFogAccents = {};
 	localFogAccentStatus.clear();
+	localRainFixtures = {};
+	localRainFixtureStatus.clear();
 	localPoints.clear();
 	localVisible.clear();
 	localVisibility.clear();
@@ -346,6 +356,17 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 	}
 }
 } // namespace
+
+const LightScene::FixtureLibrary *R_LocalRainFixtureLibrary(const LightScene::View &scene)
+{
+	return scene && scene == s_localScene ? &localRainFixtures : nullptr;
+}
+
+const char *R_LocalRainFixtureStatus(const LightScene::View &scene, int sourceIndex)
+{
+	return scene && scene == s_localScene && sourceIndex >= 0 && size_t(sourceIndex) < localVisibility.size() ?
+		localVisibility[sourceIndex] : "local LightScene unavailable";
+}
 
 const LightScene::FogAccentLibrary *R_LocalFogAccentLibrary(const LightScene::View &scene, const char **status)
 {

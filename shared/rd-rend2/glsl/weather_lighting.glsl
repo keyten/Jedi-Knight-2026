@@ -64,6 +64,11 @@ layout(std430, binding = 0) buffer RainLightingStats
 	uint rainSelected;
 	uint rainLocalConsidered;
 	uint rainLocalSelected;
+	uint rainBackFace;
+	uint rainOutOfReach;
+	uint rainBelowThreshold;
+	uint rainShadowRejected;
+	uint rainFixtureHits[256]; // MAX_RENDER_DLIGHTS
 };
 #endif
 
@@ -186,40 +191,69 @@ float WeatherRectShadow(vec3 ray, float farPlane, int cube)
 }
 
 vec3 WeatherEvaluateLocalRect(vec3 position, vec3 viewDirection, vec3 normal, float surfaceResponse, int base,
-	vec4 t0, vec3 radiance, vec4 t2, float minimumImportance,
-	out float importance, out vec3 direction)
+	vec4 t0, vec3 radiance, vec4 t2, vec3 rainParams, float minimumImportance,
+	out float importance, out vec3 direction
+#ifdef USE_RAIN_LIGHTING_STATS
+	, inout uvec4 rejected
+#endif
+	)
 {
 	importance = 0.0;
 	direction = vec3(0.0);
+	vec3 delta = position - t0.xyz;
+	float centerDistanceSq = dot(delta, delta);
+	// The emitter's half diagonal plus reach encloses its entire influence.
+	// Library lights outside that sphere need no basis or shadow fetches.
+	if (rainParams.z > 0.0 && centerDistanceSq > rainParams.z)
+	{
+#ifdef USE_RAIN_LIGHTING_STATS
+		++rejected.y;
+#endif
+		return vec3(0.0);
+	}
 	vec4 right = texelFetch(u_FPlusLights, base + 3);
 	vec4 up = texelFetch(u_FPlusLights, base + 4);
-	vec3 delta = position - t0.xyz;
 	float side = dot(delta, cross(right.xyz, up.xyz));
 	if (side <= 0.0)
+	{
+#ifdef USE_RAIN_LIGHTING_STATS
+		++rejected.x;
+#endif
 		return vec3(0.0);
+	}
 	vec2 local = vec2(dot(delta, right.xyz), dot(delta, up.xyz));
 	vec2 closest = clamp(local, -t2.zw, t2.zw);
 	vec3 ray = right.xyz * closest.x + up.xyz * closest.y - delta;
 	float distanceSq = dot(ray, ray);
-	float rangeSq = distanceSq / max(t0.w * t0.w, 1e-4);
+	float rangeSq = distanceSq / max(rainParams.x * rainParams.x, 1e-4);
 	if (rangeSq >= 1.0)
+	{
+#ifdef USE_RAIN_LIGHTING_STATS
+		++rejected.y;
+#endif
 		return vec3(0.0);
+	}
 
 	// Projected rectangle area over distance squared approximates its solid angle.
 	// The denominator keeps the short-distance value bounded. Area and distance
 	// have the same world-unit scale; the uploaded linear RGB is already radiance.
 	float area = 4.0 * t2.z * t2.w;
-	float d2 = max(dot(delta, delta), 1e-4);
+	float d2 = max(centerDistanceSq, 1e-4);
 	float solidAngle = (side * inversesqrt(d2)) * area / (d2 + area / (2.0 * M_PI));
 	float rangeFade = 1.0 - rangeSq * rangeSq;
 	direction = ray * inversesqrt(max(distanceSq, 1.0));
 	float incidence = mix(0.55 + 0.45 * abs(dot(direction, viewDirection)),
 		0.25 + 0.75 * max(dot(normal, direction), 0.0), surfaceResponse);
-	vec3 contribution = radiance * (solidAngle * rangeFade * rangeFade * incidence / (4.0 * M_PI));
+	vec3 contribution = radiance * (solidAngle * rangeFade * rangeFade * incidence * rainParams.y / (4.0 * M_PI));
 	const float minimumVisible = 1.0 / 8192.0;
 	float upperBound = WeatherLuminance(contribution);
 	if (upperBound < minimumVisible || upperBound <= minimumImportance)
+	{
+#ifdef USE_RAIN_LIGHTING_STATS
+		++rejected.z;
+#endif
 		return vec3(0.0);
+	}
 
 	vec3 rightTap = right.xyz * (WeatherGauss * t2.z);
 	vec3 upTap = up.xyz * (WeatherGauss * t2.w);
@@ -240,6 +274,9 @@ vec3 WeatherEvaluateLocalRect(vec3 position, vec3 viewDirection, vec3 normal, fl
 	importance = upperBound * visibility;
 	if (importance < minimumVisible)
 	{
+#ifdef USE_RAIN_LIGHTING_STATS
+		++rejected.w;
+#endif
 		importance = 0.0;
 		return vec3(0.0);
 	}
@@ -248,9 +285,9 @@ vec3 WeatherEvaluateLocalRect(vec3 position, vec3 viewDirection, vec3 normal, fl
 #endif
 
 vec3 WeatherEvaluateFPlus(vec3 position, vec3 viewDirection, vec3 normal, float surfaceResponse,
-	int lightIndex, float minimumImportance, out float importance, out vec3 direction
+	int lightIndex, int rainFlags, float minimumImportance, out float importance, out vec3 direction
 #ifdef USE_RAIN_LIGHTING_STATS
-	, out bool localCandidate
+	, out bool localCandidate, inout uvec4 rejected
 #endif
 	)
 {
@@ -265,14 +302,22 @@ vec3 WeatherEvaluateFPlus(vec3 position, vec3 viewDirection, vec3 normal, float 
 	if (t1.w == 0.0 ? t2.w < -1.5 : (int(t2.y) & 2048) != 0)
 	{
 #ifdef USE_RAIN_LIGHTSCENE
-		if ((int(u_RainDynamic.w) & 1) != 0 &&
+		if ((rainFlags & 1) != 0 &&
 			t1.w == WEATHER_FPLUS_TYPE_RECT && (int(t2.y) & WEATHER_LIGHTSCENE_RECT) != 0)
 		{
 #ifdef USE_RAIN_LIGHTING_STATS
 			localCandidate = true;
 #endif
+			vec4 t0 = texelFetch(u_FPlusLights, base);
+			int rainBase = rainFlags >> 2;
+			vec3 rainParams = rainBase > 0 ? texelFetch(u_FPlusLights, rainBase + lightIndex).xyz :
+				vec3(t0.w, 1.0, 0.0);
 			return WeatherEvaluateLocalRect(position, viewDirection, normal, surfaceResponse,
-				base, texelFetch(u_FPlusLights, base), t1.rgb, t2, minimumImportance, importance, direction);
+				base, t0, t1.rgb, t2, rainParams, minimumImportance, importance, direction
+#ifdef USE_RAIN_LIGHTING_STATS
+				, rejected
+#endif
+				);
 		}
 #endif
 		importance = 0.0;
@@ -333,10 +378,12 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 	result.primaryDirection = vec3(0.0);
 	result.primaryImportance = 0.0;
 	int mode = int(u_RainDynamic.x + 0.5);
+	int rainFlags = int(u_RainDynamic.w);
 #ifdef USE_RAIN_LIGHTING_STATS
-	bool measure = (int(u_RainDynamic.w) & 2) != 0;
+	bool measure = (rainFlags & 2) != 0;
+	uvec4 rejected = uvec4(0u);
 	int considered = 0, locals = 0, selectedLocals = 0;
-	bool bestLocal = false;
+	int bestLocal = -1;
 	if (measure)
 		atomicAdd(rainParticles, 1u);
 #endif
@@ -345,7 +392,7 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 
 	bool fplus = u_FPlusParams2.z > 0.0;
 	ivec2 list = fplus ? WeatherFPlusList(position) : ivec2(0, u_NumLights);
-	int candidates = min(min(list.y, int(u_RainDynamic.w + 0.5)), WEATHER_MAX_CANDIDATES);
+	int candidates = min(list.y, WEATHER_MAX_CANDIDATES);
 	if (candidates == 0)
 		return result;
 	vec3 viewDirection = normalize(position - u_ViewOrigin);
@@ -365,9 +412,9 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 #endif
 		if (fplus)
 			contribution = WeatherEvaluateFPlus(position, viewDirection, normal, surfaceResponse,
-				lightIndex, mode == 1 ? result.primaryImportance : 0.0, importance, direction
+				lightIndex, rainFlags, mode == 1 ? result.primaryImportance : 0.0, importance, direction
 #ifdef USE_RAIN_LIGHTING_STATS
-				, localCandidate
+				, localCandidate, rejected
 #endif
 				);
 		else
@@ -384,7 +431,7 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 			result.primaryDirection = direction;
 			best = contribution;
 #ifdef USE_RAIN_LIGHTING_STATS
-			bestLocal = localCandidate;
+			bestLocal = localCandidate ? lightIndex : -1;
 #endif
 		}
 		if (mode == 2)
@@ -392,7 +439,11 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 			result.light += contribution;
 			result.selected += 1.0;
 #ifdef USE_RAIN_LIGHTING_STATS
-			selectedLocals += localCandidate ? 1 : 0;
+			if (measure && localCandidate)
+			{
+				++selectedLocals;
+				atomicAdd(rainFixtureHits[lightIndex], 1u);
+			}
 #endif
 		}
 	}
@@ -401,7 +452,11 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 		result.light = best;
 		result.selected = 1.0;
 #ifdef USE_RAIN_LIGHTING_STATS
-		selectedLocals = bestLocal ? 1 : 0;
+		if (measure && bestLocal >= 0)
+		{
+			selectedLocals = 1;
+			atomicAdd(rainFixtureHits[bestLocal], 1u);
+		}
 #endif
 	}
 #ifdef USE_RAIN_LIGHTING_STATS
@@ -411,6 +466,10 @@ WeatherDynamicResult WeatherDynamicLight(vec3 position, vec3 normal, float surfa
 		atomicAdd(rainSelected, uint(result.selected));
 		atomicAdd(rainLocalConsidered, uint(locals));
 		atomicAdd(rainLocalSelected, uint(selectedLocals));
+		if (rejected.x > 0u) atomicAdd(rainBackFace, rejected.x);
+		if (rejected.y > 0u) atomicAdd(rainOutOfReach, rejected.y);
+		if (rejected.z > 0u) atomicAdd(rainBelowThreshold, rejected.z);
+		if (rejected.w > 0u) atomicAdd(rainShadowRejected, rejected.w);
 	}
 #endif
 	return result;

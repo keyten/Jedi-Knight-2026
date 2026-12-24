@@ -24,6 +24,9 @@ void R_LightSceneFinish(LightScene::Attempt);
 const LightScene::Source *R_LocalFogSource(const LightScene::View &scene, const dlight_t &light);
 extern cvar_t *r_vfogAccentLibrary;
 LightScene::FogAccentLibrary R_ReadFogAccentLibrary(const LightScene::Snapshot &, std::string &status);
+LightScene::FixtureLibrary R_ReadRainFixtureLibrary(const LightScene::Snapshot &, std::string &status);
+const LightScene::FixtureLibrary *R_LocalRainFixtureLibrary(const LightScene::View &);
+const char *R_LocalRainFixtureStatus(const LightScene::View &, int sourceIndex);
 const LightScene::FogAccentLibrary *R_LocalFogAccentLibrary(const LightScene::View &, const char **status);
 
 struct FogEmitterIdentity {

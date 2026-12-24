@@ -70,6 +70,10 @@ def sequence(args, name, _):
 
     fills = (0,) if args.baseline else (0, 1)
     if name == 'taspir2':
+        if args.quick:
+            for fill in fills:
+                commands += sample(name, f'C-sparse-fill{fill}', SPARSE, settings(fill))
+            return commands + ['r_vfogLightVerify', 'wait 12']
         for fill in fills:
             for tag, kwargs in (
                 ('B-dry', dict(mode=0)), ('C-sparse', {}),
@@ -114,10 +118,13 @@ def main():
     for field in ('main', 'renderer', 'output'):
         parser.add_argument(field, type=Path)
     parser.add_argument('--maps', nargs='+', choices=VIEWS, default=list(VIEWS))
+    parser.add_argument('--engine', type=Path, help='SP executable paired with the renderer')
+    parser.add_argument('--beam-lenses', type=Path, help='optional 27K2 Wedge lens package')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--baseline', action='store_true')
     mode.add_argument('--perf', action='store_true')
     mode.add_argument('--dense', action='store_true')
+    mode.add_argument('--quick', action='store_true')
     parser.add_argument('--rgb', action='store_true')
     parser.add_argument('--frames', type=int, default=96)
     parser.add_argument('--size', nargs=2, type=int, default=(768, 432))
@@ -136,11 +143,15 @@ def main():
     def prepare(home):
         for pack in PACKS:
             shutil.copyfile(args.main / pack, home / Path(pack).name)
+        if args.beam_lenses:
+            shutil.copyfile(args.beam_lenses, home / args.beam_lenses.name)
 
     markers = [b'r_vfogBeamStatus']
     if not args.baseline:
         markers.append(b'r_vfogModelBeamDustFill')
-    fog.runner.run(args, sequence, markers, prepare_home=prepare, seed_overrides={
+    engine = args.engine or args.renderer.with_name('openjk_sp.x86_64.exe')
+    fog.runner.run(args, sequence, markers, prepare_home=prepare,
+                   engine_override=engine if args.engine or engine.is_file() else None, seed_overrides={
         'r_vfogAccentLibrary': 1, 'r_vfogMix': 1, 'r_lightSceneFogScaleEnable': 1,
         'r_volumetricFogDlightShadows': 1, 'r_bloom': 1, 'r_volumetricFog': 2,
         'r_volumetricFogRGBExtinction': int(args.rgb),

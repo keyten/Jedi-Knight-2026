@@ -19,13 +19,14 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 */
 
 #include "tr_weather.h"
+#include "tr_lightscene.h"
 #include <utility>
 #include <vector>
 #include <cmath>
 #include <chrono>
 #include <algorithm>
 
-cvar_t *r_rainLightScene;
+cvar_t *r_rainLightScene, *r_rainLightSceneLibrary;
 
 #ifdef REND2_SP
 static bool rainLightingStatsEnabled;
@@ -53,7 +54,8 @@ void RB_RainLightingStats(bool begin, bool splash)
 {
 	if (!RainLightingStatsFrame())
 		return;
-	GLuint stats[5] = {};
+	constexpr int fixtureHitsOffset = 9;
+	GLuint stats[fixtureHitsOffset + MAX_RENDER_DLIGHTS] = {};
 	if (begin)
 	{
 		if (!rainLightingStatsBuffer)
@@ -67,12 +69,36 @@ void RB_RainLightingStats(bool begin, bool splash)
 		qglMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
 		qglGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(stats), stats);
 		qglBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, 0);
-		ri.Printf(PRINT_ALL, "Rain lighting frame %u %s: particles=%u considered=%u selected=%u localConsidered=%u localSelected=%u\n",
+		ri.Printf(PRINT_ALL, "Rain lighting frame %u %s: particles=%u considered=%u selected=%u localConsidered=%u localSelected=%u backFace=%u outOfReach=%u belowThreshold=%u shadowRejected=%u\n",
 			backEndData->realFrameNumber, splash ? "splashes" : "streaks",
-			stats[0], stats[1], stats[2], stats[3], stats[4]);
+			stats[0], stats[1], stats[2], stats[3], stats[4], stats[5], stats[6], stats[7], stats[8]);
+		if (stats[4])
+		{
+			const auto scene = R_LightSceneSnapshot();
+			const int count = Q_min(backEnd.refdef.num_dlights, MAX_RENDER_DLIGHTS);
+			for (int i = 0; i < count; ++i)
+			{
+				const GLuint hits = stats[fixtureHitsOffset + i];
+				if (!hits)
+					continue;
+				const auto *source = R_LocalFogSource(scene, backEnd.refdef.dlights[i]);
+				ri.Printf(PRINT_ALL, "Rain fixture hits frame %u %s: %s selected=%u\n",
+					backEndData->realFrameNumber, splash ? "splashes" : "streaks",
+					source ? source->id.c_str() : "(source unavailable)", hits);
+			}
+		}
 	}
 }
 #endif
+
+bool R_RainLightingStatsEnabled()
+{
+#ifdef REND2_SP
+	return rainLightingStatsEnabled;
+#else
+	return false;
+#endif
+}
 
 namespace
 {
@@ -107,7 +133,7 @@ namespace
 			RB_ForwardPlusViewEnabled(backEnd.viewParms.currentViewParm))
 		{
 			RB_ForwardPlusBindTextures(samplers);
-			if (r_rainLightScene && r_rainLightScene->integer && tr.ltcShadowArrayImage)
+			if (RB_ForwardPlusRainParams(backEnd.viewParms.currentViewParm) >= 0 && tr.ltcShadowArrayImage)
 				samplers.AddStaticImage(tr.ltcShadowArrayImage, TB_LTC_SHADOW);
 		}
 	}
@@ -122,17 +148,18 @@ namespace
 
 	void RB_WeatherDynamicUniform(UniformDataWriter& uniforms, bool active)
 	{
-		const bool local = active && r_rainLightScene && r_rainLightScene->integer && tr.ltcShadowArrayImage;
-		float flags = WEATHER_DYNAMIC_CANDIDATES + (local ? 1.0f : 0.0f);
+		const int rainParams = active ? RB_ForwardPlusRainParams(backEnd.viewParms.currentViewParm) : -1;
+		// Low bits mark local lighting and stats. The remaining bits hold the library texel base.
+		int flags = rainParams >= 0 ? 1 + rainParams * 4 : 0;
 #ifdef REND2_SP
 		if (active && RainLightingStatsFrame())
-			flags += 2.0f;
+			flags |= 2;
 #endif
 		const vec4_t params = {
 			active ? (float)Com_Clampi(0, 2, r_rainDynamicLighting->integer) : 0.0f,
 			(float)Com_Clampi(1, WEATHER_DYNAMIC_CANDIDATES, r_rainDynamicMaxLights->integer),
 			active ? (float)Com_Clampi(0, 3, r_rainDynamicDebug->integer) : 0.0f,
-			flags
+			float(flags)
 		};
 		uniforms.SetUniformVec4(UNIFORM_RAINDYNAMIC, params);
 	}
@@ -1237,6 +1264,9 @@ void R_InitWeatherSystem()
 	r_rainLightScene = R_Cvar("r_rainLightScene", "0", CVAR_ARCHIVE,
 		"Allow selected, shadowed LightScene fixtures to light existing rain streaks and splashes (Forward+)");
 	R_CvarRange(r_rainLightScene, 0, 1, qtrue);
+	r_rainLightSceneLibrary = R_Cvar("r_rainLightSceneLibrary", "0", CVAR_ARCHIVE,
+		"Use the experimental per-map LightScene rain fixture library instead of the pilot");
+	R_CvarRange(r_rainLightSceneLibrary, 0, 1, qtrue);
 #endif
 	tr.weatherSystem =
 		(weatherSystem_t *)R_Malloc(sizeof(*tr.weatherSystem), TAG_R_TERRAIN, qtrue);
