@@ -1244,7 +1244,8 @@ float BeamShadowDepth(int base, ivec2 coord)
 }
 
 void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, float radius,
-	vec3 center, float extinction, inout vec3 light0, inout vec3 light1, inout vec3 light2, inout vec4 dust)
+	vec3 center, float extinction, float sampleExtinction, bool fillDust,
+	inout vec3 light0, inout vec3 light1, inout vec3 light2, inout vec4 dust)
 {
 	float edge = 1e20;
 	for (int face = 0; face < 8; ++face)
@@ -1288,6 +1289,13 @@ void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, f
 	edge = min(edge, exact);
 	float t = nearD / max(nearD + farD, 1e-4);
 	vec4 nearRim = texelFetch(u_FPlusLights, base + 10);
+	bool lightMedium = extinction > (fillDust ? 0.0 : 1e-6);
+	// Ambient lighting uses the froxel center. Dust goes into the jittered
+	// medium and its extinction must be budgeted against that same sample.
+	float missing = fillDust ? max(nearRim.w - sampleExtinction, 0.0) :
+		(lightMedium ? 0.0 : nearRim.w);
+	if (!lightMedium && missing <= 0.0)
+		return;
 	vec4 nearU = texelFetch(u_FPlusLights, base + 11);
 	vec4 nearV = texelFetch(u_FPlusLights, base + 12);
 	vec4 farRim = texelFetch(u_FPlusLights, base + 13);
@@ -1316,21 +1324,23 @@ void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, f
 	float geometric = area > 0.0 ? min(0.5, area / (4.0 * M_PI * d2)) :
 		(unit * unit / max(d2, farRim.w * farRim.w));
 	vec3 radiance = color * mask * geometric;
-	vec4 phase = FroxelPhases(g, dot(ray * inversesqrt(d2), viewDir));
-	if (extinction > 1e-6)
+	float cosTheta = dot(ray * inversesqrt(d2), viewDir);
+	if (lightMedium)
 	{
-		light0 += radiance * phase.x;
-		light1 += radiance * phase.y;
-		light2 += radiance * phase.z;
+		light0 += radiance * FroxelPhase(g.x, cosTheta);
+		light1 += radiance * FroxelPhase(g.y, cosTheta);
+		light2 += radiance * FroxelPhase(g.z, cosTheta);
 	}
-	else
+	if (missing > 0.0)
 	{
-		dust.rgb += radiance * (0.65 * phase.w * nearRim.w);
-		dust.a = max(dust.a, nearRim.w * mask);
+		dust.rgb += radiance * (0.65 * FroxelPhase(g.w, cosTheta) * missing);
+		// Overlapping beams light the same dust. Count its extinction once.
+		dust.a = max(dust.a, missing * mask);
 	}
 }
 
 void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in float jitter, in vec2 msMedium,
+	in float sampleExtinction,
 	in bool suppressStatic, in bool includeAccents, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal,
 	out vec4 beamDust)
 {
@@ -1375,7 +1385,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		if (beam)
 		{
 			ModelBeam(int(physical.x), p, viewDir, g, colorLayer.rgb, originRadius.xyz,
-				radius, spot.xyz, msMedium.x, light0, light1, light2, beamDust);
+				radius, spot.xyz, msMedium.x, sampleExtinction, physical.y > 0.5, light0, light1, light2, beamDust);
 			continue;
 		}
 		if (includeAccents && msMedium.x <= 0.0)
@@ -2061,7 +2071,8 @@ void main()
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 		vec2 msMedium = vec2(mediumCenter.extinction,
 			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12));
-		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, l2Active && !mixed, true, dynamic0, dynamic1, dynamic2,
+		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium,
+			medium.extinction, l2Active && !mixed, true, dynamic0, dynamic1, dynamic2,
 			dynamicGlobal, beamDust);
 		dynamic0 *= u_FroxelLightParams.z;
 		dynamic1 *= u_FroxelLightParams.z;
@@ -2095,7 +2106,7 @@ void main()
 			vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 			vec3 unused0, unused1, unused2;
 			vec4 unusedDust;
-			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), false, false,
+			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), 0.0, false, false,
 				unused0, unused1, unused2, particleDynamic, unusedDust);
 			particleDynamic *= u_FroxelLightParams.z;
 		}

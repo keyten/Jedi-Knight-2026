@@ -61,7 +61,7 @@ struct BeamBrush {
 	uint64_t revision;
 };
 
-cvar_t *beamDust, *beamHideOnly;
+cvar_t *beamDust, *beamDustFill, *beamHideOnly;
 bool beamLibraryRead;
 const char *beamLibraryStatus = "not loaded";
 std::map<std::string, BeamAsset> beamAssets;
@@ -895,6 +895,8 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 			unsigned(choice.shape->surface + 1) * 31337u) * 16777619u;
 	beamHistory = (beamHistory ^ unsigned(beamDust->modificationCount) ^
 		unsigned(beamHideOnly->modificationCount) * 31337u) * 16777619u;
+	if (beamDust->value > 0.f && beamDustFill->integer)
+		beamHistory = (beamHistory ^ 1u) * 16777619u;
 	beamMsec = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - start).count();
 }
@@ -916,7 +918,8 @@ int BeamPackLights(vec4_t *data, froxelLightRange_t *ranges, FogLightSource *sou
 			32768.f * (FogInputModelBeams + 1) - 1.f);
 		VectorSet4(record[2], choice.hull.center[0], choice.hull.center[1], choice.hull.center[2], 0.f);
 		VectorSet4(record[3], 0.f, 0.f, 0.f, BeamTag);
-		VectorClear4(record[4]);
+		// x is the shape offset, patched by BeamPackShapes.
+		VectorSet4(record[4], 0.f, beamDust->value > 0.f && beamDustFill->integer ? 1.f : 0.f, 0.f, 0.f);
 		ranges[i] = beamRanges[i];
 		ranges[i].light = int(i);
 		sources[i] = FogAuthored;
@@ -962,6 +965,9 @@ void BeamRegister(cvar_t *(*get)(const char *, const char *, int, const char *))
 {
 	beamDust = get("r_vfogModelBeamDust", "0", CVAR_ARCHIVE, "Local beam dust extinction per world unit (SP, 0 off)");
 	R_CvarRange(beamDust, 0.f, .01f, qfalse);
+	beamDustFill = get("r_vfogModelBeamDustFill", "0", CVAR_ARCHIVE,
+		"Blend local beam dust into sparse fog (SP, 0 legacy, 1 fill missing extinction)");
+	R_CvarRange(beamDustFill, 0, 1, qtrue);
 	beamHideOnly = get("r_vfogModelBeamHideOnly", "0", CVAR_CHEAT,
 		"Diagnostic: hide eligible beam shells without injecting their replacement");
 	R_CvarRange(beamHideOnly, 0, 1, qtrue);
