@@ -24,11 +24,20 @@ static void FogRequire(bool valid, const char *field)
 		throw std::runtime_error(field);
 }
 
-static bool FogNumber(const char *text, float lo, float hi, float &value)
+static bool FogNumber(const char *text, float lo, float hi, double &value)
 {
 	char *end;
 	const double parsed = strtod(text, &end);
 	if (end == text || *end || !(parsed >= lo && parsed <= hi))
+		return false;
+	value = parsed;
+	return true;
+}
+
+static bool FogNumber(const char *text, float lo, float hi, float &value)
+{
+	double parsed;
+	if (!FogNumber(text, lo, hi, parsed))
 		return false;
 	value = float(parsed);
 	return true;
@@ -61,10 +70,10 @@ public:
 		return true;
 	}
 
-	float number(const char *v, const char *key, float lo, float hi) const
+	double number(const char *v, const char *key, float lo, float hi) const
 	{
 		char text[64];
-		float result;
+		double result;
 		FogRequire(v && JSON_ValueGetType(v, end) == JSONTYPE_VALUE &&
 			JSON_ValueGetString(v, end, text, sizeof(text)) < sizeof(text) &&
 			FogNumber(text, lo, hi, result), key);
@@ -191,11 +200,33 @@ static void FogCheckAdd(const FogAtmosphereZone &zone)
 		"add needs positive Opaque or explicit emission");
 }
 
+static std::vector<int> FogReadBspShaftSurfaces(const FogJson &json, const char *obj,
+	FogShaftGroup &group, const world_t *world)
+{
+	FogRequire(json.string(obj, "material", group.material) && group.material[0], "material");
+	std::vector<int> indices;
+	for (const char *item : json.array(obj, "surfaces", 1024, false))
+	{
+		const double value = json.number(item, "surface", 0, world->numWorldSurfaces - 1);
+		FogRequire(floor(value) == value, "surface index");
+		const auto &surface = world->surfaces[int(value)];
+		FogRequire(surface.shader && surface.data && *surface.data == SF_FACE &&
+			!Q_stricmp(surface.shader->name, group.material) && surface.shader->sort > SS_OPAQUE,
+			"surface material or type");
+		indices.push_back(int(value));
+	}
+	std::sort(indices.begin(), indices.end());
+	FogRequire(!indices.empty() && std::adjacent_find(indices.begin(), indices.end()) == indices.end(),
+		"empty surface list or duplicate surface");
+	return indices;
+}
+
 void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 {
 	// The main world can reuse its address across map loads.
 	s_fv.numPrevious = 0;
 	fogBoundsId[0] = '\0';
+	std::fill_n(fogShaftFrame, MAX_FOG_SHAFT_GROUPS + 1, FogShaftFrame{});
 	char path[MAX_QPATH];
 	FogMapPath(*world, path);
 	void *buffer = nullptr;
@@ -208,11 +239,12 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 		const char *root = static_cast<const char *>(buffer);
 		const FogJson json(root + len);
 		json.object(root, "root");
-		float version;
-		FogRequire(json.scalar(root, "version", 1, 1, version), "version");
+		const double version = json.number(json.field(root, "version"), "version", 1, 2);
+		FogRequire(version == 1 || version == 2, "version");
 		char map[MAX_QPATH];
 		FogRequire(json.string(root, "map", map) && !strcmp(map, world->baseName), "map mismatch");
 		FogAtmosphere parsed = {};
+		parsed.version = int(version);
 		FogRequire(json.string(root, "bspSha256", parsed.bspHash) && strlen(parsed.bspHash) == 64, "bspSha256");
 		if (*knownHash)
 			FogRequire(!strcmp(parsed.bspHash, knownHash), "BSP hash mismatch");
@@ -242,6 +274,43 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 			profile.data = obj;
 			profiles.push_back(profile);
 		}
+
+		std::vector<int> groupSurfaces[MAX_FOG_SHAFT_GROUPS];
+		const auto *legacyGroup = json.field(root, "BspShafts");
+		const auto *newGroups = json.field(root, "BspShaftGroups");
+		FogRequire(!(version == 1 ? newGroups : legacyGroup), "BSP shaft groups require version 2");
+		auto readGroup = [&](const char *obj, const char *legacyId) {
+			auto &group = parsed.shaftGroups[parsed.shaftGroupCount];
+			if (legacyId)
+				Q_strncpyz(group.id, legacyId, sizeof(group.id));
+			else
+				FogRequire(json.string(obj, "id", group.id) && FogIdValid(group.id), "BspShaftGroups id");
+
+			try
+			{
+				auto indices = FogReadBspShaftSurfaces(json, obj, group, world);
+				for (int i = 0; i < parsed.shaftGroupCount; ++i)
+				{
+					FogRequire(strcmp(parsed.shaftGroups[i].id, group.id) != 0, "duplicate group id");
+					const auto &other = groupSurfaces[i];
+					for (int index : indices)
+						FogRequire(!std::binary_search(other.begin(), other.end(), index), "surface shared by groups");
+				}
+				groupSurfaces[parsed.shaftGroupCount++] = std::move(indices);
+			}
+			catch (const std::exception &e)
+			{
+				throw std::runtime_error(std::string("BSP shaft group ") + group.id + ": " + e.what());
+			}
+		};
+		if (legacyGroup)
+		{
+			json.object(legacyGroup, "BspShafts");
+			readGroup(legacyGroup, "legacy");
+		}
+		if (newGroups)
+			for (const char *obj : json.array(root, "BspShaftGroups", MAX_FOG_SHAFT_GROUPS))
+				readGroup(obj, nullptr);
 
 		std::vector<FogAtmosphereZone> zones;
 		int shaftVectors = 0;
@@ -308,8 +377,20 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 			FogReadAppearance(json, obj, zone);
 			FogCheckAdd(zone);
 			shaftVectors += FogReadShaft(json, obj, zone);
-			parsed.shaftCount += zone.shaft.count > 0;
-			FogRequire(shaftVectors <= MAX_FOG_SHAFT_VECTORS, "Shaft vector budget");
+			FogRequire(version == 2 || shaftVectors <= MAX_FOG_SHAFT_VECTORS, "Shaft vector budget");
+			char groupId[48];
+			if (json.string(obj, "shaftGroup", groupId))
+			{
+				FogRequire(version == 2 && zone.shaft.count, "shaftGroup requires a version 2 Shaft");
+				for (int i = 0; i < parsed.shaftGroupCount; ++i)
+					if (!strcmp(groupId, parsed.shaftGroups[i].id))
+						zone.shaft.group = i + 1;
+				FogRequire(zone.shaft.group != 0, "unknown shaftGroup");
+			}
+			else if (legacyGroup && zone.shaft.count)
+				zone.shaft.group = 1;
+			if (zone.shaft.group)
+				++parsed.shaftGroups[zone.shaft.group - 1].hullCount;
 
 			unsigned key = 2166136261u;
 			for (const char *s = zone.id; *s; ++s) key = (key ^ byte(*s)) * 16777619u;
@@ -318,33 +399,22 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 				FogRequire(zone.volume.id != other.volume.id, "duplicate or colliding zone id");
 			zones.push_back(zone);
 		}
-		if (const char *group = json.field(root, "BspShafts"))
+		for (int i = 0; i < parsed.shaftGroupCount; ++i)
 		{
-			json.object(group, "BspShafts");
-			FogRequire(parsed.shaftCount > 0 && json.string(group, "material", parsed.shaftMaterial) &&
-				parsed.shaftMaterial[0], "BspShafts material or zones");
-			std::vector<int> indices;
-			for (const char *item : json.array(group, "surfaces", 1024, false))
-			{
-				const float value = json.number(item, "BspShafts surface", 0, world->numWorldSurfaces - 1);
-				FogRequire(floorf(value) == value, "BspShafts surface index");
-				const auto &surface = world->surfaces[int(value)];
-				FogRequire(surface.shader && surface.data && *surface.data == SF_FACE &&
-					!Q_stricmp(surface.shader->name, parsed.shaftMaterial) &&
-					surface.shader->sort > SS_OPAQUE, "BspShafts surface material or type");
-				indices.push_back(int(value));
-			}
-			std::sort(indices.begin(), indices.end());
-			FogRequire(!indices.empty() && std::adjacent_find(indices.begin(), indices.end()) == indices.end(),
-				"BspShafts surface list");
-			parsed.shaftSurfaceCount = int(indices.size());
+			const auto &group = parsed.shaftGroups[i];
+			FogRequire(group.hullCount > 0, va("BSP shaft group %s has no zones", group.id));
+		}
+		for (int i = 0; i < parsed.shaftGroupCount; ++i)
+		{
+			auto &group = parsed.shaftGroups[i];
+			const auto &indices = groupSurfaces[i];
+			group.surfaceCount = int(indices.size());
 			int *surfaces = static_cast<int *>(Hunk_Alloc(indices.size() * sizeof(int), h_low));
 			std::copy(indices.begin(), indices.end(), surfaces);
-			parsed.shaftSurfaces = surfaces;
-			// At most one merged identity per original face. Both identities are
-			// kept because a face can still be used via an unmerged leaf.
-			parsed.shaftDraws = static_cast<const surfaceType_t **>(
-				Hunk_Alloc(2 * indices.size() * sizeof(*parsed.shaftDraws), h_low));
+			group.surfaces = surfaces;
+			// Keep both the original identity and any identity produced by leaf merging.
+			group.draws = static_cast<const surfaceType_t **>(
+				Hunk_Alloc(2 * indices.size() * sizeof(*group.draws), h_low));
 		}
 		parsed.count = int(zones.size());
 		if (parsed.count)
@@ -363,37 +433,54 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 	ri.FS_FreeFile(buffer);
 }
 
-bool R_FogAtmosphereBspSurface(const world_t *world, int index)
+int R_FogAtmosphereBspGroup(const world_t *world, int index)
 {
 	const auto *map = world->fogAtmosphere;
-	return map && map->shaftSurfaceCount &&
-		std::binary_search(map->shaftSurfaces, map->shaftSurfaces + map->shaftSurfaceCount, index);
+	if (map)
+		for (int i = 0; i < map->shaftGroupCount; ++i)
+		{
+			const auto &group = map->shaftGroups[i];
+			if (std::binary_search(group.surfaces, group.surfaces + group.surfaceCount, index))
+				return i + 1;
+		}
+	return 0;
 }
 
 void R_FogAtmosphereAddMergedShaftSurface(world_t *world, int source, const surfaceType_t *surface)
 {
-	if (R_FogAtmosphereBspSurface(world, source))
+	if (const int index = R_FogAtmosphereBspGroup(world, source))
 	{
-		auto &map = *world->fogAtmosphere;
-		map.shaftDraws[map.shaftDrawCount++] = surface;
+		auto &group = world->fogAtmosphere->shaftGroups[index - 1];
+		group.draws[group.drawCount++] = surface;
 	}
 }
 
 void R_FogAtmosphereFinalizeShaftSurfaces(world_t *world)
 {
 	auto *map = world->fogAtmosphere;
-	if (!map || !map->shaftSurfaceCount) return;
-	for (int i = 0; i < map->shaftSurfaceCount; ++i)
-		map->shaftDraws[map->shaftDrawCount++] = world->surfaces[map->shaftSurfaces[i]].data;
-	std::sort(map->shaftDraws, map->shaftDraws + map->shaftDrawCount, std::less<const surfaceType_t *>());
+	if (!map) return;
+	for (int i = 0; i < map->shaftGroupCount; ++i)
+	{
+		auto &group = map->shaftGroups[i];
+		for (int j = 0; j < group.surfaceCount; ++j)
+			group.draws[group.drawCount++] = world->surfaces[group.surfaces[j]].data;
+		std::sort(group.draws, group.draws + group.drawCount, std::less<const surfaceType_t *>());
+	}
 }
 
-bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader)
+bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader, unsigned admitted)
 {
 	const auto *map = R_ActiveFogAtmosphere();
-	return map && map->shaftDrawCount && !Q_stricmp(shader->name, map->shaftMaterial) &&
-		std::binary_search(map->shaftDraws, map->shaftDraws + map->shaftDrawCount,
-			surface, std::less<const surfaceType_t *>());
+	if (map)
+		for (int i = 0; i < map->shaftGroupCount && admitted; ++i, admitted >>= 1)
+		{
+			const auto &group = map->shaftGroups[i];
+			if ((admitted & 1u) && !Q_stricmp(shader->name, group.material) &&
+				std::binary_search(group.draws, group.draws + group.drawCount,
+					surface, std::less<const surfaceType_t *>()))
+				return true;
+		}
+	return false;
 }
 
 bool R_FogAtmosphereHeightSetting(int component, float *value, const char **source)
@@ -468,10 +555,22 @@ void R_FogAtmosphereStatus()
 		tr.world->baseName, path, tr.world->fogAtmosphere ? "verified" : "absent-or-invalid", R_FogMapMode(),
 		map ? map->count : 0, R_FogArtGain(fogArtDensity), R_FogArtGain(fogArtScatter));
 	if (!map) return;
-	if (map->shaftSurfaceCount)
-		ri.Printf(PRINT_ALL, "Fog BSP shafts: hulls=%d faces=%d drawIdentities=%d replace=%d admitted=%d\n",
-			map->shaftCount, map->shaftSurfaceCount, map->shaftDrawCount,
-			fogReplaceBspBeams->integer, RB_FogAtmosphereShaftsAdmitted());
+	const unsigned admitted = RB_FogAtmosphereShaftsAdmitted();
+	const char *reasons[] = { "no froxel build", "replacement disabled", "view or debug mode",
+		"missing or disabled emission", "outside working range", "outside view", "volume slots",
+		"shaft vector budget", "cluster upload unavailable", "ready" };
+	for (int i = 0; i < map->shaftGroupCount; ++i)
+	{
+		const auto &group = map->shaftGroups[i];
+		const auto &frame = fogShaftFrame[i + 1];
+		const bool ready = (admitted & (1u << i)) != 0;
+		const auto reason = !fogReplaceBspBeams->integer ? FogShaftAdmission::Disabled :
+			!ready && (frame.reason == FogShaftAdmission::Ready ||
+				backEndData->realFrameNumber - s_fv.statFrame > 1) ? FogShaftAdmission::Unchecked : frame.reason;
+		ri.Printf(PRINT_ALL, "Fog BSP shafts: group=%s material=%s hulls=%d faces=%d drawIdentities=%d replace=%d admitted=%d visible=%d vectors=%d reason=%s\n",
+			group.id, group.material, group.hullCount, group.surfaceCount, group.drawCount,
+			fogReplaceBspBeams->integer, ready, frame.visible, frame.vectors, reasons[int(reason)]);
+	}
 	ri.Printf(PRINT_ALL, "Fog atmosphere cost: add=%d grade=%d zoneClusterRefs=%d maskBytes=%d localBuildMs=%.4f dropped=%d\n",
 		s_fv.statArtAdd, s_fv.statArtGrade, s_fv.statArtRefs, s_fv.statArtMaskBytes,
 		s_fv.statArtBuildMsec, s_fv.statDropped);
@@ -539,7 +638,7 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 {
 	std::ostringstream json;
 	json.imbue(std::locale::classic());
-	json << std::setprecision(9) << "{\n  \"version\": 1,\n  \"map\": \"" << world.baseName <<
+	json << std::setprecision(9) << "{\n  \"version\": " << map.version << ",\n  \"map\": \"" << world.baseName <<
 		"\",\n  \"bspSha256\": \"" << map.bspHash << '"';
 	if (map.heightMask)
 	{
@@ -554,12 +653,22 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 			}
 		json << '}';
 	}
-	if (map.shaftSurfaceCount)
+	if (map.shaftGroupCount)
 	{
-		json << ",\n  \"BspShafts\": {\"material\": \"" << map.shaftMaterial << "\", \"surfaces\": [";
-		for (int i = 0; i < map.shaftSurfaceCount; ++i)
-			json << (i ? ", " : "") << map.shaftSurfaces[i];
-		json << "]}";
+		json << (map.version == 1 ? ",\n  \"BspShafts\": " : ",\n  \"BspShaftGroups\": [");
+		for (int i = 0; i < map.shaftGroupCount; ++i)
+		{
+			const auto &group = map.shaftGroups[i];
+			json << (i ? ", {" : "{");
+			if (map.version == 2)
+				json << "\"id\": \"" << group.id << "\", ";
+			json << "\"material\": \"" << group.material << "\", \"surfaces\": [";
+			for (int j = 0; j < group.surfaceCount; ++j)
+				json << (j ? ", " : "") << group.surfaces[j];
+			json << "]}";
+		}
+		if (map.version == 2)
+			json << ']';
 	}
 	json << ",\n  \"zones\": [";
 	auto vector = [&](const char *key, const vec3_t v) {
@@ -577,6 +686,8 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 		vector("Angles", z.angles);
 		if (z.shaft.count)
 		{
+			if (map.version == 2 && z.shaft.group)
+				json << ", \"shaftGroup\": \"" << map.shaftGroups[z.shaft.group - 1].id << '"';
 			auto vec4 = [&](const vec4_t value) {
 				json << '[' << value[0] << ", " << value[1] << ", " << value[2] << ", " << value[3] << ']';
 			};
