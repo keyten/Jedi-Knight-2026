@@ -1183,6 +1183,9 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 	}
 
 	std::stable_sort(beamCandidates.begin(), beamCandidates.end(), [](const BeamChoice &a, const BeamChoice &b) {
+		// Keep the legacy 27K selection when optional lenses compete for the same budget.
+		if (!!a.lens != !!b.lens)
+			return !a.lens;
 		if (a.score != b.score)
 			return a.score > b.score;
 		return std::make_pair(a.entity, a.shape->surface) < std::make_pair(b.entity, b.shape->surface);
