@@ -57,20 +57,22 @@ struct Snapshot {
 };
 
 using View = std::shared_ptr<const Snapshot>;
-struct FogAccent {
+struct FixtureEntry {
 	std::string id;
 	float weight = 0, reach = 0;
 	int source = -1;
 	const char *rejection = nullptr;
 };
 
-struct FogAccentLibrary {
-	std::vector<FogAccent> entries;
+struct FixtureLibrary {
+	std::vector<FixtureEntry> entries;
 	std::vector<int> bySource;
 };
 
-constexpr int MaxFogAccentBytes = 2 * 1024 * 1024;
+using FogAccentLibrary = FixtureLibrary;
+constexpr int MaxFixtureLibraryBytes = 2 * 1024 * 1024;
 FogAccentLibrary DecodeFogAccents(const Snapshot &, const char *, size_t);
+FixtureLibrary DecodeRainFixtures(const Snapshot &, const char *, size_t);
 
 using CookieHash = std::function<std::string(const std::string &)>;
 std::string Hash(const void *bytes, size_t size);
