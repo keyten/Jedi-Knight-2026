@@ -114,7 +114,7 @@ def sequence(_, name, _game):
     if args.guards and name == "academy1":
         commands += ["set sv_cheats 1", "r_vfogMapMode 1", "r_vfogArtDensity 1", "r_vfogReplaceBspBeams 1",
                      "r_drawfog 1", "r_volumetricEmission 1", *fog.camera(views[name]["cross"])]
-        commands += ["r_fogvol add box size 400 400 400 opaque 1000000 noise 0 at eye"] * 64
+        commands += ["r_fogvol add box size 400 400 400 opaque 1000000 noise 0 at -1656 -1056 784"] * 64
         commands += ["wait 16", "echo 27K5 BUDGET", "r_vfogStatus", "r_fogvol list",
                      "screenshot_tga academy1-budget", "wait 8", "r_fogvol clear", "wait 16",
                      "echo 27K5 BUDGET_RECOVERED", "r_vfogStatus",
