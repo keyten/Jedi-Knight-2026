@@ -17,6 +17,9 @@ parser.add_argument("label")
 parser.add_argument("--renderer", type=Path, required=True)
 parser.add_argument("--maps", nargs="+")
 parser.add_argument("--replace", action="store_true")
+parser.add_argument("--guards", action="store_true",
+                    help="Stress the fog budget on Academy1 and check other maps with replacement on")
+parser.add_argument("--cache", type=Path, default=ROOT / "build/beam27k3/final-sp/home/base/glslcache")
 parser.add_argument("--probe", action="store_true")
 parser.add_argument("--extended", action="store_true")
 parser.add_argument("--motion", action="store_true",
@@ -30,6 +33,8 @@ parser.add_argument("--engine", type=Path,
                     default=ROOT / "build/beam27k4/msvc/Release/openjk_sp.x86_64.exe")
 parser.add_argument("--pack", type=Path, default=ROOT / "build/air6/air-27z-v5.pk3")
 args = parser.parse_args()
+if args.probe and args.replace:
+    parser.error("--probe and --replace are separate replays")
 if args.renderer.name != "rdsp-rend2_x86_64.dll":
     parser.error("--renderer must point to a DLL named rdsp-rend2_x86_64.dll")
 views = json.loads((ROOT / "build/air6/shafts/views.json").read_bytes())
@@ -88,6 +93,8 @@ def sequence(_, name, _game):
             cases += [("density0", 1, 0, 0), ("repeat", 0, 0, 1)]
         if args.replace:
             cases += [("replace", 1, 0, 1)]
+            if name not in views:
+                cases = [("zones", 1, 0, 1), ("replace", 1, 0, 1)]
             if tag == "cross":
                 cases += [("zero-gain", 1, 0, 0), ("emission-off", 1, 0, 1),
                           ("fog-off", 1, 0, 1), ("fallback-mode0", 0, 0, 1)]
@@ -104,10 +111,20 @@ def sequence(_, name, _game):
             commands += [f"r_vfogMapMode {zones}", f"r_vfogArtDensity {strength}",
                          "r_volumetricFogReset 1", "wait 12", *fog.camera(pose), "wait 2",
                          f"echo 27K5 {shot}", "r_vfogStatus", f"screenshot_tga {shot}", "wait 8"]
+    if args.guards and name == "academy1":
+        commands += ["set sv_cheats 1", "r_vfogMapMode 1", "r_vfogArtDensity 1", "r_vfogReplaceBspBeams 1",
+                     "r_drawfog 1", "r_volumetricEmission 1", *fog.camera(views[name]["cross"])]
+        commands += ["r_fogvol add box size 400 400 400 opaque 1000000 noise 0 at eye"] * 64
+        commands += ["wait 16", "echo 27K5 BUDGET", "r_vfogStatus", "r_fogvol list",
+                     "screenshot_tga academy1-budget", "wait 8", "r_fogvol clear", "wait 16",
+                     "echo 27K5 BUDGET_RECOVERED", "r_vfogStatus",
+                     "screenshot_tga academy1-budget-recovered", "wait 8",
+                     "r_drawfog 0", "wait 10", "echo 27K5 NO_FROXELS", "r_vfogStatus",
+                     "screenshot_tga academy1-no-froxels", "wait 8", "r_drawfog 1"]
     return commands + ["r_vfogLightVerify", "wait 10", "fixedtime 16"]
 
 options = SimpleNamespace(main=ROOT, output=OUT / args.label, maps=maps, renderer=args.renderer,
-    cache=ROOT / "build/beam27k3/final-sp/home/base/glslcache",
+    cache=args.cache,
     seed=ROOT / "build/od25/finalbody/profile.json", mode="perf" if args.perf else "visual",
     profile="rc", force_height=False, force_sun=args.sun, warmup=80,
     frames=90 if args.perf else 0, paired=args.perf, fx=False, repeats=1,

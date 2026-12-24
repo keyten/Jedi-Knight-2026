@@ -471,7 +471,7 @@ void R_FogAtmosphereStatus()
 	if (map->shaftSurfaceCount)
 		ri.Printf(PRINT_ALL, "Fog BSP shafts: hulls=%d faces=%d drawIdentities=%d replace=%d admitted=%d\n",
 			map->shaftCount, map->shaftSurfaceCount, map->shaftDrawCount,
-			fogReplaceBspBeams->integer, s_fv.statShaftGroupReady);
+			fogReplaceBspBeams->integer, RB_FogAtmosphereShaftsAdmitted());
 	ri.Printf(PRINT_ALL, "Fog atmosphere cost: add=%d grade=%d zoneClusterRefs=%d maskBytes=%d localBuildMs=%.4f dropped=%d\n",
 		s_fv.statArtAdd, s_fv.statArtGrade, s_fv.statArtRefs, s_fv.statArtMaskBytes,
 		s_fv.statArtBuildMsec, s_fv.statDropped);

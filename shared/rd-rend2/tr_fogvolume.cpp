@@ -64,6 +64,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <stdexcept>
 
 std::vector<char> R_LightSceneReadBsp(const char *name);
+bool RB_FogAtmosphereShaftsAdmitted();
 
 constexpr unsigned FOGVOLUME_ID_ATMOSPHERE = 0x50000000u;
 constexpr int MAX_ATMOSPHERE_ZONES = 64;
@@ -220,7 +221,6 @@ static struct
 	byte statPool[FROXEL_LOCAL_POOL];
 	unsigned int statKeys[MAX_GPU_FOG_VOLUMES];
 #ifdef REND2_SP
-	bool statShaftGroupReady;
 	int statArtAdd, statArtGrade, statArtRefs, statArtMaskBytes;
 	double statArtBuildMsec;
 #endif
@@ -685,7 +685,6 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	const auto atmosphereStart = zoneCount ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 	s_fv.statArtAdd = s_fv.statArtGrade = s_fv.statArtRefs = s_fv.statArtMaskBytes = 0;
 	s_fv.statArtBuildMsec = 0.0;
-	s_fv.statShaftGroupReady = false;
 #else
 	const int zoneCount = 0;
 	const float emissionScale = r_pbrPhysical->integer ? r_pbrLegacyReference->value : 1.0f;
@@ -1056,7 +1055,6 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		R_FogVolumesUploadClusters();
 #ifdef REND2_SP
 	shaftGroupReady = shaftGroupReady && s_fvc.buffers[s_fvc.slot] && s_fvc.images[s_fvc.slot].texnum;
-	s_fv.statShaftGroupReady = shaftGroupReady;
 	if (zoneCount)
 	{
 		s_fv.statArtMaskBytes = numUploaded ? int(s_fvc.masks.size() * sizeof(uint32_t)) : 0;

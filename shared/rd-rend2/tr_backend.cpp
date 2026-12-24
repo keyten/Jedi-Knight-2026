@@ -2122,7 +2122,7 @@ static void RB_SubmitDrawSurfs(
 		if (beamView && RB_FogBeamHide(drawSurf->surface, shader, entityNum))
 			continue;
 #ifdef REND2_SP
-		if (shaftView && entityNum == REFENTITYNUM_WORLD &&
+		if (shaftView && entityNum == REFENTITYNUM_WORLD && shader->sort > SS_OPAQUE &&
 			R_FogAtmosphereIsShaftSurface(drawSurf->surface, shader))
 			continue;
 #endif

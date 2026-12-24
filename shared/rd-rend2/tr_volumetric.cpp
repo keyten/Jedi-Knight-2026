@@ -4746,9 +4746,14 @@ qboolean RB_VolumetricCompositeActive( void )
 }
 
 #ifdef REND2_SP
+bool RB_FogAtmosphereShaftsAdmitted()
+{
+	return s_vf.shaftGroupReady && s_vf.built && !s_vf.frozen;
+}
+
 bool RB_FogAtmosphereShaftsActive()
 {
-	return s_vf.shaftGroupReady && s_vf.built && !s_vf.frozen && RB_VolumetricCompositeActive();
+	return RB_FogAtmosphereShaftsAdmitted() && RB_VolumetricCompositeActive();
 }
 #endif
 
