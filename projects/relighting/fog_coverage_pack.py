@@ -256,8 +256,9 @@ def replace_inline_models(doc, bsp):
                if shaders[faces[i][0]] == material and faces[i][2] == (2 if patch else 1)}
         if not ids:
             raise ValueError(f"{doc['map']} *{model}: empty surface binding")
+        density = .00016 if name == "hanger-beams" else .00052
         doc["profiles"].append(dict(id=name, Opaque=0, Noise=0, Softness=.46,
-                                    Emissive=color, EmissiveDensity=.00052))
+                                    Emissive=color, EmissiveDensity=density))
         hulls = []
         if patch:
             for index in sorted(ids):

@@ -598,14 +598,14 @@ void R_FogAtmosphereStatus()
 	const auto &admitted = RB_FogAtmosphereShaftsAdmitted();
 	const char *reasons[] = { "no froxel build", "replacement disabled", "view or debug mode",
 		"missing or disabled emission", "outside working range", "outside view", "volume slots",
-		"shaft vector budget", "cluster upload unavailable", "ready", "entity missing or ambiguous" };
+		"shaft vector budget", "cluster upload unavailable", "ready", "entity missing or ambiguous", "material remapped" };
 	for (int i = 0; i < map->shaftGroupCount; ++i)
 	{
 		const auto &group = map->shaftGroups[i];
 		const auto &frame = fogShaftFrame[i + 1];
 		const bool ready = admitted.test(i);
 		const auto reason = !fogReplaceBspBeams->integer ? FogShaftAdmission::Disabled :
-			!ready && (frame.reason == FogShaftAdmission::Ready ||
+			!ready && (frame.reason == FogShaftAdmission::Ready || frame.reason == FogShaftAdmission::Disabled ||
 				backEndData->realFrameNumber - s_fv.statFrame > 1) ? FogShaftAdmission::Unchecked : frame.reason;
 		ri.Printf(PRINT_ALL, "Fog BSP shafts: group=%s material=%s hulls=%d faces=%d drawIdentities=%d replace=%d admitted=%d visible=%d vectors=%d reason=%s\n",
 			group.id, group.material, group.hullCount, group.surfaceCount, group.drawCount + group.surfaceCount,

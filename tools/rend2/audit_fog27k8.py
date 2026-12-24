@@ -1,5 +1,6 @@
 """Reproduce 27K8 screenshots and paired GPU timing in isolated hidden SP."""
 import argparse
+import json
 from math import cos, radians, sin
 from pathlib import Path
 import shutil
@@ -26,6 +27,8 @@ def main():
     parser.add_argument("--pose", nargs=5, type=float)
     parser.add_argument("--groups", type=int, choices=(31, 32, 33), default=33)
     parser.add_argument("--far", type=int, default=4096)
+    parser.add_argument("--curve-lod", type=int, help="override r_lodCurveError for patch comparison")
+    parser.add_argument("--save-reload", action="store_true", help="save and reload after the entity sequence")
     parser.add_argument("--size", nargs=2, type=int, default=(768, 432))
     opts = parser.parse_args()
     if opts.mode in ("hash", "vectors", "slots", "boundary") and not opts.pack:
@@ -41,13 +44,12 @@ def main():
         runner.POSES[level] = next(iter(views[level].values()))
 
     def prepare(home):
-        import json
         for relative in ("build/hoth3-atmos/fog-accents-v2.pk3", "build/fog-families/beam-shapes.pk3"):
             source = ROOT / relative
             shutil.copyfile(source, home / source.name)
         if opts.mode != "missing":
             shutil.copyfile(AIR11 / "air-27z-v10.pk3", home / "air-27z-v10.pk3")
-        if not opts.pack:
+        if not opts.pack or opts.mode in ("missing", "baseline"):
             return
         with ZipFile(opts.pack) as pack, ZipFile(home / "zz-air-27k8.pk3", "x") as out:
             for member in pack.namelist():
@@ -79,11 +81,14 @@ def main():
                 out.writestr(member, json.dumps(doc, separators=(",", ":")))
 
     def sequence(_, level, _game):
-        commands = ["developer 1", "fixedtime 100", "exitview", "wait 210", "fixedtime 16",
+        commands = ["developer 1", "god", "notarget", "fixedtime 100", "exitview", "wait 210", "fixedtime 1", "timescale 1",
                     "r_volumetricFogTemporal 0", "r_volumetricFogHybrid 0", "r_volumetricFogL2 0",
                     "r_vfogAccentLibrary 1", "r_vfogArtScatter 1", "r_vfogArtDensity 1",
                     "r_vfogShaftIntegration 1", "r_vfogShaftClusterCull 1", "r_vfogMapMode 1"]
+        if opts.curve_lod is not None:
+            commands += [f"r_lodCurveError {opts.curve_lod}"]
         if opts.mode == "perf":
+            commands += ["fixedtime 16"]
             commands += runner.settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
             pose = runner.POSES[level]
             for index, enabled in enumerate((0, 1, 1, 0, 1, 0, 0, 1)):
@@ -101,11 +106,15 @@ def main():
             for target in targets[level]:
                 commands += shot(level, f"{target}-first", pose, [f"use {target}", "wait 30"])
                 commands += shot(level, f"{target}-second", pose, [f"use {target}", "wait 30"])
+            if opts.save_reload:
+                slot = f"coverage-{level}"
+                commands += ["exitview", "wait 25", f"save {slot}", "wait 42", f"load {slot}", "wait 240"]
+                commands += shot(level, "reloaded", pose)
             return commands
         if opts.mode == "motion":
             x, y, z, yaw, pitch = runner.POSES[level]
             angle = radians(yaw)
-            commands += ["r_volumetricFogTemporal 1"]
+            commands += ["fixedtime 16", "r_volumetricFogTemporal 1"]
             for enabled in (0, 1):
                 commands += [f"r_vfogReplaceBspBeams {enabled}", "r_volumetricFogReset 1"]
                 steps = [*range(17), *range(15, -1, -1)]
@@ -127,7 +136,10 @@ def main():
                            timeout=2100, commit="27K8", mode="perf" if opts.mode == "perf" else "visual",
                            profile="rc", force_height=False, force_sun=False, warmup=80, frames=96,
                            paired=True, fx=False, repeats=1)
-    runner.run(args, sequence, (b"r_vfogReplaceBspBeams",), minimum_free=200 * 1024**2,
+    def replay(*values):
+        return [command for command in sequence(*values) if command != "developer 0"]
+
+    runner.run(args, replay, (b"r_vfogReplaceBspBeams",), minimum_free=200 * 1024**2,
                prepare_home=prepare, engine_override=ROOT / "build/campaign19/sp/main/openjk_sp.x86_64.exe",
                seed_overrides=dict(r_vfogMix=1, r_lightSceneFogScaleEnable=1, r_bloom=1,
                                    r_depthPrepass=1, r_volumetricFog=2, r_mergeLeafSurfaces=1,

@@ -125,7 +125,7 @@ struct FogAtmosphere
 
 enum class FogShaftAdmission
 {
-	Unchecked, Disabled, View, Emission, Range, Invisible, Slots, Vectors, Cluster, Ready, Entity
+	Unchecked, Disabled, View, Emission, Range, Invisible, Slots, Vectors, Cluster, Ready, Entity, Material
 };
 
 struct FogShaftFrame
@@ -902,7 +902,9 @@ static int FogShaftEntity(const trRefdef_t &refdef, const viewParms_t &view, con
 		const auto *model = R_GetModelByHandle(ent.e.hModel);
 		if (!model || model->type != MOD_BRUSH || model->data.bmodel != expected)
 			continue;
-		if (found >= 0 || ent.e.nonNormalizedAxes || ent.e.customShader || ent.e.customSkin)
+		const int entityEffects = RF_FORCE_ENT_ALPHA | RF_RGB_TINT | RF_ALPHA_FADE | RF_DISTORTION | RF_DEPTHHACK;
+		if (found >= 0 || ent.e.nonNormalizedAxes || ent.e.customShader || ent.e.customSkin ||
+			(ent.e.renderfx & entityEffects))
 			return -1;
 		for (int a = 0; a < 3; ++a)
 		{
@@ -1328,7 +1330,15 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 				auto &group = fogShaftFrame[groupIndex];
 				if (group.reason == FogShaftAdmission::Unchecked)
 				{
-					if (group.visible > freeSlots)
+					const auto &binding = atmosphere->shaftGroups[groupIndex - 1];
+					const bool remapped = streamedShafts && std::any_of(binding.surfaces,
+						binding.surfaces + binding.surfaceCount, [](int surface) {
+							const auto *shader = tr.world->surfaces[surface].shader;
+							return shader->remappedShader && shader->remappedShader != shader;
+						});
+					if (remapped)
+						group.reason = FogShaftAdmission::Material;
+					else if (group.visible > freeSlots)
 						group.reason = FogShaftAdmission::Slots;
 					else if (group.vectors > MAX_FOG_SHAFT_VECTORS - vectors)
 						group.reason = FogShaftAdmission::Vectors;
