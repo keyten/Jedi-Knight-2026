@@ -3,9 +3,10 @@
 namespace {
 constexpr int BeamLimit = 12;
 constexpr int BeamShadowSize = 8;
+constexpr int BeamShadowTexels = BeamShadowSize * BeamShadowSize / 4;
 constexpr int BeamPlanes = 10;
 constexpr int BeamFaces = 12;
-constexpr int BeamTetrahedra = BeamPlanes + 6 + BeamShadowSize * BeamShadowSize / 4;
+constexpr int BeamTetrahedra = BeamPlanes + 6 + BeamShadowTexels;
 constexpr int BeamTexels = BeamTetrahedra + BeamFaces * 3;
 constexpr float BeamTag = -8192.f;
 constexpr int WedgeFirstShell = 94, WedgeLensCount = 12;
@@ -13,6 +14,8 @@ constexpr char BeamLensMissing[] = "lens package missing";
 constexpr char WedgeLensShader[] = "models/map_objects/taspir/lamp_bulb";
 using BeamPoint = std::array<float, 3>;
 using BeamPlane = std::array<float, 4>;
+using BeamRayDepths = std::array<float, BeamShadowSize * BeamShadowSize>;
+using BeamShadowMask = std::array<BeamPlane, BeamShadowTexels>;
 
 struct BeamShape {
 	int surface;
@@ -78,7 +81,7 @@ struct BeamChoice {
 };
 struct BeamShadow {
 	std::array<BeamPlane, 6> rim;
-	std::array<BeamPlane, BeamShadowSize * BeamShadowSize / 4> depth;
+	BeamShadowMask mask{};
 	uint64_t occluders = 0;
 	float start = 0.f, mountExit = 0.f;
 	int mountBrush = -1;
@@ -851,20 +854,21 @@ int BeamMountBrush(const BeamChoice &choice, const trRefdef_t *refdef, const Lig
 	return -1;
 }
 
-using BeamDepths = decltype(BeamShadow::depth);
-
-bool BeamUsable(const BeamDepths &depths, float start)
+bool BeamBuildShadowMask(const BeamRayDepths &depths, float threshold, BeamShadowMask &mask)
 {
-	auto depth = [&](int x, int y) {
-		const int i = y * BeamShadowSize + x;
-		return depths[i/4][i%4];
-	};
+	// Store the minimum at the upper-left ray's index. The shader addresses
+	// the 7x7 footprints with the original eight-sample row stride.
+	bool visible = false;
 	for (int y = 0; y + 1 < BeamShadowSize; ++y)
 		for (int x = 0; x + 1 < BeamShadowSize; ++x)
-			if (Q_min(Q_min(depth(x, y), depth(x+1, y)),
-				Q_min(depth(x, y+1), depth(x+1, y+1))) > Q_max(.05f, start))
-				return true;
-	return false;
+		{
+			const int i = y * BeamShadowSize + x;
+			const float blocked = Q_min(Q_min(depths[i], depths[i + 1]),
+				Q_min(depths[i + BeamShadowSize], depths[i + BeamShadowSize + 1]));
+			mask[i / 4][i % 4] = blocked;
+			visible |= blocked > threshold;
+		}
+	return visible;
 }
 
 void BeamCountRay(BeamRayStats &stats, const trace_t &trace, float depth, float threshold = .05f)
@@ -878,7 +882,7 @@ void BeamTryMountExit(BeamShadow &shadow, const BeamPlane *rim)
 {
 	if (shadow.mountBrush < 0 || shadow.visible || shadow.original.startSolid != BeamShadowSize * BeamShadowSize)
 		return;
-	BeamDepths corrected;
+	BeamRayDepths corrected;
 	BeamRayStats stats{};
 	float exit = 0.f, firstHit = 1.f;
 	for (int y = 0; y < BeamShadowSize; ++y)
@@ -897,7 +901,7 @@ void BeamTryMountExit(BeamShadow &shadow, const BeamPlane *rim)
 			if (trace.startsolid)
 				return;
 			const int i = y * BeamShadowSize + x;
-			corrected[i/4][i%4] = trace.fraction;
+			corrected[i] = trace.fraction;
 			BeamCountRay(stats, trace, trace.fraction);
 			exit = Q_max(exit, rayExit);
 			firstHit = Q_min(firstHit, trace.fraction);
@@ -909,8 +913,7 @@ void BeamTryMountExit(BeamShadow &shadow, const BeamPlane *rim)
 	shadow.mountResult = "cleared verified mount";
 	shadow.mountExit = exit;
 	shadow.visibleStats = stats;
-	shadow.depth = corrected;
-	shadow.visible = BeamUsable(shadow.depth, exit);
+	shadow.visible = BeamBuildShadowMask(corrected, Q_max(.05f, exit), shadow.mask);
 }
 
 bool BeamVisibility(BeamChoice &choice, int mountBrush, BeamReport &report)
@@ -953,7 +956,7 @@ bool BeamVisibility(BeamChoice &choice, int mountBrush, BeamReport &report)
 		shadow.mountExit = 0.f;
 		shadow.mountResult = nullptr;
 		shadow.original = {};
-		shadow.visible = false;
+		BeamRayDepths depths;
 		for (int y = 0; y < BeamShadowSize; ++y)
 			for (int x = 0; x < BeamShadowSize; ++x)
 			{
@@ -974,17 +977,10 @@ bool BeamVisibility(BeamChoice &choice, int mountBrush, BeamReport &report)
 						CONTENTS_SOLID, G2_NOCOLLIDE, 0);
 				const int i = y * BeamShadowSize + x;
 				const float limit = trace.startsolid ? 0.f : fraction + (1.f - fraction) * trace.fraction;
-				shadow.depth[i/4][i%4] = limit;
+				depths[i] = limit;
 				BeamCountRay(shadow.original, trace, limit, threshold);
-				// The shader takes the minimum of the four surrounding rays.
-				if (limit > threshold && x > 0 && y > 0)
-				{
-					const int neighbors[] = {i - 1, i - BeamShadowSize, i - BeamShadowSize - 1};
-					shadow.visible |= std::all_of(std::begin(neighbors), std::end(neighbors), [&](int sample) {
-						return shadow.depth[sample / 4][sample % 4] > threshold;
-					});
-				}
 			}
+		shadow.visible = BeamBuildShadowMask(depths, threshold, shadow.mask);
 		shadow.visibleStats = shadow.original;
 		BeamTryMountExit(shadow, rim);
 	}
@@ -1004,7 +1000,7 @@ bool BeamVisibility(BeamChoice &choice, int mountBrush, BeamReport &report)
 	if (shadow.visible)
 	{
 		choice.shadowStart = Q_max(choice.shadowStart, shadow.mountExit);
-		std::copy(shadow.depth.begin(), shadow.depth.end(), choice.hull.texels.begin() + BeamPlanes + 6);
+		std::copy(shadow.mask.begin(), shadow.mask.end(), choice.hull.texels.begin() + BeamPlanes + 6);
 	}
 	return shadow.visible;
 }
