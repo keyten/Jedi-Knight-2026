@@ -232,6 +232,7 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 {
 	// The main world can reuse its address across map loads.
 	s_fv.numPrevious = 0;
+	s_fogMaskInput.valid = false;
 	fogBoundsId[0] = '\0';
 	std::fill_n(fogShaftFrame, MAX_FOG_SHAFT_GROUPS + 1, FogShaftFrame{});
 	std::fill_n(fogPreviousShaftPose, MAX_FOG_SHAFT_GROUPS + 1, FogShaftPose{});
@@ -613,6 +614,8 @@ void R_FogAtmosphereStatus()
 	ri.Printf(PRINT_ALL, "Fog atmosphere cost: add=%d grade=%d zoneClusterRefs=%d maskBytes=%d localBuildMs=%.4f dropped=%d\n",
 		s_fv.statArtAdd, s_fv.statArtGrade, s_fv.statArtRefs, s_fv.statArtMaskBytes,
 		s_fv.statArtBuildMsec, s_fv.statDropped);
+	ri.Printf(PRINT_ALL, "Fog cluster masks: cpuMs=%.4f reused=%d uploaded=%d\n",
+		s_fv.statMaskBuildMsec, s_fv.statMaskReused, s_fv.statMaskUploaded);
 
 	vec3_t point;
 	VectorCopy(s_fv.cameraOrigin, point);
@@ -884,6 +887,9 @@ void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, con
 	fogShaftClusterCull = get("r_vfogShaftClusterCull", "1", CVAR_CHEAT,
 		"Clip grouped BSP shaft cluster masks against the shaft planes (0 for comparison)");
 	R_CvarRange(fogShaftClusterCull, 0, 1, qtrue);
+	fogShaftMaskReuse = get("r_vfogShaftMaskReuse", "1", CVAR_CHEAT,
+		"Reuse unchanged version 2 shaft cluster masks (0 to rebuild each frame)");
+	R_CvarRange(fogShaftMaskReuse, 0, 1, qtrue);
 	fogShaftIntegration = get("r_vfogShaftIntegration", "0", CVAR_ARCHIVE,
 		"SP shaft sampling for volumes with authored edgeWidth: 0 legacy, 1 slice coverage and authored shaft profile, 2 coverage with legacy edge, 3 point sample with authored edge");
 	R_CvarRange(fogShaftIntegration, 0, 3, qtrue);
@@ -898,7 +904,7 @@ void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, con
 void R_UnregisterFogAtmosphere()
 {
 	if (fogMapMode) ri.Cmd_RemoveCommand("r_vfogZone");
-	fogMapMode = fogArtDensity = fogArtScatter = fogReplaceBspBeams = fogShaftIntegration = fogShaftClusterCull = nullptr;
+	fogMapMode = fogArtDensity = fogArtScatter = fogReplaceBspBeams = fogShaftIntegration = fogShaftClusterCull = fogShaftMaskReuse = nullptr;
 	fogBoundsId[0] = '\0';
 	fogBoundsShader = 0;
 }
