@@ -1234,13 +1234,108 @@ vec3 FroxelRectangleRay(in vec3 center, in vec3 right, in vec3 up, in int tap)
 // and cookies are evaluated once, each g only costs its phase.
 // msMedium: extinction and albedo luma of the medium for the multiple scattering octaves of the
 // self-shadowed lights (r_volumetricMultiScatter 2), extinction 0 = none
+float BeamShadowDepth(int base, ivec2 coord)
+{
+	int index = coord.x + 8 * coord.y;
+	return texelFetch(u_FPlusLights, base + 16 + index / 4)[index % 4];
+}
+
+void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, float radius,
+	vec3 center, float extinction, inout vec3 light0, inout vec3 light1, inout vec3 light2, inout vec4 dust)
+{
+	float edge = 1e20;
+	for (int face = 0; face < 8; ++face)
+	{
+		vec4 plane = texelFetch(u_FPlusLights, base + face);
+		edge = min(edge, plane.w - dot(plane.xyz, p));
+		if (edge <= 0.0)
+			return;
+	}
+	vec4 nearPlane = texelFetch(u_FPlusLights, base + 8);
+	vec4 farPlane = texelFetch(u_FPlusLights, base + 9);
+	float nearD = nearPlane.w - dot(nearPlane.xyz, p);
+	float farD = farPlane.w - dot(farPlane.xyz, p);
+	if (min(nearD, farD) < 0.0)
+		return;
+	// Ray from the internal point through p meets one authored face. The
+	// three barycentrics select that face, their sum clips at its triangle.
+	vec3 radial = p - center;
+	float exact = -1.0;
+	for (int face = 0; face < 12; ++face)
+	{
+		int offset = base + 32 + 3 * face;
+		vec4 a = texelFetch(u_FPlusLights, offset);
+		float u = dot(a.xyz, radial);
+		if (u < -1e-5)
+			continue;
+		vec3 b = texelFetch(u_FPlusLights, offset + 1).xyz;
+		float v = dot(b, radial);
+		if (v < -1e-5)
+			continue;
+		vec3 c = texelFetch(u_FPlusLights, offset + 2).xyz;
+		float w = dot(c, radial);
+		if (w >= -1e-5)
+		{
+			exact = (1.0 - u - v - w) * a.w;
+			break;
+		}
+	}
+	if (exact <= 0.0)
+		return;
+	edge = min(edge, exact);
+	float t = nearD / max(nearD + farD, 1e-4);
+	vec4 nearRim = texelFetch(u_FPlusLights, base + 10);
+	vec4 nearU = texelFetch(u_FPlusLights, base + 11);
+	vec4 nearV = texelFetch(u_FPlusLights, base + 12);
+	vec4 farRim = texelFetch(u_FPlusLights, base + 13);
+	vec4 farU = texelFetch(u_FPlusLights, base + 14);
+	if (t < farU.w)
+		return;
+	vec3 q = p - mix(nearRim.xyz, farRim.xyz, t);
+	vec3 u = mix(nearU.xyz, farU.xyz, t);
+	vec3 v = mix(nearV.xyz, texelFetch(u_FPlusLights, base + 15).xyz, t);
+	float uu = dot(u, u), vv = dot(v, v), uv = dot(u, v);
+	float qu = dot(q, u), qv = dot(q, v);
+	vec2 st = vec2(vv * qu - uv * qv, uu * qv - uv * qu) / max(uu * vv - uv * uv, 1e-4);
+	ivec2 cell = ivec2(min(vec2(6.0), floor(clamp(st, 0.0, 1.0) * 7.0)));
+	// A conservative footprint avoids filtering light through a solid boundary.
+	float blocked = min(min(BeamShadowDepth(base, cell), BeamShadowDepth(base, cell + ivec2(1, 0))),
+		min(BeamShadowDepth(base, cell + ivec2(0, 1)), BeamShadowDepth(base, cell + ivec2(1, 1))));
+	if (t >= blocked)
+		return;
+	float mask = smoothstep(0.0, max(1.0, 0.025 * radius), edge) *
+		smoothstep(farU.w, farU.w + 0.035, t) * (1.0 - smoothstep(0.30, 1.0, t)) *
+		smoothstep(0.0, 0.035, blocked - t);
+	vec3 ray = mouth - p;
+	float d2 = max(dot(ray, ray), 1.0);
+	float area = nearV.w;
+	float unit = max(nearU.w, 0.001);
+	float geometric = area > 0.0 ? min(0.5, area / (4.0 * M_PI * d2)) :
+		(unit * unit / max(d2, farRim.w * farRim.w));
+	vec3 radiance = color * mask * geometric;
+	vec4 phase = FroxelPhases(g, dot(ray * inversesqrt(d2), viewDir));
+	if (extinction > 1e-6)
+	{
+		light0 += radiance * phase.x;
+		light1 += radiance * phase.y;
+		light2 += radiance * phase.z;
+	}
+	else
+	{
+		dust.rgb += radiance * (0.65 * phase.w * nearRim.w);
+		dust.a = max(dust.a, nearRim.w * mask);
+	}
+}
+
 void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in float jitter, in vec2 msMedium,
-	in bool suppressStatic, in bool includeAccents, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal)
+	in bool suppressStatic, in bool includeAccents, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal,
+	out vec4 beamDust)
 {
 	light0 = vec3(0.0);
 	light1 = vec3(0.0);
 	light2 = vec3(0.0);
 	lightGlobal = vec3(0.0);
+	beamDust = vec4(0.0);
 	int first = int(cluster & 0xffffffu);
 	int count = int(cluster >> 24);
 #if defined(USE_LIQUIDS)
@@ -1262,8 +1357,9 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		vec4 physical = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 4);
 		float radius = originRadius.w;
 
-		bool accent = spot2.w < -4000.0;
-		if (accent && !includeAccents)
+		bool beam = spot2.w == -8192.0;
+		bool accent = spot2.w < -4000.0 && !beam;
+		if ((accent || beam) && !includeAccents)
 			continue;
 		bool mixed = u_FroxelHybridParams.w > 0.5;
 		if (mixed)
@@ -1273,6 +1369,14 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				continue;
 			colorLayer.w -= tag * 32768.0;
 		}
+		if (beam)
+		{
+			ModelBeam(int(physical.x), p, viewDir, g, colorLayer.rgb, originRadius.xyz,
+				radius, spot.xyz, msMedium.x, light0, light1, light2, beamDust);
+			continue;
+		}
+		if (includeAccents && msMedium.x <= 0.0)
+			continue;
 		bool rectangle = spot2.w < -1999.0;
 		bool lineLight = spot2.w < -999.0 && !rectangle;
 		// Fog-only material emitters have their own CPU compare switches.
@@ -1933,13 +2037,14 @@ void main()
 	vec3 dynamic1 = vec3(0.0);
 	vec3 dynamic2 = vec3(0.0);
 	vec3 dynamicGlobal = vec3(0.0);
-	if (mediumCenter.extinction > 0.0)
+	vec4 beamDust = vec4(0.0);
+	if (mediumCenter.extinction > 0.0 || (u_FroxelTailFogs.z != 0 && (cluster >> 24) != 0u))
 	{
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 		vec2 msMedium = vec2(mediumCenter.extinction,
 			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12));
 		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium, l2Active && !mixed, true, dynamic0, dynamic1, dynamic2,
-			dynamicGlobal);
+			dynamicGlobal, beamDust);
 		dynamic0 *= u_FroxelLightParams.z;
 		dynamic1 *= u_FroxelLightParams.z;
 		dynamic2 *= u_FroxelLightParams.z;
@@ -1971,7 +2076,9 @@ void main()
 		{
 			vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 			vec3 unused0, unused1, unused2;
-			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), false, false, unused0, unused1, unused2, particleDynamic);
+			vec4 unusedDust;
+			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), false, false,
+				unused0, unused1, unused2, particleDynamic, unusedDust);
 			particleDynamic *= u_FroxelLightParams.z;
 		}
 
@@ -2047,6 +2154,7 @@ void main()
 
 	// j_scatter = sum_k S_k * L * P(g_k) (FroxelMediumSample)
 	vec4 current = vec4(FroxelScatter(medium, static0 + sun0, static1 + sun1, static2 + sun2), medium.extinction);
+	current += beamDust;
 	// The jittered sun visibility is a sample of a froxel, not a lighting
 	// change. Let history span its full shadowed/unshadowed range: clamping
 	// to current * k alone erases a thin shaft whenever the sample hits a leaf,
@@ -2063,6 +2171,7 @@ void main()
 #if defined(USE_FROXEL_RGB)
 	// r_volumetricFogRGBCompare 1: gray absorption (the mean) in the original columns
 	vec3 currentExtinction = FroxelOriginal(RC_RGBEXTINCTION) ? vec3(medium.extinction) : medium.extinctionRGB;
+	currentExtinction += vec3(beamDust.a);
 #endif
 
 	// emission j_e at the froxel center: no jitter and no history (it goes to the dynamic volume), so

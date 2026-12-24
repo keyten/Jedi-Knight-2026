@@ -20,6 +20,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 ===========================================================================
 */
 #include "tr_local.h"
+#include "tr_fogbeams.h"
 #include "tr_weather.h"
 #include "tr_lightscene_isolate.h"
 #include "fx/ParticleOrder.h"
@@ -2103,6 +2104,7 @@ static void RB_SubmitDrawSurfs(
 	rb_particleBatchEntry = {};
 
 	drawSurf_t *drawSurf = drawSurfs;
+	const bool beamView = RB_FogBeamViewActive();
 	for ( int i = 0; i < numDrawSurfs; i++, drawSurf++ )
 	{
 		shader_t *shader;
@@ -2114,6 +2116,8 @@ static void RB_SubmitDrawSurfs(
 
 		R_DecomposeSort(drawSurf->sort, &entityNum, &shader, &cubemapIndex, &postRender);
 		assert(shader != nullptr);
+		if (beamView && RB_FogBeamHide(drawSurf->surface, shader, entityNum))
+			continue;
         if ((backEnd.viewParms.flags & VPF_FOLIAGE_OPAQUE_SHADOW) &&
             (drawSurf->foliage.cls != FOLIAGE_NONE || (shader->foliageHint != FOLIAGE_NONE && shader->alphaShadow && !(shader->foliageSignals & FOLIAGE_NEGATIVE)) ||
              (*drawSurf->surface == SF_SPRITES && ((srfSprites_t*)drawSurf->surface)->sprite->foliageClass != FOLIAGE_NONE)))
