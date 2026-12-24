@@ -73,6 +73,7 @@ def main():
     parser.add_argument("--far", type=int)
     parser.add_argument("--integration", type=int, choices=(0, 1))
     parser.add_argument("--pose", nargs=5, type=float)
+    parser.add_argument("--maps", nargs="+", choices=("academy1", "t2_trip", "t2_wedge", "t3_rift"))
     parser.add_argument("--tags", nargs="+", choices=[f"lamp{i}" for i in WATCH])
     parser.add_argument("--size", nargs=2, type=int, default=(768, 432))
     args = parser.parse_args()
@@ -84,9 +85,13 @@ def main():
     if args.mode == "legacy":
         tier2 = read(ROOT / "build/air9/final/views.json")
         academy = read(ROOT / "build/air6/shafts/views.json")
-        views = {name: dict(list(tier2.get(name, poses.get(name, {})).items())[:2])
-                 for name in ("t2_trip", "t2_wedge", "t3_rift")}
-        views["academy1"] = {"cross": academy["academy1"]["cross"]}
+        legacy = {
+            "t2_trip": {tag: tier2["t2_trip"][tag] for tag in ("lamp0", "scene1")},
+            "t2_wedge": {tag: tier2["t2_wedge"][tag] for tag in ("lamp0", "bsp-neck")},
+            "t3_rift": {tag: poses["t3_rift"][tag] for tag in ("crystal", "chasm")},
+            "academy1": {"cross": academy["academy1"]["cross"]},
+        }
+        views = {name: legacy[name] for name in (args.maps or legacy)}
     if args.mode in ("scan", "perf", "guards"):
         views[MAP] = {"profile": args.pose or COMBINED}
     if args.mode in ("hash", "vectors", "reject"):
