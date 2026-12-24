@@ -1241,9 +1241,9 @@ vec3 FroxelRectangleRay(in vec3 center, in vec3 right, in vec3 up, in int tap)
 // and cookies are evaluated once, each g only costs its phase.
 // msMedium: extinction and albedo luma of the medium for the multiple scattering octaves of the
 // self-shadowed lights (r_volumetricMultiScatter 2), extinction 0 = none
-float BeamShadowDepth(int base, ivec2 coord)
+float BeamShadowFootprint(int base, ivec2 cell)
 {
-	int index = coord.x + 8 * coord.y;
+	int index = cell.x + 8 * cell.y;
 	return texelFetch(u_FPlusLights, base + 16 + index / 4)[index % 4];
 }
 
@@ -1313,9 +1313,8 @@ void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, f
 	float qu = dot(q, u), qv = dot(q, v);
 	vec2 st = vec2(vv * qu - uv * qv, uu * qv - uv * qu) / max(uu * vv - uv * uv, 1e-4);
 	ivec2 cell = ivec2(min(vec2(6.0), floor(clamp(st, 0.0, 1.0) * 7.0)));
-	// A conservative footprint avoids filtering light through a solid boundary.
-	float blocked = min(min(BeamShadowDepth(base, cell), BeamShadowDepth(base, cell + ivec2(1, 0))),
-		min(BeamShadowDepth(base, cell + ivec2(0, 1)), BeamShadowDepth(base, cell + ivec2(1, 1))));
+	// The CPU caches the minimum of the four rays bounding this cell.
+	float blocked = BeamShadowFootprint(base, cell);
 	if (t >= blocked)
 		return;
 	float mask = smoothstep(0.0, max(1.0, 0.025 * radius), edge) *
