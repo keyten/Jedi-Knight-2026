@@ -1250,8 +1250,11 @@ void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, f
 	vec4 nearU = texelFetch(u_FPlusLights, base + 11);
 	vec4 nearV = texelFetch(u_FPlusLights, base + 12);
 	vec4 farRim = texelFetch(u_FPlusLights, base + 13);
+	vec4 farU = texelFetch(u_FPlusLights, base + 14);
+	if (t < farU.w)
+		return;
 	vec3 q = p - mix(nearRim.xyz, farRim.xyz, t);
-	vec3 u = mix(nearU.xyz, texelFetch(u_FPlusLights, base + 14).xyz, t);
+	vec3 u = mix(nearU.xyz, farU.xyz, t);
 	vec3 v = mix(nearV.xyz, texelFetch(u_FPlusLights, base + 15).xyz, t);
 	float uu = dot(u, u), vv = dot(v, v), uv = dot(u, v);
 	float qu = dot(q, u), qv = dot(q, v);
@@ -1263,7 +1266,7 @@ void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, f
 	if (t >= blocked)
 		return;
 	float mask = smoothstep(0.0, max(1.0, 0.025 * radius), edge) *
-		smoothstep(0.0, 0.035, t) * (1.0 - smoothstep(0.30, 1.0, t)) *
+		smoothstep(farU.w, farU.w + 0.035, t) * (1.0 - smoothstep(0.30, 1.0, t)) *
 		smoothstep(0.0, 0.035, blocked - t);
 	vec3 ray = mouth - p;
 	float d2 = max(dot(ray, ray), 1.0);

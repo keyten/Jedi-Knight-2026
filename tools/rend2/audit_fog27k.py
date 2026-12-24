@@ -13,8 +13,8 @@ VIEWS = {
     'academy6': {
         'floor-pair': (1567.987, 1125.454, -383.135, 164.788, -4.006),
         'floor-side': (1445, 1280, -389, 187, -8),
-        'inside': (1298, 1220, -378, -68, 7),
-        'behind-wall': (1280, 1362, -386, -90, -6),
+        'inside': (1307.57, 1241.75, -359.82, -60, 6),
+        'behind-wall': (1714.86, 834.46, -288, 135, 7.11),
     },
     't3_bounty': {
         'fixture': (-5036.75, -428.75, 35.55, 176.349, -35.989),
@@ -22,7 +22,10 @@ VIEWS = {
     },
     'taspir1': {
         'double': (-2936.787, -1718.999, 829.918, -15.683, -20.022),
-        'bsp-ore': (-1328, 1792, 2604, 0, -80),
+        'bsp-ore-31': (-1132.17, 1665.14, 2624.86, 180, -38.66),
+        'bsp-ore-34': (-1523.83, 1662.86, 2624.86, 0, -38.66),
+        'bsp-ore-37': (-1523.83, 1918.86, 2624.86, 0, -38.66),
+        'bsp-ore-40': (-1132.17, 1921.14, 2624.86, 180, -38.66),
     },
     'taspir2': {
         'rotated': (-171.5, 354.445, 783.445, 34.554, -29.561),
@@ -75,6 +78,8 @@ def sequence(args, name, _):
 
     original_pose = POSES[name]
     for view, pose in VIEWS[name].items():
+        if args.view and view not in args.view:
+            continue
         if args.first_view and pose != original_pose:
             continue
         POSES[name] = pose
@@ -107,16 +112,19 @@ def main():
     parser.add_argument('--timeout', type=int, default=2400)
     parser.add_argument('--frames', type=int, default=80)
     parser.add_argument('--gain', type=float, default=1)
-    parser.add_argument('--dust', type=float, default=.001)
+    parser.add_argument('--dust', type=float, default=.0002)
     parser.add_argument('--perf', action='store_true')
     parser.add_argument('--with-perf', action='store_true')
     parser.add_argument('--medium', action='store_true')
     parser.add_argument('--first-view', action='store_true')
+    parser.add_argument('--view', action='append', help='Capture only the named view. Repeat for more views.')
     parser.add_argument('--cpu-lists', action='store_true')
     parser.add_argument('--legacy', action='store_true')
     parser.add_argument('--no-pack', action='store_true')
     args = parser.parse_args()
-    args.mode, args.profile, args.repeats = ('perf' if args.perf else 'visual'), 'rc', 1
+    if args.view and not set(args.view).issubset({view for name in args.maps for view in VIEWS[name]}):
+        parser.error('--view must name a view on one of the selected maps')
+    args.mode, args.profile, args.repeats = ('perf' if args.perf or args.with_perf else 'visual'), 'rc', 1
     args.fx = args.paired = args.force_sun = args.force_height = False
     args.commit = ''
     POSES.update({name: next(iter(views.values())) for name, views in VIEWS.items()})

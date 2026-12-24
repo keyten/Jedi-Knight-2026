@@ -45,7 +45,7 @@ struct BeamChoice {
 	const void *surface;
 	int slot, entity;
 	size_t report;
-	float score;
+	float score, shadowStart;
 	BeamHull hull;
 	const LightScene::Source *source;
 };
@@ -53,6 +53,7 @@ struct BeamShadow {
 	std::array<BeamPlane, 6> rim;
 	std::array<BeamPlane, BeamShadowSize * BeamShadowSize / 4> depth;
 	uint64_t occluders = 0;
+	float start = 0.f;
 };
 struct BeamBrush {
 	BeamPoint center;
@@ -470,10 +471,12 @@ bool BeamVisibility(BeamChoice &choice)
 		if (DistanceSquared(brush.center.data(), choice.hull.center.data()) < radius * radius)
 			occluders = (occluders ^ brush.revision) * 1099511628211ull;
 	}
-	if (shadow.occluders != occluders || !std::equal(rim, rim + 6, shadow.rim.begin()))
+	if (shadow.start != choice.shadowStart || shadow.occluders != occluders ||
+		!std::equal(rim, rim + 6, shadow.rim.begin()))
 	{
 		++beamShadowBuilds;
 		shadow.occluders = occluders;
+		shadow.start = choice.shadowStart;
 		std::copy_n(rim, 6, shadow.rim.begin());
 		for (int y = 0; y < BeamShadowSize; ++y)
 			for (int x = 0; x < BeamShadowSize; ++x)
@@ -482,15 +485,16 @@ bool BeamVisibility(BeamChoice &choice)
 				vec3_t mouth, tip, start;
 				BeamVertex(rim, u, v, mouth);
 				BeamVertex(rim + 3, u, v, tip);
-				// Keep the trace a fraction inside the open mouth, clear of the lens.
+				// Start at the open mouth or at the verified external lens.
 				vec3_t delta;
 				VectorSubtract(tip, mouth, delta);
-				VectorMA(mouth, .005f, delta, start);
+				VectorMA(mouth, choice.shadowStart, delta, start);
 				trace_t trace{};
 				ri.SV_Trace(&trace, start, vec3_origin, vec3_origin, tip, ENTITYNUM_NONE,
 					CONTENTS_SOLID, G2_NOCOLLIDE, 0);
 				const int i = y * BeamShadowSize + x;
-				shadow.depth[i/4][i%4] = trace.startsolid ? 0.f : .005f + .995f * trace.fraction;
+				shadow.depth[i/4][i%4] = trace.startsolid ? 0.f :
+					choice.shadowStart + (1.f - choice.shadowStart) * trace.fraction;
 			}
 	}
 	std::copy(shadow.depth.begin(), shadow.depth.end(),
@@ -511,7 +515,7 @@ void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_
 	const refEntity_t *entity, int slot, int mapEntity, const std::string &model,
 	const LightScene::View &scene, const viewParms_t *view, const vec4_t heightFog, float heightTop)
 {
-	BeamChoice choice{&shape, surface, slot, mapEntity, beamReports.size(), 0, {}, nullptr};
+	BeamChoice choice{&shape, surface, slot, mapEntity, beamReports.size(), 0, .005f, {}, nullptr};
 	beamReports.push_back({&shape, mapEntity, {}, "shader or blend differs"});
 	auto &report = beamReports.back();
 	if (!BeamShader(shader, shape))
@@ -525,7 +529,7 @@ void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_
 	const auto &hull = choice.hull;
 	vec3_t axis;
 	VectorSubtract(hull.tip.data(), hull.mouth.data(), axis);
-	VectorNormalize(axis);
+	const float length = VectorNormalize(axis);
 
 	report.reason = "no matching RC head";
 	float best = 1e30f, second = 1e30f;
@@ -572,6 +576,19 @@ void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_
 	report.reason = "cookie mask not available for beam";
 	if (!choice.source->cookiePath.empty())
 		return;
+	// On the Ore fixtures the original mouth overlaps its solid mounting
+	// bracket. The linked, visible lens provides the actual emitting plane.
+	// Use it only when it is just in front of the mouth and outside BSP solid.
+	if (lens && scene->world.map == "taspir1" && length > 1.f)
+	{
+		const vec3_t center = {choice.source->center.x, choice.source->center.y, choice.source->center.z};
+		vec3_t offset;
+		VectorSubtract(center, hull.mouth.data(), offset);
+		const float advance = DotProduct(axis, offset);
+		if (advance > 0.f && advance <= 8.f && advance < .15f * length &&
+			!(ri.CM_PointContents(center, 0) & CONTENTS_SOLID))
+			choice.shadowStart = Q_max(choice.shadowStart, advance / length);
+	}
 	report.reason = "medium unavailable (local dust is off)";
 	if ((!beamDust || beamDust->value <= 0.f) && (heightFog[0] <= 0.f ||
 		(heightTop > 0.f && hull.top >= heightTop) ||
@@ -818,6 +835,7 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 		choice.hull.texels[BeamPlanes + 2][3] = choice.source->kind == "rect" ?
 			choice.source->size[0] * choice.source->size[1] : 0.f;
 		choice.hull.texels[BeamPlanes + 3][3] = choice.source->radius;
+		choice.hull.texels[BeamPlanes + 4][3] = choice.shadowStart == .005f ? 0.f : choice.shadowStart;
 		report.reason = beamHideOnly->integer ? "hidden control" : "waiting for light list";
 		beamHidden.emplace_back(choice.slot, choice.surface);
 		beamChosen.push_back(std::move(choice));
