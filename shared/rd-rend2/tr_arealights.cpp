@@ -706,6 +706,7 @@ void R_AddAreaLightsToScene(bool &localFogOwner, const refdef_t *fd, const viewP
 	extern int r_numdlights, r_firstSceneDlight;
 	if (s_localScene)
 	{
+		LoadLocalFogAccents();
 		fogReason = LocalFogRestriction();
 		localFogOwner = !fogReason && r_lightSceneFogOwner->integer;
 		std::fill(localVisibility.begin(), localVisibility.end(), "culled or outside light budget");
