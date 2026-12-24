@@ -810,7 +810,10 @@ vec3 FroxelEmission(in vec3 p, in int debugView)
 	localMask &= ~(u_FroxelLocalArt.xy | FroxelDryArtMask(p, localMask & u_FroxelLocalArt.zw));
 	if (any(notEqual(localMask, uvec2(0u))))
 	{
-		float fade = FroxelLocalFade(dot(p - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz));
+		vec3 origin = u_FroxelViewOrigin.xyz;
+		vec3 offset = p - origin;
+		float viewDepth = dot(offset, u_FroxelViewForward.xyz);
+		float fade = FroxelLocalFade(viewDepth);
 		while (any(notEqual(localMask, uvec2(0u))))
 		{
 			int i = FroxelLocalNext(localMask);
@@ -818,9 +821,27 @@ vec3 FroxelEmission(in vec3 p, in int debugView)
 			if (max(e.r, max(e.g, e.b)) <= 0.0)
 				continue;
 			vec4 shape = u_FroxelLocalShape[i];
-			float weight = shape.x == 2.0 ? FroxelShaftWeight(shape, p) :
-				FroxelLocalShapeDensity(u_FroxelLocalX[i], u_FroxelLocalY[i], u_FroxelLocalZ[i],
-					shape.x, shape.y, shape.z, p);
+			float weight;
+			if (shape.x == 2.0 && shape.w > 0.0)
+			{
+				// Normalize the ray to one unit of view depth. The ratio of covered
+				// to total distance is the same in view depth and world distance.
+				vec3 ray = offset / max(viewDepth, 1e-4);
+				float nearDepth = FroxelWToDepth(float(var_Slice) / u_FroxelGridSize.z);
+				float farDepth = FroxelWToDepth(float(var_Slice + 1) / u_FroxelGridSize.z);
+				float enter = nearDepth, leave = farDepth;
+				if (!FroxelShaftClip(shape, vec3(0.0), ray, enter, leave))
+					continue;
+				float fraction = (leave - enter) / max(farDepth - nearDepth, 1e-4);
+				weight = fraction * FroxelShaftWeight(shape, ray * (0.5 * (enter + leave)),
+					u_FroxelLocalEmission[i].w);
+			}
+			else
+			{
+				weight = shape.x == 2.0 ? FroxelShaftWeight(shape, p, 1.0) :
+					FroxelLocalShapeDensity(u_FroxelLocalX[i], u_FroxelLocalY[i], u_FroxelLocalZ[i],
+						shape.x, shape.y, shape.z, p);
+			}
 			emission += e * fade * weight;
 		}
 	}

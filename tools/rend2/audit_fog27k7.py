@@ -71,6 +71,7 @@ def main():
     parser.add_argument("--renderer", type=Path, required=True)
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--far", type=int)
+    parser.add_argument("--integration", type=int, choices=(0, 1))
     parser.add_argument("--pose", nargs=5, type=float)
     parser.add_argument("--tags", nargs="+", choices=[f"lamp{i}" for i in WATCH])
     parser.add_argument("--size", nargs=2, type=int, default=(768, 432))
@@ -103,6 +104,8 @@ def main():
                     "r_volumetricFogTemporal 0", "r_volumetricFogHybrid 0", "r_volumetricFogL2 0",
                     "r_vfogAccentLibrary 1", "r_vfogArtDensity 1", "r_vfogArtScatter 1",
                     "r_vfogMapMode 1", "r_vfogModelBeams 1", "r_vfogReplaceBspBeams 1"]
+        if args.integration is not None:
+            commands += [f"r_vfogShaftIntegration {args.integration}"]
         if args.mode == "perf":
             commands += runner.settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
             for index, enabled in enumerate((0, 1, 1, 0, 1, 0, 0, 1)):
