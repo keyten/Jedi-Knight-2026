@@ -10,8 +10,8 @@ from audit_fog27k import VIEWS as BEAM_VIEWS
 
 SPARSE = BEAM_VIEWS['taspir2']['rotated-profile-reverse']
 VIEWS = {
-    'taspir2': {'reverse': SPARSE, 'lava': BEAM_VIEWS['taspir2']['rotated-wide']},
-    'taspir1': {'double': BEAM_VIEWS['taspir1']['double']},
+    'taspir2': {'reverse': SPARSE, 'wide': BEAM_VIEWS['taspir2']['rotated-wide']},
+    'taspir1': {'double': BEAM_VIEWS['taspir1']['double'], 'lava': (-1456, 1960, 1336, 270, -12)},
     't2_wedge': {'tank': BEAM_VIEWS['t2_wedge']['tank-model']},
     'academy6': {tag: BEAM_VIEWS['academy6'][tag] for tag in ('floor-pair', 'behind-wall')},
 }
@@ -21,6 +21,7 @@ PACKS = (
     'build/air4/final/home/base/air4.pk3',
 )
 DENSITIES = (0, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8)
+OPAQUE_DISTANCES = (65536, 30000, 15000, 12000, 11000, 10000, 9000, 7500, 4000, 900)
 
 
 def settings(fill, *, density=1, mode=1, accent=1, mute='', dust=.0005, entry=True):
@@ -56,6 +57,17 @@ def sequence(args, name, _):
             commands += fog.runner.timing_windows(name, label, args.frames)
         return commands
 
+    if args.dense:
+        for index, opaque in enumerate(OPAQUE_DISTANCES):
+            tag = 'dense' if opaque == OPAQUE_DISTANCES[-1] else f'uniform{index:02}'
+            for fill in (0, 1):
+                commands += sample(name, f'{tag}-fill{fill}', SPARSE, [
+                    *settings(fill, mode=2, accent=0), 'r_volumetricFogHeightCompare 0',
+                    'r_volumetricFogScale 1', f'r_vfog uniform {opaque} 0.75 0.85 1.0',
+                    'set r_volumetricFogHeightExtinction "0.75 1 1.25"',
+                ])
+        return commands
+
     fills = (0,) if args.baseline else (0, 1)
     if name == 'taspir2':
         for fill in fills:
@@ -71,9 +83,6 @@ def sequence(args, name, _):
                 for index, density in enumerate(DENSITIES):
                     commands += sample(name, f'density{index:02}-fill{fill}', SPARSE,
                                        settings(fill, density=density, accent=0))
-                commands += sample(name, f'dense-fill{fill}', SPARSE,
-                                   [*settings(fill, accent=0), 'r_vfog uniform 900 0.75 0.85 1.0'])
-                commands += ['r_volumetricFogHeight 0']
                 rays = tuple((f'x{x}', (x, 50)) for x in range(22, 79, 2))
                 commands += sample(name, f'profile-fill{fill}', SPARSE, settings(fill), rays)
 
@@ -86,7 +95,7 @@ def sequence(args, name, _):
                         pose = (x + step, y, z, yaw, pitch)
                         label = f'{direction}{index:02}-fill{fill}'
                         commands += [*fog.camera(pose), 'wait 2',
-                                     f'echo FOG27T_SAMPLE {name} {label}-center', 'r_vfogProbe 50 50',
+                                     f'echo FOG27T_SAMPLE {name} {label}-center', 'viewpos', 'r_vfogProbe 50 50',
                                      'wait 5', f'echo FOG27T_END {name} {label}-center',
                                      f'screenshot {name}-{label}', 'wait 6']
                 commands += ['r_volumetricFogTemporal 0', 'fixedtime 1']
@@ -108,12 +117,13 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--baseline', action='store_true')
     mode.add_argument('--perf', action='store_true')
+    mode.add_argument('--dense', action='store_true')
     parser.add_argument('--rgb', action='store_true')
     parser.add_argument('--frames', type=int, default=96)
     parser.add_argument('--size', nargs=2, type=int, default=(768, 432))
     args = parser.parse_args()
     args.main = args.main.resolve()
-    if args.baseline or args.perf:
+    if args.baseline or args.perf or args.dense:
         args.maps = ['taspir2']
     fog.runner.POSES.update({name: next(iter(VIEWS[name].values())) for name in args.maps})
     args.cache = args.main / 'build/hoth3-atmos/joint/home/base/glslcache'
