@@ -23,4 +23,6 @@ int R_FogMixShOrder();
 unsigned R_FogL2SupportedNodes();
 void R_FogMixCountMaterials(int flags, bool budget);
 void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char *));
-void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &lights);
+namespace LightScene { struct Snapshot; }
+void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &lights,
+	const LightScene::Snapshot *fixtureScene = nullptr, std::vector<int> *fixtureSources = nullptr);

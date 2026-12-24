@@ -38,6 +38,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "iqm.h"
 #include "qgl.h"
 #include "lightrecon/resolved_sun.h"
+#include <bitset>
 #include <vector>
 #include <map>
 #include <unordered_map>
@@ -7588,6 +7589,7 @@ void R_FogVolumesBindClusters(void);
 void R_FogVolumesShutdown(void);
 void RE_AddFogVolumeToScene(const refFogVolume_t *volume);
 void R_FogVolumesBeginScene(const refdef_t *fd);
+using FogShaftGroups = std::bitset<256>;
 #ifdef REND2_SP
 void R_RegisterFogAtmosphere(cvar_t *(*get)(const char *, const char *, int, const char *));
 void R_LoadFogAtmosphere(world_t *world, const char *knownHash);
@@ -7598,13 +7600,14 @@ void R_FogAtmosphereStatus();
 int R_FogAtmosphereBspGroup(const world_t *world, int index);
 void R_FogAtmosphereAddMergedShaftSurface(world_t *world, int source, const surfaceType_t *surface);
 void R_FogAtmosphereFinalizeShaftSurfaces(world_t *world);
-bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader, unsigned admitted);
-unsigned RB_FogAtmosphereShaftsActive();
+bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader, int entity, const FogShaftGroups &admitted);
+bool R_FogAtmosphereHasMovingShafts(const FogShaftGroups &admitted);
+const FogShaftGroups &RB_FogAtmosphereShaftsActive();
 #endif
 void R_LoadFogVolumesJson(world_t *world, const char *json, const char *jsonEnd, const char *filename);
 qboolean R_FogVolumesInFrustum(const viewParms_t *view, const trRefdef_t *refdef, float farZ);
 int R_FogVolumesBuild(VolumetricFogBlock *block, const viewParms_t *view, const trRefdef_t *refdef,
-	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise, unsigned &shaftGroupsReady);
+	const vec3_t forward, float nearZ, float farZ, int numSlices, qboolean noise, FogShaftGroups &shaftGroupsReady);
 void R_FogVolume_f(void);
 qboolean R_FogVolumeSphereInFrustum(const viewParms_t *view, const vec3_t forward,
 	const vec3_t center, float radius, float maxDepth, float *depth);

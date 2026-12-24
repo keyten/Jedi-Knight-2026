@@ -1375,6 +1375,51 @@ void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, f
 	}
 }
 
+#ifdef USE_FIXTURE_BEAMS
+// Private tail of the froxel light buffer. The source keeps its existing
+// record, cluster membership, shadow taps, range, color and phase.
+vec2 FixtureBeamMedium(int offset, vec4 bounds, vec3 delta, vec4 spot,
+	vec4 spot2, vec4 physical, float extinction)
+{
+	float axial;
+	if (bounds.y < 2.0)
+		axial = dot(delta, cross(spot.xyz, spot2.xyz));
+	else if (bounds.y == 2.0)
+		axial = dot(delta, spot.xyz); // cosInner/cosOuter come from the source attenuation
+	else
+		axial = length(delta - spot.xyz * clamp(dot(delta, spot.xyz), -spot2.x, spot2.x));
+	if (axial <= bounds.z || axial >= bounds.w)
+		return vec2(0.0);
+
+	vec4 profile = texelFetch(u_FPlusLights, offset + 1);
+	vec2 weight = vec2(1.0);
+	if (bounds.y < 2.0)
+	{
+		vec2 aperture = vec2(spot.w, physical.x);
+		vec2 slope = vec2(profile.y);
+		if (bounds.y == 1.0)
+		{
+			// Preserve the long dimension of a strip as it grows.
+			if (aperture.x >= aperture.y)
+				slope.x *= 0.2;
+			else
+				slope.y *= 0.2;
+		}
+		vec2 uv = abs(vec2(dot(delta, spot.xyz), dot(delta, spot2.xyz)));
+		vec2 side = aperture + axial * slope - uv;
+		weight.x = smoothstep(0.0, profile.x, min(side.x, side.y));
+		// Optional weak-air trial. Keep the added medium around the center,
+		// and fade it as the existing medium becomes thick enough to scatter.
+		vec2 core = aperture * 0.55 + axial * slope * 0.5 - uv;
+		weight.y = smoothstep(0.0, profile.x, min(core.x, core.y));
+	}
+	float longitudinal = smoothstep(0.0, profile.x, axial - bounds.z) *
+		(1.0 - smoothstep(max(bounds.z + profile.x, 0.55 * bounds.w), bounds.w, axial));
+	return vec2(profile.z, profile.w * (1.0 - smoothstep(0.0, 0.00015, extinction))) *
+		weight * longitudinal;
+}
+#endif // USE_FIXTURE_BEAMS
+
 void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in float jitter, in vec2 msMedium,
 	in float sampleExtinction,
 	in bool suppressStatic, in bool includeAccents, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal,
@@ -1399,9 +1444,13 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 	for (int j = 0; j < count; j++)
 	{
 		int i = int(texelFetch(u_FPlusGridMap, first + j).r);
-		if ((froxelBlockFlags & FROXEL_BLOCK_LIT) == 0u &&
-			texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 3).w != -8192.0)
-			continue;
+		if ((froxelBlockFlags & FROXEL_BLOCK_LIT) == 0u)
+		{
+			// model beams and fixtures: their dust goes into the history
+			float record = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 3).w;
+			if (record != -8192.0 && record > -16384.0)
+				continue;
+		}
 		vec4 originRadius = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS);
 		vec4 colorLayer = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 1);
 		vec4 spot = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 2);
@@ -1409,6 +1458,16 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		vec4 physical = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 4);
 		float radius = originRadius.w;
 
+#ifdef USE_FIXTURE_BEAMS
+		int fixtureOffset = 0;
+		vec4 fixtureBounds;
+		if (spot2.w <= -16384.0)
+		{
+			fixtureOffset = int(-16384.0 - spot2.w);
+			fixtureBounds = texelFetch(u_FPlusLights, fixtureOffset);
+			spot2.w = fixtureBounds.x;
+		}
+#endif // USE_FIXTURE_BEAMS
 		bool beam = spot2.w == -8192.0;
 		bool accent = spot2.w < -4000.0 && !beam;
 		if ((accent || beam) && !includeAccents)
@@ -1427,8 +1486,14 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				radius, spot.xyz, msMedium.x, sampleExtinction, physical.y > 0.5, light0, light1, light2, beamDust);
 			continue;
 		}
+#ifdef USE_FIXTURE_BEAMS
+		if (includeAccents && msMedium.x <= 0.0 &&
+			(fixtureOffset == 0 || (u_FroxelTailFogs.z & 2) == 0))
+			continue;
+#else
 		if (includeAccents && msMedium.x <= 0.0)
 			continue;
+#endif
 		bool rectangle = spot2.w < -1999.0;
 		bool lineLight = spot2.w < -999.0 && !rectangle;
 		// Fog-only material emitters have their own CPU compare switches.
@@ -1450,9 +1515,20 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		bool mediaShadowed = u_FroxelSelfShadow.x > 1.5 && !FroxelOriginal(RC_SELFSHADOW) &&
 			any(equal(vec4(float(i)), u_FroxelSelfShadowLights));
 		vec3 centerRay = originRadius.xyz - p;
+#ifdef USE_FIXTURE_BEAMS
+		vec2 fixture = vec2(0.0);
+		if (fixtureOffset > 0 && includeAccents && geometryShadowed)
+			fixture = FixtureBeamMedium(fixtureOffset, fixtureBounds, -centerRay,
+				spot, spot2, physical, msMedium.x);
+		if (fixtureOffset > 0 && msMedium.x <= 0.0 && fixture.y <= 0.0 && includeAccents)
+			continue;
+#endif // USE_FIXTURE_BEAMS
 		vec3 tapRight = vec3(0.0), tapUp = vec3(0.0);
 		vec4 tapWeights = vec4(0.0);
 		float rectangleScale = 0.0;
+#ifdef USE_FIXTURE_BEAMS
+		float fixtureInverseWeight = 0.0;
+#endif // USE_FIXTURE_BEAMS
 		if (rectangle)
 		{
 			vec3 right = spot.xyz * spot.w;
@@ -1507,6 +1583,9 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			tapUp = up * (0.57735026919 * spread);
 			float totalWeight = 0.0;
 			vec4 weightedPhase = vec4(0.0);
+#ifdef USE_FIXTURE_BEAMS
+			float fixtureVisibleWeight = 0.0;
+#endif // USE_FIXTURE_BEAMS
 			for (int k = 0; k < 4; ++k)
 			{
 				vec3 ray = FroxelRectangleRay(centerRay, tapRight, tapUp, k);
@@ -1526,11 +1605,19 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 					}
 					vec3 dir = phaseOnly ? ray * inversesqrt(safeSq) : ray / sqrt(safeSq);
 					weightedPhase += (weight * visibility) * FroxelPhases(g, dot(dir, viewDir));
+#ifdef USE_FIXTURE_BEAMS
+				if (fixture.y > 0.0)
+					fixtureVisibleWeight += weight * visibility;
+#endif // USE_FIXTURE_BEAMS
 				}
 				else
 					tapWeights[k] = weight;
 			}
 			rectangleScale = solidAngle / max(totalWeight, 1e-20);
+#ifdef USE_FIXTURE_BEAMS
+			if (fixture.y > 0.0)
+				fixtureInverseWeight = 1.0 / max(totalWeight, 1e-20);
+#endif // USE_FIXTURE_BEAMS
 			if (directQuadrature)
 			{
 				// Normalize once after accumulating the four visible phase samples.
@@ -1538,6 +1625,20 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				light0 += colorLayer.rgb * phase.x;
 				light1 += colorLayer.rgb * phase.y;
 				light2 += colorLayer.rgb * phase.z;
+#ifdef USE_FIXTURE_BEAMS
+				if (fixture.x > 0.0)
+				{
+					vec3 extra = colorLayer.rgb * fixture.x;
+					light0 += extra * phase.x;
+					light1 += extra * phase.y;
+					light2 += extra * phase.z;
+				}
+				if (fixture.y > 0.0)
+				{
+					vec3 scatter = colorLayer.rgb * (fixture.y * phase.w * u_FroxelLightParams.z);
+					beamDust += vec4(scatter, fixture.y * fixtureVisibleWeight / max(totalWeight, 1e-20));
+				}
+#endif // USE_FIXTURE_BEAMS
 				if (!accent)
 					lightGlobal += colorLayer.rgb * phase.w;
 				continue;
@@ -1681,6 +1782,21 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			light0 += add0;
 			light1 += add1;
 			light2 += add2;
+#ifdef USE_FIXTURE_BEAMS
+			if (fixture.x > 0.0)
+			{
+				vec3 extra = light * fixture.x;
+				light0 += extra * phase.x;
+				light1 += extra * phase.y;
+				light2 += extra * phase.z;
+			}
+			if (fixture.y > 0.0)
+			{
+				float sampleWeight = rectangle ? tapWeights[sampleIndex] * fixtureInverseWeight : 1.0;
+				beamDust += vec4(light * (fixture.y * phase.w * u_FroxelLightParams.z),
+					fixture.y * sampleWeight * geometryShadow);
+			}
+#endif // USE_FIXTURE_BEAMS
 			if (!accent)
 				lightGlobal += addGlobal;
 		} // emitter samples
@@ -2121,7 +2237,18 @@ void main()
 	vec3 dynamic2 = vec3(0.0);
 	vec3 dynamicGlobal = vec3(0.0);
 	vec4 beamDust = vec4(0.0);
+#ifdef USE_FIXTURE_BEAMS
+	bool emptyLight = (u_FroxelTailFogs.z & 1) != 0;
+	if (!emptyLight && mediumCenter.extinction <= 0.0 && u_FroxelTailFogs.w > 0 && (cluster >> 24) != 0u)
+	{
+		vec3 lo = texelFetch(u_FPlusLights, u_FroxelTailFogs.w).xyz;
+		vec3 hi = texelFetch(u_FPlusLights, u_FroxelTailFogs.w + 1).xyz;
+		emptyLight = all(greaterThanEqual(pc, lo)) && all(lessThanEqual(pc, hi));
+	}
+	if (mediumCenter.extinction > 0.0 || (emptyLight && (cluster >> 24) != 0u))
+#else
 	if (mediumCenter.extinction > 0.0 || (u_FroxelTailFogs.z != 0 && (cluster >> 24) != 0u))
+#endif
 	{
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 		vec2 msMedium = vec2(mediumCenter.extinction,
