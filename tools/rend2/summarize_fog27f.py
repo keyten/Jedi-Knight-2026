@@ -15,12 +15,12 @@ DECISION = re.compile(
     r'Fog library id=(\S+) weight=(\S+) reach=(\S+) rank=(\d+) score=(\S+) '
     r'gpu=(-?\d+) scale=(\S+) rgb=\(([^)]+)\): (.+)')
 FIELDS = ('id', 'weight', 'reach', 'rank', 'score', 'gpu', 'scale', 'record_rgb', 'reason')
-LABELS = {'0': 'Без среды, A', '1': 'Без среды, Gain 1',
-          'A': 'A', 'full': '4 лампы', 'minus': '4 с выключенной лампой',
+LABELS = {'0': 'Без среды, A', '1': 'Без среды, вес 1',
+          'A': 'A', 'full': 'Бюджет 4', 'minus': 'Бюджет 4, одна лампа выключена',
           'ref16': 'Эталон до 16 ламп', 'legacyA': '27E · A',
           'legacy': '27E · 4 лампы', 'legacy16': '27E · до 16 ламп',
           'pilot': '27E с пилотным списком', 'single': 'Контроль с одной лампой',
-          'old-order': 'Прежний порядок'}
+          'old-order': '27E · прежний порядок'}
 
 
 def decisions(run):
