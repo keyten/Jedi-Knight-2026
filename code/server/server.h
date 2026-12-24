@@ -274,6 +274,7 @@ int SV_PointContents( const vec3_t p, int passEntityNum );
 /*
 Ghoul2 Insert Start
 */
+void SV_TraceBeamLens( trace_t *results, const vec3_t start, const vec3_t end, int opticalMount );
 bool SV_TraceBeamMount(trace_t *trace, const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit);
 uint64_t SV_BeamSolidRevision(const vec3_t mins, const vec3_t maxs);
 void SV_Trace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs, const vec3_t end,

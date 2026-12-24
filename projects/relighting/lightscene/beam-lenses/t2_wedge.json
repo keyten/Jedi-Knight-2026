@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "bspSha256": "9288e95c18d9fa8517041632e8c932be138eebe8e31b698252c86515a567c5a9",
+  "calibration": "previewEquivalent",
+  "worldUnitsPerMeter": 33.333333,
+  "colorY1": [
+    0.798792,
+    1.030699,
+    1.288374
+  ],
+  "luminanceNits": 93140.64,
+  "bindings": [
+    {
+      "shell": 94,
+      "lens": 93,
+      "mountClip": 3455
+    },
+    {
+      "shell": 97,
+      "lens": 96,
+      "mountClip": 3458
+    },
+    {
+      "shell": 100,
+      "lens": 99,
+      "mountClip": 3457
+    },
+    {
+      "shell": 103,
+      "lens": 102,
+      "mountClip": 3456
+    },
+    {
+      "shell": 106,
+      "lens": 105,
+      "mountClip": 3460
+    },
+    {
+      "shell": 109,
+      "lens": 108,
+      "mountClip": 3461
+    },
+    {
+      "shell": 112,
+      "lens": 111,
+      "mountClip": 3462
+    },
+    {
+      "shell": 115,
+      "lens": 114,
+      "mountClip": 3459
+    },
+    {
+      "shell": 118,
+      "lens": 117,
+      "mountClip": 3463
+    },
+    {
+      "shell": 121,
+      "lens": 120,
+      "mountClip": 3466
+    },
+    {
+      "shell": 124,
+      "lens": 123,
+      "mountClip": 3465
+    },
+    {
+      "shell": 127,
+      "lens": 126,
+      "mountClip": 3464
+    }
+  ]
+}

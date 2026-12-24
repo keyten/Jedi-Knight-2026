@@ -383,6 +383,11 @@ typedef struct {
 
 typedef	refexport_t* (QDECL *GetRefAPI_t) (int apiVersion, refimport_t *rimp);
 
+// Optional SP optical point trace. The renderer verifies the single mount
+// brush against the BSP before requesting its exclusion.
+using RefBeamLensTrace = void (*)(trace_t *, const vec3_t, const vec3_t, int);
+using SetRefBeamLensTraceFn = void (QDECL *)(RefBeamLensTrace);
+
 #include "../../shared/fx/FxTrailExport.h"
 #include <cstdint>
 

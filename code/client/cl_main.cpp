@@ -1263,6 +1263,9 @@ void CL_InitRef( void ) {
 
 	const auto setBspSize = (SetRefCachedBspSizeFn)Sys_LoadFunction(rendererLib, "SetRefCachedBspSizeV1");
 	if (setBspSize) setBspSize(CL_CachedBspSize);
+	const auto setBeamLensTrace = (SetRefBeamLensTraceFn)Sys_LoadFunction(rendererLib, "SetRefBeamLensTraceV1");
+	if (setBeamLensTrace && !Cvar_VariableIntegerValue("cl_prepareSP"))
+		setBeamLensTrace(SV_TraceBeamLens);
 
 	const auto setBeamMount = (SetRefBeamMountImportsFn)Sys_LoadFunction(rendererLib, "SetRefBeamMountImportsV1");
 	if (setBeamMount && !Cvar_VariableIntegerValue("cl_prepareSP"))

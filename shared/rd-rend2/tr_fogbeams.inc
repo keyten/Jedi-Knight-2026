@@ -8,6 +8,9 @@ constexpr int BeamFaces = 12;
 constexpr int BeamTetrahedra = BeamPlanes + 6 + BeamShadowSize * BeamShadowSize / 4;
 constexpr int BeamTexels = BeamTetrahedra + BeamFaces * 3;
 constexpr float BeamTag = -8192.f;
+constexpr int WedgeFirstShell = 94, WedgeLensCount = 12;
+constexpr char BeamLensMissing[] = "lens package missing";
+constexpr char WedgeLensShader[] = "models/map_objects/taspir/lamp_bulb";
 using BeamPoint = std::array<float, 3>;
 using BeamPlane = std::array<float, 4>;
 
@@ -36,6 +39,7 @@ struct BeamReport {
 	int entity;
 	std::string id;
 	const char *reason;
+	int lensRays = -1;
 	BeamRayStats original{}, visible{};
 	int mountBrush = -1;
 	float mountExit = 0.f;
@@ -48,6 +52,20 @@ struct BeamHull {
 	BeamPoint center, mouth, tip;
 	float radius, top;
 };
+struct BeamLens {
+	int surface = -1, mountClip = -1;
+	std::string id;
+	const char *status = BeamLensMissing;
+	BeamHull hull;
+	BeamPlane outer;
+	float area = 0.f;
+	float maxStart = 0.f;
+};
+struct BeamLensPhotometry {
+	BeamPoint color;
+	float nits, units;
+	bool preview;
+};
 struct BeamChoice {
 	const BeamShape *shape;
 	const void *surface;
@@ -56,6 +74,7 @@ struct BeamChoice {
 	float score, shadowStart;
 	BeamHull hull;
 	const LightScene::Source *source;
+	const BeamLens *lens;
 };
 struct BeamShadow {
 	std::array<BeamPlane, 6> rim;
@@ -64,8 +83,8 @@ struct BeamShadow {
 	float start = 0.f, mountExit = 0.f;
 	int mountBrush = -1;
 	const char *mountResult = nullptr;
-	BeamRayStats original{}, visible{};
-	bool usable = false;
+	BeamRayStats original{}, visibleStats{};
+	bool visible = false;
 };
 struct BeamBrush {
 	BeamPoint center;
@@ -73,9 +92,12 @@ struct BeamBrush {
 	uint64_t revision;
 };
 
-cvar_t *beamDust, *beamHideOnly, *beamMountExit;
+cvar_t *beamDust, *beamHideOnly, *beamLensGain, *beamMountExit;
 refBeamMountImport_t beamMountImports{};
 int beamMountModeRevision = -1;
+std::array<BeamLens, WedgeLensCount> beamLenses;
+BeamLensPhotometry beamLensPhotometry;
+RefBeamLensTrace beamLensTrace;
 bool beamLibraryRead;
 const char *beamLibraryStatus = "not loaded";
 std::map<std::string, BeamAsset> beamAssets;
@@ -411,6 +433,278 @@ bool BeamBspLens(const LightScene::World &world, int surface, const LightScene::
 	return false;
 }
 
+BeamLens *BeamWedgeLens(int surface)
+{
+	const int index = surface - WedgeFirstShell;
+	if (index < 0 || index >= WedgeLensCount * 3 || index % 3)
+		return nullptr;
+	return &beamLenses[index / 3];
+}
+
+bool BeamMaterial(const msurface_t &surface, const char *name)
+{
+	const auto *shader = surface.shader;
+	if (shader && shader->remappedShader)
+		shader = shader->remappedShader;
+	return shader && !shader->defaultShader && !Q_stricmp(shader->name, name);
+}
+
+// Intersect the original rim-to-rim ray with the verified emitting plane.
+float BeamLensStart(const BeamPlane &plane, const vec3_t mouth, const vec3_t tip)
+{
+	const float from = plane[3] - DotProduct(plane.data(), mouth);
+	const float to = DotProduct(plane.data(), tip) - plane[3];
+	return from >= 0.f && to > 0.f ? from / (from + to) : -1.f;
+}
+
+bool BeamLensGeometry(BeamLens &lens, const BeamShape &shape, const drawVert_t *vertices)
+{
+	auto &hull = lens.hull;
+	if (!BeamMakeHull(shape, nullptr, hull))
+		return false;
+	vec3_t axis;
+	VectorSubtract(hull.tip.data(), hull.mouth.data(), axis);
+	if (VectorNormalize(axis) <= 1.f)
+		return false;
+
+	float distance[2];
+	BeamPlane planes[2];
+	float areas[2];
+	for (int side = 0; side < 2; ++side)
+	{
+		BeamPoint p[4], center{};
+		for (int i = 0; i < 4; ++i)
+			for (int j = 0; j < 3; ++j)
+			{
+				p[i][j] = LittleFloat(vertices[side * 4 + i].xyz[j]);
+				if (!std::isfinite(p[i][j]))
+					return false;
+				center[j] += .25f * p[i][j];
+			}
+		// BSP vertex order need not follow the perimeter. The two diagonals
+		// give the largest cross product of disjoint edges for these quads.
+		float area = 0.f;
+		for (int i = 1; i < 4; ++i)
+		{
+			vec3_t a, b, normal;
+			VectorSubtract(p[i].data(), p[0].data(), a);
+			VectorSubtract(p[1 + i % 3].data(), p[1 + (i + 1) % 3].data(), b);
+			CrossProduct(a, b, normal);
+			const float twiceArea = VectorNormalize(normal);
+			if (.5f * twiceArea > area)
+			{
+				area = .5f * twiceArea;
+				VectorCopy(normal, planes[side].data());
+			}
+		}
+		if (area < .01f || DistanceSquared(center.data(), hull.mouth.data()) > 100.f)
+			return false;
+		for (const auto &point : p)
+		{
+			vec3_t delta;
+			VectorSubtract(point.data(), center.data(), delta);
+			if (fabsf(DotProduct(planes[side].data(), delta)) > .025f)
+				return false;
+		}
+		if (DotProduct(planes[side].data(), axis) < 0.f)
+			VectorNegate(planes[side].data(), planes[side].data());
+		const float alignment = DotProduct(planes[side].data(), axis);
+		if (alignment < .98f)
+			return false;
+		planes[side][3] = DotProduct(planes[side].data(), center.data());
+		distance[side] = (planes[side][3] - DotProduct(planes[side].data(), hull.mouth.data())) / alignment;
+		areas[side] = area;
+	}
+	const int outer = distance[0] > distance[1] ? 0 : 1;
+	if (distance[1 - outer] >= 0.f || distance[outer] <= 0.f || distance[outer] > 8.f)
+		return false;
+	lens.outer = planes[outer];
+	lens.area = areas[outer];
+
+	// The four corner rays bound the fractional advance across the whole grid.
+	const auto *rim = hull.texels.data() + BeamPlanes;
+	for (int v = 0; v <= 1; ++v)
+		for (int u = 0; u <= 1; ++u)
+		{
+			vec3_t mouth, tip;
+			BeamVertex(rim, float(u), float(v), mouth);
+			BeamVertex(rim + 3, float(u), float(v), tip);
+			const float fraction = BeamLensStart(lens.outer, mouth, tip);
+			if (fraction < 0.f || fraction > .15f || fraction * Distance(mouth, tip) > 8.f)
+				return false;
+			lens.maxStart = Q_max(lens.maxStart, fraction);
+		}
+	return true;
+}
+
+template<typename Record>
+const Record *BeamBspLump(const void *bytes, long size, int lump, int &count)
+{
+	const auto &range = static_cast<const dheader_t *>(bytes)->lumps[lump];
+	if (range.fileofs < 0 || range.fileofs > size || range.filelen < 0 ||
+		range.filelen > size - range.fileofs || range.filelen % sizeof(Record))
+		return nullptr;
+	count = range.filelen / sizeof(Record);
+	return reinterpret_cast<const Record *>(static_cast<const byte *>(bytes) + range.fileofs);
+}
+
+bool BeamValidateMount(const BeamLens &lens, const void *bsp, long bspSize)
+{
+	int brushCount, sideCount, shaderCount, planeCount, modelCount;
+	const auto *brushes = BeamBspLump<dbrush_t>(bsp, bspSize, LUMP_BRUSHES, brushCount);
+	const auto *sides = BeamBspLump<dbrushside_t>(bsp, bspSize, LUMP_BRUSHSIDES, sideCount);
+	const auto *shaders = BeamBspLump<dshader_t>(bsp, bspSize, LUMP_SHADERS, shaderCount);
+	const auto *planes = BeamBspLump<dplane_t>(bsp, bspSize, LUMP_PLANES, planeCount);
+	const auto *models = BeamBspLump<dmodel_t>(bsp, bspSize, LUMP_MODELS, modelCount);
+	if (!brushes || !sides || !shaders || !planes || !models || !modelCount ||
+		lens.mountClip >= brushCount || lens.mountClip < LittleLong(models[0].firstBrush) ||
+		lens.mountClip - LittleLong(models[0].firstBrush) >= LittleLong(models[0].numBrushes))
+		return false;
+	const auto &brush = brushes[lens.mountClip];
+	const int shader = LittleLong(brush.shaderNum);
+	const int first = LittleLong(brush.firstSide), count = LittleLong(brush.numSides);
+	constexpr char clip[] = "textures/system/physics_clip";
+	if (shader < 0 || shader >= shaderCount || Q_stricmp(shaders[shader].shader, clip) ||
+		!(LittleLong(shaders[shader].contentFlags) & CONTENTS_SOLID) ||
+		first < 0 || count < 4 || count > 64 || first > sideCount - count)
+		return false;
+
+	// Confirm this is the short sleeve around the lens, with no authored
+	// material on its faces. Its forward exit must be near this fixture.
+	const auto &hull = lens.hull;
+	vec3_t axis, start, nearby;
+	VectorSubtract(hull.tip.data(), hull.mouth.data(), axis);
+	VectorNormalize(axis);
+	VectorMA(hull.mouth.data(), lens.maxStart * Distance(hull.mouth.data(), hull.tip.data()), axis, start);
+	VectorMA(start, 24.f, axis, nearby);
+	bool hasExit = false;
+	for (int i = first; i < first + count; ++i)
+	{
+		const int material = LittleLong(sides[i].shaderNum), plane = LittleLong(sides[i].planeNum);
+		if (material < 0 || material >= shaderCount || plane < 0 || plane >= planeCount ||
+			(Q_stricmp(shaders[material].shader, clip) && Q_stricmp(shaders[material].shader, "noshader")))
+			return false;
+		const auto &source = planes[plane];
+		const vec3_t normal = {LittleFloat(source.normal[0]), LittleFloat(source.normal[1]), LittleFloat(source.normal[2])};
+		const float dist = LittleFloat(source.dist);
+		if (DotProduct(start, normal) > dist + .025f)
+			return false;
+		hasExit |= DotProduct(nearby, normal) > dist;
+	}
+	return hasExit;
+}
+
+void BeamLoadWedgeLenses(const world_t *world, const void *bsp, long bspSize)
+{
+	beamLenses = {};
+	if (Q_stricmp(world->baseName, "t2_wedge"))
+		return;
+	for (int i = 0; i < WedgeLensCount; ++i)
+		beamLenses[i].id = "wedge-corner-" + std::to_string(WedgeFirstShell + 3 * i);
+	const auto setStatus = [](const char *status) {
+		for (auto &lens : beamLenses)
+			lens.status = status;
+	};
+	if (!beamWorldAsset)
+	{
+		setStatus("no verified BSP beam shapes");
+		return;
+	}
+	void *bytes = nullptr;
+	const long size = ri.FS_ReadFile("lighting/beam-lenses/t2_wedge.json", &bytes);
+	if (!bytes)
+		return;
+	setStatus("invalid lens package");
+	std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> doc(
+		size > 0 && size <= 16384 ? yyjson_read(static_cast<char *>(bytes), size, 0) : nullptr,
+		yyjson_doc_free);
+	ri.FS_FreeFile(bytes);
+	if (!doc)
+		return;
+
+	auto *root = yyjson_doc_get_root(doc.get());
+	auto *version = yyjson_obj_get(root, "version");
+	auto *bindings = yyjson_obj_get(root, "bindings");
+	const char *hash = yyjson_get_str(yyjson_obj_get(root, "bspSha256"));
+	auto *color = yyjson_obj_get(root, "colorY1");
+	const char *calibration = yyjson_get_str(yyjson_obj_get(root, "calibration"));
+	if (!yyjson_is_uint(version) || yyjson_get_uint(version) != 1 ||
+		yyjson_arr_size(bindings) != WedgeLensCount || yyjson_arr_size(color) != 3 ||
+		!calibration || (strcmp(calibration, "previewEquivalent") && strcmp(calibration, "physical")))
+		return;
+	if (!hash || beamWorldAsset->hash != hash)
+	{
+		setStatus("lens package BSP SHA-256 mismatch");
+		return;
+	}
+	const auto number = [](yyjson_val *v, float limit) {
+		const double n = yyjson_get_num(v);
+		return yyjson_is_num(v) && n > 0. && n <= limit ? float(n) : 0.f;
+	};
+	auto &photo = beamLensPhotometry;
+	for (int i = 0; i < 3; ++i)
+		if (!(photo.color[i] = number(yyjson_arr_get(color, i), 16.f)))
+			return;
+	photo.nits = number(yyjson_obj_get(root, "luminanceNits"), 1e6f);
+	photo.units = number(yyjson_obj_get(root, "worldUnitsPerMeter"), 4096.f);
+	photo.preview = !strcmp(calibration, "previewEquivalent");
+	if (!photo.nits || !photo.units)
+		return;
+
+	std::array<int, WedgeLensCount> companion{}, clips{};
+	size_t index, count;
+	yyjson_val *binding;
+	yyjson_arr_foreach(bindings, index, count, binding)
+	{
+		auto *shell = yyjson_obj_get(binding, "shell");
+		auto *lens = yyjson_obj_get(binding, "lens");
+		auto *clip = yyjson_obj_get(binding, "mountClip");
+		if (!yyjson_is_uint(shell) || !yyjson_is_uint(lens) || !yyjson_is_uint(clip) ||
+			yyjson_get_uint(shell) >= 128 || !yyjson_get_uint(clip) || yyjson_get_uint(clip) >= (1u << 24))
+			return;
+		const int i = int(yyjson_get_uint(shell)) - WedgeFirstShell;
+		if (i < 0 || i % 3 || companion[i / 3] || yyjson_get_uint(lens) != WedgeFirstShell + i - 1)
+			return;
+		const int brush = int(yyjson_get_uint(clip));
+		if (std::find(clips.begin(), clips.end(), brush) != clips.end())
+			return;
+		companion[i / 3] = int(yyjson_get_uint(lens));
+		clips[i / 3] = brush;
+	}
+
+	int numSurfaces, numVertices;
+	if (!bsp || bspSize < sizeof(dheader_t))
+		return;
+	const auto *surfaces = BeamBspLump<dsurface_t>(bsp, bspSize, LUMP_SURFACES, numSurfaces);
+	const auto *vertices = BeamBspLump<drawVert_t>(bsp, bspSize, LUMP_DRAWVERTS, numVertices);
+	if (!surfaces || !vertices)
+		return;
+	for (const auto &shape : beamWorldAsset->shapes)
+	{
+		auto *lens = BeamWedgeLens(shape.surface);
+		if (!lens)
+			continue;
+		const auto index = lens - beamLenses.data();
+		lens->surface = companion[index];
+		lens->mountClip = clips[index];
+		lens->status = "lens, housing or shell material differs";
+		if (shape.surface >= world->numWorldSurfaces || lens->surface >= numSurfaces ||
+			!BeamMaterial(world->surfaces[lens->surface], WedgeLensShader) ||
+			!BeamMaterial(world->surfaces[lens->surface - 1], "models/map_objects/taspir/lamp") ||
+			!BeamShader(world->surfaces[shape.surface].shader, shape))
+			continue;
+		const auto &record = surfaces[lens->surface];
+		const int first = LittleLong(record.firstVert);
+		lens->status = "lens planes or beam axis do not match";
+		if (LittleLong(record.numVerts) != 8 || first < 0 || first > numVertices - 8 ||
+			!BeamLensGeometry(*lens, shape, vertices + first))
+			continue;
+		lens->status = "mount clip does not match";
+		if (BeamValidateMount(*lens, bsp, bspSize))
+			lens->status = nullptr;
+	}
+}
+
 void BeamIndexSources(const LightScene::View &scene)
 {
 	if (scene == beamScene)
@@ -522,7 +816,7 @@ void BeamClearTaspir2Mount(BeamChoice &choice, const trRefdef_t *refdef, const L
 int BeamMountBrush(const BeamChoice &choice, const trRefdef_t *refdef, const LightScene::View &scene)
 {
 	if (!beamMountExit->integer || !beamMountImports.trace || !beamMountImports.solidRevision ||
-		choice.slot == REFENTITYNUM_WORLD || scene->world.map != "hoth2" ||
+		!scene || !choice.source || choice.slot == REFENTITYNUM_WORLD || scene->world.map != "hoth2" ||
 		scene->world.bspSha256 != "3fc5d0a469c7246d09cb9d0be4500fc0f9a5923ca9a23fdee51aba9eceb3f71d" ||
 		choice.source->origin.model != "models/map_objects/cairn/floorlight.md3" ||
 		(choice.shape->surface != 5 && choice.shape->surface != 6))
@@ -573,16 +867,16 @@ bool BeamUsable(const BeamDepths &depths, float start)
 	return false;
 }
 
-void BeamCountRay(BeamRayStats &stats, const trace_t &trace, float depth)
+void BeamCountRay(BeamRayStats &stats, const trace_t &trace, float depth, float threshold = .05f)
 {
 	stats.startSolid += trace.startsolid != qfalse;
-	stats.open += depth > .05f;
+	stats.open += depth > threshold;
 	stats.clear += !trace.startsolid && trace.fraction == 1.f;
 }
 
 void BeamTryMountExit(BeamShadow &shadow, const BeamPlane *rim)
 {
-	if (shadow.mountBrush < 0 || shadow.usable || shadow.original.startSolid != BeamShadowSize * BeamShadowSize)
+	if (shadow.mountBrush < 0 || shadow.visible || shadow.original.startSolid != BeamShadowSize * BeamShadowSize)
 		return;
 	BeamDepths corrected;
 	BeamRayStats stats{};
@@ -614,9 +908,9 @@ void BeamTryMountExit(BeamShadow &shadow, const BeamPlane *rim)
 		return;
 	shadow.mountResult = "cleared verified mount";
 	shadow.mountExit = exit;
-	shadow.visible = stats;
+	shadow.visibleStats = stats;
 	shadow.depth = corrected;
-	shadow.usable = BeamUsable(shadow.depth, exit);
+	shadow.visible = BeamUsable(shadow.depth, exit);
 }
 
 bool BeamVisibility(BeamChoice &choice, int mountBrush, BeamReport &report)
@@ -653,73 +947,76 @@ bool BeamVisibility(BeamChoice &choice, int mountBrush, BeamReport &report)
 		++beamShadowBuilds;
 		shadow.occluders = occluders;
 		shadow.start = choice.shadowStart;
+		std::copy_n(rim, 6, shadow.rim.begin());
+		const float threshold = choice.lens ? Q_max(.05f, choice.shadowStart + .035f) : .05f;
 		shadow.mountBrush = mountBrush;
 		shadow.mountExit = 0.f;
 		shadow.mountResult = nullptr;
 		shadow.original = {};
-		std::copy_n(rim, 6, shadow.rim.begin());
+		shadow.visible = false;
 		for (int y = 0; y < BeamShadowSize; ++y)
 			for (int x = 0; x < BeamShadowSize; ++x)
 			{
 				const float u = float(x) / (BeamShadowSize-1), v = float(y) / (BeamShadowSize-1);
-				vec3_t mouth, tip, start, delta;
+				vec3_t mouth, tip, start;
 				BeamVertex(rim, u, v, mouth);
 				BeamVertex(rim + 3, u, v, tip);
+				// Start at the open mouth or at the verified external lens.
+				vec3_t delta;
 				VectorSubtract(tip, mouth, delta);
-				VectorMA(mouth, choice.shadowStart, delta, start);
+				const float fraction = choice.lens ? BeamLensStart(choice.lens->outer, mouth, tip) : choice.shadowStart;
+				VectorMA(mouth, fraction, delta, start);
 				trace_t trace{};
-				ri.SV_Trace(&trace, start, vec3_origin, vec3_origin, tip, ENTITYNUM_NONE,
-					CONTENTS_SOLID, G2_NOCOLLIDE, 0);
+				if (choice.lens && beamLensTrace)
+					beamLensTrace(&trace, start, tip, choice.lens->mountClip);
+				else
+					ri.SV_Trace(&trace, start, vec3_origin, vec3_origin, tip, ENTITYNUM_NONE,
+						CONTENTS_SOLID, G2_NOCOLLIDE, 0);
 				const int i = y * BeamShadowSize + x;
-				const float depth = trace.startsolid ? 0.f :
-					choice.shadowStart + (1.f - choice.shadowStart) * trace.fraction;
-				shadow.depth[i/4][i%4] = depth;
-				BeamCountRay(shadow.original, trace, depth);
+				const float limit = trace.startsolid ? 0.f : fraction + (1.f - fraction) * trace.fraction;
+				shadow.depth[i/4][i%4] = limit;
+				BeamCountRay(shadow.original, trace, limit, threshold);
+				// The shader takes the minimum of the four surrounding rays.
+				if (limit > threshold && x > 0 && y > 0)
+				{
+					const int neighbors[] = {i - 1, i - BeamShadowSize, i - BeamShadowSize - 1};
+					shadow.visible |= std::all_of(std::begin(neighbors), std::end(neighbors), [&](int sample) {
+						return shadow.depth[sample / 4][sample % 4] > threshold;
+					});
+				}
 			}
-		shadow.visible = shadow.original;
-		shadow.usable = BeamUsable(shadow.depth, 0.f);
+		shadow.visibleStats = shadow.original;
 		BeamTryMountExit(shadow, rim);
 	}
-	report.sampled = true;
-	report.original = shadow.original;
-	report.visible = shadow.visible;
-	report.mountBrush = mountBrush;
-	report.mountExit = shadow.mountExit;
-	report.mountResult = shadow.mountResult;
-	if (!shadow.usable)
+	if (choice.lens)
+		report.lensRays = shadow.original.open;
+	else
 	{
-		report.reason = shadow.original.startSolid ? "solid at beam mouth" : "no open beam footprint";
-		return false;
+		report.sampled = true;
+		report.original = shadow.original;
+		report.visible = shadow.visibleStats;
+		report.mountBrush = mountBrush;
+		report.mountExit = shadow.mountExit;
+		report.mountResult = shadow.mountResult;
+		if (!shadow.visible && !shadow.original.startSolid)
+			report.reason = "no open beam footprint";
 	}
-	choice.shadowStart = Q_max(choice.shadowStart, shadow.mountExit);
-	std::copy(shadow.depth.begin(), shadow.depth.end(), choice.hull.texels.begin() + BeamPlanes + 6);
-	return true;
+	if (shadow.visible)
+	{
+		choice.shadowStart = Q_max(choice.shadowStart, shadow.mountExit);
+		std::copy(shadow.depth.begin(), shadow.depth.end(), choice.hull.texels.begin() + BeamPlanes + 6);
+	}
+	return shadow.visible;
 }
 
-void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_t *shader,
-	const refEntity_t *entity, int slot, int mapEntity, const std::string &model,
-	const LightScene::View &scene, const viewParms_t *view, const vec4_t heightFog, float heightTop)
+bool BeamMatchRC(BeamChoice &choice, BeamReport &report, const refEntity_t *entity,
+	const std::string &model, const LightScene::View &scene, const vec3_t axis, float length)
 {
-	BeamChoice choice{&shape, surface, slot, mapEntity, beamReports.size(), 0, .005f, {}, nullptr};
-	beamReports.push_back({&shape, mapEntity, {}, "shader or blend differs"});
-	auto &report = beamReports.back();
-	if (!BeamShader(shader, shape))
-		return;
-	report.reason = "no unique BSP entity";
-	if (entity && mapEntity < 0)
-		return;
-	report.reason = "degenerate or non-convex hull";
-	if (!BeamMakeHull(shape, entity, choice.hull))
-		return;
 	const auto &hull = choice.hull;
-	vec3_t axis;
-	VectorSubtract(hull.tip.data(), hull.mouth.data(), axis);
-	const float length = VectorNormalize(axis);
-
 	report.reason = "no matching RC head";
 	float best = 1e30f, second = 1e30f;
 	const auto &index = entity ? beamEntitySources : beamSurfaceSources;
-	const auto heads = index.find(entity ? mapEntity : shape.surface);
+	const auto heads = index.find(entity ? choice.entity : choice.shape->surface);
 	if (heads != index.end())
 		for (const auto *head : heads->second)
 		{
@@ -746,21 +1043,21 @@ void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_
 				second = Q_min(second, cost);
 		}
 	if (!choice.source)
-		return;
+		return false;
 	report.id = choice.source->id;
 	report.reason = "ambiguous RC head";
 	if (second <= best + 4.f)
-		return;
+		return false;
 	report.reason = "RC Fog or Shadows channel disabled";
-	const bool lens = !entity && BeamBspLens(scene->world, shape.surface, *choice.source);
+	const bool lens = !entity && BeamBspLens(scene->world, choice.shape->surface, *choice.source);
 	// A BSP companion lens supplies photometry to the explicit 27K input.
 	// Its ordinary RC Fog/Shadows flags still apply to the independent RC input.
 	if ((!lens && (!choice.source->channels[LightScene::Fog] || !choice.source->channels[LightScene::Shadows])) ||
 		choice.source->fogScale <= 0 || choice.source->fogProxy)
-		return;
+		return false;
 	report.reason = "cookie mask not available for beam";
 	if (!choice.source->cookiePath.empty())
-		return;
+		return false;
 	// On the Ore fixtures the original mouth overlaps its solid mounting
 	// bracket. The linked, visible lens provides the actual emitting plane.
 	// Use it only when it is just in front of the mouth and outside BSP solid.
@@ -774,6 +1071,52 @@ void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_
 			!(ri.CM_PointContents(center, 0) & CONTENTS_SOLID))
 			choice.shadowStart = Q_max(choice.shadowStart, advance / length);
 	}
+	return true;
+}
+
+void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_t *shader,
+	const refEntity_t *entity, int slot, int mapEntity, const std::string &model,
+	const LightScene::View &scene, const viewParms_t *view, const vec4_t heightFog, float heightTop)
+{
+	const auto *corner = !entity && !beamLenses[0].id.empty() ? BeamWedgeLens(shape.surface) : nullptr;
+	const auto *lens = corner && (beamLensGain->value <= 0.f ||
+		corner->status == BeamLensMissing) ? nullptr : corner;
+	BeamChoice choice{&shape, surface, slot, mapEntity, beamReports.size(), 0, .005f, {}, nullptr, lens};
+	beamReports.push_back({&shape, mapEntity, corner ? corner->id : std::string{}, "shader or blend differs"});
+	auto &report = beamReports.back();
+	if (!BeamShader(shader, shape))
+		return;
+	report.reason = "no unique BSP entity";
+	if (entity && mapEntity < 0)
+		return;
+	if (lens)
+	{
+		report.reason = lens->status;
+		if (report.reason)
+			return;
+		report.reason = "lens or housing material differs";
+		if (!BeamMaterial(beamWorld->surfaces[lens->surface], WedgeLensShader) ||
+			!BeamMaterial(beamWorld->surfaces[lens->surface - 1], "models/map_objects/taspir/lamp"))
+			return;
+		choice.hull = lens->hull;
+		choice.shadowStart = lens->maxStart;
+	}
+	else
+	{
+		report.reason = "degenerate or non-convex hull";
+		if (!BeamMakeHull(shape, entity, choice.hull))
+			return;
+		BeamPoint axis;
+		VectorSubtract(choice.hull.tip.data(), choice.hull.mouth.data(), axis.data());
+		const float length = VectorNormalize(axis.data());
+		if (!BeamMatchRC(choice, report, entity, model, scene, axis.data(), length))
+		{
+			if (corner && !choice.source)
+				report.reason = beamLensGain->value <= 0.f ? "lens gain is off" : corner->status;
+			return;
+		}
+	}
+	const auto &hull = choice.hull;
 	report.reason = "medium unavailable (local dust is off)";
 	if ((!beamDust || beamDust->value <= 0.f) && (heightFog[0] <= 0.f ||
 		(heightTop > 0.f && hull.top >= heightTop) ||
@@ -789,6 +1132,11 @@ void BeamAddCandidate(const BeamShape &shape, const void *surface, const shader_
 	report.reason = "candidate";
 	beamCandidates.push_back(std::move(choice));
 }
+}
+
+extern "C" Q_EXPORT void QDECL SetRefBeamLensTraceV1(RefBeamLensTrace trace)
+{
+	beamLensTrace = trace;
 }
 
 extern "C" Q_EXPORT void SetRefBeamMountImportsV1(const refBeamMountImport_t &imports)
@@ -808,6 +1156,7 @@ void R_FogBeamLoadWorld(const world_t *world, const void *bytes, long size)
 {
 	beamWorld = world;
 	beamWorldAsset = BeamVerify(world->name, bytes, size);
+	BeamLoadWedgeLenses(world, bytes, size);
 	beamPlacements.clear();
 	beamReports.clear();
 	beamShadows.clear();
@@ -991,6 +1340,9 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 	}
 
 	std::stable_sort(beamCandidates.begin(), beamCandidates.end(), [](const BeamChoice &a, const BeamChoice &b) {
+		// Keep the legacy 27K selection when optional lenses compete for the same budget.
+		if (!!a.lens != !!b.lens)
+			return !a.lens;
 		if (a.score != b.score)
 			return a.score > b.score;
 		return std::make_pair(a.entity, a.shape->surface) < std::make_pair(b.entity, b.shape->surface);
@@ -1003,7 +1355,7 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 	{
 		auto &report = beamReports[choice.report];
 		report.reason = "RC head claimed by another shell";
-		if (std::count_if(beamCandidates.begin(), beamCandidates.end(), [&](const BeamChoice &other) {
+		if (choice.source && std::count_if(beamCandidates.begin(), beamCandidates.end(), [&](const BeamChoice &other) {
 			return choice.source == other.source;
 		}) != 1)
 			continue;
@@ -1022,14 +1374,18 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 		if (!R_VolumetricLightRange(view, projection, &bounds, qfalse, tile, x, y, &range) ||
 			!BeamTightenRange(choice.hull, view, projection, tile, x, y, range))
 			continue;
-		BeamClearTaspir2Mount(choice, refdef, scene);
+		report.reason = "solid at beam mouth";
+		if (!choice.lens)
+			BeamClearTaspir2Mount(choice, refdef, scene);
+		else if (!beamLensTrace)
+			report.reason = "optical mount trace unavailable in this SP engine";
 		if (!BeamVisibility(choice, BeamMountBrush(choice, refdef, scene), report))
 			continue;
 		choice.hull.texels[BeamPlanes][3] = beamDust->value;
-		choice.hull.texels[BeamPlanes + 1][3] = scene->worldUnitsPerMeter;
-		choice.hull.texels[BeamPlanes + 2][3] = choice.source->kind == "rect" ?
+		choice.hull.texels[BeamPlanes + 1][3] = choice.lens ? beamLensPhotometry.units : scene->worldUnitsPerMeter;
+		choice.hull.texels[BeamPlanes + 2][3] = choice.lens ? choice.lens->area : choice.source->kind == "rect" ?
 			choice.source->size[0] * choice.source->size[1] : 0.f;
-		choice.hull.texels[BeamPlanes + 3][3] = choice.source->radius;
+		choice.hull.texels[BeamPlanes + 3][3] = choice.lens ? 0.f : choice.source->radius;
 		choice.hull.texels[BeamPlanes + 4][3] = choice.shadowStart == .005f ? 0.f : choice.shadowStart;
 		report.reason = beamHideOnly->integer ? "hidden control" : "waiting for light list";
 		beamHidden.emplace_back(choice.slot, choice.surface);
@@ -1051,8 +1407,9 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 		}
 	}
 	beamHistory = (beamHistory ^ unsigned(beamDust->modificationCount) ^
-		unsigned(beamHideOnly->modificationCount) * 31337u) * 16777619u;
-	beamHistory = (beamHistory ^ unsigned(beamMountModeRevision)) * 16777619u;
+		unsigned(beamHideOnly->modificationCount) * 31337u ^
+		unsigned(beamLensGain->modificationCount) * 7919u ^
+		unsigned(beamMountModeRevision)) * 16777619u;
 	beamMsec = std::chrono::duration<double, std::milli>(
 		std::chrono::steady_clock::now() - start).count();
 }
@@ -1061,16 +1418,21 @@ int BeamPackLights(vec4_t *data, froxelLightRange_t *ranges, FogLightSource *sou
 {
 	if (beamHideOnly->integer)
 		return 0;
+	const float inputGain = R_FogMixGain(FogInputModelBeams);
+	const float sceneScale = R_PBRPhysicalToScene();
 	for (size_t i = 0; i < beamChosen.size(); ++i)
 	{
 		const auto &choice = beamChosen[i];
-		const auto &source = *choice.source;
-		const float physical = LightScene::LocalScale(source.kind == "rect" ? source.luminanceNits : source.peakCandela,
-			beamScene->calibration == "previewEquivalent", R_PBRPhysicalToScene());
-		const float gain = R_FogMixGain(FogInputModelBeams) * source.fogScale * physical;
+		const auto *source = choice.source;
+		const auto &lens = beamLensPhotometry;
+		const float value = source ? (source->kind == "rect" ? source->luminanceNits : source->peakCandela) : lens.nits;
+		const bool preview = source ? beamScene->calibration == "previewEquivalent" : lens.preview;
+		const float physical = LightScene::LocalScale(value, preview, sceneScale);
+		const float gain = inputGain * (source ? source->fogScale : beamLensGain->value) * physical;
+		const BeamPoint color = source ? BeamPoint{source->colorY1.x, source->colorY1.y, source->colorY1.z} : lens.color;
 		auto *record = data + i * FROXEL_LIGHT_TEXELS;
 		VectorSet4(record[0], choice.hull.mouth[0], choice.hull.mouth[1], choice.hull.mouth[2], choice.hull.radius);
-		VectorSet4(record[1], source.colorY1.x * gain, source.colorY1.y * gain, source.colorY1.z * gain,
+		VectorSet4(record[1], color[0] * gain, color[1] * gain, color[2] * gain,
 			32768.f * (FogInputModelBeams + 1) - 1.f);
 		VectorSet4(record[2], choice.hull.center[0], choice.hull.center[1], choice.hull.center[2], 0.f);
 		VectorSet4(record[3], 0.f, 0.f, 0.f, BeamTag);
@@ -1107,6 +1469,11 @@ void BeamStatus()
 	for (const auto &asset : beamAssets)
 		if (strcmp(asset.second.status.c_str(), "verified") && asset.second.status != "not loaded")
 			ri.Printf(PRINT_ALL, "Fog beam fallback %s: %s\n", asset.first.c_str(), asset.second.status.c_str());
+	for (const auto &lens : beamLenses)
+		if (!lens.id.empty() && lens.status && (!beamWorldAsset ||
+			std::none_of(beamWorldAsset->shapes.begin(), beamWorldAsset->shapes.end(),
+				[&](const BeamShape &shape) { return BeamWedgeLens(shape.surface) == &lens; })))
+			ri.Printf(PRINT_ALL, "Fog beam fallback id=%s: %s\n", lens.id.c_str(), lens.status);
 	if (!live)
 		return;
 	for (const auto &report : beamReports)
@@ -1121,11 +1488,17 @@ void BeamStatus()
 				report.id.c_str(), report.original.startSolid, report.original.open, report.original.clear,
 				report.visible.startSolid, report.visible.open, report.visible.clear, report.mountBrush,
 				report.mountExit, report.mountResult ? report.mountResult : "-");
+		if (report.lensRays >= 0)
+			ri.Printf(PRINT_ALL, "Fog lens id=%s openRays=%d/%d\n",
+				report.id.c_str(), report.lensRays, BeamShadowSize * BeamShadowSize);
 	}
 }
 
 void BeamRegister(cvar_t *(*get)(const char *, const char *, int, const char *))
 {
+	beamLensGain = get("r_vfogModelBeamLensGain", "1", CVAR_ARCHIVE,
+		"Photometry multiplier for the optional verified BSP beam lenses (SP, 0 off)");
+	R_CvarRange(beamLensGain, 0.f, 1.f, qfalse);
 	beamDust = get("r_vfogModelBeamDust", "0", CVAR_ARCHIVE, "Local beam dust extinction per world unit (SP, 0 off)");
 	R_CvarRange(beamDust, 0.f, .01f, qfalse);
 	beamHideOnly = get("r_vfogModelBeamHideOnly", "0", CVAR_CHEAT,
@@ -1146,6 +1519,7 @@ void BeamShutdown()
 	beamLibraryStatus = "not loaded";
 	beamWorld = nullptr;
 	beamWorldAsset = nullptr;
+	beamLenses = {};
 	BeamIndexSources({});
 	beamFrame = -1;
 	beamModels.clear();

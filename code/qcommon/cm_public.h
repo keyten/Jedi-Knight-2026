@@ -44,8 +44,8 @@ int			CM_LoadSubBSP(const char *name, qboolean clientload);
 int			CM_FindSubBSP(int modelIndex);
 
 // returns an ORed contents mask
-// Optical point trace through one verified static fixture's own clip.
-bool CM_TraceBeamMount(trace_t *trace, const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit);
+// Locate the exit from one verified static fixture's collision brush.
+bool CM_BeamMountExit(const vec3_t mouth, const vec3_t tip, int brushIndex, float *exit);
 
 int			CM_PointContents( const vec3_t p, clipHandle_t model );
 int			CM_TransformedPointContents( const vec3_t p, clipHandle_t model, const vec3_t origin, const vec3_t angles );

@@ -45,6 +45,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 #include "lightscene_local_math.h"
 #include "tr_loadprofile.h"
 #include "tr_lightscene.h"
+#include "tr_weather.h"
 #include "json.h"
 #include "lightrecon/emission_geometry.h"
 #include "tr_ltc_data.h"
@@ -708,6 +709,7 @@ void R_AddAreaLightsToScene(bool &localFogOwner, const refdef_t *fd, const viewP
 	if (s_localScene)
 	{
 		LoadLocalFogAccents();
+		LoadLocalRainFixtures();
 		fogReason = LocalFogRestriction();
 		localFogOwner = !fogReason && r_lightSceneFogOwner->integer;
 		std::fill(localVisibility.begin(), localVisibility.end(), "culled or outside light budget");
