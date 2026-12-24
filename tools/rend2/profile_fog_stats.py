@@ -80,6 +80,8 @@ def main():
     ap.add_argument('--blocks', action='store_true', help='time r_volumetricFogBlocks 1 against 0 only')
     ap.add_argument('--lamps', action='store_true', help='time parts of the lamp cost')
     ap.add_argument('--glsl', type=Path, help='external GLSL files (r_externalGLSL 1)')
+    ap.add_argument('--block-images', action='store_true',
+                    help='paused screenshots with r_volumetricFogBlocks 0, 0, 1, 2 (0 against 0 is the noise)')
     ap.add_argument('--verify', action='store_true', help='r_vfogBlockVerify in every view, still and turning')
     ap.add_argument('--views', nargs='+', help='only these views of the maps')
     ap.add_argument('--cache-from', type=Path)
@@ -133,6 +135,13 @@ def main():
             if args.image_check:
                 commands += ['fixedtime 16', 'wait 60'] + stats + [f'screenshot_tga {name}_{view}', 'wait 10',
                                                                    'fixedtime 0']
+                continue
+            if args.block_images:
+                commands += ['set cl_paused 1', 'wait 20']
+                for number, blocks in enumerate((0, 0, 1, 2)):
+                    commands += [f'r_volumetricFogBlocks {blocks}', 'wait 90',
+                                 f'screenshot_tga {name}_{view}_{number}{blocks}', 'wait 5']
+                commands += ['set cl_paused 0', 'r_volumetricFogBlocks 1', 'wait 5']
                 continue
             if args.verify:
                 # wait 3: another phase of the temporal jitter every time

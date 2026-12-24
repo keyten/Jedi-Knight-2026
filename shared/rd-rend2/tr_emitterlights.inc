@@ -950,7 +950,7 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
         const int remaining=Q_max(0,triangleLimit-s_fogEmit->triangles);
         work.triangles=Q_min((int)mesh.size(),remaining);
         s_fogEmit->triangles+=Q_min((int)mesh.size(),remaining+1);
-        if ((fogSlot || heldMesh) && s_fogEmit->defer) {
+        if ((keptMesh || heldMesh) && s_fogEmit->defer) {
             work.slot=fogSlot ? fogSlot-s_fogStages.data() : NO_FOG_SLOT;
             work.insertAt=out.size();
             s_fogEmit->deferred.push_back(std::move(work));
