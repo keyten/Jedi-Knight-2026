@@ -86,7 +86,7 @@ layout(std140) uniform VolumetricFog
 	vec4 u_FroxelLocalShape[MAX_GPU_FOG_VOLUMES];		// shape (0 ellipsoid, 1 box), inner, 1 / (1 - inner), noisy + 2 * palette index + 32 * history break
 	vec4 u_FroxelLocalMotion[MAX_GPU_FOG_VOLUMES];		// changed: 0 no, else 1 + previous shape; previous extinction, inner, 1 / (1 - inner)
 	vec4 u_FroxelLocalEmission[MAX_GPU_FOG_VOLUMES];	// rgb emission per unit at full density, w: anisotropy g
-	vec4 u_FroxelLocalClusters;					// tile size, tiles X, tiles Y, unused
+	vec4 u_FroxelLocalClusters;					// tile size, tiles X, tiles Y, beam records present
 
 	// BSP fog volumes that may touch a slice (CPU culled): bit i = fog i
 	ivec4 u_FroxelFogSlices[FROXEL_MAX_SLICES / 4];

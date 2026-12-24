@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // tr_map.c
 
 #include "tr_local.h"
+#include "tr_fogbeams.h"
 #include "tr_bevel.h"
 #include "tr_loadprofile.h"
 #include "tr_lightrecon.h"
@@ -4140,6 +4141,8 @@ static void R_MergeLeafSurfaces(world_t *worldData)
 			int surfNum1;
 
 			surfNum1 = *(worldData->marksurfaces + leaf->firstmarksurface + j);
+			if (R_FogBeamUniqueSurface(worldData, surfNum1))
+				continue;
 
 			if (worldData->surfacesViewCount[surfNum1] != -1)
 				continue;
@@ -4184,6 +4187,8 @@ static void R_MergeLeafSurfaces(world_t *worldData)
 				int surfNum2;
 
 				surfNum2 = *(worldData->marksurfaces + leaf->firstmarksurface + k);
+				if (R_FogBeamUniqueSurface(worldData, surfNum2))
+					continue;
 
 				if (worldData->surfacesViewCount[surfNum2] != -1)
 					continue;
@@ -5509,6 +5514,8 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::Attempt *scene)
 	R_LoadNodesAndLeafs(worldData, &header->lumps[LUMP_NODES], &header->lumps[LUMP_LEAFS]);
 	R_ExpandLeafBoundsToSurfaces(worldData);
 	R_LoadSubmodels(worldData, worldIndex, &header->lumps[LUMP_MODELS]);
+	if (bspIndex == nullptr)
+		R_FogBeamLoadWorld(worldData, buffer.b, sourceBytes);
 	if (bspIndex == nullptr)
 		R_BevelLoadWorld(worldData);
 	R_LoadVisibility(worldData, &header->lumps[LUMP_VISIBILITY]);

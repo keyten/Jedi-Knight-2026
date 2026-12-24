@@ -46,6 +46,13 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "tr_local.h"
 #include "tr_lightscene.h"
+#include "tr_fogbeams.h"
+#ifdef REND2_SP
+#include "lightscene_local_math.h"
+#include <yyjson.h>
+#include <array>
+#include <unordered_map>
+#endif
 #include "tr_volparticle_storage.h"
 #include "tr_weather.h"
 #include "tr_pbr_contract.h"
@@ -287,6 +294,7 @@ FogInputSetting fogInputs[] = {
 	{"Emissive", "0", "Explicit emitter stages and material descriptions"},
 	{"SurfaceLight", "0", "Standalone compiler surfacelight and its color"},
 	{"Additive", "0", "Intrinsic additive-only material stages"},
+	{"ModelBeams", "0", "27K verified SP light shells, independent linear fog gain"},
 };
 static_assert(ARRAY_LEN(fogInputs) == FogInputCount, "fog input table");
 const char *fogGeometryNames[] = {"World", "Patch", "Brush", "Model"};
@@ -304,6 +312,10 @@ FogInput FogMaterialInput(int flags)
 }
 
 void R_FogMixStatus_f();
+#ifdef REND2_SP
+void BeamRegister(cvar_t *(*get)(const char *, const char *, int, const char *));
+void BeamShutdown();
+#endif
 
 
 bool FogUploadCurrent()
@@ -353,6 +365,9 @@ void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char
 		R_CvarRange(fogGeometry[i], 0, 1, qtrue);
 	}
 	ri.Cmd_AddCommand("r_vfogStatus", R_FogMixStatus_f);
+#ifdef REND2_SP
+	BeamRegister(get);
+#endif
 }
 
 void R_PrintLocalFogUpload()
@@ -1208,6 +1223,9 @@ void R_CreateVolumetricFBOs( void )
 
 void R_ShutdownVolumetric( void )
 {
+#ifdef REND2_SP
+	BeamShutdown();
+#endif
 	if (fogMix) ri.Cmd_RemoveCommand("r_vfogStatus");
 	R_ClearFogL2(true);
 	R_VolParticleStorageShutdown();
@@ -1776,9 +1794,11 @@ static bool FogAccentDuplicatesEmitter(const LightScene::Source &source, const d
 	return DistanceSquared(accent.origin, emitter.origin) <= tolerance * tolerance;
 }
 
+#include "tr_fogbeams.inc"
+
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
 	const trRefdef_t *refdef, const float *froxelProjection, int isolation, int audit, bool tagStatic,
-	int hybridMode, const vec4_t heightFog, float accentWeight )
+	int hybridMode, const vec4_t heightFog, float heightTop, float accentWeight, int probeInput )
 {
 	const bool mixed = R_FogMixActive();
 	for (auto &counts : fogMixCounts) counts = {};
@@ -1812,8 +1832,16 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	}
 	s_vfl.stats = {};
 
+#ifdef REND2_SP
+	BeamResetView();
+#endif
 	if (!s_vfl.lightBuffers[0] || (!mixed && r_volumetricFogDlightScale->value <= 0.0f))
 		return;
+#ifdef REND2_SP
+	if (isolation == FogAllLights && audit == FogAuditOff &&
+		(probeInput < 0 || probeInput == FogInputModelBeams))
+		BeamSelect(refdef, view, froxelProjection, heightFog, heightTop);
+#endif
 
 	int lightIndexes[MAX_RENDER_DLIGHTS];
 	int shadowLayers[MAX_RENDER_DLIGHTS];
@@ -1967,7 +1995,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			candidateFor(dl, index, shadowLayers[i], FogInputCount, source);
 		}
 	}
-	if (candidates.empty() && !numFogAccentReports)
+	bool hasModelBeams = false;
+#ifdef REND2_SP
+	hasModelBeams = !beamChosen.empty() && !beamHideOnly->integer;
+#endif
+	if (candidates.empty() && !numFogAccentReports && !hasModelBeams)
 		return;
 	std::sort(candidates.begin(), candidates.end(), [mixed](const fogCandidate_t& a, const fogCandidate_t& b) {
 		if (!mixed)
@@ -1991,7 +2023,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 
 	// lights touching the volume, in importance order
 	static_assert(FROXEL_LIGHT_TEXELS == 5 && sizeof(vec4_t) == 16, "froxel RGBA32F layout");
-	static vec4_t lightData[MAX_RENDER_DLIGHTS * FROXEL_LIGHT_TEXELS];
+	static vec4_t lightData[MAX_RENDER_DLIGHTS * FROXEL_LIGHT_TEXELS
+#ifdef REND2_SP
+		+ BeamLimit * BeamTexels
+#endif
+	];
 	static float fogScale[MAX_RENDER_DLIGHTS];
 	static FogLightSource sourceKinds[MAX_RENDER_DLIGHTS];
 	const bool scaleFog = r_lightSceneFogScaleEnable->integer && R_LocalSceneRequested() && r_lightSceneFog->integer;
@@ -2000,7 +2036,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	const bool scaleUploaded = !mixed && (scaleFog || hybridMode == 2);
 	const bool fogShadows = r_volumetricFogDlightShadows->integer && r_dlightMode->integer >= 2;
 	int hybridLights = 0;
-	int numLights = 0;
+	int beamLights = 0;
+#ifdef REND2_SP
+	beamLights = BeamPackLights(lightData, ranges, sourceKinds);
+#endif
+	int numLights = beamLights;
 	for (const auto &candidate : candidates)
 	{
 		const auto *dl = candidate.dl;
@@ -2147,7 +2187,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		float best[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 		const int firstHybrid = mixed ? numLights : numLights - hybridLights;
 		int firstSlot = 0;
-		for ( int n = 0; n < numLights; n++ )
+		for ( int n = beamLights; n < numLights; n++ )
 		{
 			// Hybrid lights were appended after the original records. They can
 			// use spare marches without changing the visibility of those records.
@@ -2310,8 +2350,12 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	// Light records stay CPU-authored in both modes. The per-frame list buffer
 	// has a fixed capacity so compute can write it in place.
 	const int slot = backEndData->realFrameNumber % MAX_FRAMES;
+	int texels = numLights * FROXEL_LIGHT_TEXELS;
+#ifdef REND2_SP
+	texels = BeamPackShapes(lightData, numLights, beamLights);
+#endif
 	qglBindBuffer(GL_TEXTURE_BUFFER, s_vfl.lightBuffers[slot]);
-	qglBufferData(GL_TEXTURE_BUFFER, numLights * FROXEL_LIGHT_TEXELS * sizeof(vec4_t), lightData, GL_STREAM_DRAW);
+	qglBufferData(GL_TEXTURE_BUFFER, texels * sizeof(vec4_t), lightData, GL_STREAM_DRAW);
 	qglBindBuffer(GL_TEXTURE_BUFFER, 0);
 
 	s_vfl.lightSlot = slot;
@@ -3165,7 +3209,11 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		tr.world != NULL &&
 		// no fog, rain, local or FX particle medium: nothing to do
 		// the sprite particle light field (r_particleLighting) needs the injection even without media
-		(tr.world->numfogs > 1 || heightFogOn || rainActive || R_FogVolumesInFrustum(view, refdef, farZ) ||
+		(tr.world->numfogs > 1 || heightFogOn || rainActive ||
+#ifdef REND2_SP
+			(R_FogMixGain(FogInputModelBeams) > 0.f && beamDust->value > 0.f && !beamAssets.empty()) ||
+#endif
+			R_FogVolumesInFrustum(view, refdef, farZ) ||
 			R_VolParticlesInFrustum(view, refdef, farZ) || s_vf.frameParticleLight ||
 			R_LiquidsInFrustum(view, view->ori.axis[0], farZ)) &&
 		tr.renderFbo != NULL &&
@@ -3379,7 +3427,11 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	s_vf.frameIndex++;
 
 	R_VolumetricBuildLightLists(&block, view, refdef, froxelProjection, fogIsolation, fogAudit, l2Mode != 0 && !mixed,
-		hybridMode, heightFog, accentWeight);
+		hybridMode, heightFog, heightFogTop[0], accentWeight, probeInput);
+#ifdef REND2_SP
+	if (beamHistory)
+		mediumKey = (mediumKey ^ beamHistory) * 16777619u;
+#endif
 	if (fogAccentHistory)
 		mediumKey = (mediumKey ^ fogAccentHistory) * 16777619u;
 	historyValid = qboolean(historyValid && s_vf.mediumKey == mediumKey);
@@ -3689,6 +3741,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// transparent surfaces without a BSP fog (a water surface) look the volume up
 	s_vf.frameHeightFog = (qboolean)(heightFogOn || numLocalVolumes > 0 || numParticles > 0 || numLiquids > 0);
 
+	block.localClusters[3] = fogMixCounts[FogInputModelBeams].uploaded > 0 ? 1.f : 0.f;
 	s_vf.frozenBlock = block;
 	tr.volumetricFogUboOffset = RB_AppendConstantsData(frame, &block, sizeof(block));
 }
