@@ -72,13 +72,14 @@ def main():
     parser.add_argument("--cache", type=Path)
     parser.add_argument("--far", type=int)
     parser.add_argument("--pose", nargs=5, type=float)
+    parser.add_argument("--tags", nargs="+", choices=[f"lamp{i}" for i in WATCH])
     parser.add_argument("--size", nargs=2, type=int, default=(768, 432))
     args = parser.parse_args()
     if args.far is None:
         args.far = 4096 if args.mode in ("both", "night", "dust", "legacy") else 12000
     poses = read(ROOT / "build/air10/views.json")
     bounty = poses[MAP]
-    views = {MAP: {f"lamp{i}": bounty[f"lamp{i}"] for i in WATCH}}
+    views = {MAP: {tag: bounty[tag] for tag in args.tags or [f"lamp{i}" for i in WATCH]}}
     if args.mode == "legacy":
         tier2 = read(ROOT / "build/air9/final/views.json")
         academy = read(ROOT / "build/air6/shafts/views.json")
@@ -139,7 +140,7 @@ def main():
             if args.mode in ("both", "legacy"):
                 commands += shot(name, f"{tag}-off", pose, ["r_vfogReplaceBspBeams 0"])
                 commands += ["r_vfogReplaceBspBeams 1"]
-        if args.mode == "both":
+        if args.mode == "both" and not args.tags:
             pose = bounty["lamp15"]
             commands += ["r_volumetricFogTemporal 1", "r_volumetricFogReset 1"]
             x, y, z, yaw, pitch = pose
