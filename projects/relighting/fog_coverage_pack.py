@@ -231,6 +231,70 @@ def replace_patches(doc, bsp):
         groups.append(dict(id=zone["shaftGroup"], material=DUST, surfaceType="grid", surfaces=[i]))
 
 
+INLINE_MODELS = {
+    "t2_wedge": ((30, "hanger-beams", DUST, (1, .86, .66), False),
+                 (76, "inner-shell-1", DUST, (1, .86, .66), False)),
+    "t3_byss": ((4, "claw-field", "textures/common/nightbeam_byss", (.48, .68, 1), False),),
+    "t3_bounty": ((131, "upper-bluegrad", "textures/common/blue_gradient", (.38, .66, 1), True),),
+}
+
+
+def replace_inline_models(doc, bsp):
+    shaders = [name.split(bytes(1), 1)[0].decode("ascii")
+               for name, *_ in records(bsp, 1, "<64sii")]
+    faces = records(bsp, 13, "<23i12f2i")
+    models = records(bsp, 7, "<6f4i")
+    points = records(bsp, 10, "<3f68x")
+    sides = records(bsp, 9, "<3i")
+    planes = records(bsp, 2, "<4f")
+    brushes = records(bsp, 8, "<3i")
+    doc["version"] = 3
+    groups = doc.setdefault("BspShaftGroups", [])
+    for model, name, material, color, patch in INLINE_MODELS[doc["map"]]:
+        bounds = models[model]
+        ids = {i for i in range(bounds[6], bounds[6] + bounds[7])
+               if shaders[faces[i][0]] == material and faces[i][2] == (2 if patch else 1)}
+        if not ids:
+            raise ValueError(f"{doc['map']} *{model}: empty surface binding")
+        doc["profiles"].append(dict(id=name, Opaque=0, Noise=0, Softness=.46,
+                                    Emissive=color, EmissiveDensity=.00052))
+        hulls = []
+        if patch:
+            for index in sorted(ids):
+                face = faces[index]
+                if tuple(face[-2:]) != (9, 3) or face[4] != 27:
+                    raise ValueError(f"{name}: unexpected quadratic grid {index}")
+                hulls.append(({index}, patch_zone(index, points[face[3]:face[3]+27], name)))
+        else:
+            for first, count, _ in brushes[bounds[8]:bounds[8] + bounds[9]]:
+                entries = sides[first:first + count]
+                covered = {surface for _, _, surface in entries} & ids
+                if covered:
+                    hull = [planes[plane] for plane, _, _ in entries]
+                    if len(hull) > 12:
+                        # The stock compiler appends collision bevels to the design planes.
+                        # Keep the 12-plane hull only if it retains every drawn face and
+                        # its vertices stay inside all original planes to BSP tolerance.
+                        design = hull[:12]
+                        if any(surface in covered for _, _, surface in entries[12:]) or any(
+                                dot(plane, point) > plane[3] + .03
+                                for point in hull_corners(design) for plane in hull):
+                            raise ValueError(f"{name}: cannot remove bevels from {sorted(covered)}")
+                        hull = design
+                    hulls.append((covered, brush_zone(covered, hull)))
+        if {i for covered, _ in hulls for i in covered} != ids:
+            raise ValueError(f"{name}: missing stock brush planes or controls for some surfaces")
+        for component in connected_brushes(hulls):
+            surfaces = sorted({i for covered, _ in component for i in covered})
+            group_id = f"{name}-{surfaces[0]}"
+            group = dict(id=group_id, material=material, inlineModel=model, surfaces=surfaces)
+            if patch:
+                group["surfaceType"] = "grid"
+            groups.append(group)
+            doc["zones"].extend(dict(zone, id=f"model-{zone['id']}", profile=name, shaftGroup=group_id)
+                                for _, zone in component)
+
+
 def write_pack(path, documents):
     with ZipFile(path, "x") as pack:
         for name, doc in sorted(documents.items()):
@@ -243,7 +307,8 @@ def build(assets, air11, output, stage="a"):
     documents = {}
     with ZipFile(assets) as stock, ZipFile(air11) as previous:
         planar = (*LARGE_MAPS, "vjun1", "vjun2", "vjun3", "hoth2")
-        maps = planar if stage == "a" else PATCH_MAPS if stage == "b" else (*planar, *PATCH_MAPS)
+        maps = {"a": planar, "b": PATCH_MAPS, "c": INLINE_MODELS,
+                "ab": (*planar, *PATCH_MAPS), "all": (*planar, *PATCH_MAPS, *INLINE_MODELS)}[stage]
         for name in maps:
             bsp = stock.read(f"maps/{name}.bsp")
             doc = json.loads(previous.read(f"lighting/atmosphere/{name}.json"))
@@ -251,6 +316,8 @@ def build(assets, air11, output, stage="a"):
                 raise ValueError(f"{name}: BSP does not match AIR11")
             if name in PATCH_MAPS:
                 replace_patches(doc, bsp)
+            elif name in INLINE_MODELS:
+                replace_inline_models(doc, bsp)
             else:
                 replace_brushes(doc, bsp, name in LARGE_MAPS)
             documents[name] = doc
@@ -264,7 +331,7 @@ def main():
     parser.add_argument("assets", type=Path, help="stock assets0.pk3")
     parser.add_argument("air11", type=Path, help="original AIR11 archive")
     parser.add_argument("output", type=Path, help="new overlay archive")
-    parser.add_argument("--stage", choices=("a", "b", "ab"), default="a")
+    parser.add_argument("--stage", choices=("a", "b", "c", "ab", "all"), default="a")
     args = parser.parse_args()
     build(args.assets, args.air11, args.output, args.stage)
 

@@ -4054,7 +4054,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 #ifdef REND2_SP
 	if (beamHistory)
 		mediumKey = (mediumKey ^ beamHistory) * 16777619u;
-	historyValid = qboolean(historyValid && s_vf.frozenShaftGroups == s_vf.shaftGroupsReady);
+	historyValid = qboolean(historyValid && s_vf.frozenShaftGroups == s_vf.shaftGroupsReady &&
+		!R_FogAtmosphereHasMovingShafts(s_vf.shaftGroupsReady));
 #endif
 	if (fogAccentHistory)
 		mediumKey = (mediumKey ^ fogAccentHistory) * 16777619u;

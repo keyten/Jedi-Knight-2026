@@ -211,7 +211,10 @@ static std::vector<int> FogReadBspShaftSurfaces(const FogJson &json, const char 
 	std::vector<int> indices;
 	for (const char *item : json.array(obj, "surfaces", 1024, false))
 	{
-		const double value = json.number(item, "surface", 0, world->numWorldSurfaces - 1);
+		const auto &model = world->bmodels[group.inlineModel];
+		const int first = group.inlineModel ? model.firstSurface : 0;
+		const int count = group.inlineModel ? model.numSurfaces : world->numWorldSurfaces;
+		const double value = json.number(item, "surface", first, first + count - 1);
 		FogRequire(floor(value) == value, "surface index");
 		const auto &surface = world->surfaces[int(value)];
 		FogRequire(surface.shader && surface.data && *surface.data == (group.patch ? SF_GRID : SF_FACE) &&
@@ -231,6 +234,7 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 	s_fv.numPrevious = 0;
 	fogBoundsId[0] = '\0';
 	std::fill_n(fogShaftFrame, MAX_FOG_SHAFT_GROUPS + 1, FogShaftFrame{});
+	std::fill_n(fogPreviousShaftPose, MAX_FOG_SHAFT_GROUPS + 1, FogShaftPose{});
 	char path[MAX_QPATH];
 	FogMapPath(*world, path);
 	void *buffer = nullptr;
@@ -282,7 +286,7 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 
 		std::vector<std::vector<int>> groupSurfaces;
 		std::vector<FogShaftGroup> groups;
-		std::vector<int> surfaceGroups(world->numWorldSurfaces);
+		std::vector<int> surfaceGroups(world->numsurfaces);
 		const auto *legacyGroup = json.field(root, "BspShafts");
 		const auto *newGroups = json.field(root, "BspShaftGroups");
 		FogRequire(!(version == 1 ? newGroups : legacyGroup), "BSP shaft groups require version 2");
@@ -301,6 +305,12 @@ void R_LoadFogAtmosphere(world_t *world, const char *knownHash)
 					FogRequire(version >= 3 && json.string(obj, "surfaceType", surfaceType) &&
 						!strcmp(surfaceType, "grid"), "surfaceType requires a version 3 grid binding");
 					group.patch = true;
+				}
+				if (const char *field = json.field(obj, "inlineModel"))
+				{
+					const double index = json.number(field, "inlineModel", 1, world->numBModels - 1);
+					FogRequire(version >= 3 && floor(index) == index, "inlineModel requires a version 3 BSP submodel index");
+					group.inlineModel = int(index);
 				}
 				auto indices = FogReadBspShaftSurfaces(json, obj, group, world);
 				for (const auto &other : groups)
@@ -496,7 +506,7 @@ void R_FogAtmosphereFinalizeShaftSurfaces(world_t *world)
 		});
 }
 
-bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader, const FogShaftGroups &admitted)
+bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader, int entity, const FogShaftGroups &admitted)
 {
 	const auto *map = R_ActiveFogAtmosphere();
 	if (!map || !map->shaftDrawCount)
@@ -508,6 +518,7 @@ bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t 
 			return std::less<const surfaceType_t *>()(entry.surface, key);
 		});
 	return draw != end && draw->surface == surface && admitted.test(draw->group) &&
+		fogShaftFrame[draw->group + 1].entity == entity &&
 		!Q_stricmp(shader->name, map->shaftGroups[draw->group].material);
 }
 
@@ -586,7 +597,7 @@ void R_FogAtmosphereStatus()
 	const auto &admitted = RB_FogAtmosphereShaftsAdmitted();
 	const char *reasons[] = { "no froxel build", "replacement disabled", "view or debug mode",
 		"missing or disabled emission", "outside working range", "outside view", "volume slots",
-		"shaft vector budget", "cluster upload unavailable", "ready" };
+		"shaft vector budget", "cluster upload unavailable", "ready", "entity missing or ambiguous" };
 	for (int i = 0; i < map->shaftGroupCount; ++i)
 	{
 		const auto &group = map->shaftGroups[i];
@@ -596,7 +607,7 @@ void R_FogAtmosphereStatus()
 			!ready && (frame.reason == FogShaftAdmission::Ready ||
 				backEndData->realFrameNumber - s_fv.statFrame > 1) ? FogShaftAdmission::Unchecked : frame.reason;
 		ri.Printf(PRINT_ALL, "Fog BSP shafts: group=%s material=%s hulls=%d faces=%d drawIdentities=%d replace=%d admitted=%d visible=%d vectors=%d reason=%s\n",
-			group.id, group.material, group.hullCount, group.surfaceCount, group.drawCount,
+			group.id, group.material, group.hullCount, group.surfaceCount, group.drawCount + group.surfaceCount,
 			fogReplaceBspBeams->integer, ready, frame.visible, frame.vectors, reasons[int(reason)]);
 	}
 	ri.Printf(PRINT_ALL, "Fog atmosphere cost: add=%d grade=%d zoneClusterRefs=%d maskBytes=%d localBuildMs=%.4f dropped=%d\n",
@@ -690,6 +701,8 @@ static void FogExport(const world_t &world, const FogAtmosphere &map)
 			json << (i ? ", {" : "{");
 			if (map.version >= 2)
 				json << "\"id\": \"" << group.id << "\", ";
+			if (group.inlineModel)
+				json << "\"inlineModel\": " << group.inlineModel << ", ";
 			if (group.patch)
 				json << "\"surfaceType\": \"grid\", ";
 			json << "\"material\": \"" << group.material << "\", \"surfaces\": [";

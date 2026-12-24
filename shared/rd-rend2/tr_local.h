@@ -7600,7 +7600,8 @@ void R_FogAtmosphereStatus();
 int R_FogAtmosphereBspGroup(const world_t *world, int index);
 void R_FogAtmosphereAddMergedShaftSurface(world_t *world, int source, const surfaceType_t *surface);
 void R_FogAtmosphereFinalizeShaftSurfaces(world_t *world);
-bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader, const FogShaftGroups &admitted);
+bool R_FogAtmosphereIsShaftSurface(const surfaceType_t *surface, const shader_t *shader, int entity, const FogShaftGroups &admitted);
+bool R_FogAtmosphereHasMovingShafts(const FogShaftGroups &admitted);
 const FogShaftGroups &RB_FogAtmosphereShaftsActive();
 #endif
 void R_LoadFogVolumesJson(world_t *world, const char *json, const char *jsonEnd, const char *filename);

@@ -17,8 +17,9 @@ def main():
     parser.add_argument("label")
     parser.add_argument("--renderer", type=Path, required=True)
     parser.add_argument("--pack", type=Path)
+    parser.add_argument("--fresh-shaders", action="store_true", help="build a small cache inside the run")
     parser.add_argument("--mode", choices=("pairs", "missing", "baseline", "hash", "vectors",
-                                           "slots", "boundary", "motion", "perf"), default="pairs")
+                                           "slots", "boundary", "motion", "entity", "perf"), default="pairs")
     parser.add_argument("--maps", nargs="+", default=("taspir1", "taspir2"))
     parser.add_argument("--views", type=Path, default=AIR11 / "views.json")
     parser.add_argument("--tag")
@@ -91,6 +92,16 @@ def main():
                              f"echo 27K8_PERF {label}", "viewpos", "r_vfogStatus"]
                 commands += runner.timing_windows(level, label, 96)
             return commands
+        if opts.mode == "entity":
+            targets = {"t2_wedge": ("Hanger_Beams", "inner_shell_1"),
+                       "t3_byss": ("claw_field",), "t3_bounty": ("upper_bluegrad",)}
+            pose = runner.POSES[level]
+            commands += shot(level, "stock", pose, ["r_vfogReplaceBspBeams 0"])
+            commands += shot(level, "start", pose, ["r_vfogReplaceBspBeams 1"])
+            for target in targets[level]:
+                commands += shot(level, f"{target}-first", pose, [f"use {target}", "wait 30"])
+                commands += shot(level, f"{target}-second", pose, [f"use {target}", "wait 30"])
+            return commands
         if opts.mode == "motion":
             x, y, z, yaw, pitch = runner.POSES[level]
             angle = radians(yaw)
@@ -110,7 +121,8 @@ def main():
         return commands
 
     args = SimpleNamespace(main=ROOT, output=OUT / opts.label, maps=list(views),
-                           renderer=opts.renderer.resolve(), cache=ROOT / "build/beam27k7-clusters/final-repeat/home/base/glslcache",
+                           renderer=opts.renderer.resolve(), cache=None if opts.fresh_shaders else
+                           ROOT / "build/beam27k7-clusters/final-repeat/home/base/glslcache",
                            seed=ROOT / "build/od25/finalbody/profile.json", size=opts.size,
                            timeout=2100, commit="27K8", mode="perf" if opts.mode == "perf" else "visual",
                            profile="rc", force_height=False, force_sun=False, warmup=80, frames=96,
