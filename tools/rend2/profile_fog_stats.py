@@ -41,6 +41,9 @@ PHASES = [
     (REFERENCE, [], []),
 ]
 
+BLOCKS = [(REFERENCE, [], []), ('all_blocks', ['r_volumetricFogBlocks 0'], ['r_volumetricFogBlocks 1'])] * 2 + [
+    (REFERENCE, [], [])]
+
 
 def summarize(timers):
     # A hot laptop GPU alternates between clocks. The integration does constant
@@ -63,6 +66,9 @@ def main():
     ap.add_argument('--smoke', help='effect spawned and frozen in an extra view of the first map')
     ap.add_argument('--image-check', action='store_true', help='fixed-time screenshots instead of timing')
     ap.add_argument('--no-stats', action='store_true', help='binary without r_vfogStats')
+    ap.add_argument('--blocks', action='store_true', help='time r_volumetricFogBlocks 1 against 0 only')
+    ap.add_argument('--verify', action='store_true', help='r_vfogBlockVerify in every view, still and turning')
+    ap.add_argument('--views', nargs='+', help='only these views of the maps')
     ap.add_argument('--cache-from', type=Path)
     ap.add_argument('--settle', type=int, default=40)
     ap.add_argument('--samples', type=int, default=80)
@@ -88,7 +94,7 @@ def main():
         r_bevelNormals=0, r_md3Instancing=0, r_parallaxMapping=0, r_phongTessellation=0, r_skinSSS=0,
         r_specularAA=0, r_waterTessellation=0, r_autoGrass=0, r_cubeMapping=0, r_bloom=0, r_smaa=0,
         r_foliageTransmission=0, r_foliageWind=0, r_foliageInteraction=0, r_foliageForceWaves=0,
-        r_foliageSaberCut=0, r_waterSurface=0, r_weatherWetness=0, r_clouds=0)
+        r_foliageSaberCut=0, r_materialDDCWorld=0, r_materialDDCObjects=0, r_waterSurface=0, r_weatherWetness=0, r_clouds=0)
     fixed.update(item.split('=', 1) for item in args.override)
     user = [line for line in args.config.read_text(errors='replace').splitlines()
             if line.startswith('seta ') and line.split()[1] not in fixed]
@@ -98,7 +104,7 @@ def main():
     commands = settings + ['wait 60']
     stats = [] if args.no_stats else ['r_vfogStats', 'wait 4']
     for index, name in enumerate(args.maps):
-        views = dict(VIEWS[name])
+        views = {k: v for k, v in VIEWS[name].items() if not args.views or k in args.views}
         if args.smoke and index == 0:
             views['smoke'] = next(iter(views.values()))
         commands += [f'devmap {name}', 'wait 200', 'exitview', 'cam_disable', 'lock_disable', 'god', 'notarget',
@@ -112,8 +118,14 @@ def main():
                 commands += ['fixedtime 16', 'wait 60'] + stats + [f'screenshot_tga {name}_{view}', 'wait 10',
                                                                    'fixedtime 0']
                 continue
+            if args.verify:
+                # wait 3: another phase of the temporal jitter every time
+                commands += [f'echo FOGVERIFY {case} still'] + ['r_vfogBlockVerify', 'wait 3'] * 3
+                commands += [f'echo FOGVERIFY {case} turning', '+left'] + ['r_vfogBlockVerify', 'wait 3'] * 4 + [
+                    '-left', f'echo FOGVERIFY {case} end']
+                continue
             commands += ['r_vfogLightStats', 'r_volparticles']
-            for number, (phase, enter, leave) in enumerate(PHASES):
+            for number, (phase, enter, leave) in enumerate(BLOCKS if args.blocks else PHASES):
                 commands += enter + [f'wait {args.settle}', f'echo FOGPHASE_BEGIN {case} {number} {phase}'] + stats
                 commands += ['wait 4', 'r_speeds 100', f'wait {args.samples}', 'r_speeds 0',
                              f'echo FOGPHASE_END {case} {number}'] + leave
@@ -154,6 +166,8 @@ def main():
             counters[group] = {k: v for k, v in (w.split('=', 1) for w in words if '=' in w)}
         result['cases'].setdefault(case, []).append(dict(phase=phase, counters=counters,
             timers=summarize(timers)))
+    for line in re.findall(r'FOG(?:VERIFY|BLOCKS) .*', log):
+        print(line)
     (root / 'results.json').write_text(json.dumps(result, indent=1))
     print(root.name, result['renderer'], errors[:3], len(result['cases']), 'views')
 

@@ -7,7 +7,7 @@ struct fogEmitterContext_t {
     int triangles;
     size_t preparedMaskSamples = 0;
     size_t preparedPositions = 0;
-    size_t probeStage = 0, reusedTriangles = 0, reusedStages = 0, mismatches = 0;
+    size_t fogStage = 0, probeStage = 0, reusedTriangles = 0, reusedStages = 0, mismatches = 0;
     size_t posedMaskTriangles = 0;
     bool reference = false;
     bool mixed = false;
@@ -550,6 +550,36 @@ static std::vector<probeStageResult_t> s_probeStages;
 static size_t s_probeStageBytes;
 static constexpr size_t PROBE_STAGE_BYTES = 16 * 1024 * 1024;
 
+// The fog runs the same collection every frame. Its BSP and MD3 meshes are kept,
+// so the address of the mesh stands for its vertices.
+struct fogStageResult_t {
+    probeStageKey_t key{};
+    const void *mesh = nullptr;
+    std::vector<dlight_t> lights;
+};
+static std::vector<fogStageResult_t> s_fogStages;
+
+static probeStageKey_t FogStageKey(const shader_t *sh, const shaderStage_t *st, const image_t *image,
+    const imageMask_t *mask, const fogEmitterUVParams_t &uv, const fogTint_t &tint,
+    const vec3_t compilerColor, const refEntity_t *entity) {
+    probeStageKey_t key;
+    Com_Memset(&key, 0, sizeof(key)); // compared as bytes
+    key.shader = sh;
+    key.stage = st;
+    key.image = image;
+    key.mask = mask;
+    key.uv = uv;
+    Com_Memcpy(&key.tint, &tint, sizeof(tint));
+    VectorCopy(compilerColor, key.compilerColor);
+    if (entity) {
+        key.transformed = true;
+        VectorCopy(entity->origin, key.origin);
+        Com_Memcpy(key.axis, entity->axis, sizeof(key.axis));
+        VectorCopy2(entity->shaderTexCoord, key.translate);
+    }
+    return key;
+}
+
 static void ClearProbeStages() {
     s_probeStages.clear();
     s_probeStageBytes = 0;
@@ -558,7 +588,7 @@ static void ClearProbeStages() {
 static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
     const std::vector<fogEmitterTri_t> &mesh, const std::vector<int> &component,
     const refEntity_t *entity, std::vector<dlight_t> &out, fogEmitterMasks_t *cache = nullptr,
-    fogEmitterPositions_t *positions = nullptr) {
+    fogEmitterPositions_t *positions = nullptr, bool keptMesh = false) {
     if (!stages.count || mesh.empty()) return;
     const bool mixed = FogMixedMaterials();
     const float time = mixed && !FogAnimate() ? 0.f : FogEmitterTime(sh,entity);
@@ -590,6 +620,23 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
             continue;
         }
         const size_t firstLight = out.size();
+        fogStageResult_t *fogSlot = nullptr;
+        if (!s_probeEmitterCollection && keptMesh && !deform &&
+            (int)mesh.size() <= triangleLimit - s_fogEmit->triangles) {
+            const size_t index = s_fogEmit->fogStage++;
+            if (index >= s_fogStages.size()) s_fogStages.emplace_back();
+            fogSlot = &s_fogStages[index];
+            const auto fogKey = FogStageKey(sh, st, image, mask, FogEmitterUVParams(bundle, time), stageTint,
+                compilerColor, entity);
+            if (fogSlot->mesh == mesh.data() && !memcmp(&fogKey, &fogSlot->key, sizeof(fogKey))) {
+                s_fogEmit->triangles += (int)mesh.size();
+                out.insert(out.end(), fogSlot->lights.begin(), fogSlot->lights.end());
+                s_fogEmit->materials.insert(s_fogEmit->materials.end(), fogSlot->lights.size(), sh);
+                continue;
+            }
+            Com_Memcpy(&fogSlot->key, &fogKey, sizeof(fogKey));
+            fogSlot->mesh = mesh.data();
+        }
         probeStageResult_t *slot = nullptr;
         probeStageKey_t key{};
         bool verify = false;
@@ -600,19 +647,7 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
             if (index == s_probeStages.size())
                 s_probeStages.emplace_back();
             slot = &s_probeStages[index];
-            key.shader = sh;
-            key.stage = st;
-            key.image = image;
-            key.mask = mask;
-            key.uv = FogEmitterUVParams(bundle, time);
-            key.tint = stageTint;
-            VectorCopy(compilerColor, key.compilerColor);
-            if (entity) {
-                key.transformed = true;
-                VectorCopy(entity->origin, key.origin);
-                Com_Memcpy(key.axis, entity->axis, sizeof(key.axis));
-                VectorCopy2(entity->shaderTexCoord, key.translate);
-            }
+            key = FogStageKey(sh, st, image, mask, FogEmitterUVParams(bundle, time), stageTint, compilerColor, entity);
             if (slot->triangles.size() == mesh.size() &&
                 !memcmp(&key, &slot->key, sizeof(key)) && slot->components == component &&
                 !memcmp(mesh.data(), slot->triangles.data(), mesh.size() * sizeof(mesh[0]))) {
@@ -764,6 +799,8 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
             light.areaId=light.areaShadowSlot=light.areaDynamicShadowSlot=light.spotShadowSlot=-1;
             light.noShadow=qtrue; out.push_back(light); s_fogEmit->materials.push_back(sh);
         }
+        if (fogSlot)
+            fogSlot->lights.assign(out.begin() + firstLight, out.end());
         if (verify) {
             if (slot->lights.size() != out.size() - firstLight ||
                 (!slot->lights.empty() && memcmp(slot->lights.data(), &out[firstLight],
@@ -916,7 +953,7 @@ static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patc
         localMesh.triangles.size()<=MAX_CACHED_FOG_TRIANGLES-s_cachedFogTriangles;
     FogEmitterMesh(material,stages,geometry.triangles,geometry.components,entity,context.lights,
         (!cacheable && (reuseMesh || storeMesh)) ? &geometry.masks : nullptr,
-        !entity && reuseMesh ? &geometry.samplePositions : nullptr);
+        !entity && reuseMesh ? &geometry.samplePositions : nullptr, reuseMesh);
     if (storeMesh) {
         s_cachedFogTriangles+=localMesh.triangles.size();
         s_fogBspMeshes.emplace(surface,std::move(localMesh));
@@ -1113,7 +1150,7 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
                 cached->second.frame==frame && cached->second.oldFrame==old &&
                 cached->second.backlerp==backlerp) {
                 auto &mesh=cached->second;
-                FogEmitterMesh(sh,stages,mesh.triangles,mesh.components,&e,s_fogEmit->lights,&mesh.masks);
+                FogEmitterMesh(sh,stages,mesh.triangles,mesh.components,&e,s_fogEmit->lights,&mesh.masks,nullptr,true);
                 continue;
             }
 
@@ -1142,6 +1179,7 @@ static void R_ClearFogEmitterCache(void) {
     s_staticFogEmitters.clear();
     s_cachedFogLights = 0;
     s_cachedFogFrames = 0;
+    s_fogStages.clear();
     s_fogBspMeshes.clear();
     s_cachedFogTriangles = 0;
     s_fogMd3Meshes.clear();
@@ -1286,7 +1324,7 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     VectorCopy(viewOrigin, context.view);
     s_fogEmit = &context;
     const bmodel_t &world=tr.world->bmodels[0];
-    const bool profile = s_probeEmitterCollection && r_characterLightProfile->integer == 1;
+    const bool profile = r_characterLightProfile->integer == (s_probeEmitterCollection ? 1 : 3);
     using Clock = std::chrono::steady_clock;
     const auto start = profile ? Clock::now() : Clock::time_point{};
     if (worldSurfaces || (mixed && patches)) for (const int index : FogNearbyWorldEmitters(world,viewOrigin)) {

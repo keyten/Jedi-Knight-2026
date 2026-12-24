@@ -54,12 +54,14 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 #include <unordered_map>
 #endif
 #include "tr_volparticle_storage.h"
+#include "tr_volumetric_blocks.h"
 #include "tr_weather.h"
 #include "tr_pbr_contract.h"
 
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <functional>
 #include <vector>
 
 cvar_t *r_volumetricFogAccent, *r_volumetricFogAccentMute;
@@ -128,13 +130,18 @@ struct froxelState_t
 };
 
 static froxelState_t s_vf;
+static void R_FogBlocksRegister( void );
+static void R_FogBlocksShutdown( void );
 // Matches the Liquids block installed by RB_UpdateVolumetricConstants for
 // this backend view; never select a bounded program from another view's data.
 static int s_viewLiquidCount;
 
 qboolean R_VolumetricComputeAvailable( void )
 {
-	if ( !s_vf.resources || !R_HasModernFeatures(MODERN_COMPUTE | MODERN_IMAGE_LOAD_STORE) )
+	if ( !s_vf.resources || !R_HasModernFeatures(MODERN_COMPUTE | MODERN_IMAGE_LOAD_STORE | MODERN_SSBO) )
+		return qfalse;
+	// the block lists use storage bindings up to 7
+	if ( glRefConfig.maxShaderStorageBufferBindings < 8 )
 		return qfalse;
 	if ( glRefConfig.maxImageUnits < 6 || glRefConfig.maxComputeImageUniforms < 6 ||
 		glRefConfig.maxComputeWorkGroupInvocations < 64 ||
@@ -380,7 +387,11 @@ void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char
 			"Allow material fog emitters on this geometry in mix 1");
 		R_CvarRange(fogGeometry[i], 0, 1, qtrue);
 	}
+#ifdef REND2_SP
 	ri.Cmd_AddCommand("r_vfogStatus", R_FogMixStatus_f);
+#else
+	ri.Cmd_AddCommand("r_vfogStatus", R_FogMixStatus_f, "Show the froxel fog sources and their gains");
+#endif
 #ifdef REND2_SP
 	BeamRegister(get);
 	R_RegisterFogAtmosphere(get);
@@ -858,6 +869,7 @@ void R_CreateVolumetricImages( int width, int height )
 
 	if ( r_volumetricFog->integer != 2 )
 		return;
+	R_FogBlocksRegister();
 
 	// the VolumetricFog block (with the local fog volumes) must fit in a UBO;
 	// GL 3.2 guarantees 16 KB, the block is below that
@@ -1244,6 +1256,7 @@ void R_ShutdownVolumetric( void )
 	BeamShutdown();
 #endif
 	if (fogMix) ri.Cmd_RemoveCommand("r_vfogStatus");
+	R_FogBlocksShutdown();
 #ifdef REND2_SP
 	R_UnregisterFogAtmosphere();
 #endif
@@ -3469,6 +3482,8 @@ static const viewParms_t *R_VolumetricMainView( void )
 }
 
 static bool R_ParticleLightForView(const trRefdef_t *refdef);
+static const shader_t *R_ParticleLightShader(const trRefEntity_t& entity);
+#include "tr_volumetric_blocks.inc"
 
 /*
 =================
@@ -3581,6 +3596,8 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	froxelProjection[2] = 0.0f;
 	froxelProjection[6] = 0.0f;
 	Matrix16Multiply(froxelProjection, view->world.modelViewMatrix, froxelViewProjection);
+	if ( s_vf.computeAvailable )
+		R_FogBlocksMarkSprites(view, refdef, froxelProjection);
 
 	vec3_t forward, right, up;
 	VectorCopy(view->ori.axis[0], forward);
@@ -4280,6 +4297,25 @@ int RB_ParticleLightClass( const shader_t *shader, const shaderStage_t *stage )
 	return R_ParticleLightStage(shader, stage);
 }
 
+// the shader of a sprite that reads the light field, else NULL
+static const shader_t *R_ParticleLightShader(const trRefEntity_t& entity)
+{
+	if ( entity.characterRenderCulled || (entity.e.renderfx & RF_THIRD_PERSON) ||
+		!R_ParticleLightEntity(entity.e) )
+		return NULL;
+
+	const shader_t *shader = R_GetShaderByHandle(entity.e.customShader);
+	if ( shader->remappedShader )
+		shader = shader->remappedShader;
+	if ( (int)shader->sort <= SS_FOG )
+		return NULL;
+
+	for ( const shaderStage_t *stage : shader->stages )
+		if ( stage && stage->active && R_ParticleLightStage(shader, stage) == PARTICLE_LIGHT_LIT )
+			return shader;
+	return NULL;
+}
+
 static bool R_ParticleLightForView(const trRefdef_t *refdef)
 {
 	if ( !tr.froxelParticleLightImage )
@@ -4298,22 +4334,8 @@ static bool R_ParticleLightForView(const trRefdef_t *refdef)
 	// Only the main view reads the field. Its generated sprite surfaces use
 	// the entity's custom shader, with the ordinary draw-time remap applied.
 	for ( int i = 0; i < refdef->num_entities; ++i )
-	{
-		const trRefEntity_t& entity = refdef->entities[i];
-		if ( entity.characterRenderCulled || (entity.e.renderfx & RF_THIRD_PERSON) ||
-			!R_ParticleLightEntity(entity.e) )
-			continue;
-
-		const shader_t *shader = R_GetShaderByHandle(entity.e.customShader);
-		if ( shader->remappedShader )
-			shader = shader->remappedShader;
-		if ( (int)shader->sort <= SS_FOG )
-			continue;
-
-		for ( const shaderStage_t *stage : shader->stages )
-			if ( stage && stage->active && R_ParticleLightStage(shader, stage) == PARTICLE_LIGHT_LIT )
-				return true;
-	}
+		if ( R_ParticleLightShader(refdef->entities[i]) )
+			return true;
 	return false;
 }
 
@@ -4509,11 +4531,6 @@ void RB_VolumetricBuild( void )
 		qglBindImageTexture(unit, image ? image->texnum : 0, 0,
 			layered ? GL_TRUE : GL_FALSE, 0, GL_WRITE_ONLY, format);
 	};
-	auto dispatchInject = [&]()
-	{
-		qglDispatchCompute((s_vf.width + 7) / 8, (s_vf.height + 7) / 8, s_vf.depth);
-		qglMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
-	};
 
 	// media (r_volumetricSelfShadow): the extinction of this frame at the
 	// froxel centers, no jitter and no history, so the light rays of the
@@ -4557,7 +4574,7 @@ void RB_VolumetricBuild( void )
 	}
 
 	// Injection + temporal filter: one 3D dispatch or one layered draw.
-	timer = RB_VolumetricBeginTimer("Froxel fog inject");
+	timer = RB_VolumetricBeginTimer(compute ? "Froxel fog blocks" : "Froxel fog inject");
 	{
 		shaderProgram_t *sp = compute ? &tr.volumetricInjectComputeShader : &tr.volumetricInjectShader;
 		if (r_liquidSpatialCache->integer && s_viewLiquidCount <= 2)
@@ -4648,7 +4665,35 @@ void RB_VolumetricBuild( void )
 			bindOutput(2, tr.froxelParticleLightImage, GL_R11F_G11F_B10F, true);
 			bindOutput(3, tr.froxelExtinctionImage[current], GL_RGBA16F, true);
 			bindOutput(4, tr.froxelTailImage, GL_RGBA16F, false);
-			dispatchInject();
+			RB_FogBlocksCreate();
+			const bool verify = s_blocks.verify && RB_FogBlocksWanted();
+			s_blocks.verify = false;
+			fogBlockVolumes_t listed, full;
+			std::vector<uint32_t> entries;
+			if ( RB_FogBlocksWanted() )
+			{
+				RB_FogBlocksBuild([]( shaderProgram_t *program ) {
+					if ( tr.weatherSystem && tr.weatherDepthImage && R_VolumetricRainSupported() )
+						GLSL_SetUniformMatrix4x4(program, UNIFORM_WEATHERMVP, tr.weatherSystem->weatherMVP);
+				});
+				GLSL_BindProgram(sp);
+				if ( verify )
+				{
+					RB_FogBlocksDispatch();
+					RB_FogBlocksRead(listed);
+					RB_FogBlocksReadList(entries);
+				}
+			}
+			if ( verify || !RB_FogBlocksWanted() )
+				RB_FogBlocksFullList();
+			RB_VolumetricEndTimer(timer);
+			timer = RB_VolumetricBeginTimer("Froxel fog inject");
+			RB_FogBlocksDispatch();
+			if ( verify )
+			{
+				RB_FogBlocksRead(full);
+				RB_FogBlocksCompare(listed, full, entries);
+			}
 		}
 		else
 		{

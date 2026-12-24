@@ -2194,7 +2194,6 @@ static consoleCommand_t	commands[] = {
 	{ "r_forwardPlusVerify",	R_ForwardPlusVerify_f },
 	{ "r_vfogLightVerify",	R_VolumetricLightVerify_f },
 	{ "r_vfogProbe",	R_VolumetricProbe_f },
-	{ "r_vfogStats",	R_VolumetricStats_f },
 	{ "r_vfogBuildL2", R_BuildFogL2_f },
 	{ "r_pomSilhouetteInfo",	R_PomSilhouetteInfo_f },
 	{ "r_autoPOMSilhouette",	R_AutoPomSilhouette_f },

@@ -46,6 +46,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "tr_local.h"
 #include "tr_volparticle_storage.h"
+#include "tr_volumetric_blocks.h"
 
 #include <algorithm>
 #include <chrono>
