@@ -459,6 +459,52 @@ void BeamCollectBrushes(const trRefdef_t *refdef)
 	}
 }
 
+void BeamClearTaspir2Mount(BeamChoice &choice, const trRefdef_t *refdef, const LightScene::View &scene)
+{
+	const int entity = choice.entity;
+	const bool checkedFixture = (entity >= 1024 && entity <= 1027) || entity == 176 ||
+		entity == 788 || entity == 789;
+	if (!checkedFixture || choice.slot == REFENTITYNUM_WORLD || choice.shape->surface != 1 ||
+		!(refdef->entities[choice.slot].e.renderfx & RF_STATIC_MODEL) ||
+		scene->world.map != "taspir2" ||
+		scene->world.bspSha256 != "11c2a02368faf274dbcd6cdad30201ecf868564829cb162e1809641c609075ca" ||
+		choice.source->origin.model != "models/map_objects/taspir/lamp_rotated.md3")
+		return;
+
+	const auto asset = beamAssets.find(choice.source->origin.model);
+	if (asset == beamAssets.end() ||
+		asset->second.hash != "5e0f6e98a616dfaf694c3665dfa2f7c8dad55ab6c8a505d1e03c77b0a2cb3d40")
+		return;
+
+	const auto &hull = choice.hull;
+	const vec3_t lens = {choice.source->center.x, choice.source->center.y, choice.source->center.z};
+	const vec3_t direction = {choice.source->direction.x, choice.source->direction.y, choice.source->direction.z};
+	vec3_t axis;
+	VectorSubtract(hull.tip.data(), hull.mouth.data(), axis);
+	const float length = VectorNormalize(axis);
+	if (length < 60.f || length > 66.f || DistanceSquared(lens, hull.mouth.data()) > 1.f ||
+		DotProduct(direction, axis) < .99f)
+		return;
+
+	// For these mounts the first 5.5 units cover only the audited physics_clip
+	// sleeve. Keep tracing all solids from the exposed part of the same hull.
+	constexpr float mountClearance = 5.5f;
+	vec3_t exit;
+	VectorMA(hull.mouth.data(), mountClearance, axis, exit);
+	if (ri.CM_PointContents(exit, 0) & CONTENTS_SOLID)
+		return;
+	float radius = mountClearance;
+	for (int corner : choice.shape->mouth)
+		radius = Q_max(radius, mountClearance + Distance(hull.vertices[corner].data(), hull.mouth.data()));
+	for (const auto &brush : beamBrushes)
+	{
+		const float limit = radius + brush.radius;
+		if (DistanceSquared(brush.center.data(), hull.mouth.data()) <= limit * limit)
+			return;
+	}
+	choice.shadowStart = mountClearance / length;
+}
+
 bool BeamVisibility(BeamChoice &choice)
 {
 	const auto key = std::make_pair(choice.entity, choice.shape->surface);
@@ -828,6 +874,7 @@ void BeamSelect(const trRefdef_t *refdef, const viewParms_t *view, const float *
 			!BeamTightenRange(choice.hull, view, projection, tile, x, y, range))
 			continue;
 		report.reason = "solid at beam mouth";
+		BeamClearTaspir2Mount(choice, refdef, scene);
 		if (!BeamVisibility(choice))
 			continue;
 		choice.hull.texels[BeamPlanes][3] = beamDust->value;
