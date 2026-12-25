@@ -562,7 +562,9 @@ void UpdateWindow(const vec3_t view)
 	int distance = 0;
 	for (int j = 0; j < 3; ++j)
 	{
-		center[j] = int(floorf(view[j] / BrickSize() + 0.5f));
+		const float at = view[j] / BrickSize();
+		// a camera that shakes at a border must not move the window back and forth
+		center[j] = f.active && fabsf(at - f.center[j]) < 0.75f ? f.center[j] : int(floorf(at + 0.5f));
 		distance = Q_max(distance, abs(center[j] - f.center[j]));
 	}
 	// a new map or a teleport waits for its light
