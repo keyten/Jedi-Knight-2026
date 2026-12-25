@@ -98,6 +98,7 @@ def main():
     ap.add_argument('--lamp-report', action='store_true', help='with --field-images: list the fog lamps')
     ap.add_argument('--cutoff', type=float, default=5e-5, help='of --bake')
     ap.add_argument('--bake-only', action='store_true')
+    ap.add_argument('--timeout', type=int, default=1500, help='seconds for the whole run')
     ap.add_argument('--light-field', type=Path, help='lightfield directory of an earlier bake, copied')
     ap.add_argument('--camera', action='append', default=[], metavar='MAP:NAME:COMMAND', help='extra view')
     ap.add_argument('--phases', nargs='*', help='only these phases')
@@ -215,7 +216,7 @@ def main():
     monitor = subprocess.Popen(['nvidia-smi', '--query-gpu=timestamp,clocks.gr,temperature.gpu,utilization.gpu',
                                 '--format=csv,noheader,nounits', '-l', '2'], stdout=clocks)
     try:
-        run_hidden(launch, root, timeout=1500)
+        run_hidden(launch, root, timeout=args.timeout)
     finally:
         monitor.terminate()
         clocks.close()

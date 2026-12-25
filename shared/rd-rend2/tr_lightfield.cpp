@@ -660,11 +660,17 @@ struct BakeLamp
 	std::vector<int> clusters;	// of the panel, empty = unknown
 };
 
+// Far lamps of one group that face the same way are baked as one: cells of 64, 128, ... units
+const int MergeLevels = 4;
+const float MergeCell = 64.0f;
+const float MergeDistance = 10.0f;	// in cells
+
 struct BakeScene
 {
 	rtBvh_t bvh;
 	std::vector<rtTri_t> triangles;
-	std::vector<BakeLamp> lamps;
+	std::vector<BakeLamp> lamps;	// the real ones, then the merged ones
+	std::vector<std::array<int, MergeLevels>> merged;	// of the real ones, itself = alone in its cell
 	float step, cutoff;
 
 	bool Visible(const vec3_t from, const vec3_t to) const
@@ -766,15 +772,105 @@ struct BakeScene
 			}
 	}
 
-	static bool MaySee(const BakeLamp &lamp, const std::vector<int> &clusters)
+	static int MergeCoord(float value, int level)
 	{
-		if (lamp.clusters.empty()) return true;
-		for (int from : lamp.clusters)
+		return int(floorf(value / (MergeCell * float(1 << level))));
+	}
+
+	void MergeLamps()
+	{
+		const int count = int(lamps.size());
+		merged.resize(count);
+		for (int level = 0; level < MergeLevels; ++level)
+		{
+			std::map<std::vector<int>, std::vector<int>> cells;
+			for (int n = 0; n < count; ++n)
+			{
+				const auto &lamp = lamps[n];
+				std::vector<int> key = {lamp.group, lamp.twoSided, int(floorf(log2f(lamp.reach) * 4.0f))};
+				for (int j = 0; j < 3; ++j) key.push_back(MergeCoord(lamp.origin[j], level));
+				for (int j = 0; j < 3; ++j) key.push_back(int(floorf(lamp.normal[j] * 8.0f + 0.5f)));
+				key.insert(key.end(), lamp.clusters.begin(), lamp.clusters.end());
+				cells[key].push_back(n);
+			}
+			for (const auto &cell : cells)
+			{
+				if (cell.second.size() == 1) { merged[cell.second[0]][level] = cell.second[0]; continue; }
+				BakeLamp sum = lamps[cell.second[0]];
+				VectorClear(sum.origin);
+				VectorClear(sum.normal);
+				VectorClear(sum.color);
+				float area = 0, weights = 0, reach = 0, nearReach = 0;
+				for (int n : cell.second)
+				{
+					const auto &lamp = lamps[n];
+					const float size = lamp.halfWidth * lamp.halfHeight * 4.0f, weight = size * Q_max(Luminance(lamp.color), 1e-9f);
+					area += size;
+					weights += weight;
+					reach += weight * lamp.reach;
+					nearReach = Q_max(nearReach, lamp.nearReach);
+					VectorMA(sum.origin, weight, lamp.origin, sum.origin);
+					VectorMA(sum.normal, weight, lamp.normal, sum.normal);
+					VectorMA(sum.color, size, lamp.color, sum.color);
+				}
+				VectorScale(sum.origin, 1.0f / weights, sum.origin);
+				VectorScale(sum.color, 1.0f / area, sum.color);
+				VectorNormalize(sum.normal);
+				sum.reach = reach / weights;
+				sum.nearReach = nearReach;
+				// the middle may lie in a wall, a lamp does not
+				int middle = cell.second[0];
+				for (int n : cell.second)
+					if (DistanceSquared(lamps[n].origin, sum.origin) < DistanceSquared(lamps[middle].origin, sum.origin)) middle = n;
+				VectorCopy(lamps[middle].origin, sum.origin);
+				sum.halfWidth = sum.halfHeight = 0.5f * sqrtf(area);
+				sum.halfDiagonal = sum.halfWidth * 1.41421356f;
+				PerpendicularVector(sum.right, sum.normal);
+				CrossProduct(sum.normal, sum.right, sum.up);
+				VectorScale(sum.right, sum.halfWidth, sum.right);
+				VectorScale(sum.up, sum.halfHeight, sum.up);
+				for (int n : cell.second) merged[n][level] = int(lamps.size());
+				lamps.push_back(sum);
+			}
+		}
+	}
+
+	// The coarsest lamp that is still small from everywhere in the brick
+	int MergedLamp(int n, const vec3_t mins, const vec3_t maxs) const
+	{
+		for (int level = MergeLevels - 1; level >= 0; --level)
+		{
+			const float size = MergeCell * float(1 << level);
+			float distanceSq = 0;
+			for (int j = 0; j < 3; ++j)
+			{
+				const float lo = size * float(MergeCoord(lamps[n].origin[j], level));
+				const float d = Q_max(0.0f, Q_max(lo - maxs[j], mins[j] - lo - size));
+				distanceSq += d * d;
+			}
+			if (distanceSq > MergeDistance * size * MergeDistance * size) return merged[n][level];
+		}
+		return n;
+	}
+
+	// Clusters that any of these can see, empty = no visibility data
+	static std::vector<byte> VisibleFrom(const std::vector<int> &clusters)
+	{
+		std::vector<byte> visible(tr.world->clusterBytes);
+		for (int from : clusters)
 		{
 			const byte *pvs = ri.CM_ClusterPVS(from);
-			for (int to : clusters)
-				if (!pvs || (pvs[to >> 3] & (1 << (to & 7)))) return true;
+			if (!pvs || !tr.world->vis) return {};
+			for (size_t i = 0; i < visible.size(); ++i) visible[i] |= pvs[i];
 		}
+		return visible;
+	}
+
+	static bool MaySee(const BakeLamp &lamp, const std::vector<byte> &visible)
+	{
+		if (lamp.clusters.empty() || visible.empty()) return true;
+		for (int cluster : lamp.clusters)
+			if (visible[cluster >> 3] & (1 << (cluster & 7))) return true;
 		return false;
 	}
 
@@ -810,9 +906,18 @@ void BakeBrick(const BakeScene &scene, const Coord &coord, const std::vector<int
 	if (clusters.empty()) return;
 	std::sort(clusters.begin(), clusters.end());
 	clusters.erase(std::unique(clusters.begin(), clusters.end()), clusters.end());
+	vec3_t mins, maxs;
+	for (int j = 0; j < 3; ++j)
+	{
+		mins[j] = float(coord[j] * BrickNodes - 1) * scene.step;
+		maxs[j] = float((coord[j] + 1) * BrickNodes) * scene.step;
+	}
+	const std::vector<byte> visible = BakeScene::VisibleFrom(clusters);
 	std::vector<int> lamps;
 	for (int n : reaching)
-		if (scene.MaySee(scene.lamps[n], clusters)) lamps.push_back(n);
+		if (scene.MaySee(scene.lamps[n], visible)) lamps.push_back(scene.MergedLamp(n, mins, maxs));
+	std::sort(lamps.begin(), lamps.end());
+	lamps.erase(std::unique(lamps.begin(), lamps.end()), lamps.end());
 	std::vector<int> groups;
 	for (int lamp : lamps)
 		if (std::find(groups.begin(), groups.end(), scene.lamps[lamp].group) == groups.end())
@@ -896,6 +1001,9 @@ void Bake_f()
 		scene.lamps.push_back(lamp);
 	}
 
+	const int numLamps = int(scene.lamps.size());
+	scene.MergeLamps();
+
 	std::vector<float> positions;
 	for (int i = 0; i < tr.world->numWorldSurfaces; ++i)
 	{
@@ -918,7 +1026,7 @@ void Bake_f()
 
 	std::map<Coord, std::vector<int>> work;
 	const float size = scene.step * BrickNodes;
-	for (int n = 0; n < int(scene.lamps.size()); ++n)
+	for (int n = 0; n < numLamps; ++n)
 	{
 		const auto &lamp = scene.lamps[n];
 		int lo[3], hi[3];
@@ -947,7 +1055,7 @@ void Bake_f()
 	std::vector<std::pair<Coord, std::vector<int>>> jobs(work.begin(), work.end());
 	std::vector<Brick> bricks(jobs.size());
 	ri.Printf(PRINT_ALL, "Light field: %s, %d lamps of %d, %d groups, %d entities, %d triangles, %d bricks\n", tr.world->baseName,
-		int(scene.lamps.size()), int(sources.emitters.size()), int(sources.groups.size()), int(sources.instances.size()),
+		numLamps, int(sources.emitters.size()), int(sources.groups.size()), int(sources.instances.size()),
 		numTriangles, int(jobs.size()));
 	R_ParallelForEach(int(jobs.size()), 1, [&](int begin, int end) {
 		for (int i = begin; i < end; ++i) BakeBrick(scene, jobs[i].first, jobs[i].second, bricks[i]);
@@ -979,7 +1087,7 @@ void Bake_f()
 	}
 	WriteIndex(path, step, sources, files);
 	ri.Printf(PRINT_ALL, "LIGHTFIELD map=%s step=%d lamps=%d groups=%d entities=%d bricks=%d layers=%d files=%d bytes=%.0f seconds=%.1f\n",
-		tr.world->baseName, step, int(scene.lamps.size()), int(sources.groups.size()), int(sources.instances.size()), kept,
+		tr.world->baseName, step, numLamps, int(sources.groups.size()), int(sources.instances.size()), kept,
 		layers, int(files.size()), double(bytes), seconds());
 	Unload();
 }
