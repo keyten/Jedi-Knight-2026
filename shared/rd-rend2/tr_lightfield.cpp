@@ -654,6 +654,7 @@ struct BakeLamp
 	float halfWidth, halfHeight, halfDiagonal, reach, nearReach;
 	bool twoSided;
 	int group;
+	std::vector<int> clusters;	// of the panel, empty = unknown
 };
 
 struct BakeScene
@@ -741,23 +742,74 @@ struct BakeScene
 		for (int i = 0; i < numRays; ++i) sum.AddDirection(rays[i], luminance * rays[i][3] / total);
 	}
 
-	// A node inside a wall takes the light next to it: the filter reads it from the open side
-	int SamplePoints(const vec3_t node, vec3_t points[2]) const
+	void FindClusters(BakeLamp &lamp) const
 	{
-		if (!InSolid(node)) { VectorCopy(node, points[0]); return 1; }
+		for (int k = 0; k < 5; ++k)
+			for (float side : {4.0f, -4.0f})
+			{
+				if (side < 0 && !lamp.twoSided) continue;
+				vec3_t p;
+				VectorMA(lamp.origin, side, lamp.normal, p);
+				if (k < 4)
+				{
+					VectorMA(p, k & 1 ? 0.57735027f : -0.57735027f, lamp.right, p);
+					VectorMA(p, k & 2 ? 0.57735027f : -0.57735027f, lamp.up, p);
+				}
+				const int cluster = LeafAt(p)->cluster;
+				// a sample in a wall may still see over its edge
+				if (cluster < 0) { lamp.clusters.clear(); return; }
+				if (std::find(lamp.clusters.begin(), lamp.clusters.end(), cluster) == lamp.clusters.end())
+					lamp.clusters.push_back(cluster);
+			}
+	}
+
+	static bool MaySee(const BakeLamp &lamp, const std::vector<int> &clusters)
+	{
+		if (lamp.clusters.empty()) return true;
+		for (int from : lamp.clusters)
+		{
+			const byte *pvs = ri.CM_ClusterPVS(from);
+			for (int to : clusters)
+				if (!pvs || (pvs[to >> 3] & (1 << (to & 7)))) return true;
+		}
+		return false;
+	}
+
+	// A node inside a wall takes the light next to it: the filter reads it from the open side
+	int SamplePoints(const vec3_t node, std::array<float, 3> *points) const
+	{
+		if (!InSolid(node)) { VectorCopy(node, points[0].data()); return 1; }
 		int count = 0;
 		for (int i = 0; i < 6 && count < 2; ++i)
 		{
-			VectorCopy(node, points[count]);
+			VectorCopy(node, points[count].data());
 			points[count][i >> 1] += i & 1 ? -step : step;
-			if (!InSolid(points[count])) ++count;
+			if (!InSolid(points[count].data())) ++count;
 		}
 		return count;
 	}
 };
 
-void BakeBrick(const BakeScene &scene, const Coord &coord, const std::vector<int> &lamps, Brick &brick)
+void BakeBrick(const BakeScene &scene, const Coord &coord, const std::vector<int> &reaching, Brick &brick)
 {
+	for (int j = 0; j < 3; ++j) brick.coord[j] = coord[j];
+	std::vector<std::array<float, 3>> points(2 * BrickCells);
+	int counts[BrickCells];
+	std::vector<int> clusters;
+	for (int cell = 0; cell < BrickCells; ++cell)
+	{
+		const int local[3] = {cell % BrickNodes, cell / BrickNodes % BrickNodes, cell / (BrickNodes * BrickNodes)};
+		vec3_t node;
+		for (int j = 0; j < 3; ++j) node[j] = (coord[j] * BrickNodes + local[j]) * scene.step;
+		counts[cell] = scene.SamplePoints(node, &points[2 * cell]);
+		for (int i = 0; i < counts[cell]; ++i) clusters.push_back(LeafAt(points[2 * cell + i].data())->cluster);
+	}
+	if (clusters.empty()) return;
+	std::sort(clusters.begin(), clusters.end());
+	clusters.erase(std::unique(clusters.begin(), clusters.end()), clusters.end());
+	std::vector<int> lamps;
+	for (int n : reaching)
+		if (scene.MaySee(scene.lamps[n], clusters)) lamps.push_back(n);
 	std::vector<int> groups;
 	for (int lamp : lamps)
 		if (std::find(groups.begin(), groups.end(), scene.lamps[lamp].group) == groups.end())
@@ -766,16 +818,13 @@ void BakeBrick(const BakeScene &scene, const Coord &coord, const std::vector<int
 	std::vector<std::vector<Node>> nodes(groups.size(), std::vector<Node>(BrickCells));
 	for (int cell = 0; cell < BrickCells; ++cell)
 	{
-		const int local[3] = {cell % BrickNodes, cell / BrickNodes % BrickNodes, cell / (BrickNodes * BrickNodes)};
-		vec3_t node, points[2];
-		for (int j = 0; j < 3; ++j) node[j] = (coord[j] * BrickNodes + local[j]) * scene.step;
-		const int count = scene.SamplePoints(node, points);
+		const int count = counts[cell];
 		if (!count) continue;
 		for (int n : lamps)
 		{
 			const auto &lamp = scene.lamps[n];
 			const size_t slot = std::lower_bound(groups.begin(), groups.end(), lamp.group) - groups.begin();
-			for (int i = 0; i < count; ++i) scene.Add(lamp, points[i], nodes[slot][cell]);
+			for (int i = 0; i < count; ++i) scene.Add(lamp, points[2 * cell + i].data(), nodes[slot][cell]);
 		}
 		if (count > 1)
 			for (auto &layer : nodes)
@@ -784,7 +833,6 @@ void BakeBrick(const BakeScene &scene, const Coord &coord, const std::vector<int
 				for (auto &lobe : layer[cell].lobe) for (float &value : lobe) value /= count;
 			}
 	}
-	for (int j = 0; j < 3; ++j) brick.coord[j] = coord[j];
 	for (size_t i = 0; i < groups.size(); ++i)
 	{
 		float peak = 0;
@@ -841,6 +889,7 @@ void Bake_f()
 		lamp.halfDiagonal = light.areaHalfDiagonal;
 		lamp.twoSided = (light.areaFlags & AREALIGHT_TWO_SIDED) != 0;
 		lamp.group = emitter.group;
+		scene.FindClusters(lamp);
 		scene.lamps.push_back(lamp);
 	}
 

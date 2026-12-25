@@ -3278,7 +3278,7 @@ void R_Register( void )
 	r_volumetricFogL2 = R_CvarInt("r_volumetricFogL2", "0", CVAR_CHEAT, 0, 3,
 		"Froxel LightScene field: 0 BSP, 1 SH DC, 2 SH L2, 3 coverage diagnostic; build with r_vfogBuildL2");
 	r_volumetricFogLightCompute = R_Cvar("r_volumetricFogLightCompute", "1", CVAR_NONE, "Build froxel dynamic-light cluster lists on GL 4.3 compute");
-	r_volumetricFogRectLOD = R_Cvar("r_volumetricFogRectLOD", "0", CVAR_ARCHIVE, "Froxel fog: approximate small distant unshadowed rectangles with a single phase sample");
+	r_volumetricFogRectLOD = R_Cvar("r_volumetricFogRectLOD", "0", CVAR_ARCHIVE, "Froxel fog: 1 single phase sample for small distant unshadowed rectangles, 2 one sample of phase and shadow for every rectangle that looks small");
 	r_volumetricFogHybrid = R_Cvar("r_volumetricFogHybrid", "0", 0,
 		"Froxel fog: 0 BSP A, 1 shadow only the attributed BSP sun, 2 also admit independently placed r_spot fog fixtures");
 	R_CvarRange(r_volumetricFogHybrid, 0, 2, qtrue);
