@@ -60,7 +60,7 @@ def program(name, compute, rgb, shadows, media=False, probe=None, legacy_bits=Fa
     defines += '#define USE_LIQUIDS\n' if liquids else ''
     defines += ('#define USE_PHYSICAL_PBR\n'
                 '#define PBR_METERS_PER_WORLD_UNIT_SQUARED 0.0009\n') if physical else ''
-    body = fragment('pbr_common') + fragment('volumetric_common') + ((fragment('water_surface_common') + fragment('liquid_common')) if liquids else '') + fragment(name)
+    body = fragment('pbr_common') + fragment('volumetric_common') + fragment('lightfield_common') + ((fragment('water_surface_common') + fragment('liquid_common')) if liquids else '') + fragment(name)
     if legacy_bits:
         body = body.replace('#if defined(USE_FROXEL_COMPUTE)\n\tint bit = findLSB(bits);',
                             '#if 0\n\tint bit = findLSB(bits);')
