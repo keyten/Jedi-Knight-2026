@@ -38,7 +38,8 @@ percentages use the constant media pass as the clock.
 
 **Block lists** (`r_volumetricFogBlocks 1`, default; 0 = every block, 2 = also under reflected fog).
 Blocks behind the depth buffer skip lamps and emission, blocks without sprites skip the sprite light.
-`r_vfogBlockVerify` compares the volumes of one frame made both ways.
+`r_vfogBlockVerify` compares the volumes of one frame made both ways: no differing value on hoth2, yavin1b,
+taspir1, t3_hevil and t1_rail (8 fixture beams active), standing and turning.
 
 | View | Inject, all blocks | Inject, lists | Change |
 |---|---|---|---|

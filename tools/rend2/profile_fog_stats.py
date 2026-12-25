@@ -25,6 +25,7 @@ VIEWS = {
     'vjun3': {'roof': FXCAM + ' -9516.75 723.25 2232 31.79 19.01'},
     'kor2': {'tomb': FXCAM + ' 3240 3032 -2527.875 0 0'},
     't3_hevil': {'hall': FXCAM + ' -640 -448 -72 0 -12'},
+    't1_rail': {'lamps': FXCAM + ' 4662.827 0 274.866 180 -12.953', 'passage': FXCAM + ' 6801 0 327.09 180 -12.953'},  # fixture beams
     'academy1': {'start': None},
 }
 REFERENCE = 'reference'
@@ -146,6 +147,7 @@ def main():
                 commands += ['set cl_paused 0', 'r_volumetricFogBlocks 1', 'wait 5']
                 continue
             if args.verify:
+                commands += ['r_vfogStatus', 'wait 4']  # which lamps and beams the comparison covers
                 # wait 3: another phase of the temporal jitter every time
                 commands += [f'echo FOGVERIFY {case} still'] + ['r_vfogBlockVerify', 'wait 3'] * 3
                 commands += [f'echo FOGVERIFY {case} turning', '+left'] + ['r_vfogBlockVerify', 'wait 3'] * 4 + [
