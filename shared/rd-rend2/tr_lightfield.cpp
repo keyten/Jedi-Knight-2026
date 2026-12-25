@@ -405,14 +405,17 @@ void UpdateLamps(const trRefdef_t *refdef, const vec3_t view)
 		for (int n = 0; n < refdef->num_entities; ++n)
 		{
 			const refEntity_t &entity = refdef->entities[n].e;
-			if (entity.reType != RT_MODEL || entity.ghoul2 || (entity.renderfx & (RF_FIRST_PERSON | RF_DEPTHHACK))) continue;
+			if (entity.reType != RT_MODEL || (entity.renderfx & (RF_FIRST_PERSON | RF_DEPTHHACK))) continue;
+			// ordinary entities may carry an empty container
+			if (entity.ghoul2 && G2API_HaveWeGhoul2Models(*static_cast<CGhoul2Info_v *>(entity.ghoul2))) continue;
 			const std::vector<int> *candidates = nullptr;
 			const model_t *model = R_GetModelByHandle(entity.hModel);
 			if (!model) continue;
 			if (model->type == MOD_MESH) candidates = PropInstances(entity.hModel, model);
 			else
 			{
-				if (model->type != MOD_BRUSH || model->data.bmodel->worldIndex != 0) continue;
+				if (model->type != MOD_BRUSH || model->data.bmodel < tr.world->bmodels ||
+					model->data.bmodel >= tr.world->bmodels + tr.world->numBModels) continue;
 				const auto brush = byBrush.find(int(model->data.bmodel - tr.world->bmodels));
 				if (brush == byBrush.end()) continue;
 				candidates = &brush->second;
