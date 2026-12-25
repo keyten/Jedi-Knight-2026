@@ -678,6 +678,11 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 	tr.frameCount++;
 	tr.frameSceneNum = 0;
 
+	// The emitter sources of the last scene are in the frame memory. A view that
+	// does not gather its own (shader warmup, weather depth) must not find them.
+	tr.refdef.emitterScene = nullptr;
+	tr.refdef.emitterBonesPrepared = qfalse;
+
 	tr.fogsUboOffset = -1;
 	tr.lightsUboOffset = -1;
 	tr.sceneUboOffset = -1;
