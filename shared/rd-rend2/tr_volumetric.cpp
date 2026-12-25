@@ -2413,7 +2413,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	static_assert(FROXEL_LIGHT_TEXELS == 5 && sizeof(vec4_t) == 16, "froxel RGBA32F layout");
 	static vec4_t lightData[MAX_RENDER_DLIGHTS * FROXEL_LIGHT_TEXELS
 #ifdef REND2_SP
-		+ BeamLimit * BeamTexels + FixtureBeamLimit * FixtureBeamTexels + FixtureDustBoundsTexels
+		+ BeamLimit * BeamTexels + FixtureBeamLimit * (FixtureBeamTexels + FixtureDirectionalTexels) + FixtureDustBoundsTexels
 #endif
 	];
 	static float fogScale[MAX_RENDER_DLIGHTS];
@@ -4271,10 +4271,10 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// Use the spare analytic-tail component; 27Z owns the local cluster parameters.
 	block.tailFogs[2] = fogMixCounts[FogInputModelBeams].uploaded > 0 ? 1 : 0;
 #ifdef REND2_SP
-	if (fixtureBeamFrame.dust)
+	if (fixtureBeamFrame.localBounds)
 	{
 		block.tailFogs[2] |= 2;
-		block.tailFogs[3] = fixtureBeamFrame.dustBounds;
+		block.tailFogs[3] = fixtureBeamFrame.localBounds;
 		s_vf.frameHeightFog = qtrue;
 	}
 #endif

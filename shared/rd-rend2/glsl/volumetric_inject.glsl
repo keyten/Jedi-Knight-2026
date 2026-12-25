@@ -1390,6 +1390,8 @@ void ModelBeam(int base, vec3 p, vec3 viewDir, vec4 g, vec3 color, vec3 mouth, f
 }
 
 #ifdef USE_FIXTURE_BEAMS
+vec3 fixtureDebugLight = vec3(0.0);
+
 // Private tail of the froxel light buffer. The source keeps its existing
 // record, cluster membership, shadow taps, range, color and phase.
 vec2 FixtureBeamMedium(int offset, vec4 bounds, vec3 delta, vec4 spot,
@@ -1434,6 +1436,54 @@ vec2 FixtureBeamMedium(int offset, vec4 bounds, vec3 delta, vec4 spot,
 	float longitudinal = smoothstep(0.0, profile.x, axial - bounds.z) *
 		(1.0 - smoothstep(max(bounds.z + profile.x, 0.55 * bounds.w), bounds.w, axial));
 	return vec2(profile.z, dust) * weight * longitudinal;
+}
+// Directional profiles only extend the private rectangle record. The
+// coefficients are scattering per world unit and add no extinction.
+float FixtureDirectionalScatter(int offset, vec4 bounds, vec3 delta, vec3 right, vec3 up)
+{
+	float axial = dot(delta, cross(right, up));
+	if (axial <= 0.0 || axial >= bounds.w)
+		return 0.0;
+
+	vec4 profile = texelFetch(u_FPlusLights, offset + 3);
+	axial -= profile.w;
+	float path = bounds.w - profile.w;
+	if (axial <= 0.0)
+		return 0.0;
+
+	vec4 aperture = texelFetch(u_FPlusLights, offset + 2);
+	vec2 uv = abs(vec2(dot(delta, right), dot(delta, up)));
+	float edge = texelFetch(u_FPlusLights, offset + 1).x;
+	float onset = smoothstep(0.0, min(0.5 * edge, 0.25 * path), axial);
+	float scatter = 0.0;
+	if (profile.y > 0.0)
+	{
+		vec2 width = aperture.xy + axial * aperture.zw;
+		vec2 st = uv / width;
+		float normalizedRadius = bounds.y >= 6.0 ? length(st) : max(st.x, st.y);
+		float softness = min(0.9, edge / min(width.x, width.y));
+		float mask = 1.0 - smoothstep(1.0 - softness, 1.0, normalizedRadius);
+		scatter = profile.y * mask * (1.0 - smoothstep(profile.x * path, path, axial));
+	}
+	if (profile.z > 0.0)
+	{
+		float haloReach = min(path, max(2.0 * edge, 0.25 * path));
+		if (axial < haloReach)
+		{
+			vec2 st = uv / (1.5 * aperture.xy);
+			float radiusSq = dot(st, st);
+			scatter += profile.z * (1.0 - smoothstep(0.0, 1.0, radiusSq)) *
+				(1.0 - smoothstep(0.0, haloReach, axial));
+		}
+	}
+	return onset * scatter * 0.001;
+}
+
+vec3 FixtureDirectionalColor(vec3 color)
+{
+	// Preserve the lamp's hue and bound the contribution of HDR emitters.
+	color = max(color * u_FroxelLightParams.z, vec3(0.0));
+	return color / (1.0 + max(color.r, max(color.g, color.b)));
 }
 #endif // USE_FIXTURE_BEAMS
 
@@ -1539,12 +1589,32 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		vec3 centerRay = originRadius.xyz - p;
 #ifdef USE_FIXTURE_BEAMS
 		vec2 fixture = vec2(0.0);
+		float directional = 0.0;
 		if (fixtureOffset > 0 && includeAccents && geometryShadowed)
+		{
+			bool authored = fixtureBounds.y >= 4.0;
+			if (authored)
+				directional = FixtureDirectionalScatter(fixtureOffset, fixtureBounds, -centerRay, spot.xyz, spot2.xyz);
+			if (FROXEL_DEBUG_VIEW == 75 && rectangle)
+			{
+				// Show which side of the aperture owns the volume before shadowing.
+				float axial = dot(-centerRay, cross(spot.xyz, spot2.xyz));
+				vec3 delta = axial < 0.0 ? centerRay : -centerRay;
+				float mask = authored ?
+					1000.0 * FixtureDirectionalScatter(fixtureOffset, fixtureBounds, delta, spot.xyz, spot2.xyz) :
+					FixtureBeamMedium(fixtureOffset, fixtureBounds, delta, spot, spot2, physical, 0.0).x / 3.0;
+				fixtureDebugLight += (axial < 0.0 ? vec3(0.003, 0.0, 0.0) : vec3(0.0, 0.009, 0.0)) * mask;
+				continue;
+			}
+			if (authored)
+				fixtureBounds.y = mod(fixtureBounds.y, 2.0);
 			fixture = FixtureBeamMedium(fixtureOffset, fixtureBounds, -centerRay,
 				spot, spot2, physical, msMedium.x);
-		if (fixtureOnly && fixture.y <= 0.0 && (fixture.x <= 0.0 || msMedium.x <= 0.0))
+		}
+		bool localScatter = fixture.y > 0.0 || directional > 0.0;
+		if (fixtureOnly && !localScatter && (fixture.x <= 0.0 || msMedium.x <= 0.0))
 			continue;
-		if (fixtureOffset > 0 && msMedium.x <= 0.0 && fixture.y <= 0.0 && includeAccents)
+		if (fixtureOffset > 0 && msMedium.x <= 0.0 && !localScatter && includeAccents)
 			continue;
 #endif // USE_FIXTURE_BEAMS
 		vec3 tapRight = vec3(0.0), tapUp = vec3(0.0);
@@ -1552,6 +1622,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		float rectangleScale = 0.0;
 #ifdef USE_FIXTURE_BEAMS
 		float fixtureInverseWeight = 0.0;
+		vec3 directionalColor = vec3(0.0);
 #endif // USE_FIXTURE_BEAMS
 		if (rectangle)
 		{
@@ -1580,9 +1651,23 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			if (rangeSq >= 1.0)
 				continue;
 			float rangeFade = 1.0 - rangeSq * rangeSq;
-			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
-			if (accent)
-				solidAngle *= accentFade;
+#ifdef USE_FIXTURE_BEAMS
+			if (directional > 0.0)
+				directionalColor = FixtureDirectionalColor(colorLayer.rgb) *
+					(directional * accentFade * rangeFade * rangeFade);
+#endif
+			float solidAngle = 0.0;
+#ifdef USE_FIXTURE_BEAMS
+			// Pure authored scatter needs the existing shadow taps, but no
+			// rectangle solid angle when there is no legacy contribution.
+			if (!fixtureOnly || fixture.y > 0.0 || (fixture.x > 0.0 && msMedium.x > 0.0) ||
+				FROXEL_DEBUG_VIEW == 76)
+#endif
+			{
+				solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
+				if (accent)
+					solidAngle *= accentFade;
+			}
 			bool directQuadrature = !mediaShadowed && !liquidPath;
 			bool phaseOnly = !geometryShadowed && directQuadrature;
 			float spread = 1.0;
@@ -1609,6 +1694,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			vec4 weightedPhase = vec4(0.0);
 #ifdef USE_FIXTURE_BEAMS
 			float fixtureVisibleWeight = 0.0;
+			bool fixtureDebugTransport = FROXEL_DEBUG_VIEW == 76 && fixtureOffset > 0;
 #endif // USE_FIXTURE_BEAMS
 			for (int k = 0; k < 4; ++k)
 			{
@@ -1630,23 +1716,39 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 					vec3 dir = phaseOnly ? ray * inversesqrt(safeSq) : ray / sqrt(safeSq);
 					weightedPhase += (weight * visibility) * FroxelPhases(g, dot(dir, viewDir));
 #ifdef USE_FIXTURE_BEAMS
-				if (fixture.y > 0.0)
+				if (fixture.y > 0.0 || fixtureDebugTransport)
 					fixtureVisibleWeight += weight * visibility;
 #endif // USE_FIXTURE_BEAMS
 				}
 				else
 					tapWeights[k] = weight;
 			}
-			rectangleScale = solidAngle / max(totalWeight, 1e-20);
+			float safeWeight = max(totalWeight, 1e-20);
+			rectangleScale = solidAngle / safeWeight;
 #ifdef USE_FIXTURE_BEAMS
-			if (fixture.y > 0.0)
-				fixtureInverseWeight = 1.0 / max(totalWeight, 1e-20);
+			if (localScatter && !directQuadrature)
+				fixtureInverseWeight = 1.0 / safeWeight;
 #endif // USE_FIXTURE_BEAMS
 			if (directQuadrature)
 			{
 				// Normalize once after accumulating the four visible phase samples.
 				vec4 phase = weightedPhase * rectangleScale;
 #ifdef USE_FIXTURE_BEAMS
+				if (directional > 0.0)
+				{
+					vec3 art = directionalColor * min(4.0, 4.0 * M_PI * weightedPhase.w / safeWeight);
+					beamDust.rgb += art;
+					if (FROXEL_DEBUG_VIEW == 77)
+						fixtureDebugLight += art;
+				}
+				if (fixtureDebugTransport)
+				{
+					float shape = max(fixture.x / 3.0, 1000.0 * directional);
+					float visibility = fixtureVisibleWeight / safeWeight;
+					float inputLight = Luma(colorLayer.rgb) * solidAngle;
+					fixtureDebugLight += vec3(shape * inputLight / (1.0 + inputLight), shape * visibility,
+						10000.0 * fixture.y * visibility) * 0.006;
+				}
 				if (fixtureOnly)
 				{
 					vec3 light = colorLayer.rgb * fixture.x;
@@ -1795,8 +1897,21 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			vec3 unshadowed = colorLayer.rgb * cookie * attenuation;
 #if defined(USE_LIQUIDS)
 			// an attenuation of the light itself (as the clouds for the sun): the octaves' "unshadowed" too
-			if (liquidPath)
-				unshadowed *= LiquidLocalLightAbsorption(p, L / dist, dist);
+			vec3 liquidTransmission = liquidPath ? LiquidLocalLightAbsorption(p, L / dist, dist) : vec3(1.0);
+			unshadowed *= liquidTransmission;
+#endif
+#ifdef USE_FIXTURE_BEAMS
+			if (directional > 0.0 && shadow > 0.0)
+			{
+				vec3 art = directionalColor * (shadow * tapWeights[sampleIndex] * fixtureInverseWeight *
+					min(4.0, 4.0 * M_PI * phase.w));
+#if defined(USE_LIQUIDS)
+				art *= liquidTransmission;
+#endif
+				beamDust.rgb += art;
+				if (FROXEL_DEBUG_VIEW == 77)
+					fixtureDebugLight += art;
+			}
 #endif
 			vec3 light = unshadowed * shadow;
 #ifdef USE_FIXTURE_BEAMS
@@ -2446,6 +2561,20 @@ void main()
 	vec3 currentExtinction = FroxelOriginal(RC_RGBEXTINCTION) ? vec3(medium.extinction) : medium.extinctionRGB;
 	currentExtinction += vec3(beamDust.a);
 #endif
+#ifdef USE_FIXTURE_BEAMS
+	if (debugView >= 75 && debugView <= 77)
+	{
+		current.rgb = fixtureDebugLight;
+		dynamic0 = dynamic1 = dynamic2 = vec3(0.0);
+		if (debugView != 77)
+		{
+			current.a = 0.0;
+#if defined(USE_FROXEL_RGB)
+			currentExtinction = vec3(0.0);
+#endif
+		}
+	}
+#endif
 
 	// emission j_e at the froxel center: no jitter and no history (it goes to the dynamic volume), so
 	// a fast fire or explosion leaves no after-image and the history clamp sees scattering only
@@ -2454,7 +2583,7 @@ void main()
 #else
 	vec3 emission = blockLit ? FroxelEmission(pc, debugView) : vec3(0.0);
 #endif
-	if (FroxelRainOnlyView(debugView))
+	if (FroxelRainOnlyView(debugView) || (debugView >= 75 && debugView <= 77))
 		emission = vec3(0.0);
 	if (u_FogL2Settings.x == 3.0)
 	{
