@@ -2444,7 +2444,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				R_LocalFogSource(fixtures->scene, *dl);
 			const int entry = fixtureBeamFrame.mix ? FixtureBeamIndex(*fixtures, fixtureSource) : -1;
 			if (entry >= 0 && !FixtureBeamViewFilter(fixtures->entries[entry]))
-				fixtureDecision = &fixtureDecisions[entry];
+				fixtureDecision = &FixtureBeamDecide(entry);
 		}
 #endif
 		auto *input = mixed ? &fogMixCounts[candidate.input] : nullptr;
