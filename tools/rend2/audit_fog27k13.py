@@ -333,9 +333,11 @@ def author(root, out, a):
         arch["fixtures"].append(deepcopy(parts[-1]))
     pack(out / "zz-27k13-negative.pk3", {
         HOTH: wrong, ARCH: arch, LARGE: dict(large, fixtures=large["fixtures"][:255])})
-    pack(out / "zz-27k13-wrong-bsp.pk3", {
-        HOTH: dict(wrong, bspSha256="0" * 64), LARGE: dict(large, fixtures=large["fixtures"][:257])})
     pair = [item for item in documents[ARCH]["fixtures"] if item["id"] in {"model-993-0", "model-993-1"}]
+    pack(out / "zz-27k13-wrong-bsp.pk3", {
+        HOTH: dict(wrong, bspSha256="0" * 64),
+        ARCH: dict(documents[ARCH], fixtures=[item for item in pair if item["id"] == "model-993-0"]),
+        LARGE: dict(large, fixtures=large["fixtures"][:257])})
     if len(pair) == 2:
         pack(out / "zz-27k13-arch-pair.pk3", {ARCH: dict(documents[ARCH], fixtures=pair)})
         for side, item in enumerate(pair):
@@ -398,22 +400,31 @@ def replay(args, runner):
                 commands += settings(**profile) + ["wait 24", f"echo K13_STATUS {level} perf-{index}",
                                                     "r_vfogStatus", "r_vfogLightStats"]
                 commands += runner.timing_windows(level, f"perf-{index}", 48)
+                for _ in range(5):
+                    commands += ["wait 4", "r_vfogStatus"]
+            if level == LARGE and package.name == PACKAGE:
+                commands += settings(Scene=1, Accent=1, FixtureBeams=2)
+                for label, offset in (("initial", 0), ("left", -15), ("right", 15), ("return", 0)):
+                    camera = runner.POSES[level].copy()
+                    camera[3] += offset
+                    commands += ["fxcam " + " ".join(map(str, camera)), "wait 36",
+                                 f"echo K13_TURN {level} {label}", "r_vfogStatus"]
             return commands
-        if args.case == "audit":
+        if args.case == "audit" or (args.case == "controls" and level != ARCH):
             return commands + settings(Scene=1, Accent=1) + [
                 "wait 24", f"echo K13_STATUS {level} audit", "r_vfogStatus"]
 
         tags = ([poses[level], *[tag for tag in views[level] if tag.startswith("ltc-")][:8]] if level == HOTH
                 else [tag for tag in ("left", "center", "right") if tag in views[level]] if level == ARCH
                 else [poses[level], "turn-left", "turn-right"])
-        if args.case == "single":
+        if args.case in ("single", "controls"):
             tags = [poses[level]]
         for tag in tags:
             pose = views[level].get(tag, views[level][poses[level]][:]).copy()
             if tag.startswith("turn-"):
                 pose[3] += -15 if tag == "turn-left" else 15
             profiles = dict(full=dict(Scene=1, Accent=1), forms0=dict(Scene=1, Accent=1, FixtureBeams=0))
-            if tag == poses[level] and args.case != "single":
+            if tag == poses[level] and args.case not in ("single", "controls"):
                 profiles.update(scene=dict(Scene=1), accent=dict(Accent=1), standalone={},
                                 old=dict(Scene=1, Accent=1, FixtureBspBindings=0, FixtureModelApertures=0))
             if level == LARGE:
@@ -425,6 +436,10 @@ def replay(args, runner):
                 commands += settings(**profile) + ["fxcam " + " ".join(map(str, pose)), "wait 16",
                                                     f"echo K13_STATUS {level} {name}", "r_vfogStatus",
                                                     f"screenshot {level}-{name}", "wait 5"]
+                if level == ARCH and tag == poses[level] and label in ("full", "forms0"):
+                    captures.append(f"{level}-{name}-density.jpg")
+                    commands += ["r_volumetricFogDebug 1", "wait 12",
+                                 f"screenshot {level}-{name}-density", "wait 5", "r_volumetricFogDebug 0"]
         return commands
 
     opts = SimpleNamespace(main=root, output=out, maps=maps, renderer=args.renderer,
@@ -439,9 +454,14 @@ def replay(args, runner):
                    r_volumetricFogDlightShadows=1, r_bloom=1, r_depthPrepass=1, r_mergeLeafSurfaces=1,
                    r_volumetricFog=2, r_volumetricFogFar=6400, r_vfogFixtureBeams=1,
                    r_vfogFixtureBeamMix=2, r_vfogFixtureBspBindings=1, r_vfogFixtureModelApertures=1))
-    missing = [name for name in captures if not (out / "home/base/screenshots" / name).is_file()]
+    missing = []
+    for name in captures:
+        path = out / "home/base/screenshots" / name
+        data = path.read_bytes() if path.is_file() else b""
+        if not data.startswith(b"\xff\xd8") or not data.endswith(b"\xff\xd9"):
+            missing.append(name)
     if missing:
-        raise RuntimeError("Missing screenshots: " + ", ".join(missing))
+        raise RuntimeError("Missing or incomplete screenshots: " + ", ".join(missing))
     for name in ("openjk_sp.x86_64.exe", args.renderer.name, "SDL2.dll", "rend2_glslc.exe",
                  "home/base/jagamex86_64.dll"):
         (out / name).unlink()
@@ -459,7 +479,7 @@ def main():
     parser.add_argument("--package", type=Path)
     parser.add_argument("--cache", type=Path, help="Optional input shader cache, copied into the replay home")
     parser.add_argument("--maps", nargs="+", default=list(MAPS), choices=MAPS)
-    parser.add_argument("--case", choices=("visual", "perf", "audit", "single"), default="visual")
+    parser.add_argument("--case", choices=("visual", "perf", "audit", "single", "controls"), default="visual")
     args = parser.parse_args()
     sys.path[:0] = [str(Path(__file__).resolve().parent), str(args.root.resolve()), str(args.root.resolve() / "tools/rend2")]
     if args.renderer:

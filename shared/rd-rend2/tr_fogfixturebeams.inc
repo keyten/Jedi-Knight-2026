@@ -14,7 +14,7 @@ enum FixtureBeamShape { FixturePanel, FixtureCurtain, FixtureSpot, FixtureTube, 
 struct FixtureBeam
 {
 	int source, surface;
-	int report = -1;
+	int report = -1, surfaceGroup = -1;
 	bool model = false;
 	float rectangleRadius;
 	FixtureBeamShape shape;
@@ -450,6 +450,49 @@ void FixtureBeamAddMediumBounds(FixtureBeams &library, const LightScene::Source 
 	}
 }
 
+void FixtureBeamGroupSurfaces(FixtureBeams &library)
+{
+	if (library.version != 2 || library.entries.empty())
+		return;
+	std::vector<int> firstBySurface(tr.world->numWorldSurfaces, -1);
+	// Link every known fragment, including chains across several source records.
+	const auto root = [&](int index) {
+		while (index != library.entries[index].surfaceGroup)
+		{
+			int &parent = library.entries[index].surfaceGroup;
+			parent = library.entries[parent].surfaceGroup;
+			index = parent;
+		}
+		return index;
+	};
+	for (size_t i = 0; i < library.entries.size(); ++i)
+	{
+		auto &beam = library.entries[i];
+		if (beam.surface < 0)
+			continue;
+		const int index = int(i);
+		beam.surfaceGroup = index;
+		const auto join = [&](int face) {
+			if (face < 0 || face >= tr.world->numWorldSurfaces)
+				return;
+			int &first = firstBySurface[face];
+			if (first < 0)
+				first = index;
+			else
+			{
+				const int group = root(index);
+				library.entries[group].surfaceGroup = root(first);
+			}
+		};
+		join(beam.surface);
+		for (int face : library.scene->sources[beam.source].origin.surfaces)
+			join(face);
+	}
+	for (auto &beam : library.entries)
+		if (beam.surfaceGroup >= 0)
+			beam.surfaceGroup = root(beam.surfaceGroup);
+}
+
 bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 {
 	const auto &scene = *library.scene;
@@ -514,7 +557,7 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 		const auto *ordinal = yyjson_obj_get(binding, "entity");
 		const int entity = yyjson_is_uint(ordinal) && yyjson_get_uint(ordinal) <= INT_MAX ?
 			int(yyjson_get_uint(ordinal)) : -1;
-		int report = -1;
+		int report = -1, surfaceGroup = -1;
 		if (binding || bsp)
 		{
 			report = int(library.reports.size());
@@ -723,7 +766,10 @@ const FixtureBeams *FixtureBeamLibraryForView(const viewParms_t *view, const trR
 			if (bytes)
 				ri.FS_FreeFile(bytes);
 			if (doc && FixtureBeamRead(fixtureBeams, yyjson_doc_get_root(doc.get()), size))
+			{
+				FixtureBeamGroupSurfaces(fixtureBeams);
 				fixtureBeams.status = "loaded";
+			}
 			else
 			{
 				fixtureBeams.entries.clear();
@@ -893,20 +939,9 @@ FixtureBeamReport *FixtureBeamMark(const FixtureBeam &beam, const char *candidat
 	return &report;
 }
 
-bool FixtureSameSurface(const FixtureBeams &library, const FixtureBeam &a, const FixtureBeam &b)
+bool FixtureSameSurface(const FixtureBeam &a, const FixtureBeam &b)
 {
-	if (library.version != 2 || a.surface < 0 || b.surface < 0)
-		return false;
-	const auto &aFaces = library.scene->sources[a.source].origin.surfaces;
-	const auto &bFaces = library.scene->sources[b.source].origin.surfaces;
-	if (a.surface == b.surface ||
-		std::find(aFaces.begin(), aFaces.end(), b.surface) != aFaces.end() ||
-		std::find(bFaces.begin(), bFaces.end(), a.surface) != bFaces.end())
-		return true;
-	for (int face : aFaces)
-		if (std::find(bFaces.begin(), bFaces.end(), face) != bFaces.end())
-			return true;
-	return false;
+	return a.surfaceGroup >= 0 && a.surfaceGroup == b.surfaceGroup;
 }
 
 bool FixtureHigherPriority(const FixtureBeamCandidate &a, const FixtureBeamCandidate &b)
@@ -994,7 +1029,7 @@ void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *
 			const auto &previous = fixtureBeamFrame.candidates[i];
 			if (previous.beam == &beam)
 				return;
-			if (!FixtureSameSurface(library, beam, *previous.beam))
+			if (!FixtureSameSurface(beam, *previous.beam))
 				continue;
 			++fixtureBeamFrame.duplicates;
 			if (!FixtureHigherPriority(candidate, previous))
@@ -1152,7 +1187,7 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 			continue;
 		}
 		if (std::any_of(fixtureBeamFrame.candidates, fixtureBeamFrame.candidates + fixtureBeamFrame.count,
-			[&](const FixtureBeamCandidate &selected) { return FixtureSameSurface(fixtures, *choice.beam, *selected.beam); }))
+			[&](const FixtureBeamCandidate &selected) { return FixtureSameSurface(*choice.beam, *selected.beam); }))
 		{
 			decision.reason = "shared BSP aperture";
 			FixtureBeamMark(*choice.beam, decision.reason);
