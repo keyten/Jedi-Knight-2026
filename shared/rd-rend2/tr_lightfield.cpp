@@ -665,6 +665,15 @@ const int MergeLevels = 4;
 const float MergeCell = 64.0f;
 const float MergeDistance = 10.0f;	// in cells
 
+// Beyond this distance 2x2x2 nodes in one cluster share the shadow ray to a small lamp
+const float FarShadowDistance = 640.0f;
+
+struct FarShadow
+{
+	int cluster = -1;	// of the node that was traced, -1 = none
+	bool lit = false;
+};
+
 struct BakeScene
 {
 	rtBvh_t bvh;
@@ -691,7 +700,7 @@ struct BakeScene
 	}
 
 	// the rectangle light of DynamicLights (volumetric_inject.glsl) without its phase
-	void Add(const BakeLamp &lamp, const vec3_t p, Node &sum) const
+	void Add(const BakeLamp &lamp, const vec3_t p, FarShadow &shadow, Node &sum) const
 	{
 		vec3_t delta;
 		VectorSubtract(p, lamp.origin, delta);
@@ -708,21 +717,28 @@ struct BakeScene
 		const float share = FieldShare(sqrtf(distanceSq), lamp.nearReach);
 		if (share <= 0.0f) return;
 
-		vec3_t corner[4];
-		for (int i = 0; i < 4; ++i)
+		const float centerSq = DotProduct(delta, delta);
+		const bool tiny = lamp.halfDiagonal * lamp.halfDiagonal < 0.0025f * centerSq;
+		float solidAngle;
+		if (tiny)
+			solidAngle = 4.0f * lamp.halfWidth * lamp.halfHeight * fabsf(side) / (centerSq * sqrtf(centerSq));
+		else
 		{
-			VectorScale(delta, -1.0f, corner[i]);
-			VectorMA(corner[i], i == 1 || i == 2 ? 1.0f : -1.0f, lamp.right, corner[i]);
-			VectorMA(corner[i], i >= 2 ? 1.0f : -1.0f, lamp.up, corner[i]);
-			VectorNormalize(corner[i]);
+			vec3_t corner[4];
+			for (int i = 0; i < 4; ++i)
+			{
+				VectorScale(delta, -1.0f, corner[i]);
+				VectorMA(corner[i], i == 1 || i == 2 ? 1.0f : -1.0f, lamp.right, corner[i]);
+				VectorMA(corner[i], i >= 2 ? 1.0f : -1.0f, lamp.up, corner[i]);
+				VectorNormalize(corner[i]);
+			}
+			solidAngle = TriangleSolidAngle(corner[0], corner[1], corner[2]) + TriangleSolidAngle(corner[0], corner[2], corner[3]);
 		}
 		const float fade = 1.0f - rangeSq * rangeSq;
-		const float amount = share * fade * fade / (4.0f * float(M_PI)) *
-			(TriangleSolidAngle(corner[0], corner[1], corner[2]) + TriangleSolidAngle(corner[0], corner[2], corner[3]));
+		const float amount = share * fade * fade / (4.0f * float(M_PI)) * solidAngle;
 		const float peak = amount * Q_max(lamp.color[0], Q_max(lamp.color[1], lamp.color[2]));
 		if (!(peak > 0.05f * cutoff)) return;
 
-		const bool tiny = lamp.halfDiagonal * lamp.halfDiagonal < 0.0025f * DotProduct(delta, delta);
 		const int taps = tiny ? 1 : 4;
 		float total = 0, seen = 0;
 		vec4_t rays[4];
@@ -740,7 +756,17 @@ struct BakeScene
 			const float length = VectorNormalize(ray);
 			const float weight = fabsf(DotProduct(lamp.normal, ray)) / Q_max(length * length, 1e-4f);
 			total += weight;
-			if (!Visible(p, target)) continue;
+			if (tiny && centerSq > FarShadowDistance * FarShadowDistance)
+			{
+				const int cluster = LeafAt(p)->cluster;
+				if (shadow.cluster != cluster)
+				{
+					shadow.cluster = cluster;
+					shadow.lit = Visible(p, target);
+				}
+				if (!shadow.lit) continue;
+			}
+			else if (!Visible(p, target)) continue;
 			seen += weight;
 			VectorCopy(ray, rays[numRays]);
 			rays[numRays++][3] = weight;
@@ -924,23 +950,25 @@ void BakeBrick(const BakeScene &scene, const Coord &coord, const std::vector<int
 			groups.push_back(scene.lamps[lamp].group);
 	std::sort(groups.begin(), groups.end());
 	std::vector<std::vector<Node>> nodes(groups.size(), std::vector<Node>(BrickCells));
-	for (int cell = 0; cell < BrickCells; ++cell)
+	for (int n : lamps)
 	{
-		const int count = counts[cell];
-		if (!count) continue;
-		for (int n : lamps)
+		const auto &lamp = scene.lamps[n];
+		auto &layer = nodes[std::lower_bound(groups.begin(), groups.end(), lamp.group) - groups.begin()];
+		FarShadow shadows[BrickCells / 8];
+		for (int cell = 0; cell < BrickCells; ++cell)
 		{
-			const auto &lamp = scene.lamps[n];
-			const size_t slot = std::lower_bound(groups.begin(), groups.end(), lamp.group) - groups.begin();
-			for (int i = 0; i < count; ++i) scene.Add(lamp, points[2 * cell + i].data(), nodes[slot][cell]);
+			const int x = cell % BrickNodes / 2, y = cell / BrickNodes % BrickNodes / 2, z = cell / (BrickNodes * BrickNodes) / 2;
+			auto &shadow = shadows[(z * BrickNodes / 2 + y) * BrickNodes / 2 + x];
+			for (int i = 0; i < counts[cell]; ++i) scene.Add(lamp, points[2 * cell + i].data(), shadow, layer[cell]);
 		}
-		if (count > 1)
+	}
+	for (int cell = 0; cell < BrickCells; ++cell)
+		if (counts[cell] > 1)
 			for (auto &layer : nodes)
 			{
-				for (float &value : layer[cell].rgb) value /= count;
-				for (auto &lobe : layer[cell].lobe) for (float &value : lobe) value /= count;
+				for (float &value : layer[cell].rgb) value /= counts[cell];
+				for (auto &lobe : layer[cell].lobe) for (float &value : lobe) value /= counts[cell];
 			}
-	}
 	for (size_t i = 0; i < groups.size(); ++i)
 	{
 		float peak = 0;
