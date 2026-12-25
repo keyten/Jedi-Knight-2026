@@ -2098,6 +2098,7 @@ static void FogAppendLibraryAccents(const LightScene::View &scene, const LightSc
 
 #ifdef REND2_SP
 shaderProgram_t *GLSL_FogFixtureInject(bool compute, bool bounded);
+shaderProgram_t *GLSL_FogShaftInject(bool bounded);
 #endif
 
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
@@ -4683,15 +4684,23 @@ void RB_VolumetricBuild( void )
 	timer = RB_VolumetricBeginTimer(compute ? "Froxel fog blocks" : "Froxel fog inject");
 	{
 		shaderProgram_t *sp = compute ? &tr.volumetricInjectComputeShader : &tr.volumetricInjectShader;
-		if (r_liquidSpatialCache->integer && s_viewLiquidCount <= 2)
+		const bool bounded = r_liquidSpatialCache->integer && s_viewLiquidCount <= 2;
+		if (bounded)
 		{
 			shaderProgram_t *boundedProgram = compute ? &tr.volumetricInjectSmallComputeShader : &tr.volumetricInjectSmallShader;
 			if (boundedProgram->program) sp = boundedProgram;
 		}
 #ifdef REND2_SP
 		if (fixtureBeamFrame.uploaded)
-			if (auto *fixture = GLSL_FogFixtureInject(compute, r_liquidSpatialCache->integer && s_viewLiquidCount <= 2))
+		{
+			if (auto *fixture = GLSL_FogFixtureInject(compute, bounded))
 				sp = fixture;
+		}
+		else if (compute && s_vf.frozenBlock.localParams[3] == 2.0f)
+		{
+			if (auto *shafts = GLSL_FogShaftInject(sp == &tr.volumetricInjectSmallComputeShader))
+				sp = shafts;
+		}
 #endif
 		if ( !compute )
 			FBO_Bind(tr.froxelInjectFbo);

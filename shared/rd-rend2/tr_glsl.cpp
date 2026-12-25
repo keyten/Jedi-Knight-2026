@@ -6106,6 +6106,13 @@ static bool s_volumetricNormalView = false;
 #ifdef REND2_SP
 // First index selects raster or compute, second the bounded liquid loop.
 static shaderProgram_t s_fogFixtureInject[2][2];
+static shaderProgram_t s_fogShaftInject[2];
+
+shaderProgram_t *GLSL_FogShaftInject(bool bounded)
+{
+	auto *program = &s_fogShaftInject[bounded];
+	return program->program ? program : nullptr;
+}
 
 shaderProgram_t *GLSL_FogFixtureInject(bool compute, bool bounded)
 {
@@ -6296,6 +6303,15 @@ static int GLSL_LoadGPUProgramVolumetric(
 		else load(&tr.volumetricInjectSmallShader, "volumetric_inject_small", injectDesc, smallDefines);
 	}
 #ifdef REND2_SP
+	// Keep the general programs for views with no shafts or mixed local media.
+	if (compute && s_volumetricNormalView && !r_externalGLSL->integer)
+	{
+		const int bounded = liquidLibrary ? 1 : 0;
+		for (int i = 0; i <= bounded; ++i)
+			loadCompute(&s_fogShaftInject[i], i ? "volumetric_shafts_small_compute" : "volumetric_shafts_compute",
+				injectDesc, injectDefines, i ? "#define USE_FROXEL_SHAFT_ONLY\n#define LIQUID_QUERY_LIMIT 2\n" :
+					"#define USE_FROXEL_SHAFT_ONLY\n");
+	}
 	// Older custom injection shaders cannot decode fixture records.
 	bool fixtureSource = false;
 	for (size_t i = 0; i < injectDesc->numShaders; ++i)
@@ -7527,6 +7543,7 @@ void GLSL_UpdateVolumetricDebug( void )
 #ifdef REND2_SP
 		&s_fogFixtureInject[0][0], &s_fogFixtureInject[0][1],
 		&s_fogFixtureInject[1][0], &s_fogFixtureInject[1][1],
+		&s_fogShaftInject[0], &s_fogShaftInject[1],
 #endif
 	};
 	for (shaderProgram_t *program : programs) GLSL_DeleteGPUShader(program);
@@ -8473,6 +8490,8 @@ void GLSL_ShutdownGPUShaders(void)
 	for (auto &programs : s_fogFixtureInject)
 		for (auto &program : programs)
 			GLSL_DeleteGPUShader(&program);
+	for (auto &program : s_fogShaftInject)
+		GLSL_DeleteGPUShader(&program);
 #endif
 	GLSL_DeleteGPUShader(&tr.volumetricIntegrateShader);
 	GLSL_DeleteGPUShader(&tr.smokeShadowShader);

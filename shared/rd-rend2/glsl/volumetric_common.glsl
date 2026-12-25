@@ -75,7 +75,7 @@ layout(std140) uniform VolumetricFog
 
 	// local fog volumes (tr_fogvolume.cpp), most important first. XYZ membership masks live
 	// in an R32UI buffer texture shared by raster and compute injection.
-	vec4 u_FroxelLocalParams;							// count, fade start, 1 / fade length, 1 = some volume emits
+	vec4 u_FroxelLocalParams;							// count, fade start, 1 / fade length, emission (1 mixed, 2 shafts only)
 	vec4 u_FroxelLocalX[MAX_GPU_FOG_VOLUMES];			// world to unit local space rows (xyz, w offset)
 	vec4 u_FroxelLocalY[MAX_GPU_FOG_VOLUMES];
 	vec4 u_FroxelLocalZ[MAX_GPU_FOG_VOLUMES];
@@ -165,14 +165,22 @@ vec3 FroxelLocalExtinctionColor(in float w)
 #if defined(USE_FROXEL_PARTICLES)
 uniform usamplerBuffer u_FPlusIndexMap;
 
+#if defined(USE_FROXEL_SHAFT_ONLY)
+uvec2 FroxelLocalCluster(in ivec2 cell, in int slice)
+#else
 uvec2 FroxelLocalCluster(in vec3 p, in int slice)
+#endif
 {
 	if (slice < 0)
 		return uvec2(0u); // analytic tail has no local entries
+#if defined(USE_FROXEL_SHAFT_ONLY)
+	ivec2 tile = cell / int(u_FroxelLocalClusters.x);
+#else
 	vec4 clip = u_FroxelViewProjection * vec4(p, 1.0);
 	vec2 uv = clamp(clip.xy / max(clip.w, 1e-4) * 0.5 + 0.5, 0.0, 1.0);
 	ivec2 size = ivec2(u_FroxelGridSize.xy);
 	ivec2 tile = min(ivec2(uv * vec2(size)), size - 1) / int(u_FroxelLocalClusters.x);
+#endif
 	ivec2 tiles = ivec2(u_FroxelLocalClusters.yz);
 	int words = int(u_FroxelLocalClusters.w);
 	int offset = words * ((slice * tiles.y + tile.y) * tiles.x + tile.x);
