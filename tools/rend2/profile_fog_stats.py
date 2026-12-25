@@ -51,9 +51,10 @@ LAMPS = [(REFERENCE, [], []),
     ('no_media_march', ['r_volumetricSelfShadow 1'], ['r_volumetricSelfShadow 2']),
     ('rect_lod', ['r_volumetricFogRectLOD 1'], ['r_volumetricFogRectLOD 0']),
     ('emitters_16', ['r_volumetricEmitterMaxLights 16'], ['r_volumetricEmitterMaxLights 64']),
-    (REFERENCE, [], [])] + [(f'ablate_{name}', [f'r_spotLightDebug {value}'], ['r_spotLightDebug 0'])
+    (REFERENCE, [], [])] + [(f'ablate_{name}', [f'set tmp_fog {value}'], ['set tmp_fog 0'])
     for value, name in ((10, 'cheap_solid_angle'), (11, 'one_tap'), (12, 'four_phases_no_shadow'),
-                        (13, 'one_phase_no_shadow'), (14, 'solid_angle_only'))] + [(REFERENCE, [], [])]
+                        (13, 'one_phase_no_shadow'), (14, 'solid_angle_only'), (15, 'list_only'),
+                        (16, 'records_only'), (17, 'range_test_only'))] + [(REFERENCE, [], [])]
 
 
 def summarize(timers):
@@ -80,6 +81,7 @@ def main():
     ap.add_argument('--blocks', action='store_true', help='time r_volumetricFogBlocks 1 against 0 only')
     ap.add_argument('--lamps', action='store_true', help='time parts of the lamp cost')
     ap.add_argument('--glsl', type=Path, help='external GLSL files (r_externalGLSL 1)')
+    ap.add_argument('--phases', nargs='*', help='only these phases')
     ap.add_argument('--block-images', action='store_true',
                     help='paused screenshots with r_volumetricFogBlocks 0, 0, 1, 2 (0 against 0 is the noise)')
     ap.add_argument('--verify', action='store_true', help='r_vfogBlockVerify in every view, still and turning')
@@ -151,6 +153,8 @@ def main():
                 continue
             commands += ['r_vfogLightStats', 'r_volparticles']
             for number, (phase, enter, leave) in enumerate(LAMPS if args.lamps else BLOCKS if args.blocks else PHASES):
+                if args.phases and phase not in args.phases:
+                    continue
                 commands += enter + [f'wait {args.settle}', f'echo FOGPHASE_BEGIN {case} {number} {phase}'] + stats
                 commands += ['wait 4', 'r_speeds 100', f'wait {args.samples}', 'r_speeds 0',
                              f'echo FOGPHASE_END {case} {number}'] + leave
