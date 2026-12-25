@@ -135,7 +135,7 @@ def replay(args):
         if args.mode == 'door':
             return commands + config('no-dust') + ['fixedtime 16', 'wait 64', *relock(name), 'wait 18',
                 'echo K14_DOOR closed', 'r_vfogStatus', 'screenshot vjun2-door-closed', 'wait 8',
-                'setviewpos 1655 2248 232 180', '+use', 'wait 12', '-use', *relock(name),
+                'noclip', 'setviewpos 1655 2248 242 180', '+use', 'wait 12', '-use', *relock(name),
                 'echo K14_DOOR opening', 'r_vfogStatus', 'screenshot vjun2-door-opening', 'wait 50',
                 'echo K14_DOOR open', 'r_vfogStatus', 'screenshot vjun2-door-open', 'wait 10',
                 'r_vfogLightVerify', 'wait 12']
@@ -229,9 +229,10 @@ if __name__ == '__main__':
     if options.mode == 'door' and options.maps not in (None, ['vjun2']):
         parser.error('the door fixture is on vjun2')
     main = options.main.resolve()
+    mode_maps = {'reject': ['hoth3'], 'door': ['vjun2'], 'perf': ['vjun2', 'vjun3']}
     replay(SimpleNamespace(**{
         **vars(options), 'main': main, 'output': options.output.resolve(),
-        'maps': options.maps or {'reject': ['hoth3'], 'door': ['vjun2']}.get(options.mode, list(VIEWS)),
+        'maps': options.maps or mode_maps.get(options.mode, list(VIEWS)),
         'cache': options.cache or main / 'build/air16/mix/home/base/glslcache',
         'seed': main / 'build/od25/finalbody/profile.json', 'profile': 'rc',
         'force_height': False, 'force_sun': False, 'warmup': 30, 'paired': False,
