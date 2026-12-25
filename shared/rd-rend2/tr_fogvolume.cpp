@@ -1394,6 +1394,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 
 	// volume data
 	qboolean anyEmission = qfalse;
+	bool anyMedium = false;
 #ifdef REND2_SP
 	int shaftVectors = 0;
 	const bool clipShaftTiles = strictReplacement && shaftGroupsReady.any() && fogShaftClusterCull->integer;
@@ -1403,6 +1404,12 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		const fogVolumeCandidate_t *c = &candidates[order[n]];
 		const fogVolumeEval_t *e = &c->current;
 		const fogVolumeEval_t *p = c->previous ? c->previous : e;
+		// Shafts are emission-only. Keep all other volumes eligible for medium
+		// sampling, including grades and volumes that only contribute to history.
+#ifdef REND2_SP
+		if (!e->shaft)
+#endif
+			anyMedium = true;
 
 		VectorCopy4(e->rows[0], block->localX[n]);
 		VectorCopy4(e->rows[1], block->localY[n]);
@@ -1623,7 +1630,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 		(float)numUploaded,
 		fadeStart,
 		1.0f / MAX(fadeEnd - fadeStart, 1.0f),
-		anyEmission ? 1.0f : 0.0f);
+		anyEmission ? (anyMedium ? 1.0f : 2.0f) : 0.0f); // 2 selects the shaft-only injection program
 
 	// Pair against what was actually rendered. A stable-ID volume admitted
 	// after culling must be new to history, even if its submitted state did

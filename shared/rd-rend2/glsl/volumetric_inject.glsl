@@ -469,9 +469,13 @@ FroxelMediumSample FroxelMedium(in vec3 p, in vec2 heightSample, in int debugVie
 	float localExtinction = 0.0;
 	float localPrevious = 0.0;
 	float localDelta = 0.0;
+#if defined(USE_FROXEL_SHAFT_ONLY)
+	uvec2 localMask = uvec2(0u);
+#else
 	uvec2 localMask = (u_FroxelLocalParams.x > 0.5 && debugView != 11 && debugView != 12 && debugView != 26 &&
 		!FroxelLiquidOnlyView(debugView) && !FroxelRainOnlyView(debugView) && !FroxelOriginal(RC_FOGVOLUMES)) ?
 		FroxelLocalCluster(p, var_Slice) : uvec2(0u);
+#endif
 	localMask &= ~FroxelDryArtMask(p, localMask & (u_FroxelLocalArt.xy | u_FroxelLocalArt.zw));
 	uvec2 gradeMask = localMask & u_FroxelLocalArt.xy;
 	localMask &= ~gradeMask;
@@ -810,13 +814,23 @@ vec3 FroxelScatter(in FroxelMediumSample m, in vec3 light0, in vec3 light1, in v
 // extinction * albedo * light): the local volumes and FX particle media of the slice that emit. Their
 // density shape without the noise (stable without history), the same fade. Independent of the
 // extinction: a medium with extinction 0 may glow (the integration takes the limit).
+#if defined(USE_FROXEL_SHAFT_ONLY)
+vec3 FroxelEmission(in vec3 p, in int debugView, in ivec2 cell)
+#else
 vec3 FroxelEmission(in vec3 p, in int debugView)
+#endif
 {
 	vec3 emission = vec3(0.0);
 	if (FroxelOriginal(RC_EMISSION))
 		return emission;
 
+#if defined(USE_FROXEL_SHAFT_ONLY)
+	// Each local volume is an emissive shaft in this program. Load the mask
+	// here to keep it out of the lifetime of the lighting intermediates.
+	uvec2 localMask = FroxelLocalCluster(cell, var_Slice);
+#else
 	uvec2 localMask = (u_FroxelLocalParams.x > 0.5 && u_FroxelLocalParams.w > 0.5 && debugView != 26 && !FroxelLiquidOnlyView(debugView)) ? FroxelLocalCluster(p, var_Slice) : uvec2(0u);
+#endif
 	localMask &= ~(u_FroxelLocalArt.xy | FroxelDryArtMask(p, localMask & u_FroxelLocalArt.zw));
 	if (any(notEqual(localMask, uvec2(0u))))
 	{
@@ -2423,7 +2437,11 @@ void main()
 
 	// emission j_e at the froxel center: no jitter and no history (it goes to the dynamic volume), so
 	// a fast fire or explosion leaves no after-image and the history clamp sees scattering only
+#if defined(USE_FROXEL_SHAFT_ONLY)
+	vec3 emission = blockLit ? FroxelEmission(pc, debugView, cell) : vec3(0.0);
+#else
 	vec3 emission = blockLit ? FroxelEmission(pc, debugView) : vec3(0.0);
+#endif
 	if (FroxelRainOnlyView(debugView))
 		emission = vec3(0.0);
 	if (u_FogL2Settings.x == 3.0)
