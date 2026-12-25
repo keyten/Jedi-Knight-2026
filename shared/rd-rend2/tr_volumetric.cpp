@@ -1914,6 +1914,9 @@ static float FogAccentProjectedArea(const float *projection, const froxelLightRa
 	return area * 0.25f;
 }
 
+#include "tr_fogbeams.inc"
+#include "tr_fogfixturebeams.inc"
+
 static void FogAppendLibraryAccents(const LightScene::View &scene, const LightScene::FogAccentLibrary &library,
 	const viewParms_t *view, const trRefdef_t *refdef, const float *projection, const VolumetricFogBlock &media,
 	const VolumetricParticlesBlock &particles, const LiquidsBlock *liquids, int tileSize, int tilesX, int tilesY,
@@ -2009,6 +2012,14 @@ static void FogAppendLibraryAccents(const LightScene::View &scene, const LightSc
 			FogAccentProjectedArea(projection, candidate.range) * Q_min(1.f, optical);
 		report.reason = "zero projected contribution";
 		if (!(report.score > 0) || !std::isfinite(report.score)) continue;
+#ifdef REND2_SP
+		if (FixtureBeamSceneOwns(scene, entry.source))
+		{
+			report.reason = "same ID already uploaded by Scene";
+			++fixtureBeamFrame.duplicates;
+			continue;
+		}
+#endif
 
 		const bool incumbent = continuity && std::binary_search(previous.sources.begin(),
 			previous.sources.begin() + previous.count, entry.source);
@@ -2072,8 +2083,6 @@ static void FogAppendLibraryAccents(const LightScene::View &scene, const LightSc
 		std::chrono::steady_clock::now() - start).count();
 }
 
-#include "tr_fogbeams.inc"
-#include "tr_fogfixturebeams.inc"
 #ifdef REND2_SP
 shaderProgram_t *GLSL_FogFixtureInject(bool compute, bool bounded);
 #endif
@@ -2087,6 +2096,12 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 #ifdef REND2_SP
 	fixtureBeamFrame = {};
 	const auto *fixtures = FixtureBeamsForView(view, refdef);
+	const bool fixtureCompute = s_vf.computeAvailable && tr.volumetricInjectComputeShader.program &&
+		tr.volumetricIntegrateComputeShader.program;
+	const bool fixtureMixRequested = fixtures && mixed && fixtureBeamMix->integer &&
+		isolation == FogAllLights && audit == FogAuditOff;
+	fixtureBeamFrame.mix = fixtureMixRequested && GLSL_FogFixtureInject(fixtureCompute, false);
+	const bool fixtureMixLights = fixtureBeamFrame.mix && FixtureBeamBeginMix(*fixtures);
 	static std::vector<int> fixtureSources;
 #endif
 	for (auto &counts : fogMixCounts) counts = {};
@@ -2299,10 +2314,12 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		}
 	}
 	bool hasModelBeams = false;
+	bool hasFixtureMix = false;
 #ifdef REND2_SP
 	hasModelBeams = !beamChosen.empty() && !beamHideOnly->integer;
+	hasFixtureMix = fixtureMixLights;
 #endif
-	if (candidates.empty() && !hasAccents && !hasModelBeams)
+	if (candidates.empty() && !hasAccents && !hasModelBeams && !hasFixtureMix)
 		return;
 	std::sort(candidates.begin(), candidates.end(), [mixed](const fogCandidate_t& a, const fogCandidate_t& b) {
 		if (!mixed)
@@ -2347,6 +2364,19 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	for (const auto &candidate : candidates)
 	{
 		const auto *dl = candidate.dl;
+#ifdef REND2_SP
+		const LightScene::Source *fixtureSource = nullptr;
+		FixtureBeamDecision *fixtureDecision = nullptr;
+		if (fixtures && candidate.source == FogAuthored)
+		{
+			const size_t index = size_t(candidate.light - originalCount - extra);
+			fixtureSource = mixed ?
+				(index < fixtureSources.size() ? &fixtures->scene->sources[fixtureSources[index]] : nullptr) :
+				R_LocalFogSource(fixtures->scene, *dl);
+			const int entry = fixtureBeamFrame.mix ? FixtureBeamIndex(*fixtures, fixtureSource) : -1;
+			if (entry >= 0) fixtureDecision = &fixtureDecisions[entry];
+		}
+#endif
 		auto *input = mixed ? &fogMixCounts[candidate.input] : nullptr;
 		const bool independent = candidate.source == FogHybrid;
 		if (independent && hybridLights >= FogHybridMaxLights)
@@ -2362,12 +2392,18 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		froxelLightRange_t *range = overBudget ? &discardedRange : &ranges[numLights];
 		if ( !R_VolumetricLightRange(view, froxelProjection, dl, lineFog, tileSize, tilesX, tilesY, range) )
 		{
+#ifdef REND2_SP
+			if (fixtureDecision) fixtureDecision->reason = "outside Scene froxel bounds";
+#endif
 			if (counts) ++counts->outside;
 			if (independent) ++fogHybridCounts.outside;
 			continue;
 		}
 		if (overBudget)
 		{
+#ifdef REND2_SP
+			if (fixtureDecision) fixtureDecision->reason = "froxel record budget";
+#endif
 			if (input) ++input->budget;
 			continue;
 		}
@@ -2401,6 +2437,9 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				r_dlightMode->integer >= 2 && tr.pointShadowArrayImage && tr.ltcShadowArrayImage &&
 				(!r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS)))
 			{
+#ifdef REND2_SP
+				if (fixtureDecision) fixtureDecision->reason = "no shadow";
+#endif
 				++counts->waitingShadow;
 				continue;
 			}
@@ -2466,13 +2505,10 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 					dl->areaId, candidate.shape, scaleFog ? dl->localFogScale : 1.f);
 		}
 #ifdef REND2_SP
-		if (fixtures && candidate.source == FogAuthored)
+		if (fixtureSource)
 		{
-			const size_t index = size_t(candidate.light - originalCount - extra);
-			const LightScene::Source *source = mixed ?
-				(index < fixtureSources.size() ? &fixtures->scene->sources[fixtureSources[index]] : nullptr) :
-				R_LocalFogSource(fixtures->scene, *dl);
-			FixtureBeamConsider(*fixtures, source, *dl, view, fogShadows, int(t[7]), candidate.score, numLights);
+			if (fixtureDecision) *fixtureDecision = {"Scene without shape", "Scene", numLights};
+			FixtureBeamConsider(*fixtures, fixtureSource, *dl, view, fogShadows, int(t[7]), candidate.score, numLights);
 		}
 #endif
 		if (mixed)
@@ -2610,6 +2646,14 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			if (emitterCube < 0 || emitterCube / LTC_STATIC_SHADOW_SAMPLES != light->areaShadowSlot)
 				continue;
 		}
+#ifdef REND2_SP
+		if (FixtureBeamSceneOwns(accentScene, int(found->second)))
+		{
+			report.reason = "same ID already uploaded by Scene";
+			++fixtureBeamFrame.duplicates;
+			continue;
+		}
+#endif
 		report.reason = "27H or record budget";
 		if (mixed) ++fogMixCounts[FogInputAccent].candidates;
 		if (numAccents == FogHybridMaxLights || numLights == MAX_RENDER_DLIGHTS)
@@ -2646,8 +2690,21 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		++numAccents;
 		++numLights;
 	}
+#ifdef REND2_SP
+	const auto fixtureResolveStart = fixtures ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+	if (fixtureMixLights)
+		FixtureBeamResolve(*fixtures, hasLibrary ? library : nullptr, refdef, view, fogShadows,
+			froxelProjection, tileSize, tilesX, tilesY, ranges, lightData, numLights);
+#endif
 	if (!numLights)
+	{
+#ifdef REND2_SP
+		if (fixtures)
+			fixtureBeamFrame.msec += std::chrono::duration<double, std::milli>(
+				std::chrono::steady_clock::now() - fixtureResolveStart).count();
+#endif
 		return;
+	}
 
 	// Keep ranges, candidate order and shadow selection intact. Only the RGB
 	// that reaches fog scattering changes. Surface lighting uses a separate list.
@@ -2671,10 +2728,11 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int texels = numLights * FROXEL_LIGHT_TEXELS;
 #ifdef REND2_SP
 	texels = BeamPackShapes(lightData, numLights, beamLights);
-	const bool fixtureCompute = s_vf.computeAvailable && tr.volumetricInjectComputeShader.program &&
-		tr.volumetricIntegrateComputeShader.program;
-	if (fixtures && fixtureBeamFrame.count && GLSL_FogFixtureInject(fixtureCompute, false))
+	if (fixtures && fixtureBeamFrame.count && (fixtureBeamFrame.mix || GLSL_FogFixtureInject(fixtureCompute, false)))
 		texels = FixtureBeamPack(lightData, texels, fixtures, hasLibrary ? library : nullptr);
+	if (fixtures)
+		fixtureBeamFrame.msec += std::chrono::duration<double, std::milli>(
+			std::chrono::steady_clock::now() - fixtureResolveStart).count();
 #endif
 	qglBindBuffer(GL_TEXTURE_BUFFER, s_vfl.lightBuffers[slot]);
 	qglBufferData(GL_TEXTURE_BUFFER, texels * sizeof(vec4_t), lightData, GL_STREAM_DRAW);
