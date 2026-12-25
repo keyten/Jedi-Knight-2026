@@ -1258,7 +1258,7 @@ void R_LightFieldSetSamplers(shaderProgram_t *program)
 
 void R_LightFieldRegister()
 {
-	r_volumetricFogLightField = R_CvarInt("r_volumetricFogLightField", "0", CVAR_ARCHIVE, 0, 1,
+	r_volumetricFogLightField = R_CvarInt("r_volumetricFogLightField", "1", CVAR_ARCHIVE, 0, 1,
 		"Froxel fog: fixed lamps from the precomputed light field of the map (r_lightFieldBake), live only close to them");
 #ifdef REND2_SP
 	ri.Cmd_AddCommand("r_lightFieldBake", Bake_f);

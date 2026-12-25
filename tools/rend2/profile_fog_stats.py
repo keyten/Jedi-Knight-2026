@@ -50,7 +50,7 @@ LAMPS = [(REFERENCE, [], []),
     ('no_lights', ['r_volumetricFogDlightScale 0'], ['r_volumetricFogDlightScale 1']),
     ('no_shadows', ['r_volumetricFogDlightShadows 0'], ['r_volumetricFogDlightShadows 1']),
     ('no_media_march', ['r_volumetricSelfShadow 1'], ['r_volumetricSelfShadow 2']),
-    ('rect_lod', ['r_volumetricFogRectLOD 1'], ['r_volumetricFogRectLOD 0']),
+    ('rect_lod', ['r_volumetricFogLampLOD 1'], ['r_volumetricFogLampLOD 0']),
     ('emitters_16', ['r_volumetricEmitterMaxLights 16'], ['r_volumetricEmitterMaxLights 64']),
     (REFERENCE, [], [])] + [(f'ablate_{name}', [f'set tmp_fog {value}'], ['set tmp_fog 0'])
     for value, name in ((10, 'cheap_solid_angle'), (11, 'one_tap'), (12, 'four_phases_no_shadow'),
@@ -58,7 +58,7 @@ LAMPS = [(REFERENCE, [], []),
                         (16, 'records_only'), (17, 'range_test_only'))] + [(REFERENCE, [], [])]
 
 # lamps from the precomputed light field, one tap for the lamps that look small
-FIELD_CVARS = {'field': ('r_volumetricFogLightField', 1), 'one_tap': ('r_volumetricFogRectLOD', 2)}
+FIELD_CVARS = {'field': ('r_volumetricFogLightField', 1), 'one_tap': ('r_volumetricFogLampLOD', 2)}
 def field_phase(name, *parts):
     on = [f'{cvar} {value}' for part, (cvar, value) in FIELD_CVARS.items() if part in parts]
     off = [f'{cvar} 0' for part, (cvar, value) in FIELD_CVARS.items() if part in parts]
@@ -92,7 +92,7 @@ def main():
     ap.add_argument('--blocks', action='store_true', help='time r_volumetricFogBlocks 1 against 0 only')
     ap.add_argument('--lamps', action='store_true', help='time parts of the lamp cost')
     ap.add_argument('--glsl', type=Path, help='external GLSL files (r_externalGLSL 1)')
-    ap.add_argument('--field', action='store_true', help='time r_volumetricFogLightField and r_volumetricFogRectLOD 2')
+    ap.add_argument('--field', action='store_true', help='time r_volumetricFogLightField and r_volumetricFogLampLOD 2')
     ap.add_argument('--field-images', action='store_true', help='paused screenshots of the same phases')
     ap.add_argument('--bake', type=int, metavar='STEP', help='r_lightFieldBake STEP on every map first')
     ap.add_argument('--lamp-report', action='store_true', help='with --field-images: list the fog lamps')
@@ -126,7 +126,7 @@ def main():
     fixed = dict(cl_renderer='rdsp-rend2', r_hiddenWindow=1, r_offscreenPresent=1, s_initsound=0, in_mouse=0,
         in_nograb=1, r_fullscreen=0, r_mode=-1, r_customwidth=640, r_customheight=360,
         r_volumetricFogGridScale=4,  # the froxel grid of 1280x720 at 8 pixels, with a quarter of the pixel heat
-        r_gl43=1,
+        r_gl43=1, r_volumetricFogLightField=0, r_volumetricFogLampLOD=0,  # the phases switch them on
         r_swapInterval=0, com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0, com_bootlogo=0,
         logfile=2, developer=0, r_picmip=2, r_ssr=0, r_ssgi=0, r_aoMode=0, r_pomSelfShadow=0, r_autoExposure=0,
         r_motionBlur=0, cg_draw2D=0, cg_drawGun=0, cg_thirdPerson=0, con_notifytime=-1,

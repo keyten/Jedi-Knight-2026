@@ -1434,7 +1434,7 @@ vec2 FixtureBeamMedium(int offset, vec4 bounds, vec3 delta, vec4 spot,
 }
 #endif // USE_FIXTURE_BEAMS
 
-// r_volumetricFogRectLOD 2: half diagonal / distance of a lamp with one tap, and with all four
+// r_volumetricFogLampLOD 2: half diagonal / distance of a lamp with one tap, and with all four
 #define FROXEL_ONE_TAP 0.05
 #define FROXEL_FOUR_TAPS 0.1
 
@@ -1600,7 +1600,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 #endif
 			if (oneTap)
 			{
-				// r_volumetricFogRectLOD 2: a lamp that looks small from here is a point
+				// r_volumetricFogLampLOD 2: a lamp that looks small from here is a point
 				spread = smoothstep(FROXEL_ONE_TAP * FROXEL_ONE_TAP, FROXEL_FOUR_TAPS * FROXEL_FOUR_TAPS,
 					(dot(right, right) + dot(up, up)) / centerSq);
 				if (spread == 0.0)
