@@ -3632,7 +3632,11 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 #endif
 			R_FogVolumesInFrustum(view, refdef, farZ) ||
 			R_VolParticlesInFrustum(view, refdef, farZ) || s_vf.frameParticleLight ||
-			R_LiquidsInFrustum(view, view->ori.axis[0], farZ)) &&
+			R_LiquidsInFrustum(view, view->ori.axis[0], farZ)
+#ifdef REND2_SP
+			|| FixtureBeamNeedsMedium(view, refdef, farZ)
+#endif
+		) &&
 		tr.renderFbo != NULL &&
 		!(refdef->rdflags & (RDF_NOWORLDMODEL | RDF_HYPERSPACE)) &&
 		!refdef->doLAGoggles &&

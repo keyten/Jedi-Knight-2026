@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "map": "hoth3",
+  "bspSha256": "821e6413f10e1e4aca7b6a5fd1bc57a6731bce5d9075cb0175208915cee5cb32",
+  "sceneSha256": "b95121a26e58de2b0ee2056af259bfcb23696615640bcaa9f0d2574c3d6293d0",
+  "fixtures": [
+    {
+      "id": "model-540-0",
+      "family": "light_wall.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 84,
+      "edgeWorld": 8,
+      "strength": 0.85,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          0.0,
+          -11.2,
+          2.3
+        ],
+        "localRightHalf": [
+          8.0,
+          0.0,
+          0.0
+        ],
+        "localUpHalf": [
+          0.0,
+          -3.87058,
+          2.295346
+        ],
+        "path": "models/map_objects/hoth/light_wall.md3",
+        "entity": 540,
+        "sha256": "288323c2a018ce0daf30785438887ec7711621133c661133c66f6ec443082ce3",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-541-0",
+      "family": "light_wall.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 84,
+      "edgeWorld": 8,
+      "strength": 0.85,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          0.0,
+          -11.2,
+          2.3
+        ],
+        "localRightHalf": [
+          8.0,
+          0.0,
+          0.0
+        ],
+        "localUpHalf": [
+          0.0,
+          -3.87058,
+          2.295346
+        ],
+        "path": "models/map_objects/hoth/light_wall.md3",
+        "entity": 541,
+        "sha256": "288323c2a018ce0daf30785438887ec7711621133c661133c66f6ec443082ce3",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-542-0",
+      "family": "light_wall.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 84,
+      "edgeWorld": 8,
+      "strength": 0.85,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          0.0,
+          -11.2,
+          2.3
+        ],
+        "localRightHalf": [
+          8.0,
+          0.0,
+          0.0
+        ],
+        "localUpHalf": [
+          0.0,
+          -3.87058,
+          2.295346
+        ],
+        "path": "models/map_objects/hoth/light_wall.md3",
+        "entity": 542,
+        "sha256": "288323c2a018ce0daf30785438887ec7711621133c661133c66f6ec443082ce3",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-1181-0",
+      "family": "light_wall.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 84,
+      "edgeWorld": 8,
+      "strength": 0.85,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          0.0,
+          -11.2,
+          2.3
+        ],
+        "localRightHalf": [
+          8.0,
+          0.0,
+          0.0
+        ],
+        "localUpHalf": [
+          0.0,
+          -3.87058,
+          2.295346
+        ],
+        "path": "models/map_objects/hoth/light_wall.md3",
+        "entity": 1181,
+        "sha256": "288323c2a018ce0daf30785438887ec7711621133c661133c66f6ec443082ce3",
+        "shellFree": true
+      }
+    }
+  ]
+}

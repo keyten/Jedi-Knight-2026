@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "map": "t2_dpred",
+  "bspSha256": "9cd59f4e789d23b5e329ebf1e43f9beb785e56e581d1933bff12efb178ba16e2",
+  "sceneSha256": "a96b1975a340c580f84292cb3d388e7bbf4ec0a2a64ffaa66429009456c7de53",
+  "fixtures": [
+    {
+      "id": "model-1013-0",
+      "family": "imp_light.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 76,
+      "edgeWorld": 8,
+      "strength": 0.65,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          17.0,
+          0.0,
+          -11.0
+        ],
+        "localRightHalf": [
+          0.0,
+          9.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.847325,
+          -0.0,
+          10.457738
+        ],
+        "path": "models/map_objects/imperial/imp_light.md3",
+        "entity": 1013,
+        "sha256": "53fa52ab17e326c9815c4c7adc8bcc78b8e680279e132b102a4085b8fc5c0765",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-1015-0",
+      "family": "imp_light.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 76,
+      "edgeWorld": 8,
+      "strength": 0.65,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          17.0,
+          0.0,
+          -11.0
+        ],
+        "localRightHalf": [
+          0.0,
+          9.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.847325,
+          0.0,
+          10.457737
+        ],
+        "path": "models/map_objects/imperial/imp_light.md3",
+        "entity": 1015,
+        "sha256": "53fa52ab17e326c9815c4c7adc8bcc78b8e680279e132b102a4085b8fc5c0765",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-1247-0",
+      "family": "imp_light.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 76,
+      "edgeWorld": 8,
+      "strength": 0.65,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          17.0,
+          0.0,
+          -11.0
+        ],
+        "localRightHalf": [
+          0.0,
+          9.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.847325,
+          -0.0,
+          10.457737
+        ],
+        "path": "models/map_objects/imperial/imp_light.md3",
+        "entity": 1247,
+        "sha256": "53fa52ab17e326c9815c4c7adc8bcc78b8e680279e132b102a4085b8fc5c0765",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-1250-0",
+      "family": "imp_light.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 76,
+      "edgeWorld": 8,
+      "strength": 0.65,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          17.0,
+          0.0,
+          -11.0
+        ],
+        "localRightHalf": [
+          0.0,
+          9.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.847325,
+          -0.0,
+          10.457737
+        ],
+        "path": "models/map_objects/imperial/imp_light.md3",
+        "entity": 1250,
+        "sha256": "53fa52ab17e326c9815c4c7adc8bcc78b8e680279e132b102a4085b8fc5c0765",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-1255-0",
+      "family": "imp_light.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 7,
+      "reachWorld": 76,
+      "edgeWorld": 8,
+      "strength": 0.65,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          17.0,
+          0.0,
+          -11.0
+        ],
+        "localRightHalf": [
+          0.0,
+          9.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.847325,
+          -0.0,
+          10.457737
+        ],
+        "path": "models/map_objects/imperial/imp_light.md3",
+        "entity": 1255,
+        "sha256": "53fa52ab17e326c9815c4c7adc8bcc78b8e680279e132b102a4085b8fc5c0765",
+        "shellFree": true
+      }
+    }
+  ]
+}

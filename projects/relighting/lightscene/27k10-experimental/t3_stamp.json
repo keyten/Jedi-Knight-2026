@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "map": "t3_stamp",
+  "bspSha256": "886680f55a494d9accd5fcd7de70b952962e8d8741169dedf15f3a5f91e62101",
+  "sceneSha256": "16bd73ba02294b83a5a50534bf6a63a19935068c27ac374bb833dca19044bd26",
+  "fixtures": [
+    {
+      "id": "model-673-0",
+      "family": "s_light_b.md3",
+      "approved": true,
+      "shape": "curtain",
+      "startWorld": 8,
+      "reachWorld": 145,
+      "edgeWorld": 8,
+      "strength": 0.33,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          -66.0,
+          2.0,
+          -72.0
+        ],
+        "localRightHalf": [
+          0.0,
+          49.0,
+          0.0
+        ],
+        "localUpHalf": [
+          47.875932,
+          0.0,
+          -20.295236
+        ],
+        "path": "models/map_objects/factory/s_light_b.md3",
+        "entity": 673,
+        "sha256": "d7a35be90b83f473a57beb4b3c721b503d141ebc5682b5303ba58849f3ac187c",
+        "shellFree": true
+      }
+    },
+    {
+      "id": "model-680-0",
+      "family": "s_light_b.md3",
+      "approved": true,
+      "shape": "curtain",
+      "startWorld": 8,
+      "reachWorld": 145,
+      "edgeWorld": 8,
+      "strength": 0.33,
+      "density": 3e-05,
+      "spread": 0.14,
+      "modelBinding": {
+        "localCenter": [
+          -66.0,
+          2.0,
+          -72.0
+        ],
+        "localRightHalf": [
+          0.0,
+          49.0,
+          0.0
+        ],
+        "localUpHalf": [
+          47.875932,
+          0.0,
+          -20.295236
+        ],
+        "path": "models/map_objects/factory/s_light_b.md3",
+        "entity": 680,
+        "sha256": "d7a35be90b83f473a57beb4b3c721b503d141ebc5682b5303ba58849f3ac187c",
+        "shellFree": true
+      }
+    }
+  ]
+}
