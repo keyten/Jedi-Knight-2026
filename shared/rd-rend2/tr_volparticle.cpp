@@ -46,6 +46,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 
 #include "tr_local.h"
 #include "tr_volparticle_storage.h"
+#include "tr_volumetric_blocks.h"
 
 #include <algorithm>
 #include <chrono>
@@ -905,6 +906,15 @@ int R_VolParticlesBuild( VolumetricParticlesBlock *block, const viewParms_t *vie
 		if ( c->changed )
 			s_vp.statChanged++;
 	}
+
+	// r_vfogStats: the bounds of the uploaded media
+	if ( R_VolumetricStatsPending() )
+		for ( int n = 0; n < numUploaded; n++ )
+		{
+			const volParticleCandidate_t *c = &candidates[order[n]];
+			R_VolumetricStatsParticle(c->center, c->radius, c->depth,
+				!VectorCompare(c->current.emission, vec3_origin));
+		}
 
 	// per slice lists, near to far (a full pool drops the far slices); the
 	// last slice has none (see the fade)

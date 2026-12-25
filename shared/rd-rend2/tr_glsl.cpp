@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "tr_weather.h"
 #include "tr_lightscene.h"
 #include "tr_volparticle_storage.h"
+#include "tr_volumetric_blocks.h"
 #include "tr_bevel.h"
 #include "tr_allocator.h"
 #include "glsl_shaders.h"
@@ -6253,6 +6254,10 @@ static int GLSL_LoadGPUProgramVolumetric(
 			(!r_volumetricSelfShadow->integer ||
 				loadCompute(&tr.volumetricMediaComputeShader, "volumetric_media_compute",
 					injectDesc, injectDefines, "#define USE_FROXEL_MEDIA_PASS\n")) &&
+			loadCompute(&froxelDepthTilesShader, "volumetric_depth_tiles_compute",
+				injectDesc, injectDefines, "#define USE_FROXEL_DEPTH_TILES\n") &&
+			loadCompute(&froxelClassifyShader, "volumetric_classify_compute",
+				injectDesc, injectDefines, "#define USE_FROXEL_CLASSIFY\n") &&
 			loadCompute(&tr.volumetricIntegrateComputeShader, "volumetric_integrate_compute",
 				integrateDesc, "", "");
 	}
@@ -6263,6 +6268,8 @@ static int GLSL_LoadGPUProgramVolumetric(
 	{
 		GLSL_DeleteGPUShader(&tr.volumetricInjectComputeShader);
 		GLSL_DeleteGPUShader(&tr.volumetricMediaComputeShader);
+		GLSL_DeleteGPUShader(&froxelDepthTilesShader);
+		GLSL_DeleteGPUShader(&froxelClassifyShader);
 		GLSL_DeleteGPUShader(&tr.volumetricIntegrateComputeShader);
 		load(&tr.volumetricInjectShader, "volumetric_inject", injectDesc, injectDefines);
 		load(&tr.volumetricIntegrateShader, "volumetric_integrate", integrateDesc, "");
@@ -7515,6 +7522,7 @@ void GLSL_UpdateVolumetricDebug( void )
 	shaderProgram_t *programs[] = { &tr.volumetricInjectShader, &tr.volumetricIntegrateShader,
 		&tr.volumetricInjectSmallShader, &tr.volumetricInjectSmallComputeShader, &tr.volumetricMediaSmallComputeShader,
 		&tr.volumetricInjectComputeShader, &tr.volumetricMediaComputeShader,
+		&froxelDepthTilesShader, &froxelClassifyShader,
 		&tr.volumetricIntegrateComputeShader, &tr.volumetricCompositeShader, &tr.volumetricDebugShader,
 #ifdef REND2_SP
 		&s_fogFixtureInject[0][0], &s_fogFixtureInject[0][1],
@@ -8473,6 +8481,8 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_DeleteGPUShader(&tr.volumetricInjectSmallComputeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricMediaSmallComputeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricMediaComputeShader);
+	GLSL_DeleteGPUShader(&froxelDepthTilesShader);
+	GLSL_DeleteGPUShader(&froxelClassifyShader);
 	GLSL_DeleteGPUShader(&tr.volumetricIntegrateComputeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricCompositeShader);
 	GLSL_DeleteGPUShader(&tr.volumetricDebugShader);

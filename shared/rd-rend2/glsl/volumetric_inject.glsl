@@ -187,6 +187,16 @@ out vec4 out_SSRSpecular;
 #define out_Extinction out_SSRSpecular
 #endif
 
+// Block work lists (r_volumetricFogBlocks, compute only): what this 8x8x1 block of froxels needs. Work
+// that no pixel can read is left out, so the frame is the same as with every flag set:
+//   LIT     the light and emission of this frame (out_Dynamic, no history). A block behind the depth
+//           buffer goes without it, but still updates its history: it is ready when it comes into view
+//   SPRITE  a sprite of r_particleLighting may look up the light field here
+#define FROXEL_BLOCK_LIT 1u
+#define FROXEL_BLOCK_SPRITE 2u
+#define FROXEL_BLOCK_TAIL 255u	// slice of the list entries of the tail pass
+uint froxelBlockFlags = FROXEL_BLOCK_LIT | FROXEL_BLOCK_SPRITE;
+
 float Luma(in vec3 c)
 {
 	return dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -1164,6 +1174,8 @@ uint FroxelLightCluster(in ivec2 cell, in int slice)
 // (FroxelMediumSample.g), w the global g (sprite particle light field, tail)
 vec4 FroxelPhases(in vec4 g, in float cosTheta)
 {
+	if (all(equal(g.yzw, g.xxx)))
+		return vec4(FroxelPhase(g.x, cosTheta));
 	return vec4(FroxelPhase(g.x, cosTheta), FroxelPhase(g.y, cosTheta), FroxelPhase(g.z, cosTheta),
 		FroxelPhase(g.w, cosTheta));
 }
@@ -1432,6 +1444,13 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 	for (int j = 0; j < count; j++)
 	{
 		int i = int(texelFetch(u_FPlusGridMap, first + j).r);
+		if ((froxelBlockFlags & FROXEL_BLOCK_LIT) == 0u)
+		{
+			// model beams and fixtures: their dust goes into the history
+			float record = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 3).w;
+			if (record != -8192.0 && record > -16384.0)
+				continue;
+		}
 		vec4 originRadius = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS);
 		vec4 colorLayer = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 1);
 		vec4 spot = texelFetch(u_FPlusLights, i * FROXEL_LIGHT_TEXELS + 2);
@@ -2062,6 +2081,17 @@ float FroxelMediaExtinction(in ivec2 cell, in int slice, in int debugView)
 	return max(extinction, 0.0);
 }
 
+// volume coordinates of pc in the previous volume, false outside of it (disocclusion)
+bool FroxelHistoryCoord(in vec3 pc, out vec3 coord)
+{
+	vec4 prevClip = u_FroxelPrevViewProjection * vec4(pc, 1.0);
+	coord = vec3(0.0);
+	if (prevClip.w <= 0.0)
+		return false;
+	coord = vec3(prevClip.xy / prevClip.w * 0.5 + 0.5, FroxelDepthToW(prevClip.w));
+	return all(greaterThanEqual(coord, vec3(0.0))) && all(lessThanEqual(coord, vec3(1.0)));
+}
+
 #if defined(USE_FROXEL_COMPUTE)
 void FroxelInject(ivec2 cell)
 {
@@ -2151,8 +2181,13 @@ void main()
 	// drifting puff would flicker)
 	float particleKeep = mix(1.0, u_FroxelParticleParams.w, smoothstep(0.02, 0.25, particleChange));
 
+	bool blockLit = (froxelBlockFlags & FROXEL_BLOCK_LIT) != 0u;
+	bool spriteLight = u_ParticleLight.x > 0.5 && (froxelBlockFlags & FROXEL_BLOCK_SPRITE) != 0u;
+
 	// the medium at the center is only needed where the cluster has dynamic lights
 	uint cluster = FroxelLightCluster(cell, var_Slice);
+	if (!blockLit && u_FroxelTailFogs.z == 0)
+		cluster = 0u;
 #if defined(USE_FROXEL_RGB)
 	FroxelMediumSample mediumCenter = FroxelMediumSample(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0), 0.0, 0.0, 0.0, vec3(0.0));
 #else
@@ -2182,7 +2217,7 @@ void main()
 	float mediaT = 1.0;
 	vec3 sunGeometry = staticLight.sun;
 	if (u_FroxelSelfShadow.x > 0.5 && u_FroxelSunDirection.w > 0.5 && !FroxelOriginal(RC_SELFSHADOW) &&
-		((medium.extinction > 0.0 && any(greaterThan(staticLight.sunUnshadowed, vec3(0.0)))) || u_ParticleLight.x > 0.5))
+		((medium.extinction > 0.0 && any(greaterThan(staticLight.sunUnshadowed, vec3(0.0)))) || spriteLight))
 	{
 		mediaTau = FroxelMediaOpticalDepth(p, u_FroxelSunDirection.xyz, u_FroxelSelfShadow.z, 32768.0,
 			int(u_FroxelSelfShadow.y), selfShadowJitter);
@@ -2245,7 +2280,16 @@ void main()
 		vec3 viewDir = normalize(pc - u_FroxelViewOrigin.xyz);
 		vec2 msMedium = vec2(mediumCenter.extinction,
 			Luma(mediumCenter.scatter0 + mediumCenter.scatter1 + mediumCenter.scatter2) / max(mediumCenter.extinction, 1e-12));
-		DynamicLights(cluster, pc, viewDir, vec4(mediumCenter.g, g), selfShadowJitter, msMedium,
+		// a slot without scattering takes the g of the first: its light is multiplied by 0, and lights
+		// with one g for all slots need one phase. The global g is for the sprites and the beam dust.
+		vec4 lightG = vec4(mediumCenter.g, g);
+		if (mediumCenter.lobes < 1.5)
+			lightG.y = lightG.x;
+		if (mediumCenter.lobes < 2.5)
+			lightG.z = lightG.x;
+		if (!spriteLight && u_FroxelTailFogs.z == 0)
+			lightG.w = lightG.x;
+		DynamicLights(cluster, pc, viewDir, lightG, selfShadowJitter, msMedium,
 			medium.extinction, l2Active && !mixed, true, dynamic0, dynamic1, dynamic2,
 			dynamicGlobal, beamDust);
 		dynamic0 *= u_FroxelLightParams.z;
@@ -2259,7 +2303,7 @@ void main()
 	// the temporal jitter (full shadow filter, no history), reused when the fog evaluated them there
 	// already.
 	vec3 particleLight = vec3(0.0);
-	if (u_ParticleLight.x > 0.5)
+	if (spriteLight)
 	{
 		vec3 particleStatic, particleSun;
 		if (!l2Active && medium.extinction > 0.0 && temporal == 0.0 && debugView < 20)
@@ -2379,7 +2423,7 @@ void main()
 
 	// emission j_e at the froxel center: no jitter and no history (it goes to the dynamic volume), so
 	// a fast fire or explosion leaves no after-image and the history clamp sees scattering only
-	vec3 emission = FroxelEmission(pc, debugView);
+	vec3 emission = blockLit ? FroxelEmission(pc, debugView) : vec3(0.0);
 	if (FroxelRainOnlyView(debugView))
 		emission = vec3(0.0);
 	if (u_FogL2Settings.x == 3.0)
@@ -2464,13 +2508,10 @@ void main()
 	froxelWeight *= particleKeep;
 	if (weight > 0.0)
 	{
-		vec4 prevClip = u_FroxelPrevViewProjection * vec4(pc, 1.0);
 		weight = 0.0;
-		if (prevClip.w > 0.0)
 		{
-			vec3 coord = vec3(prevClip.xy / prevClip.w * 0.5 + 0.5, FroxelDepthToW(prevClip.w));
-			// disocclusion: outside of the previous volume
-			if (all(greaterThanEqual(coord, vec3(0.0))) && all(lessThanEqual(coord, vec3(1.0))))
+			vec3 coord;
+			if (FroxelHistoryCoord(pc, coord))
 			{
 				vec4 history = texture(u_FroxelHistory, coord);
 
@@ -2554,6 +2595,19 @@ void main()
 }
 
 #if defined(USE_FROXEL_COMPUTE)
+// Work list of the injection: an indirect dispatch command, then one entry per group,
+// block x | y << 10 | slice << 20 | flags << 28
+layout(std430, binding = 5) buffer FroxelBlockList
+{
+	uint u_BlockGroups[3];
+	uint u_BlockPad;
+	uint u_BlockEntries[];
+};
+#if defined(USE_FROXEL_DEPTH_TILES)
+layout(std430, binding = 6) writeonly buffer FroxelBlockDepth { float u_BlockDepth[]; };
+#elif defined(USE_FROXEL_CLASSIFY)
+layout(std430, binding = 6) readonly buffer FroxelBlockDepth { float u_BlockDepth[]; };
+#endif
 // Keep a warp in one depth slice: adjacent lanes reuse the same media lists
 // and nearby light-grid / history texels rather than mixing four slice depths.
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
@@ -2566,7 +2620,141 @@ layout(rgba16f, binding = 3) uniform restrict writeonly image3D u_ExtinctionOutp
 layout(rgba16f, binding = 4) uniform restrict writeonly image2D u_TailOutput;
 layout(r16f, binding = 5) uniform restrict writeonly image3D u_MediaOutput;
 
-#if defined(USE_FROXEL_MEDIA_PASS)
+ivec2 FroxelBlockGrid()
+{
+	return (ivec2(u_FroxelGridSize.xy) + 7) / 8;
+}
+
+#if defined(USE_FROXEL_DEPTH_TILES)
+// View depth of the farthest pixel that can read the froxels of an 8x8 tile: its pixels and those of
+// the two froxels around it (texture filter, MSAA edges).
+uniform sampler2D u_ScreenDepthMap;
+shared uint tileDepth;	// bits of a float >= 0: ordered like the float
+
+void main()
+{
+	ivec2 tile = ivec2(gl_WorkGroupID.xy);
+	if (gl_LocalInvocationIndex == 0u)
+		tileDepth = 0u;
+	barrier();
+
+	vec2 size = vec2(textureSize(u_ScreenDepthMap, 0));
+	vec2 origin = u_FroxelViewport.xy * size;
+	vec2 pixelsPerFroxel = u_FroxelViewport.zw * size / u_FroxelGridSize.xy;
+	ivec2 first = ivec2(floor(origin));
+	ivec2 last = ivec2(ceil(origin + u_FroxelViewport.zw * size)) - 1;
+	ivec2 lo = max(ivec2(floor(origin + vec2(tile * 8 - 2) * pixelsPerFroxel)), first);
+	ivec2 hi = min(ivec2(ceil(origin + vec2(tile * 8 + 10) * pixelsPerFroxel)), last);
+	float farthest = 0.0;
+	for (int y = lo.y + int(gl_LocalInvocationID.y); y <= hi.y; y += 8)
+	{
+		for (int x = lo.x + int(gl_LocalInvocationID.x); x <= hi.x; x += 8)
+		{
+			// the view weapon is moved back to its real depth, as in FroxelSceneWorldPosition
+			float depth = texelFetch(u_ScreenDepthMap, ivec2(x, y), 0).r;
+			farthest = max(farthest, depth <= FROXEL_DEPTH_HACK_MAX ? depth / 0.3 : depth);
+		}
+	}
+	atomicMax(tileDepth, floatBitsToUint(farthest));
+	barrier();
+
+	if (gl_LocalInvocationIndex == 0u)
+	{
+		float depth = uintBitsToFloat(tileDepth);
+		float viewDepth = 1e30;
+		if (depth < 1.0)
+		{
+			vec4 p = u_FroxelInvViewProjection * vec4(0.0, 0.0, depth * 2.0 - 1.0, 1.0);
+			viewDepth = dot(p.xyz / p.w - u_FroxelViewOrigin.xyz, u_FroxelViewForward.xyz);
+		}
+		u_BlockDepth[tile.y * FroxelBlockGrid().x + tile.x] = viewDepth;
+	}
+}
+#elif defined(USE_FROXEL_CLASSIFY)
+// One group per block: lists the blocks with work and their flags, writes the zeros of the others.
+// u_ParticleLight: x = sprite light field, z = drop the lights of the blocks behind the depth buffer
+layout(std430, binding = 7) readonly buffer FroxelBlockSprites { uint u_BlockSprites[]; };
+shared uint blockWork;
+shared uint blockListed;
+
+// true when the injection of this froxel writes something other than zeros
+bool FroxelHasWork(in ivec2 cell, in bool lit)
+{
+	float temporal = u_FroxelJitter.w;
+	vec3 center = vec3(vec2(cell) + 0.5, float(var_Slice) + 0.5);
+	vec3 pc = FroxelWorldPosition(center);
+
+	if (u_FroxelTailFogs.z != 0 && (FroxelLightCluster(cell, var_Slice) >> 24) != 0u)
+		return true;
+
+	vec3 coord;
+	if (u_FroxelTemporalParams.x > 0.0 && FroxelHistoryCoord(pc, coord))
+	{
+		if (any(notEqual(texture(u_FroxelHistory, coord), vec4(0.0))))
+			return true;
+#if defined(USE_FROXEL_RGB)
+		if (any(notEqual(texture(u_FroxelExtinction, coord).rgb, vec3(0.0))))
+			return true;
+#endif
+	}
+
+	float unused0, unused1, unused2, unused3, unused4;
+	vec2 height = FroxelHeightSlice(center.xy + u_FroxelJitter.xy * temporal, float(var_Slice));
+	if (FroxelMedium(FroxelWorldPosition(center + u_FroxelJitter.xyz * temporal), height, 0, false,
+		unused0, unused1, unused2, unused3, unused4).extinction != 0.0)
+		return true;
+	if (!lit)
+		return false;
+	if (temporal != 0.0 && FroxelMedium(pc, FroxelHeightSlice(center.xy, float(var_Slice)), 0, false,
+		unused0, unused1, unused2, unused3, unused4).extinction != 0.0)
+		return true;
+	return any(notEqual(FroxelEmission(pc, 0), vec3(0.0)));
+}
+
+void main()
+{
+	ivec3 block = ivec3(gl_WorkGroupID);
+	ivec2 grid = FroxelBlockGrid();
+	int tile = block.y * grid.x + block.x;
+	ivec3 cell = ivec3(gl_GlobalInvocationID);
+	bool inside = all(lessThan(cell, ivec3(u_FroxelGridSize.xyz)));
+	if (gl_LocalInvocationIndex == 0u)
+		blockWork = 0u;
+	barrier();
+
+	// Two slices of margin: the filter of the lookups, and pixels between the depth samples.
+	bool lit = u_ParticleLight.z < 0.5 || block.z <= 2 ||
+		FroxelWToDepth(float(block.z - 2) / u_FroxelGridSize.z) <= u_BlockDepth[tile];
+	var_Slice = cell.z;
+	FroxelCompareSetup(cell.x);
+	if (inside && FroxelHasWork(cell.xy, lit))
+		atomicOr(blockWork, 1u);
+	barrier();
+
+	if (gl_LocalInvocationIndex == 0u)
+	{
+		int bit = block.z * grid.x * grid.y + tile;
+		bool sprite = lit && u_ParticleLight.x > 0.5 && ((u_BlockSprites[bit >> 5] >> uint(bit & 31)) & 1u) != 0u;
+		blockListed = blockWork != 0u || sprite ? 1u : 0u;
+		uint xy = uint(block.x) | (uint(block.y) << 10);
+		if (blockListed != 0u)
+			u_BlockEntries[atomicAdd(u_BlockGroups[0], 1u)] = xy | (uint(block.z) << 20) |
+				(((lit ? FROXEL_BLOCK_LIT : 0u) | (sprite ? FROXEL_BLOCK_SPRITE : 0u)) << 28);
+		if (block.z == 0)
+			u_BlockEntries[atomicAdd(u_BlockGroups[0], 1u)] = xy | (FROXEL_BLOCK_TAIL << 20);
+	}
+	barrier();
+
+	if (inside && blockListed == 0u)
+	{
+		imageStore(u_InjectOutput, cell, vec4(0.0));
+		imageStore(u_DynamicOutput, cell, vec4(0.0));
+#if defined(USE_FROXEL_RGB)
+		imageStore(u_ExtinctionOutput, cell, vec4(0.0));
+#endif
+	}
+}
+#elif defined(USE_FROXEL_MEDIA_PASS)
 // Media pass kernel: only the medium evaluation, so its register use is not
 // sized by the lighting path of the full injection.
 void main()
@@ -2580,25 +2768,33 @@ void main()
 #else
 void main()
 {
-	ivec3 cell = ivec3(gl_GlobalInvocationID);
-	if (any(greaterThanEqual(cell, ivec3(u_FroxelGridSize.xyz))))
+	// a zero-sized grid only prewarms the pipeline (GLSL_PrewarmFogCompute)
+	if (u_FroxelGridSize.x < 1.0)
 		return;
-	var_Slice = cell.z;
+	uint entry = u_BlockEntries[gl_WorkGroupID.x];
+	uint slice = (entry >> 20) & 255u;
+	bool tail = slice == FROXEL_BLOCK_TAIL;
+	froxelBlockFlags = entry >> 28;
+	ivec3 cell = ivec3(ivec2(entry & 1023u, (entry >> 10) & 1023u) * 8 + ivec2(gl_LocalInvocationID.xy),
+		tail ? 0 : int(slice));
+	if (any(greaterThanEqual(cell.xy, ivec2(u_FroxelGridSize.xy))))
+		return;
+	// one call site: the injection is inlined once
+	var_Slice = tail ? -1 : cell.z;
 	FroxelInject(cell.xy);
+	if (tail)
+	{
+		// the analytic light of the column at the far side of the volume
+		imageStore(u_TailOutput, cell.xy, out_Color);
+		return;
+	}
 	imageStore(u_InjectOutput, cell, out_Color);
 	imageStore(u_DynamicOutput, cell, out_Dynamic);
-	if (u_ParticleLight.x > 0.5)
+	if (u_ParticleLight.x > 0.5 && (froxelBlockFlags & FROXEL_BLOCK_SPRITE) != 0u)
 		imageStore(u_ParticleOutput, cell, out_ParticleLight);
 #if defined(USE_FROXEL_RGB)
 	imageStore(u_ExtinctionOutput, cell, out_Extinction);
 #endif
-	// The first invocation in each column also writes its analytic tail light.
-	if (cell.z == 0)
-	{
-		var_Slice = -1;
-		FroxelInject(cell.xy);
-		imageStore(u_TailOutput, cell.xy, out_Color);
-	}
 }
 #endif
 #endif
