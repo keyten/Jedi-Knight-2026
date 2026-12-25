@@ -175,7 +175,7 @@ def verify_cfg(archives):
 
 def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed_overrides=None,
         game_override=None, shader_cache=True, prepare_home=None, engine_override=None,
-        renderer_name="rdsp-rend2"):
+        renderer_name="rdsp-rend2", link_binaries=False):
     main, out = args.main.absolute().resolve(), args.output.absolute().resolve()
     if not main.is_absolute() or not out.is_absolute():
         raise RuntimeError("Hidden SP requires absolute isolated paths")
@@ -212,7 +212,11 @@ def run(args, map_sequence=None, renderer_markers=(), minimum_free=1024**3, seed
     if prepare_home:
         prepare_home(home)
     for file in binaries:
-        shutil.copy2(file, home / 'jagamex86_64.dll' if file == game else out)
+        target = home / 'jagamex86_64.dll' if file == game else out / file.name
+        if link_binaries:
+            os.link(file, target)
+        else:
+            shutil.copy2(file, target)
     if args.cache:
         shutil.copytree(args.cache, home / 'glslcache')
     seed = json.loads(args.seed.read_text(encoding='utf-8-sig'))
