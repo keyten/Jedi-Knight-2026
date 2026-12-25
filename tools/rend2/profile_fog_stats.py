@@ -44,7 +44,7 @@ PHASES = [
 BLOCKS = [(REFERENCE, [], []), ('all_blocks', ['r_volumetricFogBlocks 0'], ['r_volumetricFogBlocks 1'])] * 2 + [
     (REFERENCE, [], [])]
 
-# parts of the lamp cost. ablate_* need --glsl with a volumetric_inject.glsl that reads r_spotLightDebug 10-14
+# parts of the lamp cost. ablate_* need --glsl and a renderer that passes tmp_fog 10-17 to u_ShadowDebug.z
 LAMPS = [(REFERENCE, [], []),
     ('no_lights', ['r_volumetricFogDlightScale 0'], ['r_volumetricFogDlightScale 1']),
     ('no_shadows', ['r_volumetricFogDlightShadows 0'], ['r_volumetricFogDlightShadows 1']),

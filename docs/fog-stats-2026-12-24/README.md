@@ -26,6 +26,65 @@ work of the integration pass. Repeated references of one view differ by up to ab
   volume only for it. t3_hevil: 74.2 ms with it, 17.3 ms without (same camera, height fog off).
 - Empty volume: t3_hevil spent 5.6 ms in a view with no medium and no sprite field.
 - Height fog off on yavin1b: 0.3-10% medium cells still cost 6.5-20 ms.
-- CPU emitter extraction: hoth2 median 4.8 ms of 21 readings. One early reading of 73-96 ms was a spike.
+- CPU emitter extraction: hoth2 took a steady 80-170 ms wherever its animated materials
+  (`ion_nut`, `dark_dust`) were in range. An earlier note here called the 73-96 ms reading a spike: wrong.
 - The `*-lights.json` breakdown of hoth2 ran at an unstable clock: use it only as a rough guide.
 - kor2 and academy1 views build no volume.
+
+## 2026-12-25: work that no pixel reads, CPU emitters, lamps
+
+Same machine and settings. The clock moves with the temperature, so compare only neighbouring runs;
+percentages use the constant media pass as the clock.
+
+**Block lists** (`r_volumetricFogBlocks 1`, default; 0 = every block, 2 = also under reflected fog).
+Blocks behind the depth buffer skip lamps and emission, blocks without sprites skip the sprite light.
+`r_vfogBlockVerify` compares the volumes of one frame made both ways.
+
+| View | Inject, all blocks | Inject, lists | Change |
+|---|---|---|---|
+| hoth2 yard | 111 ms | 87-88 ms | -20% |
+| hoth2 yard_back | 93 ms | 60 ms | -35% |
+| yavin1b spawn, spawn_back, lower_fall, river | 18-23 ms | 16-22 ms | -6 to -13% |
+| yavin1b upper_pool | 34-35 ms | 24 ms | -30% |
+| vjun3 roof | 327 ms (300 MHz) | 186 ms (300 MHz) | -43% |
+| taspir1 gate | 93 ms | 77 ms | -8 to -17% |
+| t3_hevil hall | - | - | none expected (all blocks are lit), readings too noisy |
+
+The two hoth2 rows and taspir1 are from a hot GPU, the yavin1b rows from a cooler one.
+The lists cost 0.1-0.2 ms.
+
+**CPU emitters.** Unchanged stages are kept, the others are sampled on the worker threads and summed in
+the serial order. The lights are identical byte for byte. hoth2 yard: 169 -> 32 ms (average of 20
+frames, both ways in one run). Small sets (1-10 ms) gain little or nothing.
+
+**Where the lamp time goes**, hoth2 yard, about 23 lamps per lit cell, 14.2 million lamp visits:
+
+| Step | ms of 48.5 |
+|---|---|
+| everything but lamps | 3.7 |
+| cluster lists | 2.8 |
+| lamp records | 3.7 |
+| range test | 2.6 |
+| solid angle | 5.4 |
+| phase and geometry of 1 tap | 6.5 |
+| the other 3 taps | 12.2 |
+| shadows of 4 taps | 11.8 |
+
+- The cost is the number of lamps times four taps. No single step is out of line.
+- Copying the lamp buffers to GPU-only storage changes nothing. The media self-shadow and
+  `r_volumetricFogRectLOD` do not matter in this view either.
+- yavin1b river: lamps are 5.8 of 14.5 ms, and about 2.4 of those are left with every lamp skipped (the second
+  medium sample at the cell center and the lists).
+- taspir1 has the same shape, but its clock drifted too much for a table.
+
+Not implemented, all change the picture a little (upper bounds from the table):
+
+1. One tap for lamps that look small from the cell, also for shadowed ones: up to -20 ms. RectLOD does this
+   only for lamps without shadows.
+2. Lamps that do not move or animate into a world-space light field, refreshed rarely: most of the 45 ms. an L2 light field
+   exists (`u_FogL2Field`), the material emitters are not in it.
+3. Half of the cells per frame with reprojection for the lamps: about -22 ms, ghosting risk on moving lamps.
+
+`profile_fog_stats.py --lamps` needs a `volumetric_inject.glsl` with ablation branches in `--glsl` and a
+renderer that passes the `tmp_fog` cvar to `u_ShadowDebug.z`; neither is in the tree. `--blocks`,
+`--block-images`, `--verify` and the cvar phases of `--lamps` work as they are.
