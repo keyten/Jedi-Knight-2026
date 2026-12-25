@@ -2129,6 +2129,24 @@ static void FogAppendLibraryAccents(const LightScene::View &scene, const LightSc
 #ifdef REND2_SP
 shaderProgram_t *GLSL_FogFixtureInject(bool compute, bool bounded);
 shaderProgram_t *GLSL_FogShaftInject(bool bounded);
+
+static bool FogFixtureHasAmbient(const VolumetricFogBlock &block, const VolumetricParticlesBlock &particles,
+	const LiquidsBlock *liquids)
+{
+	if (block.heightFog[0] > 0.f || block.rainParams[0] > 0.f || block.rainGround[0] > 0.f ||
+		particles.params[0] > 0.f || (liquids && liquids->params[0] > 0.f))
+		return true;
+	for (int i = 0; i < block.numFogs; ++i)
+		if (block.fogColor[i][3] > 0.f)
+			return true;
+	for (int i = 0; i < int(block.localParams[0]); ++i)
+	{
+		const bool grade = block.localArt[i >> 5] & (uint32_t(1) << (i & 31));
+		if (!grade && block.localColor[i][3] > 0.f)
+			return true;
+	}
+	return false;
+}
 #endif
 
 static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewParms_t *view,
@@ -2139,6 +2157,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	const bool mixed = R_FogMixActive();
 #ifdef REND2_SP
 	fixtureBeamFrame = {};
+	fixtureBeamFrame.ambient = !FixtureBeamIndependent() ||
+		(!FixtureBeamDisabled() && FogFixtureHasAmbient(*block, particles, liquids));
 	const auto *fixtures = probeInput < 0 || !FixtureBeamIndependent() ? FixtureBeamsForView(view, refdef) : nullptr;
 	const bool fixtureCompute = s_vf.computeAvailable && tr.volumetricInjectComputeShader.program &&
 		tr.volumetricIntegrateComputeShader.program;
@@ -2423,7 +2443,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				(index < fixtureSources.size() ? &fixtures->scene->sources[fixtureSources[index]] : nullptr) :
 				R_LocalFogSource(fixtures->scene, *dl);
 			const int entry = fixtureBeamFrame.mix ? FixtureBeamIndex(*fixtures, fixtureSource) : -1;
-			if (entry >= 0 && FixtureBeamEnabled(fixtures->entries[entry]))
+			if (entry >= 0 && !FixtureBeamViewFilter(fixtures->entries[entry]))
 				fixtureDecision = &fixtureDecisions[entry];
 		}
 #endif

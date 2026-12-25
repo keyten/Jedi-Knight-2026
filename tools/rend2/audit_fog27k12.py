@@ -25,7 +25,7 @@ def main():
     parser.add_argument("root", type=Path)
     parser.add_argument("renderer", type=Path)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--case", choices=("matrix", "baseline", "missing", "off", "perf", "legacy-perf"), default="matrix")
+    parser.add_argument("--case", choices=("matrix", "pairs", "baseline", "missing", "off", "perf", "legacy-perf"), default="matrix")
     parser.add_argument("--maps", nargs="+", choices=VIEWS)
     parser.add_argument("--cache", type=Path)
     args = parser.parse_args()
@@ -79,29 +79,43 @@ def main():
 
         pose = "fxcam " + " ".join(map(str, runner.POSES[level]))
         commands = [
-            "r_we outsideshake 0", "fixedtime 100", "exitview", "wait 180", pose,
-            "wait 30", "exitview", "cam_disable", "lock_disable", "wait 60", pose, "wait 20",
+            "r_we outsideshake 0", "fixedtime 100", "exitview", "wait 210", pose,
+            "wait 30", "exitview", "cam_disable", "lock_disable", "wait 80", pose, "wait 30",
             "fixedtime 1", "r_volumetricFogTemporal 0", "r_volumetricFogHybrid 0", "r_volumetricFogL2 0",
             "r_vfogModelBeamHideOnly 0", "r_vfogModelBeamDust 0.0005", "r_vfogAccentLibrary 1",
             "r_we seed 27027", "r_we freeze", "fx_freeze 2", "d_npcfreeze 1",
-            "uimenu fixture_pause", "wait 24", "cl_paused", "sv_paused", pose,
+            "cam_disable", "wait 8", "uimenu fixture_pause", "wait 24", "cl_paused", "sv_paused", pose,
         ]
         if case.endswith("perf"):
             commands += runner.settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
-            profiles = [("off", dict(Scene=1, FixtureBeams=0)), ("attached", dict(Scene=1)),
-                        ("no-medium", dict(Scene=1, FixtureMedium=0)), ("standalone", {})]
+            profiles = [("scene-off", dict(Scene=1, FixtureBeams=0)), ("attached", dict(Scene=1)),
+                        ("no-medium", dict(Scene=1, FixtureMedium=0)),
+                        ("empty-inputs-off", dict(FixtureBeams=0)), ("standalone", {})]
             if legacy:
                 profiles = profiles[:2]
             for index, (label, profile) in enumerate(profiles + list(reversed(profiles))):
                 block = f"{label}-{index}"
                 commands += settings(profile) + ["wait 40", f"echo K12_STATUS {level} perf {block}", "r_vfogStatus"]
                 commands += runner.timing_windows(level, block, 32)
+                for _ in range(5):
+                    commands += ["wait 4", "r_vfogStatus"]
             return commands
         for tag in VIEWS[level]:
             pose = "fxcam " + " ".join(map(str, views[level][tag]))
             profiles = {}
             if case == "off":
                 profiles = {"off": {}, "off-shapes": dict(FixtureBeams=0)}
+            elif case == "pairs":
+                profiles = {
+                    "legacy-off": dict(Scene=1, FixtureBeamMix=1, FixtureBeams=0),
+                    "legacy-on": dict(Scene=1, FixtureBeamMix=1),
+                    "off": dict(FixtureBeams=0),
+                    "standalone": {},
+                    "limit0": dict(FixtureBudget=0),
+                    "no-lights": dict(Scene=1, Accent=1, LocalLights=0,
+                                      **{name: 1 for name in LOCAL_INPUTS}),
+                    "original-shells": dict(ReplaceBspBeams=0, ModelBeams=0, FixtureBeams=0),
+                }
             elif case == "baseline":
                 profiles = {"legacy-off": dict(Scene=1, FixtureBeams=0), "legacy-on": dict(Scene=1)}
             elif case == "missing":
@@ -114,11 +128,13 @@ def main():
                 profiles.update({
                     "legacy-off": dict(Scene=1, FixtureBeamMix=1, FixtureBeams=0),
                     "legacy-on": dict(Scene=1, FixtureBeamMix=1),
-                    "no-lights": dict(Scene=1, Accent=1, LocalLights=0),
+                    "no-lights": dict(Scene=1, Accent=1, LocalLights=0,
+                                      **{name: 1 for name in LOCAL_INPUTS}),
                     "original-shells": dict(ReplaceBspBeams=0, ModelBeams=0, FixtureBeams=0),
                     "models": dict(FixtureSurfaces=0), "panels": dict(FixtureModels=0, FixtureCurtains=0),
                     "curtains": dict(FixtureModels=0, FixturePanels=0),
                     "attached": dict(Scene=1, FixtureStandalone=0), "standalone": dict(FixtureAttached=0),
+                    "no-duplicate": dict(Scene=1, FixtureAttached=0),
                     "no-medium": dict(FixtureMedium=0), "limit0": dict(FixtureBudget=0),
                     "limit1": dict(FixtureBudget=1), "restore": {},
                 })
