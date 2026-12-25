@@ -20,6 +20,9 @@ field and its lamps are fully live.
 #include "tr_lightfield_format.h"
 #include "tr_rtbvh.h"
 #include "tr_fogmix.h"
+#ifndef REND2_SP
+#include "ghoul2/g2_local.h"
+#endif
 
 #include <array>
 #include <chrono>
