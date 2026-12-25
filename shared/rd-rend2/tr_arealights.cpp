@@ -410,6 +410,7 @@ static void R_AutoAreaLights( void );
 static void R_ClearImageAverages( void );
 static void R_ClearAreaCandidates( void );
 static void R_ClearFogEmitterCache( void );
+static void R_ClearLampImageMeans( void );
 
 #include "tr_lightscene_local.inc"
 #include "tr_lightscene_selection.inc"
@@ -598,6 +599,12 @@ static dlight_t *R_AddAreaDlight( int type, const vec3_t center, const vec3_t ri
 	dl->halfWidth = halfWidth;
 	dl->halfHeight = halfHeight;
 	return dl;
+}
+
+static float R_MapLightScale( const mapAreaLight_t *l )
+{
+	const float compatibility = r_pbrPhysical->integer && !l->physical && tr.world ? tr.world->pbrLegacyCalibration : 1.0f;
+	return l->intensity * Q_max(r_ltcIntensityScale->value, 0.0f) * compatibility;
 }
 
 static int R_MapLightFlags( const mapAreaLight_t *l )
@@ -960,16 +967,12 @@ void R_AddAreaLightsToScene(bool &localFogOwner, const refdef_t *fd, const viewP
 	}
 	R_ClearMapLightHistory();
 
-	const float scale = Q_max(r_ltcIntensityScale->value, 0.0f);
 	for ( int k = 0; k < count; k++ )
 	{
 		const int i = order[k].light;
 		const mapAreaLight_t *l = &s_al.lights[i];
 		vec3_t radiance;
-		float compatibility = 1.0f;
-		if (r_pbrPhysical->integer && !l->physical && tr.world)
-			compatibility = tr.world->pbrLegacyCalibration;
-		VectorScale(l->color, l->intensity * scale * compatibility, radiance);
+		VectorScale(l->color, R_MapLightScale(l), radiance);
 		int flags = l->localFlags ? LocalFrameFlags(l->localFlags) | (l->twoSided ? AREALIGHT_TWO_SIDED : 0) : R_MapLightFlags(l);
 		if ( i == s_al.selected )
 			flags |= AREALIGHT_SELECTED;
@@ -1347,6 +1350,7 @@ static qboolean s_candidatesValid;
 static void R_ClearImageAverages( void )
 {
 	s_imageMasks.clear();
+	R_ClearLampImageMeans();
 }
 
 static qboolean R_ShaderEmits( const shader_t *sh, qboolean *hinted )
@@ -1875,6 +1879,8 @@ void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &li
 }
 
 #include "tr_emitterlights.inc"
+
+#include "tr_lightfield_emitters.inc"
 
 #include "tr_emitter_test.inc"
 

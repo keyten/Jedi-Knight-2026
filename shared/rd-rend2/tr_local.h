@@ -1328,6 +1328,8 @@ enum
 // Renderer debug submissions only. Never assigned by LightScene or FX loaders.
 #define FOG_HYBRID_PLACED (1 << 23)
 #define FOG_HYBRID_COOKIE (1 << 24)
+#define LIGHTFIELD_LAMP (1 << 22)	// fog lamp in the light field: live only close to it (tr_lightfield.h)
+#define LIGHTFIELD_BLINKS (1 << 25)	// ... and its brightness follows the shader clock
 
 // Keep the existing BSP skip test (packed > 0.5). A negative value
 // marks FillLight on its own and 2 marks FillLight with the BSP skip.
@@ -2214,6 +2216,8 @@ enum
 	TB_WATERREFLECTIONCAUSTIC = 34, // combined unit, lightmapped receivers only
 	TB_SSDM_MODEL_HIT     = 35, // entity light-grid textures use the world SSDM slots
 	TB_SSDM_MODEL_COORD   = 36,
+	TB_LIGHTFIELD_COLOR = 35,		// froxel injection only: no model draw in between
+	TB_LIGHTFIELD_LOBES = 36,
 	TB_ROOM_CUBE = 37,
 	TB_SMOKE_SHADOW = 38,
 	TB_SMOKE_SUN_SHADOW = 39,
@@ -3298,6 +3302,10 @@ typedef enum
 	UNIFORM_FOGL2FIELD,
 	UNIFORM_FOGL2ORIGIN,
 	UNIFORM_FOGL2SETTINGS,
+	UNIFORM_LIGHTFIELDCOLOR,	// tr_lightfield.cpp
+	UNIFORM_LIGHTFIELDLOBES,
+	UNIFORM_LIGHTFIELDORIGIN,
+	UNIFORM_LIGHTFIELDEXTENT,
 	UNIFORM_VOLUMETRICSTATICGRID,	// baked light grid without the sun
 	UNIFORM_VOLUMETRICSUNGRID,		// baked sun part of the light grid
 	UNIFORM_VOLUMETRICLEGACYGRID,	// merged legacy light grid (debug view 25)
@@ -7807,6 +7815,7 @@ void R_VolumetricEmitterTest_f(void);
 int R_VolumetricEmitterLights(const trRefdef_t *scene, const vec3_t viewOrigin, dlight_t *lights, int capacity);
 qboolean R_VolumetricLegacyEmitter(const dlight_t *light);
 bool R_VolumetricEmitterShader(const shader_t *shader);
+#include "tr_lightfield.h"
 void R_VolumetricEmitterMesh(const shader_t *shader, const srfVert_t *vertices, int numVerts,
     const int *indexes, int numIndexes, const refEntity_t *entity, std::vector<dlight_t> &out);
 bool R_GhoulEmitterLights(trRefEntity_t *ent, int entityNum, std::vector<dlight_t> &out);

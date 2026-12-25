@@ -873,6 +873,7 @@ void R_CreateVolumetricImages( int width, int height )
 	if ( r_volumetricFog->integer != 2 )
 		return;
 	R_FogBlocksRegister();
+	R_LightFieldRegister();
 
 	// the VolumetricFog block (with the local fog volumes) must fit in a UBO;
 	// GL 3.2 guarantees 16 KB, the block is below that
@@ -1265,6 +1266,7 @@ void R_ShutdownVolumetric( void )
 	R_UnregisterFogAtmosphere();
 #endif
 	R_ClearFogL2(true);
+	R_LightFieldShutdown();
 	R_VolParticleStorageShutdown();
 	R_FogVolumesShutdown();
 	R_LiquidsShutdown();
@@ -2180,6 +2182,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int numActiveEmitters = 0;
 	const int originalCount = Q_min(refdef->num_dlights, MAX_RENDER_DLIGHTS);
 	const auto emitterStart = std::chrono::steady_clock::now();
+	R_LightFieldUpdate(refdef, view, isolation == FogAllLights && audit == FogAuditOff);
 	const int extra = isolation == FogAllLights ?
 		R_VolumetricEmitterLights(refdef, view->ori.origin, mixed ? mixedMaterials : allLights + originalCount,
 			mixed ? MAX_RENDER_DLIGHTS : MAX_RENDER_DLIGHTS - originalCount,
@@ -2404,7 +2407,18 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		const bool overBudget = numLights == MAX_RENDER_DLIGHTS;
 		froxelLightRange_t discardedRange;
 		froxelLightRange_t *range = overBudget ? &discardedRange : &ranges[numLights];
-		if ( !R_VolumetricLightRange(view, froxelProjection, dl, lineFog, tileSize, tilesX, tilesY, range) )
+		// the light field has the rest of this lamp
+		if ( !mixed && R_LightFieldLampCutOff(*dl) )
+			continue;
+		dlight_t nearPart;
+		const float nearDistance = mixed ? 0.0f : R_LightFieldLiveRange(*dl);
+		if ( nearDistance > 0.0f )
+		{
+			nearPart = *dl;
+			nearPart.radius = Q_min(dl->radius, nearDistance + dl->areaHalfDiagonal);
+		}
+		if ( !R_VolumetricLightRange(view, froxelProjection, nearDistance > 0.0f ? &nearPart : dl, lineFog,
+				tileSize, tilesX, tilesY, range) )
 		{
 #ifdef REND2_SP
 			if (fixtureDecision) fixtureDecision->reason = "outside Scene froxel bounds";
@@ -2468,7 +2482,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 			}
 			FogPackRectangle(t, *dl, mixed ?
 				(candidate.source == FogMaterial ? -3000.f : -2000.f) :
-				(candidate.light >= originalCount ? -3000.f : -2000.f),
+				(candidate.light >= originalCount ? -3000.f : -2000.f) - nearDistance,
 				emitterCube, emitterCube >= 0 ? emitterFar : dl->radius + dl->areaHalfDiagonal);
 		}
 		else if ( lineFog )
@@ -4020,7 +4034,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		VectorSet4(block.multiScatter2, a, Com_Clamp(0.0f, 1.0f, r_volumetricMultiScatterPhase->value),
 			Com_Clamp(0.0f, 0.5f, r_volumetricMultiScatterShadowFill->value), 0.0f);
 	}
-	block.multiScatter2[3] = r_volumetricFogRectLOD->integer != 0 ? 1.0f : 0.0f;
+	block.multiScatter2[3] = (float)Com_Clampi(0, 2, r_volumetricFogRectLOD->integer);
 
 	// height fog medium, added to the fog volumes by the injection
 	VectorCopy4(heightFog, block.heightFog);
@@ -4726,6 +4740,7 @@ void RB_VolumetricBuild( void )
 		GL_BindToTMU(sunGrid, TB_NORMALMAP);
 		GL_BindToTMU(legacyGrid, TB_EMISSIVEMAP);
 		RB_BindFogL2(sp, int(s_vf.frozenBlock.compareSplit[3]));
+		RB_LightFieldBind(sp);
 		if ( tr.sunShadowArrayImage )
 			GL_BindToTMU(tr.sunShadowArrayImage, TB_SHADOWMAP);
 		if ( tr.pointShadowArrayImage )

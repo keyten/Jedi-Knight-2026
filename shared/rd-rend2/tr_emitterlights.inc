@@ -14,6 +14,8 @@ struct fogEmitterContext_t {
     bool reference = false;
     bool mixed = false;
     bool defer = false;
+    bool nearOnly = false;            // lamps owned by the light field (tr_lightfield.h)
+    const float *fixedTime = nullptr; // shader time of a light field bake
     std::vector<fogStageWork_t> deferred;
     // posed meshes of the deferred stages (stable addresses)
     std::list<std::pair<std::vector<fogEmitterTri_t>, std::vector<int>>> posed;
@@ -533,6 +535,7 @@ static fogEmitterMasks_t *PosedEmitterMasks(const shaderStage_t *stage,
 
 static float FogEmitterTime(const shader_t *shader, const refEntity_t *entity) {
     if (!FogAnimate()) return 0.0f;
+    if (s_fogEmit->fixedTime) return *s_fogEmit->fixedTime;
     const float time = s_fogEmit->scene->floatTime - shader->timeOffset - (entity ? entity->shaderTime : 0);
     return shader->clampTime && time >= shader->clampTime ? shader->clampTime : time;
 }
@@ -551,6 +554,7 @@ struct probeStageKey_t {
     vec3_t origin, axis[3], compilerColor;
     vec2_t translate;
     bool transformed;
+    bool nearOnly;
 };
 struct probeStageResult_t {
     probeStageKey_t key{};
@@ -578,6 +582,7 @@ static probeStageKey_t FogStageKey(const shader_t *sh, const shaderStage_t *st, 
     Com_Memset(&key, 0, sizeof(key)); // compared as bytes
     key.shader = sh;
     key.stage = st;
+    key.nearOnly = s_fogEmit->nearOnly;
     key.image = image;
     key.mask = mask;
     key.uv = uv;
@@ -615,6 +620,7 @@ struct fogStageWork_t {
     float time;
     int triangles;
     bool deform, localPosition, mixed, useCompilerColor;
+    bool nearOnly = false, blinks = false;
     size_t slot = 0, insertAt = 0, firstChunk = 0, numChunks = 0;
     std::vector<dlight_t> lights;
 };
@@ -761,6 +767,7 @@ static void FogFitStage(const fogStageWork_t &w, fogStageGroups_t &groups, std::
         light.areaFlags=sh->cullType==CT_TWO_SIDED ? AREALIGHT_TWO_SIDED : 0;
         if (w.mixed)
             light.areaFlags |= (int(FogMixedStageInput(st)) - FogInputGlow + 1) << FogMaterialShift;
+        if (w.nearOnly) light.areaFlags |= LIGHTFIELD_LAMP | (w.blinks ? LIGHTFIELD_BLINKS : 0);
         light.areaId=light.areaShadowSlot=light.areaDynamicShadowSlot=light.spotShadowSlot=-1;
         light.noShadow=qtrue; out.push_back(light);
     }
@@ -946,6 +953,8 @@ static void FogEmitterMesh(const shader_t *sh, const fogEmitterStages_t &stages,
         VectorCopy(compilerColor,work.compilerColor);
         work.time=time;
         work.deform=deform; work.localPosition=localPosition; work.mixed=mixed;
+        work.nearOnly=s_fogEmit->nearOnly;
+        work.blinks=work.nearOnly && !FogEmitterTimeIndependent(sh,stages);
         work.useCompilerColor=compilerStage || (!mixed && compiler);
         const int remaining=Q_max(0,triangleLimit-s_fogEmit->triangles);
         work.triangles=Q_min((int)mesh.size(),remaining);
@@ -1034,6 +1043,9 @@ static void FogTransform(srfVert_t &v,const refEntity_t *entity) {
 static void FogBsp(const msurface_t *surface,const refEntity_t *entity,bool patch) {
     if (!surface || !surface->data || !surface->shader) return;
     if (!entity && !s_probeEmitterCollection && R_FogBeamReplaced(surface->data, REFENTITYNUM_WORLD)) return;
+    if (!entity && !s_probeEmitterCollection && R_LightFieldOwnsMaterial(surface->shader->name)) return;
+    if (!entity)
+        s_fogEmit->nearOnly = !s_probeEmitterCollection && R_LightFieldOwnsSurface(int(surface - tr.world->surfaces));
     const surfaceType_t type=*surface->data;
     if (type!=SF_FACE && type!=SF_TRIANGLES && !(patch && type==SF_GRID)) return;
     const shader_t *sh=entity && entity->customShader ? R_GetShaderByHandle(entity->customShader) : surface->shader;
@@ -1286,9 +1298,11 @@ static void FogModel(trRefEntity_t *ent,int entityNum) {
     if((!model || model->type!=MOD_BRUSH) &&
         Distance(e.origin,s_fogEmit->view)>FogEmitterDistance()+Q_max(e.radius,128.0f)) return;
     // Ordinary game entities may carry a non-null but empty Ghoul2 container.
+    s_fogEmit->nearOnly = false;
     if(e.ghoul2 && FogModelEnabled() &&
         R_GhoulEmitterLights(ent,entityNum,s_fogEmit->lights)) return;
     if(!model) return;
+    s_fogEmit->nearOnly = !s_probeEmitterCollection && R_LightFieldOwnsEntity(entityNum);
     if(model->type==MOD_BRUSH) {
         if(!FogBrushEnabled()) return;
         const bmodel_t *b=model->data.bmodel; world_t *w=R_GetWorld(b->worldIndex); if(!w) return;
@@ -1432,7 +1446,7 @@ qboolean R_VolumetricLegacyEmitter(const dlight_t *light) {
     if(!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive()) return qtrue;
     if(light->areaId<0 || light->areaId>=(int)s_al.lights.size()) return qtrue;
     const mapAreaLight_t &l=s_al.lights[light->areaId];
-    if(!l.automatic) return qtrue;
+    if(!l.automatic || R_LightFieldOwnsMaterial(l.name)) return qtrue;
     // Do not register shader variants while the backend builds its constants.
     return s_fogReplaced.count(l.name) ? qfalse : qtrue;
 }
@@ -1471,12 +1485,13 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     }
     if (!s_probeEmitterCollection) {
         // Static surfaces still depend on the live extraction and lighting controls.
-        const std::array<float, 11> settings = {
+        const std::array<float, 12> settings = {
             float(FogAnimate()), float(FogStages()), float(FogCompiler()), float(FogAdditive()),
             FogEmitterDistance(), r_volumetricCompilerScale->value, float(r_pbrPhysical->integer),
-            r_pbrLegacyReference->value, R_PBRPhysicalToScene(), R_PBRMetersPerWorldUnit(), float(materialMask)
+            r_pbrLegacyReference->value, R_PBRPhysicalToScene(), R_PBRMetersPerWorldUnit(), float(materialMask),
+            float(R_LightFieldGeneration())
         };
-        static std::array<float, 11> cachedSettings;
+        static std::array<float, 12> cachedSettings;
         if (cachedSettings != settings) {
             R_ClearFogEmitterCache();
             cachedSettings = settings;
@@ -1541,6 +1556,23 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     std::partial_sort(ranked.begin(),ranked.begin()+n,ranked.end(),[](const scoredEmitter_t &a,const scoredEmitter_t &b) {
         return a.score!=b.score ? a.score>b.score : a.index<b.index;
     });
+    if (!s_probeEmitterCollection && !mixed && n < int(ranked.size())) {
+        // A lamp of the light field needs a place only where its live part is in the view
+        std::vector<int> free;
+        for (int i = 0; i < n; ++i)
+            if (R_LightFieldLampHidden(context.lights[ranked[i].index])) free.push_back(i);
+        if (!free.empty()) {
+            const auto rest = std::partition(ranked.begin() + n, ranked.end(), [&](const scoredEmitter_t &e) {
+                const dlight_t &l = context.lights[e.index];
+                return (l.areaFlags & LIGHTFIELD_LAMP) && !R_LightFieldLampHidden(l);
+            });
+            std::sort(ranked.begin() + n, rest, [](const scoredEmitter_t &a, const scoredEmitter_t &b) {
+                return a.score != b.score ? a.score > b.score : a.index < b.index;
+            });
+            const size_t count = Q_min(free.size(), size_t(rest - ranked.begin() - n));
+            for (size_t i = 0; i < count; ++i) std::swap(ranked[free[i]], ranked[n + i]);
+        }
+    }
     if (mixed)
         for (int i = 0; i < int(ranked.size()); ++i)
             R_FogMixCountMaterials(context.lights[ranked[i].index].areaFlags, i >= n);

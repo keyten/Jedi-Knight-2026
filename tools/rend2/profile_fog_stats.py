@@ -57,6 +57,16 @@ LAMPS = [(REFERENCE, [], []),
                         (13, 'one_phase_no_shadow'), (14, 'solid_angle_only'), (15, 'list_only'),
                         (16, 'records_only'), (17, 'range_test_only'))] + [(REFERENCE, [], [])]
 
+# lamps from the precomputed light field, one tap for the lamps that look small
+FIELD_CVARS = {'field': ('r_volumetricFogLightField', 1), 'one_tap': ('r_volumetricFogRectLOD', 2)}
+def field_phase(name, *parts):
+    on = [f'{cvar} {value}' for part, (cvar, value) in FIELD_CVARS.items() if part in parts]
+    off = [f'{cvar} 0' for part, (cvar, value) in FIELD_CVARS.items() if part in parts]
+    return name, on, off
+FIELD = [field_phase(REFERENCE), field_phase('one_tap', 'one_tap'), field_phase('field', 'field'),
+         field_phase('field_one_tap', 'field', 'one_tap'), field_phase(REFERENCE),
+         ('no_lights', ['r_volumetricFogDlightScale 0'], ['r_volumetricFogDlightScale 1']), field_phase(REFERENCE)]
+
 
 def summarize(timers):
     # A hot laptop GPU alternates between clocks. The integration does constant
@@ -82,6 +92,14 @@ def main():
     ap.add_argument('--blocks', action='store_true', help='time r_volumetricFogBlocks 1 against 0 only')
     ap.add_argument('--lamps', action='store_true', help='time parts of the lamp cost')
     ap.add_argument('--glsl', type=Path, help='external GLSL files (r_externalGLSL 1)')
+    ap.add_argument('--field', action='store_true', help='time r_volumetricFogLightField and r_volumetricFogRectLOD 2')
+    ap.add_argument('--field-images', action='store_true', help='paused screenshots of the same phases')
+    ap.add_argument('--bake', type=int, metavar='STEP', help='r_lightFieldBake STEP on every map first')
+    ap.add_argument('--lamp-report', action='store_true', help='with --field-images: list the fog lamps')
+    ap.add_argument('--cutoff', type=float, default=5e-5, help='of --bake')
+    ap.add_argument('--bake-only', action='store_true')
+    ap.add_argument('--light-field', type=Path, help='lightfield directory of an earlier bake, copied')
+    ap.add_argument('--camera', action='append', default=[], metavar='MAP:NAME:COMMAND', help='extra view')
     ap.add_argument('--phases', nargs='*', help='only these phases')
     ap.add_argument('--block-images', action='store_true',
                     help='paused screenshots with r_volumetricFogBlocks 0, 0, 1, 2 (0 against 0 is the noise)')
@@ -91,6 +109,9 @@ def main():
     ap.add_argument('--settle', type=int, default=40)
     ap.add_argument('--samples', type=int, default=80)
     args = ap.parse_args()
+    for camera in args.camera:
+        name, view, command = camera.split(':', 2)
+        VIEWS.setdefault(name, {})[view] = command
     root = args.output.resolve()
     home = root / 'home/base'
     home.mkdir(parents=True, exist_ok=True)
@@ -113,6 +134,8 @@ def main():
         r_specularAA=0, r_waterTessellation=0, r_autoGrass=0, r_cubeMapping=0, r_bloom=0, r_smaa=0,
         r_foliageTransmission=0, r_foliageWind=0, r_foliageInteraction=0, r_foliageForceWaves=0,
         r_foliageSaberCut=0, r_materialDDCWorld=0, r_materialDDCObjects=0, r_waterSurface=0, r_weatherWetness=0, r_clouds=0)
+    if args.light_field:
+        shutil.copytree(args.light_field, home / 'lightfield')
     if args.glsl:
         shutil.copytree(args.glsl, home / 'glsl')
         fixed['r_externalGLSL'] = 1
@@ -125,11 +148,13 @@ def main():
     commands = settings + ['wait 60']
     stats = [] if args.no_stats else ['r_vfogStats', 'wait 4']
     for index, name in enumerate(args.maps):
-        views = {k: v for k, v in VIEWS[name].items() if not args.views or k in args.views}
+        views = {} if args.bake_only else {k: v for k, v in VIEWS[name].items() if not args.views or k in args.views}
         if args.smoke and index == 0:
             views['smoke'] = next(iter(views.values()))
         commands += [f'devmap {name}', 'wait 200', 'exitview', 'cam_disable', 'lock_disable', 'god', 'notarget',
                      'noclip', 'cg_thirdPerson 0', 'cg_draw2D 0', 'developer 1', 'wait 30']
+        if args.bake:
+            commands += [f'r_lightFieldBake {args.bake} {args.cutoff}', 'wait 5']
         for view, camera in views.items():
             case = f'{name}.{view}'
             commands += ([camera] if camera else []) + ['wait 120']
@@ -138,6 +163,19 @@ def main():
             if args.image_check:
                 commands += ['fixedtime 16', 'wait 60'] + stats + [f'screenshot_tga {name}_{view}', 'wait 10',
                                                                    'fixedtime 0']
+                continue
+            if args.field_images:
+                commands += ['d_npcfreeze 1', 'fx_freeze 1', 'wait 10', 'set cl_paused 1', 'wait 20']
+                for number, (phase, enter, leave) in enumerate(FIELD):
+                    if args.phases and phase not in args.phases:
+                        continue
+                    commands += enter + ['wait 90', f'screenshot_tga {name.replace("/", "_")}_{view}_{number}_{phase}', 'wait 5']
+                    if args.lamp_report:
+                        commands += ['r_ltcNearest 6', 'r_ltcList', 'r_volumetricEmitterTest scene', 'wait 3', 'r_vfogLightStats', 'wait 3']
+                    if any('LightField' in line for line in enter):
+                        commands += ['r_lightFieldStats']
+                    commands += leave
+                commands += ['set cl_paused 0', 'fx_freeze 0', 'wait 5']
                 continue
             if args.block_images:
                 commands += ['set cl_paused 1', 'wait 20']
@@ -154,7 +192,7 @@ def main():
                     '-left', f'echo FOGVERIFY {case} end']
                 continue
             commands += ['r_vfogLightStats', 'r_volparticles']
-            for number, (phase, enter, leave) in enumerate(LAMPS if args.lamps else BLOCKS if args.blocks else PHASES):
+            for number, (phase, enter, leave) in enumerate(FIELD if args.field else LAMPS if args.lamps else BLOCKS if args.blocks else PHASES):
                 if args.phases and phase not in args.phases:
                     continue
                 commands += enter + [f'wait {args.settle}', f'echo FOGPHASE_BEGIN {case} {number} {phase}'] + stats
@@ -197,7 +235,7 @@ def main():
             counters[group] = {k: v for k, v in (w.split('=', 1) for w in words if '=' in w)}
         result['cases'].setdefault(case, []).append(dict(phase=phase, counters=counters,
             timers=summarize(timers)))
-    for line in re.findall(r'FOG(?:VERIFY|BLOCKS) .*', log):
+    for line in re.findall(r'(?:FOG(?:VERIFY|BLOCKS)|LIGHTFIELD(?:STATS)?|Light field:) .*', log):
         print(line)
     (root / 'results.json').write_text(json.dumps(result, indent=1))
     print(root.name, result['renderer'], errors[:3], len(result['cases']), 'views')

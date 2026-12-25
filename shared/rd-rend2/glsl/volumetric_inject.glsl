@@ -1434,6 +1434,10 @@ vec2 FixtureBeamMedium(int offset, vec4 bounds, vec3 delta, vec4 spot,
 }
 #endif // USE_FIXTURE_BEAMS
 
+// r_volumetricFogRectLOD 2: half diagonal / distance of a lamp with one tap, and with all four
+#define FROXEL_ONE_TAP 0.05
+#define FROXEL_FOUR_TAPS 0.1
+
 void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in float jitter, in vec2 msMedium,
 	in float sampleExtinction,
 	in bool suppressStatic, in bool includeAccents, out vec3 light0, out vec3 light1, out vec3 light2, out vec3 lightGlobal,
@@ -1564,6 +1568,14 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			vec3 toSurface = p - closest;
 			float distanceSq = dot(toSurface, toSurface);
 			float accentFade = 1.0;
+			float reach = (spot2.w < -2999.0 ? -3000.0 : -2000.0) - spot2.w;
+			if (reach > 0.5 && !accent)
+			{
+				// the light field has the rest of this lamp (LightField::FieldShare)
+				if (distanceSq >= reach * reach)
+					continue;
+				accentFade = 1.0 - smoothstep(0.5 * reach, reach, sqrt(distanceSq));
+			}
 			if (accent)
 			{
 				float reach = -4000.0 - spot2.w;
@@ -1577,13 +1589,47 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			if (rangeSq >= 1.0)
 				continue;
 			float rangeFade = 1.0 - rangeSq * rangeSq;
-			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
-			if (accent)
-				solidAngle *= accentFade;
 			bool directQuadrature = !mediaShadowed && !liquidPath;
 			bool phaseOnly = !geometryShadowed && directQuadrature;
 			float spread = 1.0;
-			if (phaseOnly && u_FroxelMultiScatter2.w > 0.5)
+			float centerSq = max(dot(delta, delta), 1e-4);
+#ifdef USE_FIXTURE_BEAMS
+			bool oneTap = u_FroxelMultiScatter2.w > 1.5 && directQuadrature && reach < 0.5 && fixtureOffset == 0;
+#else
+			bool oneTap = u_FroxelMultiScatter2.w > 1.5 && directQuadrature && reach < 0.5;
+#endif
+			if (oneTap)
+			{
+				// r_volumetricFogRectLOD 2: a lamp that looks small from here is a point
+				spread = smoothstep(FROXEL_ONE_TAP * FROXEL_ONE_TAP, FROXEL_FOUR_TAPS * FROXEL_FOUR_TAPS,
+					(dot(right, right) + dot(up, up)) / centerSq);
+				if (spread == 0.0)
+				{
+					float visibility = 1.0;
+					if (geometryShadowed)
+					{
+						// the cached cubes stand at the taps, there is none at the center
+						vec3 ray = FroxelRectangleRay(centerRay, right * 0.57735026919, up * 0.57735026919, 0);
+						visibility = FroxelRectangleShadow(ray, dot(ray, ray), physical.w, shadowLayer * 4,
+							physical.z >= 0.0 ? int(physical.z) : -1);
+						if (visibility <= 0.0)
+							continue;
+					}
+					float inverse = inversesqrt(centerSq);
+					float amount = spot.w * physical.x * abs(side) * inverse * inverse * inverse / M_PI;
+					vec3 light = colorLayer.rgb * (amount * rangeFade * rangeFade * accentFade * visibility);
+					vec4 phase = FroxelPhases(g, dot(centerRay, viewDir) * inverse);
+					light0 += light * phase.x;
+					light1 += light * phase.y;
+					light2 += light * phase.z;
+					if (!accent)
+						lightGlobal += light * phase.w;
+					continue;
+				}
+			}
+			float solidAngle = FroxelRectangleSolidAngle(-delta, right, up) * rangeFade * rangeFade / (4.0 * M_PI);
+			solidAngle *= accentFade;
+			if (!oneTap && phaseOnly && u_FroxelMultiScatter2.w > 0.5)
 			{
 				// Shrink the phase quadrature smoothly as angular extent falls.
 				// The original rectangle still supplies the solid angle and falloff.
@@ -1613,6 +1659,8 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				float raySq = dot(ray, ray);
 				float safeSq = max(raySq, 1e-4);
 				float weight = abs(dot(normal, normalize(ray))) / safeSq;
+				if (oneTap)
+					weight *= k == 0 ? 4.0 - 3.0 * spread : spread;	// towards the one shadow of the point
 				totalWeight += weight;
 				if (directQuadrature)
 				{
@@ -1620,7 +1668,9 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 					if (geometryShadowed)
 					{
 						int dynamicCube = physical.z >= 0.0 ? int(physical.z) + k : -1;
-						visibility = FroxelRectangleShadow(ray, raySq, physical.w, shadowLayer * 4 + k, dynamicCube);
+						vec3 shadowRay = oneTap ? FroxelRectangleRay(centerRay, right * 0.57735026919, up * 0.57735026919, k) : ray;
+						visibility = FroxelRectangleShadow(shadowRay, dot(shadowRay, shadowRay), physical.w,
+							shadowLayer * 4 + k, dynamicCube);
 						if (visibility <= 0.0)
 							continue;
 					}
@@ -1841,6 +1891,36 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			if (!accent)
 				lightGlobal += addGlobal;
 		} // emitter samples
+	}
+}
+
+// Fixed lamps beyond their near part (r_volumetricFogLightField, lightfield_common.glsl), added to the
+// lights of DynamicLights: same units and phases
+void LightFieldLights(in vec3 p, in vec3 viewDir, in vec4 g, inout vec3 light0, inout vec3 light1,
+	inout vec3 light2, inout vec3 lightGlobal)
+{
+	LightFieldSample s;
+	if (u_ShadowDebug.z == 3.0 || u_ShadowDebug.z == 4.0 || !LightFieldLookup(p, s))
+		return;
+#if defined(USE_LIQUIDS)
+	bool liquidPath = u_LiquidParams.x > 0.5 && u_LiquidParams.z > 0.5 && FROXEL_DEBUG_VIEW != 70 && LiquidAnyInside(p, 1.0);
+#endif
+	for (int i = 0; i < LIGHTFIELD_LOBES; i++)
+	{
+		vec3 direction;
+		float coherence;
+		vec3 light = LightFieldLobe(s, i, direction, coherence);
+		if (light == vec3(0.0))
+			continue;
+#if defined(USE_LIQUIDS)
+		if (liquidPath)
+			light *= LiquidLocalLightAbsorption(p, direction, 1024.0);
+#endif
+		vec4 phase = FroxelPhases(g * coherence, dot(direction, viewDir));
+		light0 += light * phase.x;
+		light1 += light * phase.y;
+		light2 += light * phase.z;
+		lightGlobal += light * phase.w;
 	}
 }
 
@@ -2207,7 +2287,7 @@ void main()
 #else
 	FroxelMediumSample mediumCenter = FroxelMediumSample(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0), 0.0, 0.0, 0.0);
 #endif
-	if ((cluster >> 24) != 0u)
+	if ((cluster >> 24) != 0u || (LightFieldActive() && blockLit))
 	{
 		float unused0, unused1, unused2, unused3, unused4;
 		vec2 heightCenter = temporal == 0.0 ? heightSample : FroxelHeightSlice(center.xy, slice);
@@ -2306,6 +2386,8 @@ void main()
 		DynamicLights(cluster, pc, viewDir, lightG, selfShadowJitter, msMedium,
 			medium.extinction, l2Active && !mixed, true, dynamic0, dynamic1, dynamic2,
 			dynamicGlobal, beamDust);
+		if (LightFieldActive() && blockLit && mediumCenter.extinction > 0.0)
+			LightFieldLights(pc, viewDir, lightG, dynamic0, dynamic1, dynamic2, dynamicGlobal);
 		dynamic0 *= u_FroxelLightParams.z;
 		dynamic1 *= u_FroxelLightParams.z;
 		dynamic2 *= u_FroxelLightParams.z;
@@ -2341,6 +2423,12 @@ void main()
 			DynamicLights(cluster, pc, viewDir, vec4(g), selfShadowJitter, vec2(0.0), 0.0, false, false,
 				unused0, unused1, unused2, particleDynamic, unusedDust);
 			particleDynamic *= u_FroxelLightParams.z;
+		}
+		if (LightFieldActive() && (l2Active || mediumCenter.extinction <= 0.0))
+		{
+			vec3 unused0 = vec3(0.0), unused1 = vec3(0.0), unused2 = vec3(0.0), field = vec3(0.0);
+			LightFieldLights(pc, normalize(pc - u_FroxelViewOrigin.xyz), vec4(g), unused0, unused1, unused2, field);
+			particleDynamic = ((cluster >> 24) != 0u ? particleDynamic : vec3(0.0)) + field * u_FroxelLightParams.z;
 		}
 
 		int term = int(u_ParticleLight.y);

@@ -413,6 +413,10 @@ static uniformInfo_t uniformsInfo[] =
 	{ "u_FogL2Field", GLSL_INT, 1 },
 	{ "u_FogL2Origin", GLSL_VEC4, 1 },
 	{ "u_FogL2Settings", GLSL_VEC4, 1 },
+	{ "u_LightFieldColor", GLSL_INT, 1 },
+	{ "u_LightFieldLobes", GLSL_INT, 1 },
+	{ "u_LightFieldOrigin", GLSL_VEC4, 1 },
+	{ "u_LightFieldExtent", GLSL_VEC4, 1 },
 	{ "u_VolumetricStaticGrid",	GLSL_INT, 1 },
 	{ "u_VolumetricSunGrid",	GLSL_INT, 1 },
 	{ "u_VolumetricLegacyGrid",	GLSL_INT, 1 },
@@ -3653,6 +3657,18 @@ static const GPUShaderDesc *LoadWaterSurfaceCommonLibrary( Allocator& allocator,
 	return nullptr;
 }
 
+// Precomputed lamp light (glsl/lightfield_common.glsl, tr_lightfield.cpp)
+static const GPUShaderDesc *LoadLightFieldLibrary( Allocator& allocator )
+{
+	const GPUProgramDesc *programDesc =
+		LoadProgramSource("lightfield_common", allocator, fallback_lightfield_commonProgram);
+	for ( size_t i = 0; i < programDesc->numShaders; ++i )
+		if ( programDesc->shaders[i].type == GPUSHADER_FRAGMENT )
+			return &programDesc->shaders[i];
+	ri.Error(ERR_FATAL, "Could not load lightfield_common shader library!");
+	return nullptr;
+}
+
 // Liquid media (glsl/liquid_common.glsl, tr_liquid.cpp): the Liquids block,
 // the brush clipping and the underwater sun, for the volumetric programs and
 // lightall. nullptr unless r_volumetricWater (latched) is available.
@@ -6135,7 +6151,8 @@ static int GLSL_LoadGPUProgramVolumetric(
 	const GPUShaderDesc *liquidLibrary = LoadLiquidLibrary(allocator);
 	const GPUShaderDesc *volumetricAndPbr = GLSL_CombineLibraries(allocator,
 		LoadVolumetricLibrary(allocator), LoadPBRCommonLibrary(allocator));
-	const GPUShaderDesc *common = GLSL_CombineLibraries(allocator, volumetricAndPbr, liquidLibrary);
+	const GPUShaderDesc *common = GLSL_CombineLibraries(allocator, GLSL_CombineLibraries(allocator,
+		volumetricAndPbr, LoadLightFieldLibrary(allocator)), liquidLibrary);
 	const uint32_t attribs = ATTR_POSITION | ATTR_TEXCOORD0;
 	int numPrograms = 0;
 
@@ -6148,6 +6165,7 @@ static int GLSL_LoadGPUProgramVolumetric(
 		GLSL_SetUniformInt(sp, UNIFORM_SCREENDEPTHMAP, TB_COLORMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_FROXELCARRY, TB_LIGHTMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_FOGL2FIELD, TB_FOG_L2);
+		R_LightFieldSetSamplers(sp);
 		GLSL_SetUniformInt(sp, UNIFORM_VOLUMETRICSTATICGRID, TB_LIGHTMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_VOLUMETRICSUNGRID, TB_NORMALMAP);
 		GLSL_SetUniformInt(sp, UNIFORM_VOLUMETRICLEGACYGRID, TB_EMISSIVEMAP);
