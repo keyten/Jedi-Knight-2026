@@ -1441,12 +1441,17 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 
 #ifdef USE_FIXTURE_BEAMS
 		int fixtureOffset = 0;
+		bool fixtureOnly = false;
 		vec4 fixtureBounds;
 		if (spot2.w <= -16384.0)
 		{
 			fixtureOffset = int(-16384.0 - spot2.w);
 			fixtureBounds = texelFetch(u_FPlusLights, fixtureOffset);
 			spot2.w = fixtureBounds.x;
+			fixtureOnly = fixtureBounds.w < 0.0;
+			fixtureBounds.w = abs(fixtureBounds.w);
+			if (fixtureOnly && !includeAccents)
+				continue;
 		}
 #endif // USE_FIXTURE_BEAMS
 		bool beam = spot2.w == -8192.0;
@@ -1501,6 +1506,8 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		if (fixtureOffset > 0 && includeAccents && geometryShadowed)
 			fixture = FixtureBeamMedium(fixtureOffset, fixtureBounds, -centerRay,
 				spot, spot2, physical, msMedium.x);
+		if (fixtureOnly && (fixture.x <= 0.0 || msMedium.x <= 0.0))
+			continue;
 		if (fixtureOffset > 0 && msMedium.x <= 0.0 && fixture.y <= 0.0 && includeAccents)
 			continue;
 #endif // USE_FIXTURE_BEAMS
@@ -1603,6 +1610,16 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 			{
 				// Normalize once after accumulating the four visible phase samples.
 				vec4 phase = weightedPhase * rectangleScale;
+#ifdef USE_FIXTURE_BEAMS
+				if (fixtureOnly)
+				{
+					vec3 light = colorLayer.rgb * fixture.x;
+					light0 += light * phase.x;
+					light1 += light * phase.y;
+					light2 += light * phase.z;
+					continue;
+				}
+#endif
 				light0 += colorLayer.rgb * phase.x;
 				light1 += colorLayer.rgb * phase.y;
 				light2 += colorLayer.rgb * phase.z;
@@ -1743,6 +1760,16 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 				unshadowed *= LiquidLocalLightAbsorption(p, L / dist, dist);
 #endif
 			vec3 light = unshadowed * shadow;
+#ifdef USE_FIXTURE_BEAMS
+			if (fixtureOnly)
+			{
+				light *= fixture.x;
+				light0 += light * phase.x;
+				light1 += light * phase.y;
+				light2 += light * phase.z;
+				continue;
+			}
+#endif
 			vec3 add0 = light * phase.x;
 			vec3 add1 = light * phase.y;
 			vec3 add2 = light * phase.z;
