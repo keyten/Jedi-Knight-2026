@@ -692,6 +692,10 @@ void R_AtmosphereInfo_f( void )
 	}
 	ri.Printf(PRINT_ALL, "map sun: %s, direction %.3f %.3f %.3f\n", tr.sunParsed ? "parsed" : "none (default)",
 		tr.sunDirection[0], tr.sunDirection[1], tr.sunDirection[2]);
+	vec3_t lightSceneSun;
+	if ( R_LightSceneWorldSun(lightSceneSun) )
+		ri.Printf(PRINT_ALL, "scene sun: LightScene, direction %.3f %.3f %.3f\n",
+			lightSceneSun[0], lightSceneSun[1], lightSceneSun[2]);
 	ri.Printf(PRINT_ALL, "ground z %.1f (%s), sky portal %s, global fog %s\n", R_AtmosphereGroundZ(),
 		Q_stricmp(r_atmosphereGroundZ->string, "auto") ? "cvar" : "lowest floor",
 		tr.world->skyboxportal ? "yes" : "no", tr.world->globalFog ? "yes" : "no");

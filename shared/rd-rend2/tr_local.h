@@ -797,6 +797,8 @@ extern cvar_t *r_lightSceneGrid;
 extern cvar_t *r_lightSceneObjectSunProjection;
 extern cvar_t *r_lightSceneObjectSunDebug;
 extern cvar_t *r_lightSceneObjectSunDisk;
+extern cvar_t *r_lightSceneWorldSun;
+bool R_LightSceneWorldSun(vec3_t direction);
 bool R_ObjectDiskProjection(vec3_t direction);
 extern cvar_t *r_lightSceneObjectSpotPCSS;
 extern cvar_t *r_lightSceneObjectShadowStabilize;

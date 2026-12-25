@@ -977,7 +977,11 @@ void RE_BeginScene(const refdef_t *fd, int warmupFlags)
 	tr.refdef.sunCol[3] = 1.0f;
 	tr.refdef.sunAmbCol[3] = 1.0f;
 
-	VectorCopy(tr.sunDirection, tr.refdef.sunDir);
+	vec3_t lightSceneSun;
+	if (!(fd->rdflags & RDF_NOWORLDMODEL) && R_LightSceneWorldSun(lightSceneSun))
+		VectorCopy(lightSceneSun, tr.refdef.sunDir);
+	else
+		VectorCopy(tr.sunDirection, tr.refdef.sunDir);
 	if ( (fd->rdflags & RDF_NOWORLDMODEL) || !(r_depthPrepass->value) ){
 		tr.refdef.colorScale = 1.0f;
 		VectorSet(tr.refdef.sunCol, 0, 0, 0);

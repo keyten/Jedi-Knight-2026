@@ -208,6 +208,21 @@ LightScene::View R_LightSceneSnapshot()
 	return r_lightScene && r_lightScene->integer == 2 ? publication.acquire() : LightScene::View();
 }
 
+// r_lightSceneWorldSun: the direction of the authored sun disk for the realtime
+// sun of the scene. Maps without a sun in their sky shader otherwise cast the
+// cascades along the default direction, and the object SH, whose sun is only
+// shadowed by cascades along its own disk, stays unshadowed.
+bool R_LightSceneWorldSun(vec3_t direction)
+{
+	if (!r_lightSceneWorldSun->integer || r_forceSun->integer != 1)
+		return false;
+	const auto view = R_LightSceneSnapshot();
+	if (!view || view->directionalKind != "sun" || view->directNormalLux <= 0.0f)
+		return false;
+	VectorSet(direction, view->toEmitter.x, view->toEmitter.y, view->toEmitter.z);
+	return VectorNormalize(direction) > 0.0f;
+}
+
 float R_LightSceneBackgroundGain()
 {
 	if (!r_lightSceneBackground->integer || r_lightScene->integer != 2 ||
