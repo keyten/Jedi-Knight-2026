@@ -976,6 +976,10 @@ bool SV_TraceBeamMount(trace_t *trace, const vec3_t mouth, const vec3_t tip, int
 
 uint64_t SV_BeamSolidRevision(const vec3_t mins, const vec3_t maxs)
 {
+	// The entity tree is only valid while a game is running.
+	if (sv.state != SS_GAME)
+		return 0;
+
 	// Match the server trace margin and include solid entities even when they
 	// were not submitted to the renderer this frame.
 	gentity_t *entities[MAX_GENTITIES];

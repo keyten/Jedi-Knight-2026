@@ -978,6 +978,8 @@ void RB_SurfaceWaterParticles( surfaceType_t *surface )
 
 	item.numAttributes = 2;
 	item.attributes = ojkAllocArray<vertexAttribute_t>(frameAllocator, 2);
+	if (!item.attributes)
+		return;
 	Com_Memset(item.attributes, 0, sizeof(vertexAttribute_t) * 2);
 	item.attributes[0].vbo = &s_wp.vbo;
 	item.attributes[0].index = ATTR_INDEX_POSITION;

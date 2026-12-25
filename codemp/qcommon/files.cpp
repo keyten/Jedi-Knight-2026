@@ -569,8 +569,10 @@ qboolean FS_CreatePath (char *OSPath) {
 			// create the directory
 			*ofs = 0;
 			if (!Sys_Mkdir (path)) {
-				Com_Error( ERR_FATAL, "FS_CreatePath: failed to create path \"%s\"",
+				// a read-only or full disk loses this file, not the game
+				Com_Printf( S_COLOR_YELLOW "WARNING: FS_CreatePath: failed to create path \"%s\"\n",
 					path );
+				return qtrue;
 			}
 			*ofs = PATH_SEP;
 		}
@@ -2096,7 +2098,9 @@ void FS_WriteFile( const char *qpath, const void *buffer, int size ) {
 		return;
 	}
 
-	FS_Write( buffer, size, f );
+	if ( FS_Write( buffer, size, f ) != size ) {
+		Com_Printf( S_COLOR_YELLOW "WARNING: %s was not written completely\n", qpath );
+	}
 
 	FS_FCloseFile( f );
 }

@@ -913,6 +913,8 @@ qboolean R_inPVS( const vec3_t p1, const vec3_t p2, byte *mask ) {
 	mask = (byte *) ri.CM_ClusterPVS (leaf->cluster);
 
 	leaf = R_PointInLeaf(p2); 
+	if ( leaf->cluster < 0 )
+		return qfalse;	// in solid: no bit in the mask
 	if ( !(mask[leaf->cluster>>3] & (1<<(leaf->cluster&7))) )
 		return qfalse;
 

@@ -2926,6 +2926,9 @@ static void RB_SurfaceSprites( srfSprites_t *surf )
 			autoGrass[2] = numInstances == 3 ? 6.0f : 7.0f;
 
 		shaderProgram_t *program = programGroup + shaderFlags;
+		// the block mask is known only once a lazy permutation is built
+		if (!GLSL_EnsureProgram(program))
+			continue;
 		assert(program->uniformBlocks & (1 << UNIFORM_BLOCK_SURFACESPRITE));
 
 		UniformDataWriter uniformDataWriter;

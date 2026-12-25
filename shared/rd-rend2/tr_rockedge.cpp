@@ -41,7 +41,13 @@ void LoadMaterials()
 	}
 
 	const char *cursor = static_cast<const char *>(data);
+#ifdef REND2_SP
+	// ends with the scope; this runs at every renderer start and the engine
+	// only has room for a few open sessions
+	COM_ParseSession parseSession;
+#else
 	COM_BeginParseSession(path);
+#endif
 	while (cursor)
 	{
 		RockEdgeMaterial material = {};

@@ -3,13 +3,11 @@
 #include "tr_bevel.h"
 #include "tr_bevel_bake.h"
 #include "tr_bevel_cache.h"
+#include "tr_cachefile.h"
 #include <cstdio>
 #include <string>
 #include <new>
 #include <memory>
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 cvar_t *r_bevelNormals;
 cvar_t *r_bevelRadius;
@@ -30,54 +28,14 @@ bool SafeComponent(const char* p) {
 std::string CacheName(const char* map) {
     return SafeComponent(map)?std::string("cache/bevel/")+map+".bnc":std::string();
 }
-std::string NativePath(const std::string& relative) {
-    char home[MAX_OSPATH]={},game[MAX_QPATH]={};
-    ri.Cvar_VariableStringBuffer("fs_homepath",home,sizeof(home));
-    ri.Cvar_VariableStringBuffer("fs_game",game,sizeof(game));
-    if(!*game) Q_strncpyz(game,"base",sizeof(game));
-    if(!*home||!SafeComponent(game)||relative.empty()) return {};
-    return std::string(home)+"/"+game+"/"+relative;
-}
-#ifdef _WIN32
-std::wstring Wide(const std::string& p) {
-    int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,p.c_str(),-1,nullptr,0);
-    if(!n) return {};
-    std::wstring s(size_t(n),L'\0');
-    MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,p.c_str(),-1,&s[0],n);
-    return s;
-}
-#endif
-FILE* Open(const std::string& p,const char* mode) {
-    if(p.empty()) return nullptr;
-#ifdef _WIN32
-    return _wfopen(Wide(p).c_str(),mode[0]=='r'?L"rb":L"wb");
-#else
-    return std::fopen(p.c_str(),mode);
-#endif
-}
-bool Remove(const std::string& p) {
-    if(p.empty()) return false;
-#ifdef _WIN32
-    return _wremove(Wide(p).c_str())==0;
-#else
-    return std::remove(p.c_str())==0;
-#endif
-}
-bool Replace(const std::string& from,const std::string& to) {
-#ifdef _WIN32
-    return MoveFileExW(Wide(from).c_str(),Wide(to).c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0;
-#else
-    return std::rename(from.c_str(),to.c_str())==0;
-#endif
-}
 // Fixed little-endian fields, exact expected length, bounded allocation and a
 // payload checksum. Never trust page dimensions or counts supplied by the disk.
 bool ReadCache(uint64_t key,std::vector<Page>& pages) {
-    std::unique_ptr<FILE,decltype(&std::fclose)> f(Open(NativePath(cacheName),"rb"),&std::fclose);
+    std::unique_ptr<FILE,decltype(&std::fclose)> f(R_CacheOpenRead(R_CacheNativePath(cacheName)),&std::fclose);
     return f&&ReadCacheFile(f.get(),key,pages);
 }
 void WriteCache(uint64_t key,const std::vector<Page>& pages) {
-    if(cacheName.empty()||NativePath(cacheName).empty()) return;
+    if(cacheName.empty()||R_CacheNativePath(cacheName).empty()) return;
     // The VFS makes directories and selects the active mod's writable home.
     // Only publish a complete temporary file; failed writes keep the old cache.
     std::string temp=cacheName+".tmp";
@@ -85,8 +43,8 @@ void WriteCache(uint64_t key,const std::vector<Page>& pages) {
     if(!f){ri.Printf(PRINT_WARNING,"bevel: cannot write %s\n",temp.c_str());return;}
     bool ok=WriteCacheFile([&](const void* p,size_t n){return ri.FS_Write(p,int(n),f)==int(n);},key,pages);
     ri.FS_FCloseFile(f);
-    if(ok) ok=Replace(NativePath(temp),NativePath(cacheName));
-    if(!ok){Remove(NativePath(temp));ri.Printf(PRINT_WARNING,"bevel: cache write failed\n");}
+    if(ok) ok=R_CacheReplace(R_CacheNativePath(temp),R_CacheNativePath(cacheName));
+    if(!ok){R_CacheRemove(R_CacheNativePath(temp));ri.Printf(PRINT_WARNING,"bevel: cache write failed\n");}
 }
 
 V3 Vec(const vec3_t v){return {v[0],v[1],v[2]};}
@@ -205,7 +163,7 @@ void R_BevelCacheDelete_f() {
     if(ri.Cmd_Argc()>2){ri.Printf(PRINT_ALL,"usage: r_bevelCacheDelete [map basename]\n");return;}
     std::string name=ri.Cmd_Argc()==2?CacheName(ri.Cmd_Argv(1)):cacheName;
     if(name.empty()){ri.Printf(PRINT_ALL,"bevel: load a map or supply a plain map basename\n");return;}
-    bool removed=Remove(NativePath(name));Remove(NativePath(name+".tmp"));
+    bool removed=R_CacheRemove(R_CacheNativePath(name));R_CacheRemove(R_CacheNativePath(name+".tmp"));
     ri.Printf(PRINT_ALL,"bevel: %s %s (loaded GPU atlas stays until map reload)\n",removed?"deleted":"could not delete / absent",name.c_str());
 }
 void RB_BevelBind(const shaderStage_t* stage,UniformDataWriter& uniforms,SamplerBindingsWriter& samplers) {

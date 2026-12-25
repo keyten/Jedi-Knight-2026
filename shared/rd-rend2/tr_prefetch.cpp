@@ -284,10 +284,15 @@ void PngDecode(PrefetchEntry &e) {
 void DecodeJob(void *user) {
 	PrefetchEntry *e = (PrefetchEntry *)user;
 	const auto start = PrefetchClock::now();
-	if (e->format == PREFETCH_JPG)
-		JpegDecode(*e);
-	else
-		PngDecode(*e);
+	try {
+		if (e->format == PREFETCH_JPG)
+			JpegDecode(*e);
+		else
+			PngDecode(*e);
+	}
+	catch (const std::exception &) {
+		e->ok = false;	// out of memory: the normal loader reads the file again
+	}
 	e->decodeUs = ElapsedUs(start);
 }
 

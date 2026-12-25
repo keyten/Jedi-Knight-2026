@@ -51,4 +51,5 @@ and returns how many got a binary. The others, and every job when the helper
 is missing or runs on another driver, are left for this process to compile.
 idle runs on this thread while it waits (splash screen).
 */
-int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void (*idle)( void ) );
+int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void (*idle)( void ),
+	void (*linked)( glslHelperJob_t& job ) );

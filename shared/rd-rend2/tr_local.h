@@ -5774,6 +5774,7 @@ void R_AddDrawSurf( surfaceType_t *surface, int entityNum, shader_t *shader,
 qboolean R_IsStaticSunShadowCaster(surfaceType_t *surface, int entityNum,
 	const shader_t *shader, foliageResult_t foliage, uint32_t waterKey);
 void R_InvalidateSunShadowCache(void);
+void R_NewSunShadowCasterGeneration(void);
 void R_ResetSunShadowDynamicWorld(void);
 void R_SunShadowDiskTilePath(char *path, size_t pathSize, uint64_t layoutKey,
 	int pageX, int pageY);
@@ -5939,6 +5940,9 @@ void	R_PrefetchReport( void );
 //
 // tr_jobs.cpp: worker threads for data-parallel load-time kernels
 //
+// replaces a generated file in one step (tr_cachefile.cpp)
+bool	R_WriteFileAtomic( const char *qpath, const void *data, int size );
+
 typedef void (*R_ParallelForFn)( void *user, int begin, int end );
 void	R_ParallelFor( int count, int grain, R_ParallelForFn fn, void *user );
 void	R_JobsShutdown( void );

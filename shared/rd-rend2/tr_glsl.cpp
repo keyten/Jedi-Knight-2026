@@ -1939,7 +1939,8 @@ static void GLSL_CacheWrite( void )
 				(const uint8_t *)(it.second.locations.data() + it.second.locations.size()));
 		}
 
-		ri.FS_WriteFile(GLSL_CACHE_FILE, file.data(), (int)file.size());
+		// parallel game instances read and write the same file
+		R_WriteFileAtomic(GLSL_CACHE_FILE, file.data(), (int)file.size());
 		s_glslCache.fileSize = file.size();
 		s_glslCache.dirty = false;
 	}
@@ -3508,8 +3509,13 @@ static const GPUProgramDesc *LoadProgramSource(
 			}
 		}
 		auto *variant = ojkAlloc<GPUProgramDesc>(allocator);
-		variant->numShaders = result->numShaders;
-		variant->shaders = ojkAllocArray<GPUShaderDesc>(allocator, result->numShaders);
+		if (variant)
+		{
+			variant->numShaders = result->numShaders;
+			variant->shaders = ojkAllocArray<GPUShaderDesc>(allocator, result->numShaders);
+		}
+		if (!variant || !variant->shaders)
+			ri.Error(ERR_DROP, "LightScene shader scratch exhausted");
 		for (size_t i = 0; i < result->numShaders; ++i)
 		{
 			auto &stage = variant->shaders[i];
@@ -4486,11 +4492,16 @@ static const GPUShaderDesc *GLSL_CombineLibraries(
 	const char *lineDirective = va("\n#line %d 2\n", b->firstLineNumber - 1);
 	const size_t size = strlen(a->source) + strlen(lineDirective) + strlen(b->source) + 1;
 	char *source = ojkAllocArray<char>(allocator, size);
+	GPUShaderDesc *combined = ojkAlloc<GPUShaderDesc>(allocator);
+	if ( !source || !combined )
+	{
+		ri.Error(ERR_DROP, "GLSL_CombineLibraries: shader scratch memory exhausted");
+		return nullptr;
+	}
 	Q_strncpyz(source, a->source, size);
 	Q_strcat(source, size, lineDirective);
 	Q_strcat(source, size, b->source);
 
-	GPUShaderDesc *combined = ojkAlloc<GPUShaderDesc>(allocator);
 	combined->type = a->type;
 	combined->source = source;
 	combined->firstLineNumber = a->firstLineNumber;
@@ -7272,6 +7283,38 @@ static void GLSL_LazyCollectKeys( ShaderProgramBuilder& builder, Allocator& allo
 		GLSL_LazyFamily(f).load(builder, allocator, keys);
 }
 
+// The programs linked so far go to the file while a level is still being
+// prepared: a run closed or crashed after minutes of linking goes on from
+// there the next time. Every entry stays in memory, Build needs them.
+static const int GLSL_CHECKPOINT_MSEC = 30000;
+static int s_glslCheckpoint;
+
+static void GLSL_CacheCheckpoint( void )
+{
+	if ( !s_glslCache.enabled || !s_glslCache.dirty || ri.Milliseconds() - s_glslCheckpoint < GLSL_CHECKPOINT_MSEC )
+		return;
+	GLSL_CacheReadFile(true);
+	GLSL_CacheWrite();
+	s_glslCheckpoint = ri.Milliseconds();
+}
+
+static void GLSL_HelperLinked( glslHelperJob_t& job )
+{
+	glslCacheEntry_t& entry = s_glslCache.enabled ? s_glslCache.entries[job.key] : s_glslPrebuilt[job.key];
+	entry.format = job.format;
+	entry.lastUsed = s_glslCache.generation;
+	entry.data.swap(job.binary);
+	entry.uniformTable = 0;
+	entry.locations.clear();
+	entry.fromHelper = true;
+	if ( s_glslCache.enabled )
+	{
+		s_glslCache.stored++;
+		s_glslCache.dirty = true;
+	}
+	GLSL_CacheCheckpoint();
+}
+
 /*
 Links the collected s_glslHelperJobs in rend2_glslc processes
 (tr_glslhelper.cpp) and makes their binaries cache entries, which Build then
@@ -7284,24 +7327,8 @@ static void GLSL_RunHelpers( void )
 		int processes = r_shaderCompileProcesses->integer;
 		if ( processes < 0 )
 			processes = Com_Clampi(1, 8, (int)std::thread::hardware_concurrency() / 2);
-		GLSL_HelperCompile(s_glslHelperJobs, processes, GLSL_PresentStartupIfDue);
-		for ( glslHelperJob_t& job : s_glslHelperJobs )
-		{
-			if ( !job.done )
-				continue;
-			glslCacheEntry_t& entry = s_glslCache.enabled ? s_glslCache.entries[job.key] : s_glslPrebuilt[job.key];
-			entry.format = job.format;
-			entry.lastUsed = s_glslCache.generation;
-			entry.data.swap(job.binary);
-			entry.uniformTable = 0;
-			entry.locations.clear();
-			entry.fromHelper = true;
-			if ( s_glslCache.enabled )
-			{
-				s_glslCache.stored++;
-				s_glslCache.dirty = true;
-			}
-		}
+		s_glslCheckpoint = ri.Milliseconds();
+		GLSL_HelperCompile(s_glslHelperJobs, processes, GLSL_PresentStartupIfDue, GLSL_HelperLinked);
 	}
 	std::vector<glslHelperJob_t>().swap(s_glslHelperJobs);
 }
@@ -7353,16 +7380,25 @@ static int GLSL_BuildLazy( int family, const uint8_t *wanted, bool batchPrepared
 
 static std::unordered_map<shaderProgram_t *, shaderProgram_t> s_drawVariants[GLSLV_COUNT];
 static std::vector<uint8_t> s_levelGeometryVariants;
+static size_t s_numLevelGeometryShaders;	// shaders the level preparation has seen
+static std::vector<uint8_t> s_lateGeometryChecked;	// per later shader, variant bits
+
+static bool GLSL_LateGeometryVariantReady(const shader_t *shader, glslVariant_t variant);
 
 bool GLSL_LevelGeometryVariantReady(const shader_t *shader, glslVariant_t variant)
 {
-	return shader && (size_t)shader->index < s_levelGeometryVariants.size() &&
-		(s_levelGeometryVariants[shader->index] & (1u << variant));
+	if (!shader)
+		return false;
+	if ((size_t)shader->index >= s_numLevelGeometryShaders)
+		return GLSL_LateGeometryVariantReady(shader, variant);
+	return (s_levelGeometryVariants[shader->index] & (1u << variant)) != 0;
 }
 
 void GLSL_ClearDrawVariants()
 {
 	s_levelGeometryVariants.clear();
+	s_lateGeometryChecked.clear();
+	s_numLevelGeometryShaders = 0;
 	for (int i = 0; i < GLSLV_COUNT; ++i)
 	{
 		auto& variants = s_drawVariants[i];
@@ -7704,6 +7740,45 @@ static void GLSL_WantLevelStage(LevelShaderPrograms& wanted, const shader_t& sha
 	}
 }
 
+// Programs one material needs in the variant; false: the variant is not for it.
+static bool GLSL_WantGeometryMaterial(LevelShaderPrograms& material, const shader_t *shader, glslVariant_t variant)
+{
+	const bool relief = variant != GLSLV_PHONG;
+	if (relief ? !shader->voronoiRelief :
+		shader->lightmapIndex[0] >= 0 || shader->isSky || shader->numDeforms)
+		return false;
+	const bool geometry = variant != GLSLV_STONE_SURFACE;
+	const LevelShaderAnimation animation = relief ? LEVEL_STATIC : LEVEL_SKELETAL;
+	for (auto& programs : material)
+		std::fill(programs.begin(), programs.end(), 0);
+
+	for (const shaderStage_t *stage : shader->stages)
+	{
+		if (!stage || !stage->active)
+			continue;
+		if (geometry)
+			GLSL_WantLevelStage(material, *shader, *stage, animation);
+		if (stage->glslShaderGroup != tr.lightallShader)
+			continue;
+		const int index = R_UseParallaxMapping() ? stage->glslShaderIndex :
+			stage->glslShaderIndex & ~LIGHTDEF_USE_PARALLAXMAP;
+		const int anim = relief ? 0 : LIGHTDEF_USE_SKELETAL_ANIMATION;
+		const int color = r_lightmap->integer && (index & LIGHTDEF_USE_LIGHTMAP) &&
+			!(index & LIGHTDEF_USE_LIGHT_VERTEX) ? LIGHTDEF_USE_LIGHTMAP : index | anim;
+		GLSL_WantLevelProgram(material, LAZY_LIGHTALL, color);
+		if (geometry)
+		{
+			int depth = anim;
+			if (stage->bundle[0].tcGen != TCGEN_TEXTURE || stage->bundle[0].numTexMods)
+				depth |= LIGHTDEF_USE_TCGEN_AND_TCMOD;
+			if ((index & LIGHTDEF_USE_PARALLAXMAP) && (index & LIGHTDEF_LIGHTTYPE_MASK))
+				depth |= LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_LIGHT_VERTEX;
+			GLSL_WantLevelProgram(material, LAZY_LIGHTALL, depth);
+		}
+	}
+	return true;
+}
+
 // Only use tessellation when depth, fog and color can all use its geometry.
 static void GLSL_PrewarmGeometryVariants(glslVariant_t variant, Allocator *prepareAllocator = nullptr)
 {
@@ -7726,39 +7801,9 @@ static void GLSL_PrewarmGeometryVariants(glslVariant_t variant, Allocator *prepa
 	for (int s = 0; s < tr.numShaders; ++s)
 	{
 		const shader_t *shader = tr.shaders[s];
-		const bool relief = variant != GLSLV_PHONG;
-		if (relief ? !shader->voronoiRelief :
-			shader->lightmapIndex[0] >= 0 || shader->isSky || shader->numDeforms)
-			continue;
 		const bool geometry = variant != GLSLV_STONE_SURFACE;
-		const LevelShaderAnimation animation = relief ? LEVEL_STATIC : LEVEL_SKELETAL;
-		for (auto& programs : material)
-			std::fill(programs.begin(), programs.end(), 0);
-
-		for (const shaderStage_t *stage : shader->stages)
-		{
-			if (!stage || !stage->active)
-				continue;
-			if (geometry)
-				GLSL_WantLevelStage(material, *shader, *stage, animation);
-			if (stage->glslShaderGroup != tr.lightallShader)
-				continue;
-			const int index = R_UseParallaxMapping() ? stage->glslShaderIndex :
-				stage->glslShaderIndex & ~LIGHTDEF_USE_PARALLAXMAP;
-			const int anim = relief ? 0 : LIGHTDEF_USE_SKELETAL_ANIMATION;
-			const int color = r_lightmap->integer && (index & LIGHTDEF_USE_LIGHTMAP) &&
-				!(index & LIGHTDEF_USE_LIGHT_VERTEX) ? LIGHTDEF_USE_LIGHTMAP : index | anim;
-			GLSL_WantLevelProgram(material, LAZY_LIGHTALL, color);
-			if (geometry)
-			{
-				int depth = anim;
-				if (stage->bundle[0].tcGen != TCGEN_TEXTURE || stage->bundle[0].numTexMods)
-					depth |= LIGHTDEF_USE_TCGEN_AND_TCMOD;
-				if ((index & LIGHTDEF_USE_PARALLAXMAP) && (index & LIGHTDEF_LIGHTTYPE_MASK))
-					depth |= LIGHTDEF_USE_PARALLAXMAP | LIGHTDEF_USE_LIGHT_VERTEX;
-				GLSL_WantLevelProgram(material, LAZY_LIGHTALL, depth);
-			}
-		}
+		if (!GLSL_WantGeometryMaterial(material, shader, variant))
+			continue;
 
 		bool any = false;
 		bool complete = true;
@@ -7781,12 +7826,59 @@ static void GLSL_PrewarmGeometryVariants(glslVariant_t variant, Allocator *prepa
 					}
 				}
 				else if (GLSL_GetDrawVariant(base, variant) == base)
+				{
 					complete = false;
+					ri.Printf(PRINT_DEVELOPER, "GLSL: %s: no geometry variant %d of %s program %d (%s)\n", shader->name,
+						(int)variant, family.name, i, base->program ? base->name : "not built");
+				}
 			}
 		}
 		if (!prepare && any && complete && geometry)
 			s_levelGeometryVariants[shader->index] |= 1u << variant;
 	}
+}
+
+// A material registered after the level was prepared (the player's model comes
+// with the spawn). Checked once: it uses the variant when other materials have
+// already prepared every program it needs, nothing is built during the game.
+static bool GLSL_LateGeometryVariantReady(const shader_t *shader, glslVariant_t variant)
+{
+	const uint8_t bit = 1u << variant;
+	const size_t index = shader->index;
+	if (s_levelGeometryVariants.size() <= index)
+		s_levelGeometryVariants.resize(index + 1);
+	if (s_lateGeometryChecked.size() <= index)
+		s_lateGeometryChecked.resize(index + 1);
+	if (s_lateGeometryChecked[index] & bit)
+		return (s_levelGeometryVariants[index] & bit) != 0;
+	s_lateGeometryChecked[index] |= bit;
+
+	LevelShaderPrograms material;
+	for (int f = 0; f < LAZY_SPRITES; ++f)
+		material[f].resize(GLSL_LazyFamily(f).count);
+	if (!GLSL_WantGeometryMaterial(material, shader, variant))
+		return false;
+	bool any = false;
+	for (int f = LAZY_LIGHTALL; f < LAZY_SPRITES; ++f)
+	{
+		const lazyFamily_t& family = GLSL_LazyFamily(f);
+		for (int i = 0; i < family.count; ++i)
+		{
+			if (!material[f][i])
+				continue;
+			any = true;
+			const shaderProgram_t *prepared = family.programs[i].variants[variant];
+			if (!prepared || !prepared->program)
+			{
+				ri.Printf(PRINT_DEVELOPER, "GLSL: %s came late: geometry variant %d of %s program %d is not prepared\n",
+					shader->name, (int)variant, family.name, i);
+				return false;
+			}
+		}
+	}
+	if (any)
+		s_levelGeometryVariants[index] |= bit;
+	return any;
 }
 
 void GLSL_PrewarmCubemapPrograms()
@@ -7833,6 +7925,8 @@ playing, and saves what was built since the last save.
 void GLSL_EndRegistration( void )
 {
 	s_levelGeometryVariants.assign(tr.numShaders, 0);
+	s_lateGeometryChecked.clear();
+	s_numLevelGeometryShaders = tr.numShaders;
 	const bool specialize = tr.world && r_lightallSpecialize->integer;
 	const bool phong = tr.world && r_phongTessellation->integer &&
 		r_phongTessMaxCharacters->integer > 0 && R_HasModernFeatures(MODERN_TESSELLATION);

@@ -4402,6 +4402,17 @@ static void R_ShutdownBackEndFrameData()
 	if ( !backEndData )
 		return;
 
+	// screenshots are read back a few frames later: write the ones still waiting,
+	// the command already reported them as written
+	for ( int i = 0; i < MAX_FRAMES; i++ )
+	{
+		if ( backEndData->frames[i].screenshotReadback.pbo > 0 )
+		{
+			R_SaveScreenshot(&backEndData->frames[i].screenshotReadback);
+			qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+		}
+	}
+
 	qglDeleteBuffers(backEndData->numFrameUbos, backEndData->frameUbos);
 	Z_Free(backEndData->frameUbos);
 
@@ -4653,7 +4664,12 @@ void RE_Shutdown( qboolean destroyWindow, qboolean restarting ) {
 			qglUseProgram(0);
 		}
 		else
+		{
+			// the driver may finish optimizing new programs before it lets them go
+			const int programStart = ri.Milliseconds();
 			GLSL_ShutdownGPUShaders();
+			R_LoadProfilePrint("GLSL programs deleted", programStart);
+		}
 	}
 
 	if (destroyWindow && restarting && tr.registered)
@@ -4674,7 +4690,9 @@ void RE_Shutdown( qboolean destroyWindow, qboolean restarting ) {
 
 	// shut down platform specific OpenGL stuff
 	if ( destroyWindow ) {
+		const int windowStart = ri.Milliseconds();
 		ri.WIN_Shutdown();
+		R_LoadProfilePrint("GL context and window closed", windowStart);
 	}
 
 	tr.registered = qfalse;

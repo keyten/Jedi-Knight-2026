@@ -2475,7 +2475,12 @@ static	void R_LoadSurfaces( world_t *worldData, lump_t *surfs, lump_t *verts, lu
 		{
 			//ri.Printf(PRINT_ALL, "Found!\n");
 			if ((unsigned)size != sizeof(float) * 3 * verts->filelen / sizeof(*dv))
-				ri.Error(ERR_DROP, "Bad size for %s (%i, expected %i)!", filename, size, (int)((sizeof(float)) * 3 * verts->filelen / sizeof(*dv)));
+			{
+				// a sidecar of another build of the map: use the colors in the BSP
+				ri.Printf(PRINT_WARNING, "Ignoring %s: bad size (%i, expected %i)\n", filename, size, (int)((sizeof(float)) * 3 * verts->filelen / sizeof(*dv)));
+				ri.FS_FreeFile(hdrVertColors);
+				hdrVertColors = NULL;
+			}
 		}
 		observations.VertexHdrSource(filename, hdrVertColors, hdrVertColors ? static_cast<size_t>(size) : 0,
 			verts->filelen / sizeof(*dv));
@@ -2490,10 +2495,12 @@ static	void R_LoadSurfaces( world_t *worldData, lump_t *surfs, lump_t *verts, lu
 
 	if (tangentSpace)
 	{
-		assert((size_t)size == (verts->filelen / sizeof(*dv)) * sizeof(float) * 4);
-
 		if ((unsigned)size != sizeof(tangentSpace[0]) * verts->filelen / sizeof(*dv))
-			ri.Error(ERR_DROP, "Bad size for %s (%i, expected %i)!", filename, size, (int)(sizeof(float) * 4 * verts->filelen / sizeof(*dv)));
+		{
+			ri.Printf(PRINT_WARNING, "Ignoring %s: bad size (%i, expected %i)\n", filename, size, (int)(sizeof(float) * 4 * verts->filelen / sizeof(*dv)));
+			ri.FS_FreeFile(tangentSpace);
+			tangentSpace = NULL;
+		}
 	}
 	R_LoadProfilePrint("surfaces alloc/sidecar reads", stageStart);
 	stageStart = ri.Milliseconds();
@@ -2535,6 +2542,12 @@ static	void R_LoadSurfaces( world_t *worldData, lump_t *surfs, lump_t *verts, lu
 		switch ( LittleLong( in->surfaceType ) ) {
 		case MST_PATCH:
 			ParseMesh ( worldData, in, dv, tangentSpace, hdrVertColors, out, authored );
+			if (*out->data == SF_SKIP)
+			{
+				// a nodraw patch only has the shared skip tag, no srfBspSurface_t
+				out->cullinfo.type = CULLINFO_NONE;
+			}
+			else
 			{
 				srfBspSurface_t *surface = (srfBspSurface_t *)out->data;
 
@@ -2958,7 +2971,7 @@ static	void R_LoadFogs( world_t *worldData, lump_t *l, lump_t *brushesLump, lump
 
 			firstSide = LittleLong( brush->firstSide );
 
-				if ( (unsigned)firstSide > (unsigned)sidesCount - 6 ) {
+			if ( firstSide < 0 || firstSide > sidesCount - 6 ) {
 				ri.Error( ERR_DROP, "fog brush sideNumber out of range" );
 			}
 
@@ -3012,7 +3025,8 @@ static	void R_LoadFogs( world_t *worldData, lump_t *l, lump_t *brushesLump, lump
 		sideNum = LittleLong( fogs->visibleSide );
 
 		out->hasSurface = (out->originalBrushNumber == -1) ? qfalse : qtrue;
-		if ( sideNum != -1 ) {
+		// a global fog has no brush, so no side to take the surface from
+		if ( firstSide >= 0 && sideNum >= 0 && sideNum < sidesCount - firstSide ) {
 			planeNum = LittleLong( sides[ firstSide + sideNum ].planeNum );
 			VectorSubtract( vec3_origin, worldData->planes[ planeNum ].normal, out->surface );
 			out->surface[3] = -worldData->planes[ planeNum ].dist;
@@ -3086,9 +3100,15 @@ void R_LoadLightGrid( world_t *worldData, lump_t *l, LightReconBspCapture& obser
 		{
 			if ((unsigned)size != sizeof(float) * 6 * worldData->lightGridBounds[0] * worldData->lightGridBounds[1] * worldData->lightGridBounds[2])
 			{
-				ri.Error(ERR_DROP, "Bad size for %s (%i, expected %i)!", filename, size, (int)(sizeof(float)) * 6 * worldData->lightGridBounds[0] * worldData->lightGridBounds[1] * worldData->lightGridBounds[2]);
+				// a sidecar of another build of the map: use the grid in the BSP
+				ri.Printf(PRINT_WARNING, "Ignoring %s: bad size (%i, expected %i)\n", filename, size, (int)(sizeof(float)) * 6 * worldData->lightGridBounds[0] * worldData->lightGridBounds[1] * worldData->lightGridBounds[2]);
+				ri.FS_FreeFile(hdrLightGrid);
+				hdrLightGrid = NULL;
 			}
+		}
 
+		if (hdrLightGrid)
+		{
 			worldData->hdrLightGrid = (float *)Hunk_Alloc(size, h_low);
 
 			for (i = 0; i < worldData->lightGridBounds[0] * worldData->lightGridBounds[1] * worldData->lightGridBounds[2]; i++)
@@ -3153,7 +3173,9 @@ void R_LoadEntities( world_t *worldData, lump_t *l ) {
 
 	// store for reference by the cgame
 	w->entityString = (char *)Hunk_Alloc( l->filelen + 1, h_low );
-	strcpy( w->entityString, p );
+	Com_Memcpy( w->entityString, p, l->filelen );
+	w->entityString[l->filelen] = '\0';
+	p = w->entityString;	// the lump itself need not be terminated
 	w->entityParsePoint = w->entityString;
 
 #ifdef REND2_SP
@@ -3161,6 +3183,9 @@ void R_LoadEntities( world_t *worldData, lump_t *l ) {
 #endif
 	token = COM_ParseExt( &p, qtrue );
 	if (!*token || *token != '{') {
+#ifdef REND2_SP
+		COM_EndParseSession();
+#endif
 		return;
 	}
 
@@ -3432,13 +3457,19 @@ void R_LoadEnvironmentJson(world_t *world, qboolean cubemaps)
 		return;
 	}
 
-	tr.numCubemaps = JSON_ArrayGetIndex(environmentArrayJson, bufferEnd, NULL, 0);
-	tr.cubemaps = (cubemap_t *)Hunk_Alloc(tr.numCubemaps * sizeof(*tr.cubemaps), h_low);
-
-	for (i = 0; i < tr.numCubemaps; i++)
+	const int numEntries = JSON_ArrayGetIndex(environmentArrayJson, bufferEnd, NULL, 0);
+	tr.numCubemaps = 0;
+	if (numEntries <= 0)
 	{
-		cubemap_t *cubemap = &tr.cubemaps[i];
-		const char *cubemapJson, *keyValueJson, *indexes[3];
+		ri.FS_FreeFile(buffer.v);
+		return;
+	}
+	tr.cubemaps = (cubemap_t *)Hunk_Alloc(numEntries * sizeof(*tr.cubemaps), h_low);
+
+	for (i = 0; i < numEntries; i++)
+	{
+		cubemap_t *cubemap = &tr.cubemaps[tr.numCubemaps];
+		const char *cubemapJson, *keyValueJson, *indexes[3] = {};
 		int j;
 
 		cubemapJson = JSON_ArrayGetValue(environmentArrayJson, bufferEnd, i);
@@ -3448,7 +3479,13 @@ void R_LoadEnvironmentJson(world_t *world, qboolean cubemaps)
 			cubemap->name[0] = '\0';
 
 		keyValueJson = JSON_ObjectGetNamedValue(cubemapJson, bufferEnd, "Position");
-		JSON_ArrayGetIndex(keyValueJson, bufferEnd, indexes, 3);
+		if (!keyValueJson || JSON_ValueGetType(keyValueJson, bufferEnd) != JSONTYPE_ARRAY ||
+			JSON_ArrayGetIndex(keyValueJson, bufferEnd, indexes, 3) < 3)
+		{
+			ri.Printf(PRINT_WARNING, "%s: cubemap %d has no Position, skipped\n", filename, i);
+			continue;
+		}
+		tr.numCubemaps++;
 		for (j = 0; j < 3; j++)
 			cubemap->origin[j] = JSON_ValueGetFloat(indexes[j], bufferEnd);
 
@@ -3532,6 +3569,8 @@ void R_LoadCubemapEntities(const char *cubemapEntityName)
 			numCubemaps++;
 		}
 	}
+	// entities without an origin were counted but not filled in
+	tr.numCubemaps = numCubemaps;
 }
 
 /*
@@ -4060,9 +4099,14 @@ void R_LoadWeatherZones(world_t *worldData, lump_t *brushesLump, lump_t *sidesLu
 		ri.Error(ERR_DROP, "LoadMap: funny lump size in %s", worldData->name);
 	}
 
+	const int sidesCount = sidesLump->filelen / sizeof(*sides);
+	bool warnedMixed = false;
+
 	tr.weatherSystem->weatherBrushType = WEATHER_BRUSHES_NONE;
 
 	for (int i = 0; i < brushesCount; i++, brushes++) {
+		if ((unsigned)brushes->shaderNum >= (unsigned)worldData->numShaders)
+			continue;
 		dshader_t *currentShader = worldData->shaders + brushes->shaderNum;
 		int contents = currentShader->contentFlags;
 		if (!(contents & CONTENTS_INSIDE || contents & CONTENTS_OUTSIDE))
@@ -4074,11 +4118,20 @@ void R_LoadWeatherZones(world_t *worldData, lump_t *brushesLump, lump_t *sidesLu
 
 		if (tr.weatherSystem->weatherBrushType != currentBrushType)
 		{
-			Com_Error(ERR_DROP, "Weather Effect: Both Indoor and Outdoor brushs encountered in map.\n");
-			return;
+			// the first kind decides what the brushes mean
+			if (!warnedMixed)
+				ri.Printf(PRINT_WARNING, "Weather: both inside and outside brushes in %s, using the first kind\n", worldData->name);
+			warnedMixed = true;
+			continue;
 		}
 
 		vec4_t planes[64];
+		if (brushes->numSides <= 0 || brushes->numSides > (int)ARRAY_LEN(planes) ||
+			brushes->firstSide < 0 || brushes->firstSide > sidesCount - brushes->numSides)
+		{
+			ri.Printf(PRINT_WARNING, "Weather: brush %d of %s has %d sides, skipped\n", i, worldData->name, brushes->numSides);
+			continue;
+		}
 		for (int j = 0; j < brushes->numSides; j++)
 		{
 			int currentSideIndex = brushes->firstSide + j;
@@ -5477,6 +5530,20 @@ world_t *R_LoadBSP(const char *name, int *bspIndex, LightScene::Attempt *scene)
 	for (unsigned i = 0; i < sizeof(dheader_t) / 4; ++i)
 	{
 		((int *)header)[i] = LittleLong ( ((int *)header)[i]);
+	}
+
+	// A truncated or damaged file must stop the load, not read past its end.
+	// The size is unknown (0 or less) with an engine that does not report it.
+	if (sourceBytes > 0)
+	{
+		for (const lump_t &l : header->lumps)
+		{
+			if (l.filelen >= 0 && (l.filelen == 0 || (l.fileofs >= 0 && l.fileofs <= sourceBytes - l.filelen)))
+				continue;
+			if (!usingCachedBsp && !scene)
+				ri.FS_FreeFile(buffer.v);
+			ri.Error(ERR_DROP, "R_LoadBSP: %s is truncated or damaged", name);
+		}
 	}
 
 	// load into heap

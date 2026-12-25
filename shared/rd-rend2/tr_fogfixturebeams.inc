@@ -680,7 +680,8 @@ bool FixtureBeamNeedsMedium(const viewParms_t *view, const trRefdef_t *refdef, f
 		(independent && !sceneAttached && !accentAttached && !fixtureStandalone->integer))
 		return false;
 	const auto *library = FixtureBeamLibraryForView(view, refdef);
-	if (!library)
+	// a missing or rejected library has no per source table either
+	if (!library || library->entries.empty())
 		return false;
 	if (independent)
 	{

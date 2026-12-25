@@ -2510,7 +2510,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 #ifdef REND2_SP
 				if (fixtureDecision) fixtureDecision->reason = "no shadow";
 #endif
-				++counts->waitingShadow;
+				if (counts) ++counts->waitingShadow;
 				continue;
 			}
 			const int emitterCube = (dl->areaFlags & LS_LOCAL) ?

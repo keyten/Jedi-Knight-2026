@@ -48,6 +48,7 @@ while no task is queued, and is joined in RE_Shutdown.
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <exception>
 #include <mutex>
 #include <thread>
 #include <vector>
@@ -56,6 +57,7 @@ struct R_Job {
 	void (*fn)( void *user );
 	void *user;
 	bool done;
+	std::exception_ptr error;	// thrown by fn, rethrown by R_JobWait
 };
 
 namespace {
@@ -65,6 +67,7 @@ struct ParallelJob {
 	int count, grain;
 	std::atomic<int> next{ 0 };
 	int active = 0;		// workers inside RunChunks, guarded by the pool mutex
+	std::exception_ptr error;	// first one thrown by fn, guarded by the pool mutex
 };
 
 struct JobPool {
@@ -88,12 +91,25 @@ struct JobPool {
 
 JobPool pool;
 
+// Never throws: an exception (std::bad_alloc) must neither end a worker nor
+// leave R_ParallelFor while workers still use the job on its stack.
 void RunChunks( ParallelJob *job ) {
 	for ( ;; ) {
-		const int begin = job->next.fetch_add(job->grain);
+		const int begin = job->next.load();
 		if (begin >= job->count)
 			return;
-		job->fn(job->user, begin, std::min(begin + job->grain, job->count));
+		const int claimed = job->next.fetch_add(job->grain);
+		if (claimed >= job->count)
+			return;
+		try {
+			job->fn(job->user, claimed, std::min(claimed + job->grain, job->count));
+		}
+		catch (...) {
+			std::lock_guard<std::mutex> lock(pool.mutex);
+			if (!job->error)
+				job->error = std::current_exception();
+			job->next.store(job->count);
+		}
 	}
 }
 
@@ -106,7 +122,12 @@ void RunTask( std::unique_lock<std::mutex> &lock ) {
 	R_Job *task = pool.tasks.front();
 	pool.tasks.pop_front();
 	lock.unlock();
-	task->fn(task->user);
+	try {
+		task->fn(task->user);
+	}
+	catch (...) {
+		task->error = std::current_exception();
+	}
 	lock.lock();
 	task->done = true;
 	pool.done.notify_all();
@@ -218,12 +239,20 @@ void R_ParallelFor( int count, int grain, R_ParallelForFn fn, void *user ) {
 	std::unique_lock<std::mutex> lock(pool.mutex);
 	pool.current = nullptr;
 	pool.done.wait(lock, [&] { return job.active == 0; });
+	lock.unlock();
+	if (job.error)
+		std::rethrow_exception(job.error);
 }
 
 R_Job *R_JobSubmit( void (*fn)( void *user ), void *user ) {
-	R_Job *task = new R_Job{ fn, user, false };
+	R_Job *task = new R_Job{ fn, user, false, nullptr };
 	if (pool.workers.empty()) {
-		fn(user);
+		try {
+			fn(user);
+		}
+		catch (...) {
+			task->error = std::current_exception();
+		}
 		task->done = true;
 		++pool.outstanding;
 		return task;
@@ -255,5 +284,8 @@ void R_JobWait( R_Job *task ) {
 	}
 	--pool.outstanding;
 	lock.unlock();
+	const std::exception_ptr error = task->error;
 	delete task;
+	if (error)
+		std::rethrow_exception(error);
 }
