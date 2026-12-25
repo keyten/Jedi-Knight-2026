@@ -6106,6 +6106,12 @@ static bool s_volumetricNormalView = false;
 #ifdef REND2_SP
 // First index selects raster or compute, second the bounded liquid loop.
 static shaderProgram_t s_fogFixtureInject[2][2];
+static bool s_fogFixtureDirectionalSource;
+
+bool GLSL_FogFixtureDirectionalSupported()
+{
+	return s_fogFixtureDirectionalSource;
+}
 static shaderProgram_t s_fogShaftInject[2];
 
 shaderProgram_t *GLSL_FogShaftInject(bool bounded)
@@ -6314,8 +6320,13 @@ static int GLSL_LoadGPUProgramVolumetric(
 	}
 	// Older custom injection shaders cannot decode fixture records.
 	bool fixtureSource = false;
+	s_fogFixtureDirectionalSource = false;
 	for (size_t i = 0; i < injectDesc->numShaders; ++i)
-		fixtureSource |= strstr(injectDesc->shaders[i].source, "USE_FIXTURE_BEAMS") != nullptr;
+	{
+		const char *source = injectDesc->shaders[i].source;
+		fixtureSource |= strstr(source, "USE_FIXTURE_BEAMS") != nullptr;
+		s_fogFixtureDirectionalSource |= strstr(source, "FixtureDirectionalScatter") != nullptr;
+	}
 	if (R_LocalSceneRequested() && fixtureSource)
 	{
 		const bool bounded = liquidLibrary && s_volumetricNormalView;

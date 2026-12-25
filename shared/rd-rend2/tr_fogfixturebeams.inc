@@ -1,4 +1,6 @@
 #ifdef REND2_SP
+bool GLSL_FogFixtureDirectionalSupported();
+
 namespace {
 constexpr int FixtureBeamLimit = 8;
 constexpr int FixtureLegacyBytes = 128 * 1024;
@@ -6,17 +8,29 @@ constexpr int FixtureExtendedBytes = 2 * 1024 * 1024;
 constexpr int FixtureLegacyEntries = 256;
 constexpr int FixtureExtendedEntries = 4096;
 constexpr int FixtureBeamTexels = 2;
+constexpr int FixtureDirectionalTexels = 2;
+constexpr double FixtureMaxDensity = 0.0001;
+constexpr int FixtureDirectionalTag = 4;
+
+enum FixtureContribution { FixtureScatter = 1, FixtureDust = 2, FixtureDirectional = 4, FixtureHalo = 8 };
 constexpr int FixtureDustBoundsTexels = 2;
 constexpr float FixtureBeamTag = -16384.f;
 
 enum FixtureBeamShape { FixturePanel, FixtureCurtain, FixtureSpot, FixtureTube, FixtureShapeCount };
+
+struct FixtureDirectionalProfile
+{
+	float halfWidth, halfHeight, spreadU, spreadV, start, fadeStart, intensity, halo;
+	bool lens;
+};
 
 struct FixtureBeam
 {
 	int source, surface;
 	int report = -1, surfaceGroup = -1;
 	bool model = false;
-	float rectangleRadius;
+	float rectangleRadius, directionalRadius;
+	FixtureDirectionalProfile directional;
 	FixtureBeamShape shape;
 	float start, reach, strength, edge, spread, density;
 	bool approved;
@@ -46,8 +60,8 @@ struct FixtureBeams
 	std::vector<int> bySource;
 	std::vector<FixtureBeamReport> reports;
 	FixtureBeamMediumBounds modelMedium[2];
-	// Origin, shape, approval, then strength/both/density contribution counts.
-	int eligible[2][FixtureShapeCount][2][3]{};
+	// Origin, shape, approval, then contribution mask.
+	int eligible[2][FixtureShapeCount][2][16]{};
 	int version = 0;
 	bool bspBindings = false, modelApertures = false, compactBulbs = false;
 	const char *status = "not loaded";
@@ -75,6 +89,7 @@ struct FixtureBeamDecision
 
 static cvar_t *fixtureBspBindings, *fixtureModelApertures, *fixtureCompactBulbs;
 static cvar_t *fixtureBeamsMode, *fixtureBeamScale, *fixtureBeamMix;
+static cvar_t *fixtureDirectional, *fixtureHalo;
 static cvar_t *fixtureShape[FixtureShapeCount], *fixtureModels, *fixtureSurfaces;
 static cvar_t *fixtureAttached, *fixtureStandalone, *fixtureMedium, *fixtureBudget;
 static FixtureBeams fixtureBeams;
@@ -89,7 +104,7 @@ static std::vector<FixtureBeamCandidate> fixtureRanked;
 static struct
 {
 	FixtureBeamCandidate candidates[FixtureBeamLimit];
-	int count, matched, shadowRejected, outside, duplicates, uploaded, dust, dustBounds, eligible;
+	int count, matched, shadowRejected, outside, duplicates, uploaded, dust, directional, localBounds, eligible;
 	int budget, noChannel, merged, local, limit;
 	bool mix, ambient;
 	unsigned history;
@@ -131,6 +146,12 @@ void FixtureBeamRegister(cvar_t *(*get)(const char *, const char *, int, const c
 	fixtureAttached = toggle("r_vfogFixtureAttached", "Allow fixture shapes on an existing fog light record");
 	fixtureStandalone = toggle("r_vfogFixtureStandalone", "Allow independent fog light records for fixture shapes");
 	fixtureMedium = toggle("r_vfogFixtureMedium", "Allow authored local dust and extinction on fixture shapes");
+	fixtureDirectional = get("r_vfogFixtureDirectional", "0", CVAR_ARCHIVE,
+		"Allow authored directional fixture scattering in independent mix mode");
+	fixtureHalo = get("r_vfogFixtureHalo", "0", CVAR_ARCHIVE,
+		"Allow authored fixture aperture halos in independent mix mode");
+	R_CvarRange(fixtureDirectional, 0, 1, qtrue);
+	R_CvarRange(fixtureHalo, 0, 1, qtrue);
 	fixtureBudget = get("r_vfogFixtureBudget", "8", CVAR_ARCHIVE, "Maximum number of active fixture shapes");
 	R_CvarRange(fixtureBudget, 0, FixtureBeamLimit, qtrue);
 }
@@ -144,7 +165,7 @@ void FixtureBeamShutdown()
 	fixtureRanked.clear();
 }
 
-bool FixtureBeamNumber(yyjson_val *obj, const char *key, float min, float max, float &out)
+bool FixtureBeamNumber(yyjson_val *obj, const char *key, double min, double max, float &out)
 {
 	const auto *value = yyjson_obj_get(obj, key);
 	if (!yyjson_is_num(value))
@@ -153,6 +174,34 @@ bool FixtureBeamNumber(yyjson_val *obj, const char *key, float min, float max, f
 	if (!(n >= min && n <= max))
 		return false;
 	out = float(n);
+	return true;
+}
+
+bool FixtureBeamReadDirectional(yyjson_val *item, const LightScene::Source &source, FixtureBeam &beam)
+{
+	auto *object = yyjson_obj_get(item, "directional");
+	if (!object)
+		return true;
+	const auto *version = yyjson_obj_get(object, "version");
+	const char *shape = yyjson_get_str(yyjson_obj_get(object, "shape"));
+	if (source.kind != "rect" || !yyjson_is_uint(version) || yyjson_get_uint(version) != 1 ||
+		!shape || (strcmp(shape, "lens") && strcmp(shape, "fan")))
+		return false;
+	auto &d = beam.directional;
+	d.lens = !strcmp(shape, "lens");
+	if (!FixtureBeamNumber(object, "halfWidth", 1.0, source.size[0] * .5, d.halfWidth) ||
+		!FixtureBeamNumber(object, "halfHeight", 1.0, source.size[1] * .5, d.halfHeight) ||
+		!FixtureBeamNumber(object, "spreadU", 0.0, 1.0, d.spreadU) ||
+		!FixtureBeamNumber(object, "spreadV", 0.0, 1.0, d.spreadV) ||
+		!FixtureBeamNumber(object, "startWorld", 0.0, beam.start, d.start) ||
+		!FixtureBeamNumber(object, "fadeStart", 0.1, 0.85, d.fadeStart) ||
+		!FixtureBeamNumber(object, "intensity", 0.0, 1.0, d.intensity) ||
+		!FixtureBeamNumber(object, "halo", 0.0, 1.0, d.halo))
+		return false;
+	const float path = beam.reach - d.start;
+	const float width = Q_max(d.halfWidth + path * d.spreadU, d.halfWidth * 1.5f);
+	const float height = Q_max(d.halfHeight + path * d.spreadV, d.halfHeight * 1.5f);
+	beam.directionalRadius = hypotf(beam.reach * .5f, hypotf(width, height));
 	return true;
 }
 
@@ -634,7 +683,7 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 			!FixtureBeamNumber(item, "strength", 0.f, 3.f, beam.strength) ||
 			!FixtureBeamNumber(item, "edgeWorld", 1.f, 32.f, beam.edge) ||
 			(yyjson_obj_get(item, "spread") && !FixtureBeamNumber(item, "spread", 0.f, 0.5f, beam.spread)) ||
-			(yyjson_obj_get(item, "density") && !FixtureBeamNumber(item, "density", 0.f, .0001f, beam.density)) ||
+			(yyjson_obj_get(item, "density") && !FixtureBeamNumber(item, "density", 0.0, FixtureMaxDensity, beam.density)) ||
 			beam.start + beam.edge >= beam.reach ||
 			(!binding && !bsp && (source.origin.surface != beam.surface || source.origin.shader != family)))
 		{
@@ -708,6 +757,9 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 				BeamBspLens(scene.world, beam.surface + 1, source))
 				continue;
 		}
+		// Unknown or invalid optional profiles fall back to the verified legacy shape.
+		if (format == 2 && !FixtureBeamReadDirectional(item, source, beam))
+			beam.directional = {};
 		// The experimental selection is opt-in per fixture family in the
 		// verified library. A source omitted from it never reaches this path.
 		if (beam.shape == FixturePanel || beam.shape == FixtureCurtain)
@@ -720,12 +772,11 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 			FixtureBeamAddMediumBounds(library, source, beam);
 		library.bySource[beam.source] = int(library.entries.size());
 		library.entries.push_back(beam);
-		const bool active = beam.strength > 0.f;
-		auto &counts = library.eligible[beam.model][beam.shape][!beam.approved];
-		if (active)
-			++counts[0];
-		if (beam.density > 0.f)
-			++counts[active ? 1 : 2];
+		const int mask = (beam.strength > 0.f ? FixtureScatter : 0) |
+			(beam.density > 0.f ? FixtureDust : 0) |
+			(beam.directional.intensity > 0.f ? FixtureDirectional : 0) |
+			(beam.directional.halo > 0.f ? FixtureHalo : 0);
+		++library.eligible[beam.model][beam.shape][!beam.approved][mask];
 	}
 	return true;
 }
@@ -733,6 +784,23 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 bool FixtureBeamIndependent()
 {
 	return R_FogMixActive() && fixtureBeamMix->integer == 2;
+}
+
+bool FixtureBeamHasArt(const FixtureBeam &beam)
+{
+	return ((fixtureDirectional->integer && beam.directional.intensity > 0.f) ||
+		(fixtureHalo->integer && beam.directional.halo > 0.f)) &&
+		FixtureBeamIndependent() && GLSL_FogFixtureDirectionalSupported();
+}
+
+bool FixtureBeamHasLocalScatter(const FixtureBeam &beam)
+{
+	return (fixtureMedium->integer && beam.density > 0.f) || FixtureBeamHasArt(beam);
+}
+
+float FixtureBeamRectangleRadius(const FixtureBeam &beam)
+{
+	return FixtureBeamHasArt(beam) ? Q_max(beam.rectangleRadius, beam.directionalRadius) : beam.rectangleRadius;
 }
 
 const char *FixtureBeamDisabled()
@@ -756,7 +824,7 @@ const char *FixtureBeamFilter(const FixtureBeam &beam)
 	if (!(beam.model ? fixtureModels : fixtureSurfaces)->integer) return "origin disabled";
 	if (!fixtureShape[beam.shape]->integer) return "shape disabled";
 	if (!beam.approved && fixtureBeamsMode->integer != 2) return "not approved";
-	if (!(beam.strength > 0.f || (fixtureMedium->integer && beam.density > 0.f))) return "zero shape";
+	if (!(beam.strength > 0.f || FixtureBeamHasLocalScatter(beam))) return "zero shape";
 	return nullptr;
 }
 
@@ -822,7 +890,7 @@ const char *FixtureBeamViewFilter(const FixtureBeam &beam)
 {
 	if (const char *reason = FixtureBeamFilter(beam))
 		return reason;
-	if (FixtureBeamIndependent() && !fixtureBeamFrame.ambient && !(fixtureMedium->integer && beam.density > 0.f))
+	if (FixtureBeamIndependent() && !fixtureBeamFrame.ambient && !FixtureBeamHasLocalScatter(beam))
 		return "no scattering medium";
 	return nullptr;
 }
@@ -841,7 +909,12 @@ const FixtureBeams *FixtureBeamsForView(const viewParms_t *view, const trRefdef_
 	}
 	fixtureBeamFrame.status = library->status;
 	fixtureBeamFrame.limit = fixtureBudget->integer;
-	const bool dry = FixtureBeamIndependent() && !fixtureBeamFrame.ambient;
+	const bool independent = FixtureBeamIndependent();
+	const bool art = independent && GLSL_FogFixtureDirectionalSupported();
+	const int enabled = ((!independent || fixtureBeamFrame.ambient) ? FixtureScatter : 0) |
+		(fixtureMedium->integer ? FixtureDust : 0) |
+		(art && fixtureDirectional->integer ? FixtureDirectional : 0) |
+		(art && fixtureHalo->integer ? FixtureHalo : 0);
 	for (int model = 0; model < 2; ++model)
 		if ((model ? fixtureModels : fixtureSurfaces)->integer)
 			for (int shape = 0; shape < FixtureShapeCount; ++shape)
@@ -849,10 +922,9 @@ const FixtureBeams *FixtureBeamsForView(const viewParms_t *view, const trRefdef_
 					for (int mode = 0; mode < fixtureBeamsMode->integer; ++mode)
 					{
 						const auto &counts = library->eligible[model][shape][mode];
-						if (!dry)
-							fixtureBeamFrame.eligible += counts[0];
-						if (fixtureMedium->integer)
-							fixtureBeamFrame.eligible += counts[2] + (dry ? counts[1] : 0);
+						for (int mask = 1; mask < 16; ++mask)
+							if (mask & enabled)
+								fixtureBeamFrame.eligible += counts[mask];
 					}
 	if (!fixtureBeamFrame.eligible && !fixtureBeamFrame.ambient && !library->entries.empty())
 		fixtureBeamFrame.status = "no enabled fixture with local medium";
@@ -861,9 +933,9 @@ const FixtureBeams *FixtureBeamsForView(const viewParms_t *view, const trRefdef_
 
 bool FixtureBeamNeedsMedium(const viewParms_t *view, const trRefdef_t *refdef, float farZ)
 {
-	if (!fixtureMedium->integer)
-		return false;
 	const bool independent = FixtureBeamIndependent();
+	if (!fixtureMedium->integer && !(independent && (fixtureDirectional->integer || fixtureHalo->integer)))
+		return false;
 	const bool sceneAttached = fixtureAttached->integer && R_FogMixGain(FogInputScene) > 0.f;
 	const bool accentAttached = fixtureAttached->integer && R_FogMixGain(FogInputAccent) > 0.f;
 	if ((!independent && R_FogMixActive() && !sceneAttached) ||
@@ -888,12 +960,12 @@ bool FixtureBeamNeedsMedium(const viewParms_t *view, const trRefdef_t *refdef, f
 			if (index < 0)
 				continue;
 			const auto &beam = library->entries[index];
-			if (beam.density <= 0.f || !FixtureBeamEnabled(beam))
+			if (!FixtureBeamHasLocalScatter(beam) || !FixtureBeamEnabled(beam))
 				continue;
 			const float halfReach = beam.reach * .5f;
 			const vec3_t center{light.origin[0] + source->direction.x * halfReach,
 				light.origin[1] + source->direction.y * halfReach, light.origin[2] + source->direction.z * halfReach};
-			const float radius = beam.rectangleRadius;
+			const float radius = FixtureBeamRectangleRadius(beam);
 			if (DistanceSquared(center, view->ori.origin) > (farZ + radius) * (farZ + radius))
 				continue;
 			bool visible = true;
@@ -1014,7 +1086,7 @@ void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *
 		}
 		const float halfReach = beam.reach * .5f;
 		const float radius = beam.shape == FixtureSpot ? light.radius + halfReach :
-			beam.shape == FixtureTube ? beam.reach + light.halfWidth : beam.rectangleRadius;
+			beam.shape == FixtureTube ? beam.reach + light.halfWidth : FixtureBeamRectangleRadius(beam);
 		const vec3_t center = {light.origin[0] + source->direction.x * beam.reach * .5f,
 			light.origin[1] + source->direction.y * beam.reach * .5f,
 			light.origin[2] + source->direction.z * beam.reach * .5f};
@@ -1172,7 +1244,7 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 		if (accentGpu >= 0)
 		{
 			decision = {"accent without shape", owner, accentGpu};
-			if (beam.strength <= 0.f && !(independent && fixtureMedium->integer && beam.density > 0.f))
+			if (beam.strength <= 0.f && !(independent && FixtureBeamHasLocalScatter(beam)))
 				continue;
 			const float *record = data[accentGpu * FROXEL_LIGHT_TEXELS];
 			const int shadow = int(record[7]) - 32768 * (FogInputAccent + 1);
@@ -1200,7 +1272,7 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 			continue;
 		}
 		if (!(luminance > 0.f) || (!(beam.strength > 0.f) &&
-			!(independent && fixtureMedium->integer && beam.density > 0.f)))
+			!(independent && FixtureBeamHasLocalScatter(beam))))
 			continue;
 		FixtureBeamConsider(fixtures, source, light, refdef, view, true, light.areaShadowSlot,
 			luminance * light.localFogScale, -1, &light);
@@ -1237,11 +1309,34 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 			dlight_t bounds = light;
 			VectorCopy(choice.center, bounds.origin);
 			bounds.radius = choice.radius;
+			const bool art = FixtureBeamHasArt(*choice.beam);
+			if (art)
+			{
+				// This sphere is centered in the beam, not at the aperture.
+				// Rectangle cluster culling would move the one-sided plane to the
+				// sphere center and drop the near half of the authored shape.
+				bounds.areaType = DLIGHT_POINT;
+			}
 			if (!R_VolumetricLightRange(view, projection, &bounds, qfalse, tileSize, tilesX, tilesY, &ranges[numLights]))
 			{
 				decision.reason = "outside froxel bounds";
 				++fixtureBeamFrame.outside;
 				continue;
+			}
+			if (art)
+			{
+				auto &plane = ranges[numLights].frontPlane;
+				vec3_t normal, eye;
+				CrossProduct(light.areaRight, light.areaUp, normal);
+				const float *mv = view->world.modelViewMatrix;
+				for (int axis = 0; axis < 3; ++axis)
+				{
+					plane[axis] = mv[axis] * normal[0] + mv[4 + axis] * normal[1] + mv[8 + axis] * normal[2];
+					eye[axis] = mv[axis] * light.origin[0] + mv[4 + axis] * light.origin[1] +
+						mv[8 + axis] * light.origin[2] + mv[12 + axis];
+				}
+				if (VectorNormalize(plane) > 0.0f)
+					plane[3] = DotProduct(plane, eye);
 			}
 			float shadowFar = light.radius + light.areaHalfDiagonal;
 			const int cube = emitterAtlas ? R_EmitterShadowCube(refdef, &light, &shadowFar) : -1;
@@ -1301,17 +1396,30 @@ int FixtureBeamPack(vec4_t *data, int offset, const FixtureBeams *fixtures,
 		const bool dustAllowed = fixtureMedium->integer &&
 			(FixtureBeamIndependent() || !fixtureBeamFrame.mix || (!accentRecord && !candidate.localLight));
 		const float density = dustAllowed ? Q_min(.0001f, beam.density * fixtureBeamScale->value * candidate.fade) : 0.f;
-		if (!(strength > 0.f || density > 0.f))
+		const bool art = FixtureBeamHasArt(beam);
+		if (!(strength > 0.f || density > 0.f || art))
 		{
 			if (report)
 				report->gpu = "zero contribution";
 			continue;
 		}
-		VectorSet4(data[offset], tag, float(beam.shape), beam.start, candidate.localLight ? -beam.reach : beam.reach);
+		const auto &d = beam.directional;
+		const int shape = int(beam.shape) + (art ? FixtureDirectionalTag + (d.lens ? 2 : 0) : 0);
+		VectorSet4(data[offset], tag, float(shape), beam.start, candidate.localLight ? -beam.reach : beam.reach);
 		VectorSet4(data[offset + 1], beam.edge, beam.spread, strength, density);
-		if (density > 0.f)
+		if (art)
 		{
-			++fixtureBeamFrame.dust;
+			const float scale = Q_min(1.f, fixtureBeamScale->value * candidate.fade);
+			VectorSet4(data[offset + 2], d.halfWidth, d.halfHeight, d.spreadU, d.spreadV);
+			VectorSet4(data[offset + 3], d.fadeStart, fixtureDirectional->integer ? d.intensity * scale : 0.f,
+				fixtureHalo->integer ? d.halo * scale : 0.f, d.start);
+			++fixtureBeamFrame.directional;
+			hash ^= (unsigned(beam.source) + 1u) *
+				((fixtureDirectional->integer ? 3266489917u : 0u) ^ (fixtureHalo->integer ? 2246822519u : 0u));
+		}
+		if (density > 0.f || art)
+		{
+			fixtureBeamFrame.dust += density > 0.f;
 			// Empty froxels outside the dust bounds skip the entire light loop.
 			// The near-axis medium is narrower than the scattering aperture.
 			vec3_t mins, maxs;
@@ -1321,11 +1429,17 @@ int FixtureBeamPack(vec4_t *data, int offset, const FixtureBeams *fixtures,
 				vec3_t normal;
 				CrossProduct(record[2], record[3], normal);
 				const float spread = beam.reach * beam.spread * .5f;
-				const float width = record[2][3] * .55f + spread;
-				const float height = record[4][0] * .55f + spread;
+				float width = record[2][3] * .55f + spread;
+				float height = record[4][0] * .55f + spread;
+				if (art)
+				{
+					const float path = beam.reach - d.start;
+					width = Q_max(width, Q_max(d.halfWidth * 1.5f, d.halfWidth + path * d.spreadU));
+					height = Q_max(height, Q_max(d.halfHeight * 1.5f, d.halfHeight + path * d.spreadV));
+				}
 				for (int axis = 0; axis < 3; ++axis)
 				{
-					const float a = normal[axis] * beam.start;
+					const float a = normal[axis] * (art ? d.start : beam.start);
 					const float b = normal[axis] * beam.reach;
 					const float extent = fabsf(record[2][axis]) * width + fabsf(record[3][axis]) * height + .125f;
 					mins[axis] = record[0][axis] + Q_min(a, b) - extent;
@@ -1342,16 +1456,16 @@ int FixtureBeamPack(vec4_t *data, int offset, const FixtureBeams *fixtures,
 			AddPointToBounds(maxs, lo, hi);
 		}
 		tag = FixtureBeamTag - float(offset);
-		offset += FixtureBeamTexels;
+		offset += FixtureBeamTexels + (art ? FixtureDirectionalTexels : 0);
 		++fixtureBeamFrame.uploaded;
 		if (report)
 			report->gpu = "uploaded";
 		const unsigned ownerSalt = candidate.localLight ? 2246822519u : accentRecord ? 3266489917u : 2654435761u;
 		hash ^= unsigned(beam.source + 1) * (fixtureBeamFrame.mix ? ownerSalt : 2654435761u);
 	}
-	if (fixtureBeamFrame.dust)
+	if (fixtureBeamFrame.dust || fixtureBeamFrame.directional)
 	{
-		fixtureBeamFrame.dustBounds = offset;
+		fixtureBeamFrame.localBounds = offset;
 		VectorSet4(data[offset], lo[0], lo[1], lo[2], 0.f);
 		VectorSet4(data[offset + 1], hi[0], hi[1], hi[2], 0.f);
 		offset += FixtureDustBoundsTexels;
@@ -1371,12 +1485,13 @@ void FixtureBeamStatus()
 	const auto *disabled = FixtureBeamDisabled();
 	const bool live = !disabled && FogUploadCurrent() && fixtureBeamFrame.status;
 	ri.Printf(PRINT_ALL, "Fixture beam mode=%d scale=%.3f status=%s eligible=%d matched=%d "
-		"shadowRejected=%d outside=%d duplicates=%d uploaded=%d densityRecords=%d selectionMs=%.6f\n",
+		"shadowRejected=%d outside=%d duplicates=%d uploaded=%d densityRecords=%d selectionMs=%.6f directional=%d\n",
 		fixtureBeamsMode->integer, fixtureBeamScale->value, live ? fixtureBeamFrame.status : disabled ? disabled : "no current fixture view",
 		live ? fixtureBeamFrame.eligible : 0, live ? fixtureBeamFrame.matched : 0,
 		live ? fixtureBeamFrame.shadowRejected : 0, live ? fixtureBeamFrame.outside : 0,
 		live ? fixtureBeamFrame.duplicates : 0, live ? fixtureBeamFrame.uploaded : 0,
-		live ? fixtureBeamFrame.dust : 0, live ? fixtureBeamFrame.msec : 0.0);
+		live ? fixtureBeamFrame.dust : 0, live ? fixtureBeamFrame.msec : 0.0,
+		live ? fixtureBeamFrame.directional : 0);
 	ri.Printf(PRINT_ALL, "Fixture controls requestedMix=%d effectiveMix=%d attached=%d standalone=%d medium=%d limit=%d "
 		"models=%d surfaces=%d panels=%d curtains=%d spots=%d tubes=%d listMs=%.6f\n",
 		fixtureBeamMix->integer, live && fixtureBeamFrame.mix ? fixtureBeamMix->integer : 0,
