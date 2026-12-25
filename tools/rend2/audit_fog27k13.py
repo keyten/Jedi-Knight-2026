@@ -385,14 +385,15 @@ def replay(args, runner):
             return [f"r_vfog{name} {value}" for name, value in dict(controls, **profile).items()]
 
         pose = "fxcam " + " ".join(map(str, runner.POSES[level]))
-        commands = ["developer 1", "r_we outsideshake 0", "fixedtime 100", "exitview", "wait 145",
-                    pose, "exitview", "cam_disable", "lock_disable", "wait 30", pose, "fixedtime 1",
-                    "r_we seed 27027", "r_we freeze", "fx_freeze 2", "d_npcfreeze 1",
-                    "uimenu fixture_pause", "wait 24", "cl_paused", "sv_paused", pose,
+        commands = ["developer 1", "r_we outsideshake 0", "fixedtime 100", "exitview", "wait 210",
+                    pose, "wait 30", "exitview", "cam_disable", "lock_disable", "wait 80",
+                    pose, "wait 30", "fixedtime 1",
                     "r_volumetricFogTemporal 0", "r_volumetricFogHybrid 0", "r_volumetricFogL2 0",
                     "r_vfogAccentLibrary 1", "r_vfogArtDensity 1", "r_vfogArtScatter 1",
                     "r_vfogModelBeamHideOnly 0", "r_vfogModelBeamDust 0.0005",
                     "r_volumetricFogCompare 0", "r_screenshotJpegQuality 96",
+                    "r_we seed 27027", "r_we freeze", "fx_freeze 2", "d_npcfreeze 1",
+                    "cam_disable", "wait 8", "uimenu fixture_pause", "wait 24", "cl_paused", "sv_paused", pose,
                     f"which {PREFIX}{level}.json"]
         if args.case == "perf":
             commands += ["com_maxfps 0", "com_maxfpsUnfocused 0", "com_maxfpsMinimized 0"]
@@ -409,6 +410,8 @@ def replay(args, runner):
                     camera[3] += offset
                     commands += ["fxcam " + " ".join(map(str, camera)), "wait 36",
                                  f"echo K13_TURN {level} {label}", "r_vfogStatus"]
+            commands += ["r_vfogFixtureBeams 0", "wait 16", f"echo K13_OFF {level}",
+                         "r_vfogStatus", "r_vfogLightStats"]
             return commands
         if args.case == "audit" or (args.case == "controls" and level != ARCH):
             return commands + settings(Scene=1, Accent=1) + [
@@ -436,10 +439,6 @@ def replay(args, runner):
                 commands += settings(**profile) + ["fxcam " + " ".join(map(str, pose)), "wait 16",
                                                     f"echo K13_STATUS {level} {name}", "r_vfogStatus",
                                                     f"screenshot {level}-{name}", "wait 5"]
-                if level == ARCH and tag == poses[level] and label in ("full", "forms0"):
-                    captures.append(f"{level}-{name}-density.jpg")
-                    commands += ["r_volumetricFogDebug 1", "wait 12",
-                                 f"screenshot {level}-{name}-density", "wait 5", "r_volumetricFogDebug 0"]
         return commands
 
     opts = SimpleNamespace(main=root, output=out, maps=maps, renderer=args.renderer,
