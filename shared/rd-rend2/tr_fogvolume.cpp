@@ -48,6 +48,7 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.
 // volume leaves no ghost while a static one keeps its full history.
 
 #include "tr_local.h"
+#include "tr_fogmix.h"
 #include "json.h"
 
 #include <algorithm>
@@ -833,7 +834,7 @@ qboolean R_FogVolumesInFrustum( const viewParms_t *view, const trRefdef_t *refde
 #ifdef REND2_SP
 	if (const auto *map = R_ActiveFogAtmosphere())
 	{
-		const bool skipGrouped = map->version >= 2 && !fogReplaceBspBeams->integer;
+		const bool skipGrouped = map->version >= 2 && (!fogReplaceBspBeams->integer || !R_FogLocalLightsEnabled());
 			const bool hasEmissionOrDensity = R_FogArtGain(fogArtDensity) > 0.0f;
 		if (!skipGrouped && hasEmissionOrDensity)
 			for (int i = 0; i < map->shaftGroupCount; ++i)
@@ -975,7 +976,7 @@ int R_FogVolumesBuild( VolumetricFogBlock *block, const viewParms_t *view, const
 	const int groupCount = atmosphere ? atmosphere->shaftGroupCount : 0;
 	const bool streamedShafts = atmosphere && atmosphere->version >= 3;
 	const bool strictReplacement = atmosphere && atmosphere->version >= 2;
-	const bool replacementEnabled = groupCount && fogReplaceBspBeams->integer;
+	const bool replacementEnabled = groupCount && fogReplaceBspBeams->integer && R_FogLocalLightsEnabled();
 	const bool replaceShafts = replacementEnabled &&
 		!view->isPortal && !view->isSkyPortal && !r_volumetricFogDebug->integer &&
 		!r_volumetricFogFreeze->integer &&

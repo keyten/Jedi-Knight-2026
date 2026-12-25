@@ -291,7 +291,7 @@ static qboolean R_LtcShadowSlotNeeded(const trRefdef_t *refdef, int areaId)
 }
 
 static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
-	uint64_t sceneKey, qboolean *build)
+	uint64_t sceneKey, qboolean *build, const char *&status)
 {
 	*build = qfalse;
 	const int slots = R_LtcShadowCacheSlots();
@@ -300,7 +300,11 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 	if (local)
 	{
 		const uint64_t identity = R_LocalShadowIdentity(light->areaId);
-		if (!identity) return -1;
+		if (!identity)
+		{
+			status = "invalid shadow owner";
+			return -1;
+		}
 		const unsigned visibility[] = {unsigned(tr.sunShadowCasterGeneration), unsigned(r_drawworld->integer),
 			unsigned(refdef->rdflags & RDF_ForceSightOn), unsigned(r_ltcStaticShadows->integer)};
 		projectionKey = R_LtcBakeHash(projectionKey, &identity, sizeof(identity));
@@ -319,12 +323,20 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 		s_cache[i].lastUsedFrame = (uint64_t)tr.frameCount;
 		if (s_cache[i].complete)
 			++s_hits;
+		status = s_cache[i].complete ? "resident" : "incomplete shadow";
 		return s_cache[i].complete ? i : -1;
 	}
 	++s_misses;
-	if (s_buildFrame == tr.frameCount ||
-		tr.numCachedViewParms + LTC_SHADOW_LAYERS_PER_LIGHT > MAX_CACHED_VIEW_PARMS)
+	if (s_buildFrame == tr.frameCount)
+	{
+		status = "per-frame shadow build budget";
 		return -1;
+	}
+	if (tr.numCachedViewParms + LTC_SHADOW_LAYERS_PER_LIGHT > MAX_CACHED_VIEW_PARMS)
+	{
+		status = "shadow view budget";
+		return -1;
+	}
 
 	int candidate = -1;
 	uint64_t oldest = UINT64_MAX;
@@ -343,7 +355,10 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 		}
 	}
 	if (candidate < 0)
+	{
+		status = "shadow atlas full";
 		return -1;
+	}
 	if (s_cache[candidate].areaId >= 0)
 		++s_evictions;
 	s_cache[candidate].areaId = light->areaId;
@@ -357,6 +372,7 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 		if (R_LtcLoadBakedDepth(candidate, s_cache[candidate].bakeKey))
 		{
 			++s_bakedHits;
+			status = "resident from disk";
 			return candidate;
 		}
 		// Some cubemap faces have no draw command. Initialize their far depth
@@ -367,6 +383,7 @@ static int R_LtcShadowReserve(const trRefdef_t *refdef, const dlight_t *light,
 	++s_builds;
 	++s_buildsThisFrame;
 	*build = qtrue;
+	status = "building shadow";
 	return candidate;
 }
 
@@ -416,6 +433,35 @@ static void R_LtcShadowAppendCube(const dlight_t *light, const vec3_t origin,
 	}
 }
 
+static float R_LtcBrushDistance(const refEntity_t &ent, const dlight_t &light, const model_t &model)
+{
+	// Inline doors can have a world-space pivot far outside their bounds.
+	vec3_t delta, closest;
+	VectorSubtract(light.origin, ent.origin, delta);
+	VectorCopy(ent.origin, closest);
+	const auto &bounds = model.data.bmodel->bounds;
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		const float d = Com_Clamp(bounds[0][axis], bounds[1][axis], DotProduct(delta, ent.axis[axis]));
+		VectorMA(closest, d, ent.axis[axis], closest);
+	}
+	return DistanceSquared(closest, light.origin);
+}
+
+bool R_LtcLightHasBrushCaster(const trRefdef_t *refdef, const dlight_t &light)
+{
+	for (int i = 0; i < refdef->num_entities; ++i)
+	{
+		const auto &ent = refdef->entities[i].e;
+		if (ent.reType != RT_MODEL || ent.ghoul2)
+			continue;
+		const auto *model = R_GetModelByHandle(ent.hModel);
+		if (model && model->type == MOD_BRUSH && R_LtcBrushDistance(ent, light, *model) < light.radius * light.radius)
+			return true;
+	}
+	return false;
+}
+
 static qboolean R_LtcShadowHasCharacter(const trRefdef_t *refdef, const dlight_t *light,
 	float *score)
 {
@@ -431,18 +477,7 @@ static qboolean R_LtcShadowHasCharacter(const trRefdef_t *refdef, const dlight_t
 			if (!(light->areaFlags & LS_LOCAL)) continue;
 			const model_t *model = R_GetModelByHandle(ent->hModel);
 			if (!model || model->type != MOD_BRUSH) continue;
-			// Inline doors can have a world-space pivot far outside their bounds.
-			vec3_t delta, closest;
-			VectorSubtract(light->origin, ent->origin, delta);
-			VectorCopy(ent->origin, closest);
-			const auto &bounds = model->data.bmodel->bounds;
-			for (int axis = 0; axis < 3; ++axis)
-			{
-				float d = DotProduct(delta, ent->axis[axis]);
-				d = Com_Clamp(bounds[0][axis], bounds[1][axis], d);
-				VectorMA(closest, d, ent->axis[axis], closest);
-			}
-			distanceSq = DistanceSquared(closest, light->origin);
+			distanceSq = R_LtcBrushDistance(*ent, *light, *model);
 		}
 		const float influence = light->radius + 64.0f;
 		if (distanceSq < influence * influence)
@@ -511,11 +546,12 @@ void R_LtcShadowGatherViews(trRefdef_t *refdef)
 				(light->areaFlags & AREALIGHT_DYNAMIC))
 				continue;
 			qboolean build;
+			const char *status = nullptr;
 			const int slot = R_LtcShadowReserve(refdef, light,
-				(light->areaFlags & LS_LOCAL) ? worldKey : legacyKey, &build);
+				(light->areaFlags & LS_LOCAL) ? worldKey : legacyKey, &build, status);
 			light->areaShadowSlot = slot;
 			if (light->areaFlags & LS_LOCAL)
-				R_LocalShadowNote(light->areaId, slot < 0 ? "atlas or build budget" : build ? "building" : "resident");
+				R_LocalShadowNote(light->areaId, status);
 			if (!build)
 				continue;
 			for (int sample = 0; sample < LTC_STATIC_SHADOW_SAMPLES; ++sample)

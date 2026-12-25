@@ -1406,6 +1406,7 @@ vec2 FixtureBeamMedium(int offset, vec4 bounds, vec3 delta, vec4 spot,
 		return vec2(0.0);
 
 	vec4 profile = texelFetch(u_FPlusLights, offset + 1);
+	float dust = profile.w * (1.0 - smoothstep(0.0, 0.00015, extinction));
 	vec2 weight = vec2(1.0);
 	if (bounds.y < 2.0)
 	{
@@ -1424,13 +1425,15 @@ vec2 FixtureBeamMedium(int offset, vec4 bounds, vec3 delta, vec4 spot,
 		weight.x = smoothstep(0.0, profile.x, min(side.x, side.y));
 		// Optional weak-air trial. Keep the added medium around the center,
 		// and fade it as the existing medium becomes thick enough to scatter.
-		vec2 core = aperture * 0.55 + axial * slope * 0.5 - uv;
-		weight.y = smoothstep(0.0, profile.x, min(core.x, core.y));
+		if (dust > 0.0)
+		{
+			vec2 core = aperture * 0.55 + axial * slope * 0.5 - uv;
+			weight.y = smoothstep(0.0, profile.x, min(core.x, core.y));
+		}
 	}
 	float longitudinal = smoothstep(0.0, profile.x, axial - bounds.z) *
 		(1.0 - smoothstep(max(bounds.z + profile.x, 0.55 * bounds.w), bounds.w, axial));
-	return vec2(profile.z, profile.w * (1.0 - smoothstep(0.0, 0.00015, extinction))) *
-		weight * longitudinal;
+	return vec2(profile.z, dust) * weight * longitudinal;
 }
 #endif // USE_FIXTURE_BEAMS
 
@@ -1539,7 +1542,7 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 		if (fixtureOffset > 0 && includeAccents && geometryShadowed)
 			fixture = FixtureBeamMedium(fixtureOffset, fixtureBounds, -centerRay,
 				spot, spot2, physical, msMedium.x);
-		if (fixtureOnly && (fixture.x <= 0.0 || msMedium.x <= 0.0))
+		if (fixtureOnly && fixture.y <= 0.0 && (fixture.x <= 0.0 || msMedium.x <= 0.0))
 			continue;
 		if (fixtureOffset > 0 && msMedium.x <= 0.0 && fixture.y <= 0.0 && includeAccents)
 			continue;
@@ -1650,6 +1653,9 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 					light0 += light * phase.x;
 					light1 += light * phase.y;
 					light2 += light * phase.z;
+					if (fixture.y > 0.0)
+						beamDust += vec4(colorLayer.rgb * (fixture.y * phase.w * u_FroxelLightParams.z),
+							fixture.y * fixtureVisibleWeight / max(totalWeight, 1e-20));
 					continue;
 				}
 #endif
@@ -1796,10 +1802,16 @@ void DynamicLights(in uint cluster, in vec3 p, in vec3 viewDir, in vec4 g, in fl
 #ifdef USE_FIXTURE_BEAMS
 			if (fixtureOnly)
 			{
-				light *= fixture.x;
-				light0 += light * phase.x;
-				light1 += light * phase.y;
-				light2 += light * phase.z;
+				vec3 extra = light * fixture.x;
+				light0 += extra * phase.x;
+				light1 += extra * phase.y;
+				light2 += extra * phase.z;
+				if (fixture.y > 0.0)
+				{
+					float sampleWeight = rectangle ? tapWeights[sampleIndex] * fixtureInverseWeight : 1.0;
+					beamDust += vec4(light * (fixture.y * phase.w * u_FroxelLightParams.z),
+						fixture.y * sampleWeight * geometryShadow);
+				}
 				continue;
 			}
 #endif

@@ -5,13 +5,13 @@ constexpr int FixtureBeamTexels = 2;
 constexpr int FixtureDustBoundsTexels = 2;
 constexpr float FixtureBeamTag = -16384.f;
 
-enum FixtureBeamShape { FixturePanel, FixtureCurtain, FixtureSpot, FixtureTube };
+enum FixtureBeamShape { FixturePanel, FixtureCurtain, FixtureSpot, FixtureTube, FixtureShapeCount };
 
 struct FixtureBeam
 {
 	int source, surface;
 	int report = -1;
-	float modelRadius;
+	float rectangleRadius;
 	FixtureBeamShape shape;
 	float start, reach, strength, edge, spread, density;
 	bool approved;
@@ -64,6 +64,8 @@ struct FixtureBeamDecision
 };
 
 static cvar_t *fixtureBeamsMode, *fixtureBeamScale, *fixtureBeamMix;
+static cvar_t *fixtureShape[FixtureShapeCount], *fixtureModels, *fixtureSurfaces;
+static cvar_t *fixtureAttached, *fixtureStandalone, *fixtureMedium, *fixtureBudget;
 static FixtureBeams fixtureBeams;
 static unsigned fixtureReportFrame;
 static std::vector<FixtureBeamDecision> fixtureDecisions;
@@ -72,10 +74,10 @@ static struct
 {
 	FixtureBeamCandidate candidates[FixtureBeamLimit];
 	int count, matched, shadowRejected, outside, duplicates, uploaded, dust, dustBounds, eligible;
-	int budget, noChannel, merged, local;
+	int budget, noChannel, merged, local, limit;
 	bool mix;
 	unsigned history;
-	double msec;
+	double msec, listMsec;
 	const char *status;
 } fixtureBeamFrame;
 
@@ -86,10 +88,26 @@ void FixtureBeamRegister(cvar_t *(*get)(const char *, const char *, int, const c
 	fixtureBeamScale = get("r_vfogFixtureBeamScale", "1", CVAR_ARCHIVE,
 		"Global scale of the fixture scattering increment");
 	fixtureBeamMix = get("r_vfogFixtureBeamMix", "0", CVAR_ARCHIVE,
-		"Combine fixture shapes with Scene or 27F and allow shadowed shape-only scattering in fog mix");
+		"Fixture mixing: 0 compatibility, 1 shared Scene/Accent, 2 independent shadowed shapes and dust");
 	R_CvarRange(fixtureBeamsMode, 0, 2, qtrue);
 	R_CvarRange(fixtureBeamScale, 0, 4, qfalse);
-	R_CvarRange(fixtureBeamMix, 0, 1, qtrue);
+	R_CvarRange(fixtureBeamMix, 0, 2, qtrue);
+	const auto toggle = [get](const char *name, const char *help) {
+		auto *cv = get(name, "1", CVAR_ARCHIVE, help);
+		R_CvarRange(cv, 0, 1, qtrue);
+		return cv;
+	};
+	fixtureShape[FixturePanel] = toggle("r_vfogFixturePanels", "Allow panel fixture shapes");
+	fixtureShape[FixtureCurtain] = toggle("r_vfogFixtureCurtains", "Allow curtain fixture shapes");
+	fixtureShape[FixtureSpot] = toggle("r_vfogFixtureSpots", "Allow spot fixture shapes");
+	fixtureShape[FixtureTube] = toggle("r_vfogFixtureTubes", "Allow tube fixture shapes");
+	fixtureModels = toggle("r_vfogFixtureModels", "Allow verified static model fixture shapes");
+	fixtureSurfaces = toggle("r_vfogFixtureSurfaces", "Allow BSP surface fixture shapes");
+	fixtureAttached = toggle("r_vfogFixtureAttached", "Allow fixture shapes on an existing fog light record");
+	fixtureStandalone = toggle("r_vfogFixtureStandalone", "Allow independent fog light records for fixture shapes");
+	fixtureMedium = toggle("r_vfogFixtureMedium", "Allow authored local dust and extinction on fixture shapes");
+	fixtureBudget = get("r_vfogFixtureBudget", "8", CVAR_ARCHIVE, "Maximum number of active fixture shapes");
+	R_CvarRange(fixtureBudget, 0, FixtureBeamLimit, qtrue);
 }
 
 void FixtureBeamShutdown()
@@ -388,8 +406,8 @@ void FixtureBeamAddMediumBounds(FixtureBeams &library, const LightScene::Source 
 		vec3_t lo, hi;
 		for (int i = 0; i < 3; ++i)
 		{
-			lo[i] = center[i] - beam.modelRadius;
-			hi[i] = center[i] + beam.modelRadius;
+			lo[i] = center[i] - beam.rectangleRadius;
+			hi[i] = center[i] + beam.rectangleRadius;
 		}
 		AddPointToBounds(lo, bounds.mins, bounds.maxs);
 		AddPointToBounds(hi, bounds.mins, bounds.maxs);
@@ -523,10 +541,6 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root)
 			library.reports[report].reason = reason ? reason : "accepted";
 			if (reason)
 				continue;
-			const float flare = beam.reach * beam.spread;
-			beam.modelRadius = hypotf(beam.reach * .5f,
-				hypotf(source.size[0] * .5f + flare, source.size[1] * .5f + flare));
-			FixtureBeamAddMediumBounds(library, source, beam);
 		}
 		else
 		{
@@ -541,17 +555,59 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root)
 		}
 		// The experimental selection is opt-in per fixture family in the
 		// verified library. A source omitted from it never reaches this path.
+		if (beam.shape == FixturePanel || beam.shape == FixtureCurtain)
+		{
+			const float flare = beam.reach * beam.spread;
+			beam.rectangleRadius = hypotf(beam.reach * .5f,
+				hypotf(source.size[0] * .5f + flare, source.size[1] * .5f + flare));
+		}
+		if (binding)
+			FixtureBeamAddMediumBounds(library, source, beam);
 		library.bySource[beam.source] = int(library.entries.size());
 		library.entries.push_back(beam);
 	}
 	return true;
 }
 
+bool FixtureBeamIndependent()
+{
+	return R_FogMixActive() && fixtureBeamMix->integer == 2;
+}
+
+const char *FixtureBeamDisabled()
+{
+	if (!fixtureBeamsMode->integer) return "disabled";
+	if (!R_FogLocalLightsEnabled()) return "local lights master disabled";
+	if (!(fixtureBeamScale->value > 0.f)) return "zero scale";
+	if (!fixtureBudget->integer) return "zero shape budget";
+	const bool mixing = R_FogMixActive() && fixtureBeamMix->integer;
+	if (!fixtureAttached->integer && (!mixing || !fixtureStandalone->integer)) return "record paths disabled";
+	if (!fixtureModels->integer && !fixtureSurfaces->integer) return "origins disabled";
+	if (std::none_of(std::begin(fixtureShape), std::end(fixtureShape), [](const cvar_t *cv) { return cv->integer; }))
+		return "shapes disabled";
+	if (!r_lightSceneFog->integer) return "LightScene fog disabled";
+	if (!R_LocalSceneRequested()) return "LightScene local adapter disabled";
+	return nullptr;
+}
+
+const char *FixtureBeamFilter(const FixtureBeam &beam)
+{
+	if (!(beam.report >= 0 ? fixtureModels : fixtureSurfaces)->integer) return "origin disabled";
+	if (!fixtureShape[beam.shape]->integer) return "shape disabled";
+	if (!beam.approved && fixtureBeamsMode->integer != 2) return "not approved";
+	if (!(beam.strength > 0.f || (fixtureMedium->integer && beam.density > 0.f))) return "zero shape";
+	return nullptr;
+}
+
+bool FixtureBeamEnabled(const FixtureBeam &beam)
+{
+	return FixtureBeamFilter(beam) == nullptr;
+}
+
 const FixtureBeams *FixtureBeamLibraryForView(const viewParms_t *view, const trRefdef_t *refdef)
 {
-	if (!fixtureBeamsMode->integer || !(fixtureBeamScale->value > 0.f) ||
-		view->isPortal || view->isSkyPortal || (refdef->rdflags & RDF_NOWORLDMODEL) ||
-		!tr.world || !r_lightSceneFog->integer || !R_LocalSceneRequested())
+	if (FixtureBeamDisabled() || view->isPortal || view->isSkyPortal ||
+		(refdef->rdflags & RDF_NOWORLDMODEL) || !tr.world)
 		return nullptr;
 	const auto scene = R_LightSceneSnapshot();
 	if (!scene)
@@ -596,16 +652,58 @@ const FixtureBeams *FixtureBeamsForView(const viewParms_t *view, const trRefdef_
 		return nullptr;
 	++fixtureReportFrame;
 	fixtureBeamFrame.status = library->status;
-	fixtureBeamFrame.eligible = int(library->entries.size());
-	return library->entries.empty() ? nullptr : library;
+	fixtureBeamFrame.limit = fixtureBudget->integer;
+	fixtureBeamFrame.eligible = int(std::count_if(library->entries.begin(), library->entries.end(), FixtureBeamEnabled));
+	return fixtureBeamFrame.eligible ? library : nullptr;
 }
 
 bool FixtureBeamNeedsMedium(const viewParms_t *view, const trRefdef_t *refdef, float farZ)
 {
-	if (R_FogMixActive() && R_FogMixGain(FogInputScene) <= 0.f)
+	if (!fixtureMedium->integer)
+		return false;
+	const bool independent = FixtureBeamIndependent();
+	const bool sceneAttached = fixtureAttached->integer && R_FogMixGain(FogInputScene) > 0.f;
+	const bool accentAttached = fixtureAttached->integer && R_FogMixGain(FogInputAccent) > 0.f;
+	if ((!independent && R_FogMixActive() && !sceneAttached) ||
+		(independent && !sceneAttached && !accentAttached && !fixtureStandalone->integer))
 		return false;
 	const auto *library = FixtureBeamLibraryForView(view, refdef);
 	if (!library)
+		return false;
+	if (independent)
+	{
+		if (!r_volumetricFogDlightShadows->integer || r_dlightMode->integer < 2 || !tr.ltcShadowArrayImage)
+			return false;
+		for (int i = 0; i < refdef->num_dlights; ++i)
+		{
+			const auto &light = refdef->dlights[i];
+			if (light.areaType != DLIGHT_RECT || light.noShadow || light.areaShadowSlot < 0)
+				continue;
+			const auto *source = R_LocalFogSource(library->scene, light);
+			if (!source)
+				continue;
+			const int index = library->bySource[source - library->scene->sources.data()];
+			if (index < 0)
+				continue;
+			const auto &beam = library->entries[index];
+			if (beam.density <= 0.f || !FixtureBeamEnabled(beam))
+				continue;
+			const float halfReach = beam.reach * .5f;
+			const vec3_t center{light.origin[0] + source->direction.x * halfReach,
+				light.origin[1] + source->direction.y * halfReach, light.origin[2] + source->direction.z * halfReach};
+			const float radius = beam.rectangleRadius;
+			if (DistanceSquared(center, view->ori.origin) > (farZ + radius) * (farZ + radius))
+				continue;
+			bool visible = true;
+			for (int p = 0; p < 4; ++p)
+				if (DotProduct(center, view->frustum[p].normal) + radius < view->frustum[p].dist)
+					visible = false;
+			if (visible)
+				return true;
+		}
+		return false;
+	}
+	if (!fixtureModels->integer || !fixtureShape[FixturePanel]->integer)
 		return false;
 	const auto &bounds = library->modelMedium[fixtureBeamsMode->integer == 2 ? 1 : 0];
 	if (!bounds.valid)
@@ -634,15 +732,12 @@ int FixtureBeamIndex(const FixtureBeams &library, const LightScene::Source *sour
 	return source ? library.bySource[source - library.scene->sources.data()] : -1;
 }
 
-bool FixtureBeamEnabled(const FixtureBeam &beam)
-{
-	return (beam.approved || fixtureBeamsMode->integer == 2) && (beam.strength > 0.f || beam.density > 0.f);
-}
-
 bool FixtureBeamBeginMix(const FixtureBeams &fixtures)
 {
 	fixtureDecisions.assign(fixtures.entries.size(), {});
 	fixtureRanked.clear();
+	if (FixtureBeamIndependent())
+		return true;
 	for (int input = 0; input < FogInputCount; ++input)
 		if (R_FogMixGain(FogInput(input)) > 0.f)
 			return true;
@@ -665,7 +760,7 @@ FixtureBeamReport *FixtureBeamMark(const FixtureBeam &beam, const char *candidat
 }
 
 void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *source,
-	const dlight_t &light, const viewParms_t *view, bool fogShadows, int shadowLayer, float score, int lightIndex,
+	const dlight_t &light, const trRefdef_t *refdef, const viewParms_t *view, bool fogShadows, int shadowLayer, float score, int lightIndex,
 	const dlight_t *localLight = nullptr)
 {
 	if (!source || !(light.localFogScale > 0.f))
@@ -675,15 +770,14 @@ void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *
 		return;
 	const auto &beam = library.entries[index];
 	FixtureBeamDecision *decision = fixtureBeamFrame.mix ? &fixtureDecisions[index] : nullptr;
-	if (!beam.approved && fixtureBeamsMode->integer != 2)
+	if (!localLight && !fixtureAttached->integer)
 	{
-		FixtureBeamMark(beam, "unapproved");
-		if (decision) decision->reason = "not approved";
+		if (decision) decision->reason = "attachment disabled";
 		return;
 	}
-	if (decision && !FixtureBeamEnabled(beam))
+	if (const auto *reason = FixtureBeamFilter(beam))
 	{
-		decision->reason = "zero shape";
+		if (decision) decision->reason = reason;
 		return;
 	}
 	++fixtureBeamFrame.matched;
@@ -698,11 +792,8 @@ void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *
 			return;
 		}
 		const float halfReach = beam.reach * .5f;
-		const float spread = beam.reach * beam.spread;
-		const float radius = beam.modelRadius > 0.f ? beam.modelRadius :
-			beam.shape == FixtureSpot ? light.radius + halfReach :
-			beam.shape == FixtureTube ? beam.reach + light.halfWidth :
-			hypotf(halfReach, hypotf(light.halfWidth + spread, light.halfHeight + spread));
+		const float radius = beam.shape == FixtureSpot ? light.radius + halfReach :
+			beam.shape == FixtureTube ? beam.reach + light.halfWidth : beam.rectangleRadius;
 		const vec3_t center = {light.origin[0] + source->direction.x * beam.reach * .5f,
 			light.origin[1] + source->direction.y * beam.reach * .5f,
 			light.origin[2] + source->direction.z * beam.reach * .5f};
@@ -723,6 +814,13 @@ void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *
 			++fixtureBeamFrame.outside;
 			FixtureBeamMark(beam, "outside range");
 			if (decision) decision->reason = "outside range";
+			return;
+		}
+		if (FixtureBeamIndependent() && light.areaType == DLIGHT_RECT && light.areaDynamicShadowSlot < 0 &&
+			(!r_emitterShadows->integer || R_CompareOff(RC_EMITTER_SHADOWS)) && R_LtcLightHasBrushCaster(refdef, light))
+		{
+			++fixtureBeamFrame.shadowRejected;
+			if (decision) decision->reason = "moving brush shadow unavailable";
 			return;
 		}
 		const float priority = score * fade * Q_min(1.f, radius * radius /
@@ -746,15 +844,15 @@ void FixtureBeamConsider(const FixtureBeams &library, const LightScene::Source *
 				(priority == previous.score && beam.source < previous.beam->source)))
 				slot = i;
 		}
-		if (slot >= FixtureBeamLimit)
+		if (slot >= fixtureBeamFrame.limit)
 		{
 			FixtureBeamMark(beam, "budget");
 			return;
 		}
-		if (fixtureBeamFrame.count == FixtureBeamLimit)
-			FixtureBeamMark(*fixtureBeamFrame.candidates[FixtureBeamLimit - 1].beam, "budget");
+		if (fixtureBeamFrame.count == fixtureBeamFrame.limit)
+			FixtureBeamMark(*fixtureBeamFrame.candidates[fixtureBeamFrame.limit - 1].beam, "budget");
 		FixtureBeamMark(beam, "selected");
-		fixtureBeamFrame.count = Q_min(FixtureBeamLimit, fixtureBeamFrame.count + 1);
+		fixtureBeamFrame.count = Q_min(fixtureBeamFrame.limit, fixtureBeamFrame.count + 1);
 		for (int j = fixtureBeamFrame.count - 1; j > slot; --j)
 			fixtureBeamFrame.candidates[j] = fixtureBeamFrame.candidates[j - 1];
 		fixtureBeamFrame.candidates[slot] = candidate;
@@ -770,7 +868,20 @@ bool FixtureBeamSceneOwns(const LightScene::View &scene, int source)
 	if (!fixtureBeamFrame.mix || scene != fixtureBeams.scene)
 		return false;
 	const int index = fixtureBeams.bySource[source];
-	return index >= 0 && fixtureDecisions[index].gpu >= 0 && FixtureBeamEnabled(fixtureBeams.entries[index]);
+	return fixtureAttached->integer && !FixtureBeamIndependent() &&
+		index >= 0 && fixtureDecisions[index].gpu >= 0 && FixtureBeamEnabled(fixtureBeams.entries[index]);
+}
+
+float FixtureBeamAccentOptical(const LightScene::View &scene, int source, float path)
+{
+	if (!fixtureBeamFrame.mix || !FixtureBeamIndependent() || !fixtureAttached->integer ||
+		!fixtureMedium->integer || scene != fixtureBeams.scene)
+		return 0.f;
+	const int index = fixtureBeams.bySource[source];
+	if (index < 0 || !FixtureBeamEnabled(fixtureBeams.entries[index]))
+		return 0.f;
+	const auto &beam = fixtureBeams.entries[index];
+	return Q_min(path, beam.reach - beam.start) * Q_min(.0001f, beam.density * fixtureBeamScale->value);
 }
 
 void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccentLibrary *accents,
@@ -779,6 +890,7 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 	froxelLightRange_t *ranges, vec4_t *data, int &numLights)
 {
 	const bool sceneEnabled = R_FogMixGain(FogInputScene) > 0;
+	const bool independent = FixtureBeamIndependent();
 
 	const bool emitterAtlas = r_emitterShadows->integer && !R_CompareOff(RC_EMITTER_SHADOWS);
 	for (int n = 0; n < Q_min(refdef->num_dlights, MAX_RENDER_DLIGHTS); ++n)
@@ -790,11 +902,9 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 		auto &decision = fixtureDecisions[index];
 		if (decision.gpu >= 0 || decision.queued) continue;
 		const auto &beam = fixtures.entries[index];
-		if (!FixtureBeamEnabled(beam))
-		{
-			decision.reason = beam.approved || fixtureBeamsMode->integer == 2 ? "zero shape" : "not approved";
+		if (FixtureBeamFilter(beam))
 			continue;
-		}
+		decision.owner = "LightScene";
 
 		const int accent = accents ? accents->bySource[beam.source] : -1;
 		int accentGpu = -1;
@@ -819,23 +929,37 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 		if (accentGpu >= 0)
 		{
 			decision = {"accent without shape", owner, accentGpu};
-			if (beam.strength <= 0.f) continue;
+			if (beam.strength <= 0.f && !(independent && fixtureMedium->integer && beam.density > 0.f))
+				continue;
 			const float *record = data[accentGpu * FROXEL_LIGHT_TEXELS];
 			const int shadow = int(record[7]) - 32768 * (FogInputAccent + 1);
-			FixtureBeamConsider(fixtures, source, light, view, fogShadows, shadow, luminance, accentGpu);
+			FixtureBeamConsider(fixtures, source, light, refdef, view, fogShadows, shadow, luminance, accentGpu);
 			continue;
 		}
-		// Model shapes can only attach to an already submitted source.
-		if (sceneEnabled || beam.report >= 0) continue;
+		if (!independent && (sceneEnabled || beam.report >= 0))
+		{
+			if (!strcmp(decision.reason, "no submitted lamp"))
+				decision.reason = "no existing Scene or Accent record";
+			continue;
+		}
+		if (!fixtureStandalone->integer)
+		{
+			decision.reason = "standalone disabled";
+			continue;
+		}
 		if (light.areaType != DLIGHT_RECT || !fogShadows || light.noShadow ||
 			!tr.ltcShadowArrayImage || light.areaShadowSlot < 0)
 		{
-			decision.reason = "no shadow";
+			decision.reason = light.areaType != DLIGHT_RECT ? "no supported standalone shadow shape" :
+				!fogShadows || !tr.ltcShadowArrayImage ? "shadow resources disabled" :
+				light.noShadow ? "owner cannot cast shadow" : "owner has no allocated shadow slot";
 			++fixtureBeamFrame.shadowRejected;
 			continue;
 		}
-		if (beam.strength <= 0.f || luminance <= 0.f) continue;
-		FixtureBeamConsider(fixtures, source, light, view, true, light.areaShadowSlot,
+		if (!(luminance > 0.f) || (!(beam.strength > 0.f) &&
+			!(independent && fixtureMedium->integer && beam.density > 0.f)))
+			continue;
+		FixtureBeamConsider(fixtures, source, light, refdef, view, true, light.areaShadowSlot,
 			luminance * light.localFogScale, -1, &light);
 	}
 
@@ -846,7 +970,7 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 	{
 		auto &decision = fixtureDecisions[fixtures.bySource[choice.beam->source]];
 		decision.reason = "shape budget";
-		if (fixtureBeamFrame.count == FixtureBeamLimit)
+		if (fixtureBeamFrame.count == fixtureBeamFrame.limit)
 		{
 			FixtureBeamMark(*choice.beam, "budget");
 			++fixtureBeamFrame.budget;
@@ -885,7 +1009,7 @@ void FixtureBeamResolve(const FixtureBeams &fixtures, const LightScene::FogAccen
 			record[7] += 32768.f * (FogInputCount + 1);
 			ranges[numLights].light = numLights;
 			choice.light = numLights++;
-			decision = {"shape only", "27K9", choice.light};
+			decision = {"shape only", "fixture", choice.light};
 			++fixtureBeamFrame.local;
 		}
 		else
@@ -925,8 +1049,9 @@ int FixtureBeamPack(vec4_t *data, int offset, const FixtureBeams *fixtures,
 		auto &tag = data[candidate.light * FROXEL_LIGHT_TEXELS + 3][3];
 		const float strength = beam.strength * fixtureBeamScale->value * candidate.fade;
 		const bool accentRecord = tag < -4000.f;
-		const float density = fixtureBeamFrame.mix && (accentRecord || candidate.localLight) ? 0.f :
-			Q_min(.0001f, beam.density * fixtureBeamScale->value * candidate.fade);
+		const bool dustAllowed = fixtureMedium->integer &&
+			(FixtureBeamIndependent() || !fixtureBeamFrame.mix || (!accentRecord && !candidate.localLight));
+		const float density = dustAllowed ? Q_min(.0001f, beam.density * fixtureBeamScale->value * candidate.fade) : 0.f;
 		if (!(strength > 0.f || density > 0.f))
 		{
 			if (report)
@@ -983,22 +1108,33 @@ int FixtureBeamPack(vec4_t *data, int offset, const FixtureBeams *fixtures,
 		offset += FixtureDustBoundsTexels;
 	}
 	if (fixtureBeamFrame.uploaded)
+	{
 		fixtureBeamFrame.history = (hash ^ unsigned(fixtures->scene->generation) ^
 			unsigned(fixtureBeamScale->modificationCount) ^ (fixtureBeamFrame.mix ? 0x27b11u : 0u)) * 16777619u;
+		for (const auto *cv : {fixtureBeamMix, fixtureMedium, fixtureAttached, fixtureStandalone, fixtureBudget})
+			fixtureBeamFrame.history = (fixtureBeamFrame.history ^ unsigned(cv->modificationCount)) * 16777619u;
+	}
 	return offset;
 }
 
 void FixtureBeamStatus()
 {
-	const bool live = FogUploadCurrent() && fixtureBeamsMode->integer &&
-		fixtureBeamScale->value > 0.f && fixtureBeamFrame.status;
+	const auto *disabled = FixtureBeamDisabled();
+	const bool live = !disabled && FogUploadCurrent() && fixtureBeamFrame.status;
 	ri.Printf(PRINT_ALL, "Fixture beam mode=%d scale=%.3f status=%s eligible=%d matched=%d "
 		"shadowRejected=%d outside=%d duplicates=%d uploaded=%d densityRecords=%d selectionMs=%.6f\n",
-		fixtureBeamsMode->integer, fixtureBeamScale->value, live ? fixtureBeamFrame.status : "inactive",
+		fixtureBeamsMode->integer, fixtureBeamScale->value, live ? fixtureBeamFrame.status : disabled ? disabled : "no current fixture view",
 		live ? fixtureBeamFrame.eligible : 0, live ? fixtureBeamFrame.matched : 0,
 		live ? fixtureBeamFrame.shadowRejected : 0, live ? fixtureBeamFrame.outside : 0,
 		live ? fixtureBeamFrame.duplicates : 0, live ? fixtureBeamFrame.uploaded : 0,
 		live ? fixtureBeamFrame.dust : 0, live ? fixtureBeamFrame.msec : 0.0);
+	ri.Printf(PRINT_ALL, "Fixture controls requestedMix=%d effectiveMix=%d attached=%d standalone=%d medium=%d limit=%d "
+		"models=%d surfaces=%d panels=%d curtains=%d spots=%d tubes=%d listMs=%.6f\n",
+		fixtureBeamMix->integer, live && fixtureBeamFrame.mix ? fixtureBeamMix->integer : 0,
+		fixtureAttached->integer, fixtureStandalone->integer, fixtureMedium->integer, fixtureBudget->integer,
+		fixtureModels->integer, fixtureSurfaces->integer, fixtureShape[FixturePanel]->integer,
+		fixtureShape[FixtureCurtain]->integer, fixtureShape[FixtureSpot]->integer, fixtureShape[FixtureTube]->integer,
+		live ? fixtureBeamFrame.listMsec : 0.0);
 	if (!live)
 		return;
 	for (const auto &report : fixtureBeams.reports)
@@ -1008,15 +1144,17 @@ void FixtureBeamStatus()
 			report.frame == fixtureReportFrame ? report.gpu : "-");
 	if (fixtureBeamFrame.mix)
 	{
-		ri.Printf(PRINT_ALL, "Fixture beam mix=1 attached=%d local=%d budget=%d allInputsOff=%d\n",
-			fixtureBeamFrame.merged, fixtureBeamFrame.local, fixtureBeamFrame.budget, fixtureBeamFrame.noChannel);
+		ri.Printf(PRINT_ALL, "Fixture beam mix=%d attached=%d local=%d budget=%d allInputsOff=%d\n",
+			fixtureBeamMix->integer, fixtureBeamFrame.merged, fixtureBeamFrame.local, fixtureBeamFrame.budget, fixtureBeamFrame.noChannel);
 		for (size_t index = 0; index < fixtureBeams.entries.size(); ++index)
 		{
 			const auto &beam = fixtureBeams.entries[index];
 			const auto &decision = fixtureDecisions[index];
-			ri.Printf(PRINT_ALL, "Fixture beam result %s gpu=%d light=%s shape=%s rank=%d fade=%.3f reason=%s\n",
+			const auto *filtered = FixtureBeamFilter(beam);
+			ri.Printf(PRINT_ALL, "Fixture beam result %s gpu=%d light=%s shape=%s rank=%d fade=%.3f reason=%s visibility=%s\n",
 				fixtureBeams.scene->sources[beam.source].id.c_str(), decision.gpu, decision.owner,
-				decision.rank ? "27K9" : "none", decision.rank, decision.fade, decision.reason);
+				decision.rank ? "fixture" : "none", decision.rank, decision.fade, filtered ? filtered : decision.reason,
+				R_LocalSceneVisibilityStatus(fixtureBeams.scene, beam.source));
 		}
 		for (size_t source = 0; source < fixtureBeams.bySource.size(); ++source)
 			if (fixtureBeams.bySource[source] == -2)

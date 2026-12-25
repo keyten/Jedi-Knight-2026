@@ -88,12 +88,12 @@ static FogInput FogMixedStageInput(const shaderStage_t *st) {
     return FogInputCount;
 }
 static bool FogMixedCompiler(const shader_t *sh) {
-    return R_FogMixGain(FogInputSurfaceLight) > 0 && sh->surfaceLight > 0;
+    return R_FogMixRequestedGain(FogInputSurfaceLight) > 0 && sh->surfaceLight > 0;
 }
 static bool FogStageEmits(const shaderStage_t *st) {
     if (FogMixedMaterials()) {
         const auto input = FogMixedStageInput(st);
-        return input != FogInputCount && R_FogMixGain(input) > 0;
+        return input != FogInputCount && R_FogMixRequestedGain(input) > 0;
     }
     if (!st || !st->active) return false;
     if (st->emissive || st->glow) return true;
@@ -1452,7 +1452,7 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     int materialMask = 0;
     if (mixed) {
         for (int i = FogInputGlow; i <= FogInputAdditive; ++i)
-            if (R_FogMixGain(FogInput(i)) > 0) materialMask |= 1 << (i - FogInputGlow);
+            if (R_FogMixRequestedGain(FogInput(i)) > 0) materialMask |= 1 << (i - FogInputGlow);
         if (!materialMask || (!models && !brushes && !patches && !worldSurfaces)) return 0;
     } else if (!FogAnimate() && !FogStages() && !FogCompiler() && !FogAdditive() &&
                !models && !brushes && !patches) return 0;
@@ -1529,7 +1529,7 @@ int R_VolumetricEmitterLights(const trRefdef_t *scene,const vec3_t viewOrigin,dl
     auto score=[&](const dlight_t &l) {
         const float energy=s_probeEmitterCollection ? 4*l.halfWidth*l.halfHeight*(.2126f*l.color[0]+.7152f*l.color[1]+.0722f*l.color[2]) : VectorLengthSquared(l.color);
         const int input = ((l.areaFlags & FogMaterialMask) >> FogMaterialShift) + FogInputGlow - 1;
-        const float gain = mixed ? R_FogMixGain(FogInput(input)) : 1.f;
+        const float gain = mixed ? R_FogMixRequestedGain(FogInput(input)) : 1.f;
         return gain * gain * energy / Q_max(1.0f, DistanceSquared(l.origin,viewOrigin));
     };
     const int n=Q_min(capacity,Q_min((int)context.lights.size(),(s_probeEmitterCollection ? r_emitterProbeMaxLights->integer : r_volumetricEmitterMaxLights->integer)));

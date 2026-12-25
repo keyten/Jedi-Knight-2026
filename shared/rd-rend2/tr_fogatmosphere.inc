@@ -604,7 +604,7 @@ void R_FogAtmosphereStatus()
 		const auto &group = map->shaftGroups[i];
 		const auto &frame = fogShaftFrame[i + 1];
 		const bool ready = admitted.test(i);
-		const auto reason = !fogReplaceBspBeams->integer ? FogShaftAdmission::Disabled :
+		const auto reason = (!fogReplaceBspBeams->integer || !R_FogLocalLightsEnabled()) ? FogShaftAdmission::Disabled :
 			!ready && (frame.reason == FogShaftAdmission::Ready || frame.reason == FogShaftAdmission::Disabled ||
 				backEndData->realFrameNumber - s_fv.statFrame > 1) ? FogShaftAdmission::Unchecked : frame.reason;
 		ri.Printf(PRINT_ALL, "Fog BSP shafts: group=%s material=%s hulls=%d faces=%d drawIdentities=%d replace=%d admitted=%d visible=%d vectors=%d reason=%s\n",

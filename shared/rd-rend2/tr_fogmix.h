@@ -17,7 +17,10 @@ constexpr int FogMaterialShift = 27;
 constexpr int FogMaterialMask = 7 << FogMaterialShift;
 
 bool R_FogMixActive();
+bool R_FogLocalLightsEnabled();
+bool R_LocalSceneSurfacesEnabled();
 float R_FogMixGain(FogInput input);
+float R_FogMixRequestedGain(FogInput input);
 bool R_FogMixGeometry(FogGeometry geometry);
 int R_FogMixShOrder();
 unsigned R_FogL2SupportedNodes();

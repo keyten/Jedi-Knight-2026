@@ -315,7 +315,7 @@ FogInputSetting fogInputs[] = {
 };
 static_assert(ARRAY_LEN(fogInputs) == FogInputCount, "fog input table");
 const char *fogGeometryNames[] = {"World", "Patch", "Brush", "Model"};
-cvar_t *fogMix, *fogShOrder;
+cvar_t *fogMix, *fogShOrder, *fogLocalLights, *localSceneSurfaces;
 cvar_t *fogGeometry[FogGeometryCount];
 struct FogMixCounts {
 	int candidates, uploaded, budget;
@@ -347,7 +347,25 @@ bool FogUploadCurrent()
 }
 
 bool R_FogMixActive() { return fogMix && fogMix->integer == 1; }
+bool R_FogLocalLightsEnabled()
+{
+	return !R_FogMixActive() || !fogLocalLights || fogLocalLights->integer != 0;
+}
+
+bool R_LocalSceneSurfacesEnabled()
+{
+	return !localSceneSurfaces || localSceneSurfaces->integer != 0;
+}
+
 float R_FogMixGain(FogInput input)
+{
+	if (input != FogInputBsp && input != FogInputSh && input != FogInputSun &&
+		!R_FogLocalLightsEnabled())
+		return 0.f;
+	return R_FogMixRequestedGain(input);
+}
+
+float R_FogMixRequestedGain(FogInput input)
 {
 	if (!R_FogMixActive() || input < 0 || input >= FogInputCount)
 		return 0.f;
@@ -370,6 +388,11 @@ void R_RegisterFogMix(cvar_t *(*get)(const char *, const char *, int, const char
 {
 	fogMix = get("r_vfogMix", "0", CVAR_ARCHIVE, "Froxel fog source API: 0 legacy, 1 independent linear gains");
 	R_CvarRange(fogMix, 0, 1, qtrue);
+	fogLocalLights = get("r_vfogLocalLights", "1", CVAR_ARCHIVE, "Allow local lights and beam replacements in fog mix 1");
+	R_CvarRange(fogLocalLights, 0, 1, qtrue);
+	localSceneSurfaces = get("r_lightSceneLocalSurfaces", "1", CVAR_ARCHIVE,
+		"Apply local LightScene diffuse and specular to receivers; keep local emitter visibility for fog");
+	R_CvarRange(localSceneSurfaces, 0, 1, qtrue);
 	fogShOrder = get("r_vfogShOrder", "2", CVAR_ARCHIVE, "Froxel SH field order in mix 1: 0 DC, 2 L2");
 	R_CvarRange(fogShOrder, 0, 2, qtrue);
 	r_vfogAccentLibrary = get("r_vfogAccentLibrary", "0", CVAR_ARCHIVE,
@@ -1928,6 +1951,9 @@ static float FogAccentProjectedArea(const float *projection, const froxelLightRa
 }
 
 #include "tr_fogbeams.inc"
+#ifdef REND2_SP
+bool R_LtcLightHasBrushCaster(const trRefdef_t *refdef, const dlight_t &light);
+#endif
 #include "tr_fogfixturebeams.inc"
 
 static void FogAppendLibraryAccents(const LightScene::View &scene, const LightScene::FogAccentLibrary &library,
@@ -2006,7 +2032,11 @@ static void FogAppendLibraryAccents(const LightScene::View &scene, const LightSc
 
 		const float depth = -candidate.range.sphere[2];
 		const float path = Q_min(s_vf.farZ, depth + bounds.radius) - Q_max(s_vf.nearZ, depth - bounds.radius);
-		const float optical = path > 0 ? FogAccentOpticalDepth(media, particles, liquids, view, bounds, path) : 0.f;
+		float optical = path > 0 ? FogAccentOpticalDepth(media, particles, liquids, view, bounds, path) : 0.f;
+#ifdef REND2_SP
+		if (!(optical > 0.f) && path > 0.f)
+			optical = FixtureBeamAccentOptical(scene, entry.source, path);
+#endif
 		report.reason = "no participating medium in reach";
 		if (!(optical > 0)) continue;
 
@@ -2109,13 +2139,17 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	const bool mixed = R_FogMixActive();
 #ifdef REND2_SP
 	fixtureBeamFrame = {};
-	const auto *fixtures = FixtureBeamsForView(view, refdef);
+	const auto *fixtures = probeInput < 0 || !FixtureBeamIndependent() ? FixtureBeamsForView(view, refdef) : nullptr;
 	const bool fixtureCompute = s_vf.computeAvailable && tr.volumetricInjectComputeShader.program &&
 		tr.volumetricIntegrateComputeShader.program;
 	const bool fixtureMixRequested = fixtures && mixed && fixtureBeamMix->integer &&
 		isolation == FogAllLights && audit == FogAuditOff;
 	fixtureBeamFrame.mix = fixtureMixRequested && GLSL_FogFixtureInject(fixtureCompute, false);
 	const bool fixtureMixLights = fixtureBeamFrame.mix && FixtureBeamBeginMix(*fixtures);
+	if (fixtureMixRequested && !fixtureBeamFrame.mix)
+		fixtureBeamFrame.status = "fixture shader unavailable";
+	const auto fixtureListStart = fixtures && fixtureBeamFrame.mix ?
+		std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 	static std::vector<int> fixtureSources;
 #endif
 	for (auto &counts : fogMixCounts) counts = {};
@@ -2180,7 +2214,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 	int numActiveEmitters = 0;
 	const int originalCount = Q_min(refdef->num_dlights, MAX_RENDER_DLIGHTS);
 	const auto emitterStart = std::chrono::steady_clock::now();
-	const int extra = isolation == FogAllLights ?
+	const int extra = isolation == FogAllLights && R_FogLocalLightsEnabled() ?
 		R_VolumetricEmitterLights(refdef, view->ori.origin, mixed ? mixedMaterials : allLights + originalCount,
 			mixed ? MAX_RENDER_DLIGHTS : MAX_RENDER_DLIGHTS - originalCount,
 			!mixed && hasAccents ? emitterIdentities : nullptr) : 0;
@@ -2283,7 +2317,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		if (mixed && source != FogMaterial)
 			++fogMixCounts[input].candidates;
 	};
-	if (mixed)
+	if (mixed && R_FogLocalLightsEnabled())
 	{
 		for (int i = 0; i < originalCount; ++i)
 		{
@@ -2316,7 +2350,7 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				input == FogInputScene ? FogAuthored : FogMap);
 		}
 	}
-	else
+	else if (!mixed)
 	{
 		for (int i = 0; i < numSceneLights; ++i)
 		{
@@ -2381,14 +2415,16 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 #ifdef REND2_SP
 		const LightScene::Source *fixtureSource = nullptr;
 		FixtureBeamDecision *fixtureDecision = nullptr;
-		if (fixtures && candidate.source == FogAuthored)
+		bool fixtureLiveShadow = true;
+		if (fixtures && (!FixtureBeamIndependent() || fixtureMixLights) && candidate.source == FogAuthored)
 		{
 			const size_t index = size_t(candidate.light - originalCount - extra);
 			fixtureSource = mixed ?
 				(index < fixtureSources.size() ? &fixtures->scene->sources[fixtureSources[index]] : nullptr) :
 				R_LocalFogSource(fixtures->scene, *dl);
 			const int entry = fixtureBeamFrame.mix ? FixtureBeamIndex(*fixtures, fixtureSource) : -1;
-			if (entry >= 0) fixtureDecision = &fixtureDecisions[entry];
+			if (entry >= 0 && FixtureBeamEnabled(fixtures->entries[entry]))
+				fixtureDecision = &fixtureDecisions[entry];
 		}
 #endif
 		auto *input = mixed ? &fogMixCounts[candidate.input] : nullptr;
@@ -2466,6 +2502,10 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 				++fogHybridCounts.noShadow;
 				continue;
 			}
+#ifdef REND2_SP
+			if (fixtureDecision && FixtureBeamIndependent() && r_emitterShadows->integer && !R_CompareOff(RC_EMITTER_SHADOWS))
+				fixtureLiveShadow = emitterCube >= 0 && emitterCube / LTC_STATIC_SHADOW_SAMPLES == dl->areaShadowSlot;
+#endif
 			FogPackRectangle(t, *dl, mixed ?
 				(candidate.source == FogMaterial ? -3000.f : -2000.f) :
 				(candidate.light >= originalCount ? -3000.f : -2000.f),
@@ -2522,7 +2562,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 		if (fixtureSource)
 		{
 			if (fixtureDecision) *fixtureDecision = {"Scene without shape", "Scene", numLights};
-			FixtureBeamConsider(*fixtures, fixtureSource, *dl, view, fogShadows, int(t[7]), candidate.score, numLights);
+			FixtureBeamConsider(*fixtures, fixtureSource, *dl, refdef, view, fogShadows,
+				fixtureLiveShadow ? int(t[7]) : -1, candidate.score, numLights);
 		}
 #endif
 		if (mixed)
@@ -2707,6 +2748,8 @@ static void R_VolumetricBuildLightLists( VolumetricFogBlock *block, const viewPa
 #ifdef REND2_SP
 	const auto fixtureResolveStart = fixtures ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
 	if (fixtureMixLights)
+		fixtureBeamFrame.listMsec = std::chrono::duration<double, std::milli>(fixtureResolveStart - fixtureListStart).count();
+	if (fixtureMixLights)
 		FixtureBeamResolve(*fixtures, hasLibrary ? library : nullptr, refdef, view, fogShadows,
 			froxelProjection, tileSize, tilesX, tilesY, ranges, lightData, numLights);
 #endif
@@ -2888,6 +2931,11 @@ void R_FogMixStatus_f()
 	const unsigned shNodes = world ? R_FogL2SupportedNodes() : 0;
 	ri.Printf(PRINT_ALL, "Fog mix=%d live=%d map=%s SH order=%d nodes=%u (prepare with r_vfogBuildL2 x y z step)\n",
 		int(mixed), int(live), world ? world->baseName : "-", R_FogMixShOrder(), shNodes);
+	ri.Printf(PRINT_ALL, "Fog local lights requested=%d effective=%d reason=%s\n",
+		fogLocalLights->integer, int(live && R_FogLocalLightsEnabled()),
+		!mixed ? "legacy mix" : !R_FogLocalLightsEnabled() ? "master disabled" : !live ? "no current volume" : "enabled");
+	ri.Printf(PRINT_ALL, "LightScene surfaces requested=%d adapter=%d\n",
+		int(R_LocalSceneSurfacesEnabled()), int(R_LocalSceneRequested()));
 	for (int i = 0; i < FogInputCount; ++i)
 	{
 		auto counts = live ? fogMixCounts[i] : FogMixCounts{};
@@ -3769,6 +3817,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 		for (const auto &input : fogInputs) mix(input.cv->modificationCount);
 		for (auto *geometry : fogGeometry) mix(geometry->modificationCount);
 		mix(fogShOrder->modificationCount);
+		mix(fogLocalLights->integer);
 		mix(r_volumetricShaderAnimation->modificationCount);
 		mix(r_volumetricShaderStages->modificationCount);
 		mix(r_volumetricCompilerScale->modificationCount);
