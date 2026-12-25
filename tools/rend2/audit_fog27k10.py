@@ -7,6 +7,7 @@ import math
 import os
 import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import sys
 from types import SimpleNamespace
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
@@ -35,7 +36,8 @@ VIEWS = {
     "t3_stamp": {"pair": [-6250, -2190, 680, 8, -34]},
     "t2_dpred": {"scaled": [1973, -1869, 142, 153, -25],
                  "reverse": [1958, -1914, 159, -43, -45],
-                 "row": [3270, -900, 295, 106, -22]},
+                 "row": [3270, -900, 295, 106, -22],
+                 "row-end": [3280, -940, 318, -123, -34]},
     "hoth3": {"hall": [-24, 367, 69, 91, -29],
               "behind": [-24, 658, 69, -90, -29]},
     "t1_rail": {"air12": [6801, 0, 327.09, 180, -12.953]},
@@ -176,6 +178,13 @@ def author():
 
 
 def package(path, case):
+    with TemporaryDirectory(dir=path.parent) as temp:
+        staged = Path(temp) / path.name
+        write_package(staged, case)
+        staged.replace(path)
+
+
+def write_package(path, case):
     with ZipFile(path, "w") as pack:
         for name in PILOT:
             if case == "negative" and name == "t3_stamp":
@@ -254,6 +263,8 @@ def replay(args):
                "r_vfogFixtureBeamScale 1", f"r_vfogFixtureBeamMix {args.mix}",
                "fx_freeze 2", "cam_disable", "wait 8", "uimenu fixture_pause",
                "wait 24", "cl_paused", "sv_paused", pose]
+        if args.verify_blocks:
+            seq += ["r_volumetricFogBlocks 1"]
         if args.case == "perf":
             seq += runner.settings(dict(com_maxfps=0, com_maxfpsUnfocused=0, com_maxfpsMinimized=0))
             for i, mode in enumerate((0, 1, 1, 0)):
@@ -261,6 +272,18 @@ def replay(args):
                 seq += runner.timing_windows(name, f"fixture{mode}-{i}", 32)
                 for _ in range(5):
                     seq += ["wait 4", "r_vfogStatus"]
+            if args.verify_blocks:
+                shot_pose = runner.POSES[name]
+                for mode in (0, 1):
+                    seq += capture(name, f"blocks-f{mode}", shot_pose, [f"r_vfogFixtureBeams {mode}"])
+                seq += ["r_vfogBlockVerify", "wait 12", "r_vfogBlockVerify", "wait 12"]
+            return seq
+        if name == "taspir1" and args.case == "visual":
+            for label, replacement, fixtures in (("stock", 0, 0), ("md3-replaced", 1, 0),
+                                                  ("md3-replaced-with-fixtures", 1, 1)):
+                seq += capture(name, label, VIEWS[name]["md3"], [
+                    "r_vfogModelBeamDust 0.0005", f"r_vfogModelBeams {replacement}",
+                    f"r_vfogFixtureBeams {fixtures}"])
             return seq
         for tag, pose in VIEWS[name].items():
             if args.case == "missing" or (args.case == "negative" and name == "t3_stamp"):
@@ -270,7 +293,7 @@ def replay(args):
             elif tag == "behind":
                 modes = [(0, 0, 1), (0, 1, 1)]
             else:
-                modes = [(0, 0, 1), (0, 1, 1), (1, 0, 1), (1, 1, 1), (0, 1, 0)]
+                modes = [(0, 0, 1), (0, 1, 0), (0, 1, 1), (1, 0, 1), (1, 1, 1)]
             for accent, mode, scale in modes:
                 label = f"{tag}-a{accent}-f{mode}-s{scale}"
                 if args.case == "negative" and name == "taspir1":
@@ -295,7 +318,7 @@ def replay(args):
                seed_overrides=dict(r_vfogMix=1, r_lightSceneFog=1, r_lightSceneFogScaleEnable=1,
                                    r_volumetricFogDlightShadows=1, r_bloom=1, r_depthPrepass=1,
                                    r_volumetricFog=2, r_mergeLeafSurfaces=1, r_volumetricFogFar=6400))
-    if args.case != "perf":
+    if args.case != "perf" or args.verify_blocks:
         home = opts.output / "home/base"
         log = (home / "qconsole.log").read_text(errors="replace")
         labels = re.findall(r"27K10_SHOT (\w+) ([\w-]+)", log)
@@ -304,6 +327,10 @@ def replay(args):
         if [list(row) for row in labels] != expected or any(
                 not (home / "screenshots" / f"{name}-{label}.png").is_file() for name, label in labels):
             raise RuntimeError("Incomplete screenshot sequence")
+        if args.verify_blocks:
+            checks = re.findall(r"FOGBLOCKS source compared=(\d+) different=(\d+)", log)
+            if len(checks) != 2 * len(maps) or any(int(count) == 0 or int(diff) for count, diff in checks):
+                raise RuntimeError("Froxel source verification failed")
         if args.case == "negative" and "hoth3" in maps:
             rejections = ["source binding mismatch", "unknown source ID", "MD3 SHA-256 mismatch",
                           "aperture mismatch", "multiple emitters"]
@@ -326,6 +353,8 @@ def main():
     parser.add_argument("label", nargs="?", default="visual")
     parser.add_argument("--renderer", type=Path)
     parser.add_argument("--cache", type=Path)
+    parser.add_argument("--verify-blocks", action="store_true",
+                        help="capture and verify the froxel block optimization after timing")
     parser.add_argument("--mix", type=int, choices=(0, 1), default=0)
     parser.add_argument("--author", action="store_true")
     parser.add_argument("--case", choices=("visual", "perf", "missing", "negative"), default="visual")
@@ -333,6 +362,8 @@ def main():
     parser.add_argument("--size", nargs=2, type=int, default=(416, 234))
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
+    if args.verify_blocks and (args.case != "perf" or not args.renderer):
+        parser.error("--verify-blocks requires --case perf and a renderer")
     if args.author:
         author()
     package(OUT / PACKAGE, "visual")
