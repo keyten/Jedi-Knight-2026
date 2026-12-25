@@ -901,6 +901,8 @@ void DrawItemSetVertexAttributes(
 {
 	drawItem.numAttributes = count;
 	drawItem.attributes = ojkAllocArray<vertexAttribute_t>(allocator, count);
+	if ( !drawItem.attributes )
+		return;	// RB_AddDrawItem drops the item
 	memcpy(
 		drawItem.attributes, attributes, sizeof(*drawItem.attributes) * count);
 }
@@ -913,6 +915,8 @@ void DrawItemSetSamplerBindings(
 {
 	drawItem.numSamplerBindings = count;
 	drawItem.samplerBindings = ojkAllocArray<SamplerBinding>(allocator, count);
+	if ( !drawItem.samplerBindings )
+		return;
 	memcpy(
 		drawItem.samplerBindings,
 		bindings,
@@ -928,6 +932,8 @@ void DrawItemSetUniformBlockBindings(
 	drawItem.numUniformBlockBindings = count;
 	drawItem.uniformBlockBindings = ojkAllocArray<UniformBlockBinding>(
 		allocator, count);
+	if ( !drawItem.uniformBlockBindings )
+		return;
 	memcpy(
 		drawItem.uniformBlockBindings,
 		bindings,
@@ -1129,7 +1135,8 @@ UniformData *UniformDataWriter::Finish( Allocator& destHeap )
 	// Copy scratch buffer to per-frame heap
 	void *finalMemory = destHeap.Alloc(uniformDataSize);
 	UniformData *result = static_cast<UniformData *>(finalMemory);
-	memcpy(finalMemory, scratch.Base(), uniformDataSize);
+	if ( finalMemory )
+		memcpy(finalMemory, scratch.Base(), uniformDataSize);
 	scratch.Reset();
 
 	failed = false;
@@ -1234,7 +1241,8 @@ SamplerBinding *SamplerBindingsWriter::Finish( Allocator& destHeap, uint32_t* nu
 		*numBindings = count;
 	}
 
-	memcpy(result, scratch, sizeof(SamplerBinding)*count);
+	if ( result )
+		memcpy(result, scratch, sizeof(SamplerBinding)*count);
 	failed = false;
 	count = 0;
 	return result;
@@ -1801,6 +1809,14 @@ static void RB_DrawItems(
 	GL_SetScreenAuxWrite(false);
 }
 
+static void RB_WarnFrameMemory()
+{
+	static bool warned = false;
+	if ( !warned )
+		ri.Printf(PRINT_WARNING, "Per-frame draw memory is full, some surfaces are not drawn\n");
+	warned = true;
+}
+
 void RB_AddDrawItem( Pass *pass, uint32_t sortKey, const DrawItem& drawItem )
 {
 	// Reuse bindings/uniform data and split the draw only in comparison mode.
@@ -1822,6 +1838,14 @@ void RB_AddDrawItem( Pass *pass, uint32_t sortKey, const DrawItem& drawItem )
 	// There will be no pass if we are drawing a 2D object.
 	if ( pass )
 	{
+		// The frame memory ran out while the item was built.
+		if ( (drawItem.numAttributes && !drawItem.attributes) ||
+			(drawItem.numSamplerBindings && !drawItem.samplerBindings) ||
+			(drawItem.numUniformBlockBindings && !drawItem.uniformBlockBindings) )
+		{
+			RB_WarnFrameMemory();
+			return;
+		}
 		if ( pass->numDrawItems >= pass->maxDrawItems )
 		{
 			assert(!"Ran out of space for pass");
@@ -1894,10 +1918,14 @@ void RB_AddDrawItem( Pass *pass, uint32_t sortKey, const DrawItem& drawItem )
 static Pass *RB_CreatePass( Allocator& allocator, int capacity )
 {
 	Pass *pass = ojkAlloc<Pass>(*backEndData->perFrameMemory);
+	if ( !pass )
+		return nullptr;
 	*pass = {};
 	pass->maxDrawItems = capacity;
 	pass->drawItems = ojkAllocArray<DrawItem>(allocator, pass->maxDrawItems);
 	pass->sortKeys = ojkAllocArray<uint32_t>(allocator, pass->maxDrawItems);
+	if ( !pass->drawItems || !pass->sortKeys )
+		return nullptr;
 	return pass;
 }
 
@@ -1987,8 +2015,12 @@ static void RB_SubmitDrawSurfsForDepthFill(
 		}
 
 		// Displaced world surfaces need the same height field in both passes.
+		// So does a Phong tessellated character: its variants are prepared per
+		// material, and the default shader can have them when this one does not.
 		if (shader->depthPrepass == DEPTHPREPASS_SIMPLE && !RB_RockEdgeCapturing() && !RB_SSDMCapturing() && !alphaShadowDepth &&
 			!RB_WeatherImpactPass() &&
+			!(entityNum != REFENTITYNUM_WORLD && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW) &&
+			  backEnd.refdef.entities[entityNum].phongTessStrength > 0.0f) &&
 			!(shader->voronoiRelief && entityNum == REFENTITYNUM_WORLD &&
 			  r_voronoiFracturingGeometry->integer && RB_UsesVoronoiFracturing(shader)) &&
 			*drawSurf->surface != SF_POM_SHELL && *drawSurf->surface != SF_POM_FADEBASE)
@@ -2281,6 +2313,11 @@ static void RB_SubmitRenderPass(
 {
 	uint32_t *drawOrder = ojkAllocArray<uint32_t>(
 		allocator, renderPass.numDrawItems);
+	if ( !drawOrder )
+	{
+		RB_WarnFrameMemory();
+		return;
+	}
 
 	uint32_t numDrawItems = renderPass.numDrawItems;
 	for ( uint32_t i = 0; i < numDrawItems; ++i )
@@ -2298,7 +2335,7 @@ static void RB_SubmitRenderPass(
 	{
 		const auto sortStart = R_ParticleProfileActive() ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
 		uint32_t *scratch = ojkAllocArray<uint32_t>(allocator, numDrawItems * 2);
-		for (uint32_t begin = 0, end; begin < numDrawItems; begin = end)
+		for (uint32_t begin = 0, end; scratch && begin < numDrawItems; begin = end)
 		{
 			end = begin + 1;
 			while (end < numDrawItems && (sortKeys[drawOrder[end]] >> 28) == (sortKeys[drawOrder[begin]] >> 28)) ++end;
@@ -2330,6 +2367,11 @@ static void RB_SubmitRenderPass(
 		{
 			waterOrder = ojkAllocArray<uint32_t>(allocator, numWaterItems);
 			waterLegacyOrder = ojkAllocArray<uint32_t>(allocator, numWaterLegacyItems);
+			if (!waterOrder || !waterLegacyOrder)
+			{
+				RB_WarnFrameMemory();
+				return;
+			}
 			uint32_t numOthers = 0;
 			uint32_t numWater = 0;
 			uint32_t numWaterLegacy = 0;
@@ -2481,6 +2523,9 @@ static drawSurf_t *RB_OrderParticleSurfaces(drawSurf_t *surfaces, int count, All
 	auto *layers = ojkAllocArray<uint8_t>(allocator, count);
 	auto *order = ojkAllocArray<uint32_t>(allocator, count);
 	auto *scratch = ojkAllocArray<uint32_t>(allocator, count * 2);
+	auto *sorted = ojkAllocArray<drawSurf_t>(allocator, count);
+	if (!entries || !layers || !order || !scratch || !sorted)
+		return surfaces;
 	for (int i = 0; i < count; ++i)
 	{
 		order[i] = i;
@@ -2500,7 +2545,6 @@ static drawSurf_t *RB_OrderParticleSurfaces(drawSurf_t *surfaces, int count, All
 			ParticleOrder::SortLayer(order, count, scratch, [&](uint32_t i) {
 				return layers[i] == layer ? entries[i] : ParticleOrder::Entry{};
 			});
-	auto *sorted = ojkAllocArray<drawSurf_t>(allocator, count);
 	for (int i = 0; i < count; ++i) sorted[i] = surfaces[order[i]];
 	if (R_ParticleProfileActive()) rb_particleSortUs += RB_ShadowProfileUs(start);
 	return sorted;
@@ -2586,6 +2630,14 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs )
 	backEndData->currentPass = RB_CreatePass(
 		*backEndData->perFrameMemory,
 		numDrawSurfs * estimatedNumShaderStages + weatherItemReserve + spriteItemReserve);
+	if ( !backEndData->currentPass )
+	{
+		// a view too large for the frame memory is skipped, not a crash
+		RB_WarnFrameMemory();
+		backEndData->perFrameMemory->ResetTo(allocMark);
+		rb_particleSortView = false;
+		return;
+	}
 
 	// save original time for entity shader offsets
 	float originalTime = backEnd.refdef.floatTime;

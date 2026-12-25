@@ -437,7 +437,9 @@ void publish(const LightScene::View &view)
 	}
 	catch (const std::exception &e) {
 		ri.Printf(PRINT_WARNING,"Grid pilot rejected (%s), reloading main set\n",e.what());
-		publishSet(view,false);
+		// the retry can fail too (out of memory): legacy grid, not a crash
+		try { publishSet(view,false); }
+		catch (const std::exception &again) { current = {}; current.reason = again.what(); }
 	}
 }
 

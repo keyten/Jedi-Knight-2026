@@ -976,8 +976,9 @@ void R_AddAreaLightsToScene(bool &localFogOwner, const refdef_t *fd, const viewP
 		int flags = l->localFlags ? LocalFrameFlags(l->localFlags) | (l->twoSided ? AREALIGHT_TWO_SIDED : 0) : R_MapLightFlags(l);
 		if ( i == s_al.selected )
 			flags |= AREALIGHT_SELECTED;
+		const int receiverFlags = l->localFlags ? LocalReceiverFlags(flags) : flags;
 		auto *submitted = R_AddAreaDlight(l->type, l->center, l->right, l->up, l->halfWidth, l->halfHeight,
-				l->halfDiagonal, l->range, radiance, flags, i, l->physical);
+				l->halfDiagonal, l->range, radiance, receiverFlags, i, l->physical);
 		if (!submitted)
 		{
 			if (s_localScene) localRanking.valid = false;

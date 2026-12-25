@@ -783,12 +783,17 @@ void RB_FillDrawCommand(
 
 			drawCmd.params.multiIndexed.firstIndices =
 				ojkAllocArray<glIndex_t *>(*backEndData->perFrameMemory, input->multiDrawPrimitives);
+			drawCmd.params.multiIndexed.numIndices =
+				ojkAllocArray<GLsizei>(*backEndData->perFrameMemory, input->multiDrawPrimitives);
+			if (!drawCmd.params.multiIndexed.firstIndices || !drawCmd.params.multiIndexed.numIndices)
+			{
+				// out of frame memory: an empty draw
+				drawCmd.params.multiIndexed.numDraws = 0;
+				return;
+			}
 			memcpy(drawCmd.params.multiIndexed.firstIndices,
 				input->multiDrawFirstIndex,
 				sizeof(glIndex_t *) * input->multiDrawPrimitives);
-
-			drawCmd.params.multiIndexed.numIndices =
-				ojkAllocArray<GLsizei>(*backEndData->perFrameMemory, input->multiDrawPrimitives);
 			memcpy(drawCmd.params.multiIndexed.numIndices,
 				input->multiDrawNumIndexes,
 				sizeof(*drawCmd.params.multiIndexed.numIndices) * input->multiDrawPrimitives);
@@ -1338,7 +1343,8 @@ static void ProjectPshadowVBOGLSL( const shaderCommands_t *input, const VertexAr
 		item.numAttributes = vertexArrays->numVertexArrays;
 		item.attributes = ojkAllocArray<vertexAttribute_t>(
 			*backEndData->perFrameMemory, vertexArrays->numVertexArrays);
-		memcpy(item.attributes, attribs, sizeof(*item.attributes)*vertexArrays->numVertexArrays);
+		if (item.attributes)
+			memcpy(item.attributes, attribs, sizeof(*item.attributes)*vertexArrays->numVertexArrays);
 
 		item.uniformData = uniformDataWriter.Finish(*backEndData->perFrameMemory);
 		// FIXME: This is a bit ugly with the casting
@@ -1399,7 +1405,20 @@ static shaderProgram_t *RB_SurfaceProgram(shaderProgram_t *base, const shaderCom
 			!glState.currentVBO || glState.currentVBO->sizes[ATTR_INDEX_POSITION2] != sizeof(float) ||
 			(backEnd.viewParms.flags & VPF_DEPTHSHADOW) || RB_WeatherImpactPass() ||
 			!GLSL_LevelGeometryVariantReady(input->shader, GLSLV_PHONG))
+		{
+			if (r_phongTessDebug->integer && !backEnd.depthFill && backEnd.currentEntity &&
+				backEnd.currentEntity->phongTessStrength > 0.0f && !(backEnd.viewParms.flags & VPF_DEPTHSHADOW))
+			{
+				static int lastShader = -1;
+				if (lastShader != input->shader->index)
+					ri.Printf(PRINT_ALL, "Phong: %s stays flat: deforms %d, pom %d, crease stream %d, variants %s\n",
+						input->shader->name, input->shader->numDeforms, (int)input->pomMode,
+						glState.currentVBO ? (int)glState.currentVBO->sizes[ATTR_INDEX_POSITION2] : 0,
+						GLSL_LevelGeometryVariantReady(input->shader, GLSLV_PHONG) ? "ready" : "not prepared");
+				lastShader = input->shader->index;
+			}
 			return base;
+		}
 		variant = GLSLV_PHONG;
 	}
 
@@ -3161,7 +3180,8 @@ static void RB_IterateStagesGlass(shaderCommands_t *input, const VertexArraysPro
 		else
 			samplers.AddStaticImage(tr.whiteImage, TB_DELUXEMAP);
 		int *rect = ojkAllocArray<int>(frameAllocator, 4);
-		VectorCopy4(input->glassRect, rect);
+		if (rect)
+			VectorCopy4(input->glassRect, rect);
 		item.glassCopyRect = rect;
 	}
 	const UniformBlockBinding bindings[] = {

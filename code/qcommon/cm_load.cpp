@@ -640,6 +640,21 @@ qboolean CM_DeleteCachedMap(qboolean bGuaranteedOkToDelete)
 	return bActuallyFreedSomething;
 }
 
+// A truncated or damaged BSP must stop the load, not read past the file.
+static bool CM_LumpsInsideFile( const dheader_t &header, int length ) {
+	static const int used[] = { LUMP_ENTITIES, LUMP_SHADERS, LUMP_PLANES, LUMP_NODES, LUMP_LEAFS,
+		LUMP_LEAFSURFACES, LUMP_LEAFBRUSHES, LUMP_MODELS, LUMP_BRUSHES, LUMP_BRUSHSIDES,
+		LUMP_DRAWVERTS, LUMP_SURFACES, LUMP_VISIBILITY };
+	for ( int lump : used ) {
+		const lump_t &l = header.lumps[lump];
+		if ( l.filelen < 0 || (l.filelen > 0 && (l.fileofs < 0 || l.fileofs > length - l.filelen)) ) {
+			return false;
+		}
+	}
+	// the cluster count and row size come first
+	return !header.lumps[LUMP_VISIBILITY].filelen || header.lumps[LUMP_VISIBILITY].filelen >= VIS_HEADER;
+}
+
 static void CM_LoadMap_Actual( const char *name, qboolean clientload, int *checksum, clipMap_t &cm ) {
 	const int		*buf;
 	size_t			i;
@@ -762,8 +777,14 @@ static void CM_LoadMap_Actual( const char *name, qboolean clientload, int *check
 		else
 		{ //otherwise, read straight in..
 			subBSPData = Z_Malloc( iBSPLen, TAG_BSP_DISKIMAGE, qfalse);
-			FS_Read(subBSPData, iBSPLen, h);
+			const int received = FS_Read(subBSPData, iBSPLen, h);
 			FS_FCloseFile( h );
+			if (received != iBSPLen)
+			{
+				Z_Free(subBSPData);
+				Com_Error(ERR_DROP, "CM_LoadMap: short BSP read for %s", name);
+				return;
+			}
 
 			buf = (int*)subBSPData;
 		}
@@ -777,11 +798,20 @@ static void CM_LoadMap_Actual( const char *name, qboolean clientload, int *check
 			((int *)&header)[i] = LittleLong ( ((int *)&header)[i]);
 		}
 
-		if ( header.version != BSP_VERSION )
+		if ( header.version != BSP_VERSION || !CM_LumpsInsideFile( header, iBSPLen ) )
 		{
-			Z_Free(	gpvCachedMapDiskImage);
-					gpvCachedMapDiskImage = NULL;
+			if (subBSPData)
+			{
+				Z_Free(subBSPData);
+			}
+			else
+			{
+				Z_Free(	gpvCachedMapDiskImage);
+						gpvCachedMapDiskImage = NULL;
+			}
 
+			if ( header.version == BSP_VERSION )
+				Com_Error (ERR_DROP, "CM_LoadMap: %s is truncated or damaged", name );
 			Com_Error (ERR_DROP, "CM_LoadMap: %s has wrong version number (%i should be %i)"
 			, name, header.version, BSP_VERSION );
 		}
@@ -809,7 +839,7 @@ static void CM_LoadMap_Actual( const char *name, qboolean clientload, int *check
 		// actually we DON'T now <g>, if we've got enough ram to keep it for the renderer's disk-load...
 		//
 		extern qboolean Sys_LowPhysicalMemory();
-		if (Sys_LowPhysicalMemory() //|| com_dedicated->integer	// no need to check for dedicated in single-player codebase
+		if (!subBSPData && Sys_LowPhysicalMemory() //|| com_dedicated->integer	// no need to check for dedicated in single-player codebase
 			)
 		{
 			Z_Free(	gpvCachedMapDiskImage );
@@ -859,11 +889,14 @@ void CM_LoadMap( const char *name, qboolean clientload, int *checksum, qboolean 
 	}
 	else
 	{
-		gbUsingCachedMapDataRightNow = qtrue;	// !!!!!!!!!!!!!!!!!!
+		// Com_Error leaves by throwing: the flag must not stay set after it
+		struct UsingCachedMapData
+		{
+			UsingCachedMapData() { gbUsingCachedMapDataRightNow = qtrue; }
+			~UsingCachedMapData() { gbUsingCachedMapDataRightNow = qfalse; }
+		} usingCachedMapData;
 
-			CM_LoadMap_Actual( name, clientload, checksum, cmg );
-
-		gbUsingCachedMapDataRightNow = qfalse;	// !!!!!!!!!!!!!!!!!!
+		CM_LoadMap_Actual( name, clientload, checksum, cmg );
 	}
 	/*
 	gbUsingCachedMapDataRightNow = qtrue;	// !!!!!!!!!!!!!!!!!!

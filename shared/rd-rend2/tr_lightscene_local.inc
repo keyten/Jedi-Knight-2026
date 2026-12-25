@@ -317,6 +317,13 @@ void BuildLocalLights()
 	std::copy(localCounts, localCounts + 4, localBase);
 }
 
+int LocalReceiverFlags(int flags)
+{
+	if (!R_LocalSceneSurfacesEnabled())
+		flags = (flags & ~LS_DIRECT) | AREALIGHT_SPECULAR_ONLY | LS_FOG_ONLY | LS_NO_SPEC;
+	return flags;
+}
+
 void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 {
 	static std::vector<Rend2Ltc::Rank> ranked;
@@ -351,7 +358,7 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 		auto *dl = R_AllocSceneDlight();
 		if (!dl) break;
 		*dl = localPoints[rank.second].light;
-		dl->areaFlags = LocalFrameFlags(dl->areaFlags);
+		dl->areaFlags = LocalReceiverFlags(LocalFrameFlags(dl->areaFlags));
 		++localCounts[dl->spot ? 3 : 2].submitted;
 	}
 }
@@ -362,7 +369,7 @@ const LightScene::FixtureLibrary *R_LocalRainFixtureLibrary(const LightScene::Vi
 	return scene && scene == s_localScene ? &localRainFixtures : nullptr;
 }
 
-const char *R_LocalRainFixtureStatus(const LightScene::View &scene, int sourceIndex)
+const char *R_LocalSceneVisibilityStatus(const LightScene::View &scene, int sourceIndex)
 {
 	return scene && scene == s_localScene && sourceIndex >= 0 && size_t(sourceIndex) < localVisibility.size() ?
 		localVisibility[sourceIndex] : "local LightScene unavailable";

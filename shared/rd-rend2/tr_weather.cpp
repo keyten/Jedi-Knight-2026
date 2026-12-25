@@ -794,6 +794,8 @@ namespace
 		item.numAttributes = numAttribs;
 		item.attributes = ojkAllocArray<vertexAttribute_t>(
 			*backEndData->perFrameMemory, numAttribs);
+		if (!item.attributes)
+			return;
 		memcpy(
 			item.attributes,
 			ws->attribsTemplate,
@@ -1039,6 +1041,8 @@ namespace
 		const size_t numAttribs = weatherObject->numAttribs;
 		item.numAttributes = numAttribs;
 		item.attributes = ojkAllocArray<vertexAttribute_t>(frameAllocator, numAttribs);
+		if (!item.attributes)
+			return;
 		memcpy(item.attributes, weatherObject->attribsTemplate,
 			sizeof(*item.attributes) * numAttribs);
 		for (size_t i = 0; i < numAttribs; ++i)
@@ -2102,6 +2106,8 @@ void RB_SurfaceWeather( srfWeather_t *surf )
 		item.numAttributes = numAttribs;
 		item.attributes = ojkAllocArray<vertexAttribute_t>(
 			*backEndData->perFrameMemory, numAttribs);
+		if (!item.attributes)
+			return;
 		memcpy(
 			item.attributes,
 			weatherObject->attribsTemplate,

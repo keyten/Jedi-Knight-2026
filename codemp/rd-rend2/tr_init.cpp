@@ -4315,6 +4315,17 @@ static void R_ShutdownBackEndFrameData()
 	if ( !backEndData )
 		return;
 
+	// screenshots are read back a few frames later: write the ones still waiting,
+	// the command already reported them as written
+	for ( int i = 0; i < MAX_FRAMES; i++ )
+	{
+		if ( backEndData->frames[i].screenshotReadback.pbo > 0 )
+		{
+			R_SaveScreenshot(&backEndData->frames[i].screenshotReadback);
+			qglBindBuffer(GL_PIXEL_PACK_BUFFER, 0);
+		}
+	}
+
 	qglDeleteBuffers(backEndData->numFrameUbos, backEndData->frameUbos);
 	Z_Free(backEndData->frameUbos);
 

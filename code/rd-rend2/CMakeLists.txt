@@ -40,6 +40,7 @@ set(SPRend2Files
 	"${SharedDir}/rd-rend2/tr_material_classification.cpp"
 	"${SharedDir}/rd-rend2/tr_detail_texture.cpp"
 	"${SharedDir}/rd-rend2/tr_bevel.cpp"
+	"${SharedDir}/rd-rend2/tr_cachefile.cpp"
 	"${SharedDir}/rd-rend2/tr_bevel.h"
 	"${SharedDir}/rd-rend2/tr_bevel_bake.h"
 	"${SharedDir}/rd-rend2/tr_bevel_cache.h"

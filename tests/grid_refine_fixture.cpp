@@ -115,6 +115,10 @@ static Trace visibility(const float *p, const float *q, bool = false, bool = fal
 			return {false, false, .5f};
 	return {false, false, wall && (p[0]-96)*(q[0]-96) < 0 ? .5f : 1.f};
 }
+static bool fogProbeVisible(const float *origin, const float *end)
+{
+	return visibility(origin, end).fraction == 1;
+}
 static bool enableSearchCache;
 static bool searchCache() { return enableSearchCache; }
 #include "tr_lightscene_refine_sample.inc"

@@ -1502,7 +1502,7 @@ void RB_UpdateForwardPlus( gpuFrame_t *frame, const trRefdef_t *refdef )
 				const auto &entry = library->entries[i];
 				const char *status = entry.rejection ? entry.rejection : libraryStatus[i];
 				if (!status)
-					status = R_LocalRainFixtureStatus(rainScene, entry.source);
+					status = R_LocalSceneVisibilityStatus(rainScene, entry.source);
 				ri.Printf(PRINT_ALL, "Rain library %s/%s: %s (frame %d, %d scene lights)\n",
 					rainScene->world.map.c_str(), entry.id.c_str(),
 					lightBase < 0 ? "Forward+ upload unavailable" : status, tr.frameCount, s_fp.numLights);

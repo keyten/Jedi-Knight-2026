@@ -26,7 +26,7 @@ extern cvar_t *r_vfogAccentLibrary;
 LightScene::FogAccentLibrary R_ReadFogAccentLibrary(const LightScene::Snapshot &, std::string &status);
 LightScene::FixtureLibrary R_ReadRainFixtureLibrary(const LightScene::Snapshot &, std::string &status);
 const LightScene::FixtureLibrary *R_LocalRainFixtureLibrary(const LightScene::View &);
-const char *R_LocalRainFixtureStatus(const LightScene::View &, int sourceIndex);
+const char *R_LocalSceneVisibilityStatus(const LightScene::View &, int sourceIndex);
 const LightScene::FogAccentLibrary *R_LocalFogAccentLibrary(const LightScene::View &, const char **status);
 
 struct FogEmitterIdentity {

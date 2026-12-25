@@ -336,12 +336,13 @@ void R_PlantCutFree(plantCut_t *cut)
 {
 	if (!cut)
 		return;
+	// queued draws may still use the buffers and the surfaces of the pieces
+	if (cut->vbo.vertexesVBO || cut->ibo.indexesVBO)
+		R_IssuePendingRenderCommands();
 	while (!cut->pieces.empty())
 		FreePiece(cut->pieces.back());
 	if (cut->vbo.vertexesVBO || cut->ibo.indexesVBO)
 	{
-		// queued draws may still use the buffers
-		R_IssuePendingRenderCommands();
 		if (glState.currentVBO == &cut->vbo)
 			glState.currentVBO = NULL;
 		if (glState.currentIBO == &cut->ibo)
@@ -374,6 +375,9 @@ of the plant's surfaces and of all its pieces
 */
 static void RebuildBuffers(plantCut_t *cut)
 {
+	// the draws queued so far use the old buffers and surface ranges: run them first
+	R_IssuePendingRenderCommands();
+
 	const plantcut::Mesh &m = cut->mesh;
 	const int numVerts = (int)m.verts.size();
 	const int numSurfaces = cut->mdv->numSurfaces;
@@ -459,8 +463,6 @@ static void RebuildBuffers(plantCut_t *cut)
 		piece->draw.surfaces = piece->surfaces.data();
 	}
 
-	// the draws queued so far use the old buffers: run them first
-	R_IssuePendingRenderCommands();
 	if (!cut->vbo.vertexesVBO)
 		qglGenBuffers(1, &cut->vbo.vertexesVBO);
 	if (!cut->ibo.indexesVBO)

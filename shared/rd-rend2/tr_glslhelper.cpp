@@ -41,6 +41,7 @@ also reports its errors. The helpers exit at the end of the batch.
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <mutex>
 #include <thread>
 
 #ifdef _WIN32
@@ -259,7 +260,8 @@ static std::string GLSL_HelperRequest( const glslHelperJob_t& job )
 
 // one helper: checks its driver, then takes jobs until none are left
 static helperOutcome_t GLSL_HelperRun( helperProcess_t& helper, std::vector<glslHelperJob_t>& jobs,
-	std::atomic<size_t>& next, std::atomic<int>& done, std::atomic<int>& replies )
+	std::atomic<size_t>& next, std::atomic<int>& done, std::atomic<int>& replies,
+	std::mutex& finishedLock, std::vector<size_t>& finished )
 {
 	std::string message;
 	if ( !GLSL_HelperReadMessage(helper.fromHelper, GLSLC_HELLO, message) )
@@ -302,6 +304,9 @@ static helperOutcome_t GLSL_HelperRun( helperProcess_t& helper, std::vector<glsl
 			job.binary.assign(binary.begin(), binary.end());
 			job.done = true;
 			done++;
+			// the main thread owns the job from here on
+			std::lock_guard<std::mutex> lock(finishedLock);
+			finished.push_back(index);
 		}
 	}
 }
@@ -317,7 +322,8 @@ bool GLSL_HelperAvailable( void )
 	return !s_helperUnusable;
 }
 
-int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void (*idle)( void ) )
+int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void (*idle)( void ),
+	void (*linked)( glslHelperJob_t& job ) )
 {
 	if ( s_helperUnusable || jobs.size() < 2 || processes < 1 )
 		return 0;
@@ -344,13 +350,24 @@ int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void 
 	std::atomic<int> done(0);
 	std::atomic<int> replies(0);
 	std::atomic<int> running(0);
+	std::mutex finishedLock;
+	std::vector<size_t> finished;
+	const auto deliver = [&]() {
+		std::vector<size_t> ready;
+		{
+			std::lock_guard<std::mutex> lock(finishedLock);
+			ready.swap(finished);
+		}
+		for ( size_t index : ready )
+			linked(jobs[index]);
+	};
 	for ( int i = 0; i < numHelpers; ++i )
 	{
 		if ( !GLSL_HelperStart(path, helpers[i]) )
 			continue;
 		running++;
 		threads.emplace_back([&, i]() {
-			outcomes[i] = GLSL_HelperRun(helpers[i], jobs, next, done, replies);
+			outcomes[i] = GLSL_HelperRun(helpers[i], jobs, next, done, replies, finishedLock, finished);
 			running--;
 		});
 	}
@@ -369,6 +386,7 @@ int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void 
 	{
 		if ( idle )
 			idle();
+		deliver();
 		std::this_thread::sleep_for(std::chrono::milliseconds(5));
 		const int now = ri.Milliseconds();
 		if ( replies != lastReplies )
@@ -389,6 +407,7 @@ int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void 
 	}
 	for ( std::thread& thread : threads )
 		thread.join();
+	deliver();
 	for ( helperProcess_t& helper : helpers )
 		GLSL_HelperStop(helper);
 
@@ -415,7 +434,8 @@ bool GLSL_HelperAvailable( void )
 	return false;
 }
 
-int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void (*idle)( void ) )
+int GLSL_HelperCompile( std::vector<glslHelperJob_t>& jobs, int processes, void (*idle)( void ),
+	void (*linked)( glslHelperJob_t& job ) )
 {
 	return 0;
 }

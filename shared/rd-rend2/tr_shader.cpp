@@ -479,7 +479,7 @@ void R_RemapShader(const char *shaderName, const char *newShaderName, const char
 	}
 	// A remap may change opacity, deformation or alpha-test behaviour. Static
 	// sun depth and its compact dynamic-surface list must be rebuilt together.
-	tr.sunShadowCasterGeneration++;
+	R_NewSunShadowCasterGeneration();
 	if (emitterChanged) {
 		R_InvalidateFogEmitterCache();
 		R_LtcShadowInvalidate();

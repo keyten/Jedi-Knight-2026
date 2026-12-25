@@ -1339,6 +1339,10 @@ void Com_Init( char *commandLine ) {
 		Com_CatchError (code);
 		Sys_Error ("Error during initialization: %s", Com_ErrorString (code));
 	}
+	catch ( const std::exception &e )
+	{
+		Sys_Error ("Error during initialization: unhandled exception: %s", e.what());
+	}
 }
 
 //==================================================================
@@ -1682,6 +1686,20 @@ void Com_Frame( void ) {
 	catch (int code) {
 		Com_CatchError (code);
 		Com_Printf ("%s\n", Com_ErrorString (code));
+		return;
+	}
+	catch ( const std::exception &e )
+	{
+		// a std:: exception (out of memory, usually) outside any handler of its
+		// own: the same way out as an engine error instead of a silent abort
+		try {
+			Com_Error( ERR_DROP, "Unhandled exception: %s", e.what() );
+		}
+		catch ( int code )
+		{
+			Com_CatchError (code);
+			Com_Printf ("%s\n", Com_ErrorString (code));
+		}
 		return;
 	}
 

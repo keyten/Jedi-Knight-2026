@@ -153,7 +153,9 @@ int main( int argc, char *argv[] )
 		}
 
 		std::string::size_type lastSlash = it->find_last_of("\\/");
-		std::string shaderName(it->begin() + lastSlash + 1, it->end() - 5);
+		// CMake may pass bare file names: no slash, npos + 1 == 0
+		const std::string::size_type nameStart = lastSlash + 1;
+		std::string shaderName = it->substr(nameStart, it->length() - nameStart - 5);
 
 		// Write, one line at a time to the output
 		std::ifstream fs(it->c_str());

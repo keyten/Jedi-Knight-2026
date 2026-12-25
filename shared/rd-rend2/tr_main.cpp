@@ -3965,14 +3965,19 @@ static qboolean R_TryLoadSunShadowDiskWindow(
 	return qtrue;
 }
 
-void R_InvalidateSunShadowCache(void)
+void R_NewSunShadowCasterGeneration(void)
 {
 	// tr is cleared on renderer restart, whereas these translation-unit
 	// statics may survive.  A monotonically increasing identity prevents an
 	// accidentally reused world/FBO address from looking like a cache hit.
 	static int nextGeneration = 1;
-	Com_Memset(&s_sunShadowCache, 0, sizeof(s_sunShadowCache));
 	tr.sunShadowCasterGeneration = nextGeneration++;
+}
+
+void R_InvalidateSunShadowCache(void)
+{
+	Com_Memset(&s_sunShadowCache, 0, sizeof(s_sunShadowCache));
+	R_NewSunShadowCasterGeneration();
 	s_sunShadowDiskPages.clear();
 	s_sunShadowDiskLoadLists.clear();
 	s_sunShadowDiskScheduled.clear();
