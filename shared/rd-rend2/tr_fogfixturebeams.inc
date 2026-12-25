@@ -49,7 +49,7 @@ struct FixtureBeams
 	// Origin, shape, approval, then strength/both/density contribution counts.
 	int eligible[2][FixtureShapeCount][2][3]{};
 	int version = 0;
-	bool bspBindings = false, modelApertures = false;
+	bool bspBindings = false, modelApertures = false, compactBulbs = false;
 	const char *status = "not loaded";
 };
 
@@ -73,7 +73,7 @@ struct FixtureBeamDecision
 	float fade = 0.f;
 };
 
-static cvar_t *fixtureBspBindings, *fixtureModelApertures;
+static cvar_t *fixtureBspBindings, *fixtureModelApertures, *fixtureCompactBulbs;
 static cvar_t *fixtureBeamsMode, *fixtureBeamScale, *fixtureBeamMix;
 static cvar_t *fixtureShape[FixtureShapeCount], *fixtureModels, *fixtureSurfaces;
 static cvar_t *fixtureAttached, *fixtureStandalone, *fixtureMedium, *fixtureBudget;
@@ -121,6 +121,9 @@ void FixtureBeamRegister(cvar_t *(*get)(const char *, const char *, int, const c
 		"Allow geometry-verified BSP apertures for shader sources without a surface");
 	fixtureModelApertures = get("r_vfogFixtureModelApertures", "0", CVAR_ARCHIVE,
 		"Allow geometry-verified apertures on static MD3s with several lamps");
+	fixtureCompactBulbs = get("r_vfogFixtureCompactBulbs", "0", CVAR_ARCHIVE,
+		"Allow explicitly reviewed compact additive MD3 bulbs to own fog shapes");
+	R_CvarRange(fixtureCompactBulbs, 0, 1, qtrue);
 	R_CvarRange(fixtureBspBindings, 0, 1, qtrue);
 	R_CvarRange(fixtureModelApertures, 0, 1, qtrue);
 	fixtureModels = toggle("r_vfogFixtureModels", "Allow verified static model fixture shapes");
@@ -358,19 +361,20 @@ bool FixtureBeamBspShell(const std::vector<const cullinfo_t *> &shells,
 
 struct FixtureModelAsset
 {
-	const mdvModel_t *mesh = nullptr;
+	const model_t *model = nullptr;
 	std::string hash;
 	bool shell = false;
 };
 
 const char *FixtureBeamModelBinding(yyjson_val *binding, const LightScene::Source &source,
-	int entity, const std::vector<FixturePlacement> &placements, const std::vector<std::vector<const LightScene::Source *>> &emitters, yyjson_val *part,
+	int entity, const std::vector<FixturePlacement> &placements, const std::vector<std::vector<const LightScene::Source *>> &emitters,
+	yyjson_val *part, yyjson_val *bulb, const FixtureBeam &beam,
 	std::map<std::string, FixtureModelAsset> &modelAssets)
 {
 	const char *model = yyjson_get_str(yyjson_obj_get(binding, "path"));
 	const char *hash = yyjson_get_str(yyjson_obj_get(binding, "sha256"));
 	if (source.kind != "rect" || source.origin.kind != "model" || source.origin.entity != entity ||
-		source.origin.surface >= (part ? 0 : 1) || !source.origin.surfaces.empty() || !model || source.origin.model != model ||
+		source.origin.surface >= ((part || bulb) ? 0 : 1) || !source.origin.surfaces.empty() || !model || source.origin.model != model ||
 		!hash || strlen(hash) != 64 || strspn(hash, "0123456789abcdef") != 64)
 		return "source binding mismatch";
 	if (entity < 0 || size_t(entity) >= placements.size() || !placements[entity].immutable ||
@@ -389,8 +393,11 @@ const char *FixtureBeamModelBinding(yyjson_val *binding, const LightScene::Sourc
 	// Use the library even when 27K replacements are disabled. Its MD3 still
 	// has the original visible shell in that configuration.
 	BeamReadLibrary();
-	if (beamAssets.count(model) || !yyjson_is_true(yyjson_obj_get(binding, "shellFree")))
+	if (beamAssets.count(model) || (!bulb && !yyjson_is_true(yyjson_obj_get(binding, "shellFree"))))
 		return "existing or unverified shell";
+
+	if (bulb && (part || strcmp(model, FixtureRancorModel) || strcmp(hash, FixtureRancorHash)))
+		return "unreviewed compact bulb asset";
 
 	auto inserted = modelAssets.emplace(model, FixtureModelAsset{});
 	auto &asset = inserted.first->second;
@@ -402,7 +409,7 @@ const char *FixtureBeamModelBinding(yyjson_val *binding, const LightScene::Sourc
 			const auto *registered = tr.models[i];
 			if (registered->type == MOD_MESH && !Q_stricmp(registered->name, model))
 			{
-				asset.mesh = registered->data.mdv[0];
+				asset.model = registered;
 				break;
 			}
 		}
@@ -417,11 +424,14 @@ const char *FixtureBeamModelBinding(yyjson_val *binding, const LightScene::Sourc
 				ri.FS_FreeFile(bytes);
 		}
 	}
-	if (asset.shell)
+	if (!bulb && asset.shell)
 		return "existing MD3 shell";
 	if (asset.hash != hash)
 		return "MD3 SHA-256 mismatch";
-	return part ? FixtureModelAperture(asset.mesh, part, placement, source, emitters[entity]) : nullptr;
+	if (bulb)
+		return FixtureCompactBulb(asset.model, bulb, binding, placement, source, beam);
+	return part ? FixtureModelAperture(asset.model ? asset.model->data.mdv[0] : nullptr,
+		part, placement, source, emitters[entity]) : nullptr;
 }
 
 void FixtureBeamAddMediumBounds(FixtureBeams &library, const LightScene::Source &source, const FixtureBeam &beam)
@@ -522,10 +532,10 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 	library.entries.reserve(yyjson_arr_size(entries));
 	std::vector<FixturePlacement> placements;
 	std::vector<std::vector<const LightScene::Source *>> emitters;
-	std::vector<const cullinfo_t *> bspShells;
+	std::vector<const cullinfo_t *> bspShells, additiveBspShells;
 	std::map<std::string, FixtureModelAsset> modelAssets;
 	std::map<std::string, std::vector<int>> bspMaterials;
-	bool modelIndexReady = false, shellIndexReady = false;
+	bool modelIndexReady = false, shellIndexReady = false, additiveIndexReady = false;
 	const auto indexShells = [&] {
 		if (shellIndexReady)
 			return;
@@ -536,6 +546,17 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 			if ((draw.cullinfo.type & CULLINFO_BOX) &&
 				(R_FogAtmosphereBspGroup(tr.world, face) || R_FogBeamUniqueSurface(tr.world, face)))
 				bspShells.push_back(&draw.cullinfo);
+		}
+	};
+	const auto indexAdditiveShells = [&] {
+		if (additiveIndexReady)
+			return;
+		additiveIndexReady = true;
+		for (int face = 0; face < tr.world->numWorldSurfaces; ++face)
+		{
+			const auto &draw = tr.world->surfaces[face];
+			if ((draw.cullinfo.type & CULLINFO_BOX) && FixtureBeamShellShader(draw.shader))
+				additiveBspShells.push_back(&draw.cullinfo);
 		}
 	};
 	size_t i, count;
@@ -551,7 +572,8 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 		auto *binding = yyjson_obj_get(item, "modelBinding");
 		auto *bsp = format == 2 ? yyjson_obj_get(item, "surfaceBinding") : nullptr;
 		auto *part = format == 2 ? yyjson_obj_get(binding, "aperture") : nullptr;
-		if ((bsp && !library.bspBindings) || (part && !library.modelApertures))
+		auto *bulb = format == 2 ? yyjson_obj_get(binding, "compactBulb") : nullptr;
+		if ((bsp && !library.bspBindings) || (part && !library.modelApertures) || (bulb && !library.compactBulbs))
 			continue;
 		const auto *boundFace = bsp ? yyjson_obj_get(bsp, "surface") : surface;
 		const auto *ordinal = yyjson_obj_get(binding, "entity");
@@ -621,7 +643,7 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 			return false;
 		}
 
-		if (!bsp && !part)
+		if (!bsp && !part && !bulb)
 			library.bySource[beam.source] = -2;
 		const auto &origin = source.origin;
 		const bool lightEligible = origin.effect.empty() && origin.fxEntity < 0 &&
@@ -642,9 +664,16 @@ bool FixtureBeamRead(FixtureBeams &library, yyjson_val *root, long bytes)
 				}
 			}
 			indexShells();
-			const char *reason = FixtureBeamModelBinding(binding, source, entity, placements, emitters, part, modelAssets);
+			const char *reason = FixtureBeamModelBinding(binding, source, entity, placements, emitters,
+				part, bulb, beam, modelAssets);
 			if (!reason && FixtureBeamBspShell(bspShells, source, beam))
 				reason = "existing BSP shell";
+			if (!reason && bulb)
+			{
+				indexAdditiveShells();
+				if (FixtureBeamBspShell(additiveBspShells, source, beam))
+					reason = "nearby additive BSP shell";
+			}
 			if (!reason && !lightEligible)
 				reason = "FX, proxy or missing fog/shadow contribution";
 			library.reports[report].reason = reason ? reason : "accepted";
@@ -746,12 +775,14 @@ const FixtureBeams *FixtureBeamLibraryForView(const viewParms_t *view, const trR
 		return nullptr;
 	if (scene != fixtureBeams.scene || (fixtureBeams.version == 2 &&
 		(fixtureBeams.bspBindings != bool(fixtureBspBindings->integer) ||
-		 fixtureBeams.modelApertures != bool(fixtureModelApertures->integer))))
+		 fixtureBeams.modelApertures != bool(fixtureModelApertures->integer) ||
+		 fixtureBeams.compactBulbs != bool(fixtureCompactBulbs->integer))))
 	{
 		const auto start = std::chrono::steady_clock::now();
 		fixtureBeams = {};
 		fixtureBeams.bspBindings = fixtureBspBindings->integer;
 		fixtureBeams.modelApertures = fixtureModelApertures->integer;
+		fixtureBeams.compactBulbs = fixtureCompactBulbs->integer;
 		fixtureBeams.scene = scene;
 		const std::string path = "lighting/fixture-beams/" + scene->world.map + ".json";
 		const long size = ri.FS_ReadFile(path.c_str(), nullptr);
