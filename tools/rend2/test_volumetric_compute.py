@@ -41,7 +41,7 @@ def program(name, compute, rgb, shadows, media=False, probe=None, legacy_bits=Fa
             physical=False, normal_view=False, local=False):
     constants = (ROOT / 'shared/rd-rend2/tr_local.h').read_text()
     defines = ''.join(f'#define {key} {value}\n' for key, value in re.findall(
-        r'^#define\s+(MAX_GPU_\w+|FROXEL_\w+|VOL_PARTICLE_POOL)\s+(\d+)\b', constants, re.M))
+        r'^#define\s+(MAX_GPU_\w+|MAX_FOG_\w+|FROXEL_\w+|VOL_PARTICLE_POOL)\s+(\d+)\b', constants, re.M))
     defines += '#define MAX_DLIGHTS 32\n#define M_PI 3.14159265358979323846\n#define USE_FROXEL_FOG\n'
     compare_ids = re.findall(r'^COMPARE_FEATURE\(\s*(RC_\w+)',
         (ROOT / 'shared/rd-rend2/tr_compare.inc').read_text(), re.M)
@@ -291,6 +291,19 @@ def delete_buffers(buffers):
 
 
 def dispatch_volume(prog, width, height, depth):
+    if gl('glGetProgramResourceIndex', U, U, U, C.c_char_p)(prog, 0x92E6, b'FroxelBlockList') != 0xFFFFFFFF:
+        # the injection takes its 8x8x1 blocks from a list: every block with all flags, and the tail (slice 255)
+        entries = [x | y << 10 | (z if z < depth else 255) << 20 | 3 << 28 for z in range(depth + 1)
+                   for y in range((height + 7) // 8) for x in range((width + 7) // 8)]
+        data = (U * (4 + len(entries)))(len(entries), 1, 1, 0, *entries)
+        blocks = U()
+        gl('glGenBuffers', None, I, C.POINTER(U))(1, C.byref(blocks))
+        gl('glBindBuffer', None, U, U)(0x90D2, blocks)
+        gl('glBufferData', None, U, C.c_ssize_t, P, U)(0x90D2, C.sizeof(data), data, 0x88E4)
+        gl('glBindBufferBase', None, U, U, U)(0x90D2, 5, blocks)
+        gl('glDispatchCompute', None, U, U, U)(len(entries), 1, 1)
+        delete_buffers([blocks])
+        return
     group = (I * 3)()
     gl('glGetProgramiv', None, U, U, C.POINTER(I))(prog, 0x8267, group)
     gl('glDispatchCompute', None, U, U, U)(

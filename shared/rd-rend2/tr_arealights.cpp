@@ -55,6 +55,7 @@ The LUTs (tr_ltc_data.h) come from tools/ltcfit, never fitted at startup.
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <list>
 #include <map>
 #include <string>
 #include <unordered_map>
