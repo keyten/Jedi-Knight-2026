@@ -30,13 +30,14 @@ extern void R_ParticleProfileLog(const char *format, ...);
 R_PrintGpuTimers
 
 r_speeds 100: the timed blocks of the frame that used this slot last. Called
-after the fence of that frame has passed. Never waits for a query: the NVIDIA
-driver can hang in glGetQueryObject( GL_QUERY_RESULT ) of a timestamp that was
-only just issued, and closes the game after 5 minutes.
+after the fence of that frame has passed; the last timestamps can still be up
+to 1 ms late (NVIDIA), so poll for them, but never without a limit: a game hung
+here in GL_QUERY_RESULT until the driver closed it after 5 minutes.
 =====================
 */
 static void R_PrintGpuTimers( const gpuFrame_t *frame ) {
 	int printed = 0;
+	const int deadline = ri.Milliseconds() + 20;
 
 	for ( int i = 0; i < frame->numTimedBlocks; i++ )
 	{
@@ -46,8 +47,12 @@ static void R_PrintGpuTimers( const gpuFrame_t *frame ) {
 
 		if ( !timedBlock->beginTimer || !timedBlock->endTimer )
 			continue;
-		qglGetQueryObjectuiv( timedBlock->beginTimer, GL_QUERY_RESULT_AVAILABLE, &beginAvailable );
-		qglGetQueryObjectuiv( timedBlock->endTimer, GL_QUERY_RESULT_AVAILABLE, &endAvailable );
+		do
+		{
+			qglGetQueryObjectuiv( timedBlock->beginTimer, GL_QUERY_RESULT_AVAILABLE, &beginAvailable );
+			qglGetQueryObjectuiv( timedBlock->endTimer, GL_QUERY_RESULT_AVAILABLE, &endAvailable );
+		}
+		while ( (!beginAvailable || !endAvailable) && ri.Milliseconds() < deadline );
 		if ( !beginAvailable || !endAvailable )
 			continue;
 
