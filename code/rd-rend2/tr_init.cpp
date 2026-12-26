@@ -720,7 +720,7 @@ cvar_t  *r_deluxeSpecular;
 cvar_t  *r_parallaxMapping;
 cvar_t *r_ssdmSilhouette, *r_reliefFadeStart, *r_reliefFadeEnd;
 cvar_t *r_rockEdge, *r_rockEdgeWidth, *r_rockEdgeContrast, *r_rockEdgeSharpness;
-cvar_t *r_reliefMapping, *r_ssdmLevels, *r_ssdmIterations, *r_ssdmStrength, *r_ssdmMaxDisplacement, *r_ssdmDebug;
+cvar_t *r_reliefMapping, *r_ssdmLevels, *r_ssdmIterations, *r_ssdmStrength, *r_ssdmMaxDisplacement, *r_ssdmDebug, *r_ssdmTightBounds;
 cvar_t  *r_pomSelfShadow;
 cvar_t  *r_pomSelfShadowLightMode;
 cvar_t  *r_pomSelfShadowMaxLocalLights;
@@ -3923,6 +3923,7 @@ void R_Register( void )
  r_ssdmIterations = R_Cvar("r_ssdmIterations", "6", CVAR_ARCHIVE, "SSDM inverse displacement iterations per pyramid level, 1-8");
  r_ssdmStrength = R_Cvar("r_ssdmStrength", "1", CVAR_ARCHIVE, "SSDM displacement strength, 0-2");
  r_ssdmMaxDisplacement = R_Cvar("r_ssdmMaxDisplacement", "32", CVAR_ARCHIVE, "SSDM maximum screen displacement in pixels, 1-128");
+	r_ssdmTightBounds = R_Cvar("r_ssdmTightBounds", "1", CVAR_ARCHIVE, "SSDM: 1 = each triangle's coverage is extended only as far as its height field can displace it, 0 = by r_ssdmMaxDisplacement pixels (slower, same picture)");
  r_ssdmDebug = R_Cvar("r_ssdmDebug", "0", CVAR_CHEAT, "SSDM debug: 0 shaded, 1 source offset, 2 hit depth, 3 accepted reconstruction");
  R_CvarRange(r_reliefMapping, -1, 4, qtrue);
  R_CvarRange(r_ssdmSilhouette, 0, 1, qtrue);
