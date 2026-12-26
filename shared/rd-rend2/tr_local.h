@@ -279,6 +279,8 @@ void R_CvarHelpText( cvar_t *cv, const char *text );
 cvar_t *R_CvarFind( const char *name );
 std::string R_RendererCvarSnapshot(const cvar_t *excluded);
 void R_CvarValidateAll( void );
+void R_CvarStoreProgramValues( void );
+qboolean R_CvarProgramValuesChanged( void );
 qboolean R_CvarHelpPrint( const char *name );
 void R_CvarHelp_f( void );
 

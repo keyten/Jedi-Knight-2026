@@ -5756,7 +5756,7 @@ static void R_WaterBuildWaveSlopes( int size, std::vector<float>& out )
 void R_CreateWaterSurfaceImages( int width, int height, int hdrFormat )
 {
 	R_WaterMotionInvalidate(WM_INVALID_RESOURCE_RECREATE);
-	// the GPU programs are kept over a map change (only a vid_restart rebuilds
+	// the GPU programs are kept over a map change (only a vid_restart or a changed latched cvar rebuilds
 	// them): keep the decision they were built with
 	if ( !tr.textureColorShader[0].program )
 		s_water.resources = (qboolean)(r_waterSurface->integer != 0 || (r_waterfall && r_waterfall->integer != 0));

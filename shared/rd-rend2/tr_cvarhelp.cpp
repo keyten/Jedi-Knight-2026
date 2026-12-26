@@ -56,6 +56,8 @@ struct cvarHelp_t
 	float maxValue;
 	int modificationCount;
 	std::string lastValid;
+	bool inPrograms;			// latched cvar known when the GPU programs were loaded
+	std::string programValue;	// its value then
 };
 
 std::vector<cvarHelp_t> s_cvarHelp;
@@ -338,6 +340,7 @@ cvar_t *R_Cvar( const char *name, const char *value, int flags, const char *desc
 		s_cvarHelp.emplace_back();
 		h = &s_cvarHelp.back();
 		h->text = NULL;
+		h->inPrograms = false;
 	}
 	else
 		h = &s_cvarHelp[it->second];
@@ -411,6 +414,38 @@ std::string R_RendererCvarSnapshot(const cvar_t *excluded)
 		snapshot.append(cvar->string).push_back('\0');
 	}
 	return snapshot;
+}
+
+/*
+=================
+R_CvarStoreProgramValues / R_CvarProgramValuesChanged
+
+The GPU programs are kept over a map change, but registration gives the latched
+cvars their new values there. They decide which programs exist and what they
+were compiled with, so programs of other values must not be reused.
+=================
+*/
+void R_CvarStoreProgramValues( void )
+{
+	for ( cvarHelp_t& h : s_cvarHelp )
+	{
+		h.inPrograms = (h.cvar->flags & CVAR_LATCH) != 0;
+		h.programValue = h.inPrograms ? h.cvar->string : "";
+	}
+}
+
+qboolean R_CvarProgramValuesChanged( void )
+{
+	qboolean changed = qfalse;
+	for ( const cvarHelp_t& h : s_cvarHelp )
+	{
+		if ( !h.inPrograms || h.programValue == h.cvar->string )
+			continue;
+		ri.Printf(PRINT_ALL, "%s changed from \"%s\" to \"%s\"\n",
+			h.cvar->name, h.programValue.c_str(), h.cvar->string);
+		changed = qtrue;
+	}
+	return changed;
 }
 
 void R_CvarHelpText( cvar_t *cv, const char *text )

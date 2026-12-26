@@ -106,7 +106,7 @@ static void R_AOImageNearest( image_t *image, int maxLevel )
 
 void R_CreateAOImages( int width, int height )
 {
-	// GPU shaders are kept over a map change (only a vid_restart rebuilds
+	// GPU shaders are kept over a map change (only a vid_restart or a changed latched cvar rebuilds
 	// them). They were compiled with or without USE_SSAO, so keep what they
 	// expect; the cvars only take effect when the shaders are rebuilt.
 	if ( !tr.textureColorShader[0].program )
