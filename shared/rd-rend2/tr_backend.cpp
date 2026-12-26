@@ -2412,9 +2412,15 @@ static void RB_SubmitRenderPass(
 				}
 		}
 	const bool rockEdge = RB_RockEdgeReady();
+	// r_speeds 100: where the main view spends its time outside the named passes
+	const bool subTimed = !backEnd.depthFill && !backEnd.refractionFill &&
+		backEnd.viewParms.viewParmType == VPT_MAIN;
+	auto beginSub = [subTimed](const char *name) { return subTimed ? RB_ScreenBeginTimer(name) : -1; };
 	if (!ssr && !froxelFog && !atmosphere && !clouds && !water && !particleDepth && !rockEdge)
 	{
+		const int timer = beginSub("Sub all surfaces");
 		RB_DrawItems(renderPass.numDrawItems, renderPass.drawItems, drawOrder);
+		RB_ScreenEndTimer(timer);
 		return;
 	}
 
@@ -2463,12 +2469,16 @@ static void RB_SubmitRenderPass(
 		}
 	}
 
+	int subTimer = beginSub("Sub opaque");
 	RB_DrawItems(numOpaqueItems, renderPass.drawItems, drawOrder);
+	RB_ScreenEndTimer(subTimer);
 	if (ssr)
 		RB_RenderScreenSpaceOpaque();
+	subTimer = beginSub("Sub before water");
 	RB_DrawItems(numFoggedItems - numOpaqueItems, renderPass.drawItems, drawOrder + numOpaqueItems);
 	if (rockEdge)
 		RB_RockEdgeComposite();
+	RB_ScreenEndTimer(subTimer);
 	if (water)
 	{
 		RB_WaterSurfacePrepare();
@@ -2490,6 +2500,7 @@ static void RB_SubmitRenderPass(
 	}
 	// r_atmosphereCompare / r_cloudsCompare 1: the left of the split line is
 	// put back as it was before the composite
+	subTimer = beginSub("Sub composites");
 	if (atmosphere)
 	{
 		const qboolean split = RB_CompareSaveScene(RC_ATMOSPHERE);
@@ -2509,7 +2520,10 @@ static void RB_SubmitRenderPass(
 		RB_VolumetricComposite();
 	if (particleDepth)
 		RB_CopyParticleDepth();
+	RB_ScreenEndTimer(subTimer);
+	subTimer = beginSub("Sub blended");
 	RB_DrawItems(numDrawItems - numFoggedItems, renderPass.drawItems, drawOrder + numFoggedItems);
+	RB_ScreenEndTimer(subTimer);
 }
 
 /*
@@ -2557,6 +2571,8 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs )
 {
 	const bool particleProfile = R_ParticleProfileActive() && !backEnd.depthFill && !backEnd.refractionFill &&
 		backEnd.viewParms.viewParmType == VPT_MAIN && !(backEnd.refdef.rdflags & RDF_NOWORLDMODEL);
+	const int recordTimer = !backEnd.depthFill && !backEnd.refractionFill &&
+		backEnd.viewParms.viewParmType == VPT_MAIN ? RB_ScreenBeginTimer("Sub record") : -1;
 	const auto particleStart = particleProfile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
 	rb_particleSortUs = 0.0;
 	rb_particleSortView = false;
@@ -2712,6 +2728,9 @@ static void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs )
 		rb_shadowSubmitProfile.surfaces += numDrawSurfs;
 		executeStart = std::chrono::steady_clock::now();
 	}
+	// the GPU time between these stamps is work queued before the submit, or
+	// the GPU waiting for the recording
+	RB_ScreenEndTimer(recordTimer);
 	const double particleRecordUs = particleProfile ? RB_ShadowProfileUs(particleStart) : 0.0;
 	const auto particleSubmitStart = particleProfile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
 	RB_SubmitRenderPass(
@@ -3428,6 +3447,8 @@ static void RB_RenderMainPass( drawSurf_t *drawSurfs, int numDrawSurfs )
 
 	RB_RenderDrawSurfList(drawSurfs, numDrawSurfs);
 
+	const int extrasTimer = backEnd.viewParms.viewParmType == VPT_MAIN ?
+		RB_ScreenBeginTimer("Sub main extras") : -1;
 	// under clouds the sun was drawn before their composite (RB_CloudsDrawSunEarly)
 	if (r_drawSun->integer && !backEnd.cloudSunDrawn)
 	{
@@ -3462,6 +3483,7 @@ static void RB_RenderMainPass( drawSurf_t *drawSurfs, int numDrawSurfs )
 	RB_ShadowFinish();
 
 	RB_RenderFlares();
+	RB_ScreenEndTimer(extrasTimer);
 }
 
 static void RB_RenderAllDepthRelatedPasses( drawSurf_t *drawSurfs, int numDrawSurfs )
@@ -5833,6 +5855,8 @@ static const void *RB_DrawSurfs(const void *data) {
 		t = now;
 	};
 
+	const int beginTimer = backEnd.viewParms.viewParmType == VPT_MAIN ?
+		RB_ScreenBeginTimer("Sub view begin") : -1;
 	RB_WaterSurfaceSetCoverage(cmd->drawSurfs, cmd->numDrawSurfs);
 	RB_WeatherRippleUpdate();
 	RB_WeatherWetnessUpdate();
@@ -5843,6 +5867,7 @@ static const void *RB_DrawSurfs(const void *data) {
 	RB_RockEdgeBeginView();
 	RB_BeginDrawingView();
 	phaseEnd(SHADOWPROF_BEGINVIEW);
+	RB_ScreenEndTimer(beginTimer);
 
 	// r_skyPortalCull: hide the pixels the main view will cover
 	if (backEnd.viewParms.viewParmType == VPT_SKYPORTAL && cmd->numDrawSurfs > 0)
@@ -5862,7 +5887,10 @@ static const void *RB_DrawSurfs(const void *data) {
 			RB_SmokeShadowBuild();
 
 		const double recordExecuteBefore = prof.us[SHADOWPROF_RECORD] + prof.us[SHADOWPROF_EXECUTE];
+		const int depthTimer = backEnd.viewParms.viewParmType == VPT_MAIN ?
+			RB_ScreenBeginTimer("Sub depth related") : -1;
 		RB_RenderAllDepthRelatedPasses(cmd->drawSurfs, cmd->numDrawSurfs);
+		RB_ScreenEndTimer(depthTimer);
 		if (rb_shadowProfileActive)
 		{
 			prof.us[SHADOWPROF_DEPTHREST] -=
