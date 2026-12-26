@@ -6588,11 +6588,12 @@ void main()
     #if defined(MODEL_SPECULAR_FIT)
 	// r_modelSpecularFit: stock model textures are painted with their folds and
 	// shadows and decode to 1-2% albedo, less than the 4% every dielectric
-	// reflects: rough cloth turns into its own grey gloss. Treat the darkness
+	// reflects: rough cloth turns into its own grey gloss, and skin (0.17 here,
+	// 0.35 and more in reality) looks wrapped in film. Treat the darkness
 	// as painted occlusion of the lobe. Metals (F0 above dielectrics) keep it.
 	{
 		float dielectric = 1.0 - smoothstep(0.08, 0.2, max(specular.r, max(specular.g, specular.b)));
-		float paint = clamp(dot(materialDiffuse, vec3(0.2126, 0.7152, 0.0722)) / 0.10, 0.2, 1.0);
+		float paint = clamp(dot(materialDiffuse, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.1, 1.0);
 		float rough = smoothstep(0.35, 0.6, roughness);
 		energyCompensation *= mix(1.0, paint, dielectric * rough);
 	}
