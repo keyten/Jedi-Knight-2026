@@ -38,6 +38,7 @@ struct Box {
 
 struct Mesh {
 	std::vector<Triangle> triangles;
+	std::vector<unsigned char> surface; // optional SK02, kept in BVH order
 	std::vector<Box> boxes;
 
 	static Box bounds(const Triangle &t) {
@@ -92,9 +93,18 @@ struct Mesh {
 			size_t mid = (first+last)/2;
 			if (axis>=0) {
 				auto start = triangles.begin();
-				auto it = std::partition(start+first,start+last,[&](const Triangle &t) {
-					return bin(t,axis)<split;
-				});
+				auto left = [&](const Triangle &t) { return bin(t,axis)<split; };
+				auto it = start+first;
+				if (surface.empty()) it = std::partition(it,start+last,left);
+				else {
+					auto end = start+last;
+					while (it!=end) {
+						if (left(*it)) { ++it; continue; }
+						--end;
+						std::swap(surface[it-start],surface[end-start]);
+						std::iter_swap(it,end);
+					}
+				}
 				if (it!=start+first && it!=start+last) mid = size_t(it-start);
 			}
 			box.count = 0;
@@ -108,15 +118,23 @@ struct Mesh {
 	bool traverse(const float *start, const float *end) const {
 		const V p{start[0],start[1],start[2]};
 		const V delta = sub({end[0],end[1],end[2]},p);
+		return segment(p,delta);
+	}
+	bool segment(const V &p,const V &delta,double *nearest = nullptr,size_t *face = nullptr) const {
 		V inv{};
+		double limit = 1.;
 		for (int k=0;k<3;++k) if (delta[k]) inv[k] = 1./delta[k];
 		for (size_t i=0;i<boxes.size();) {
 			const Box &box = boxes[i++];
 			if (!box.intersects(p,inv)) { i = box.skip; continue; }
-			for (size_t j=0;j<box.count;++j)
-				if (intersectsTriangle(triangles[box.first+j],p,delta,1.)) return true;
+			for (size_t j=box.first;j<box.first+box.count;++j) {
+				if (!intersectsTriangle(triangles[j],p,delta,limit,&limit)) continue;
+				if (face) *face = j;
+				if (!nearest) return true;
+			}
 		}
-		return false;
+		if (nearest) *nearest = limit;
+		return limit<1.;
 	}
 	// Owned by this map's front-end grid. Never cache the game's trace:
 	// a moving door can still block a previously clear static segment.
@@ -208,7 +226,7 @@ struct Mesh {
 
 };
 
-static Mesh parse(const std::vector<char> &raw, const std::string &bsp)
+static Mesh parse(const std::vector<char> &raw, const std::string &bsp,const std::vector<char> &flags = {})
 {
 	const size_t header = 132;
 	if (raw.size()<=header || raw.size()>(32u<<20) || (raw.size()-header)%sizeof(Triangle) ||
@@ -217,6 +235,12 @@ static Mesh parse(const std::vector<char> &raw, const std::string &bsp)
 		throw std::runtime_error("invalid OC01 or BSP mismatch");
 	Mesh mesh;
 	mesh.triangles.resize((raw.size()-header)/sizeof(Triangle));
+	if (flags.size()==header+mesh.triangles.size() && !memcmp(flags.data(),"SK02",4) &&
+		!memcmp(flags.data()+68,raw.data()+4,64) &&
+		std::string(flags.data()+4,64)==LightScene::Hash(flags.data()+68,flags.size()-68)) {
+		mesh.surface.assign(flags.begin()+header,flags.end());
+		if (*std::max_element(mesh.surface.begin(),mesh.surface.end())>=64) mesh.surface.clear();
+	}
 	memcpy(mesh.triangles.data(),raw.data()+header,raw.size()-header);
 	for (auto &t : mesh.triangles)
 		for (auto &x : t) {

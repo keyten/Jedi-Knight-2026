@@ -6773,7 +6773,15 @@ void main()
 		// Replace the complete grid diffuse and its synthetic directed specular
 		// lobe. The independently sourced reflection, sun and dynamic passes
 		// retain their original inputs.
-		diffuseAmbientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb * AO;
+		// Negative inverse spacing marks the two additional Ghoul2 samples.
+		// Keep the independently projected sun, spot and blade fill unchanged.
+		float heightGain = 1.0;
+		if (u_GridMinimum.w == -0.5 && u_GridScale.y < 0.0)
+		{
+			float h = (u_ViewOrigin.z - viewDir.z - u_GridMinimum.y) * -u_GridScale.y;
+			heightGain = mix(1.0, h < 0.0 ? u_GridMinimum.x : u_GridMinimum.z, min(abs(h), 1.0));
+		}
+		diffuseAmbientColor = ReflectedEntityLight(N, (u_ViewOrigin - viewDir).z) * var_Color.rgb * AO * heightGain;
 #if defined(USE_LIGHTALL_DEBUG)
 		modelGrid = diffuseAmbientColor;
 #endif
@@ -6885,7 +6893,7 @@ void main()
 				else
 				{
 					rgb *= projection.visibility;
-					vec3 replaced = max(vec3(0.0), residual+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
+					vec3 replaced = max(vec3(0.0), residual*heightGain+rgb*(max(dot(N,dir),0.0)/M_PI)) * var_Color.rgb * AO;
 #ifdef OBJECT_STABLE_SUN
 					diffuseAmbientColor = mix(diffuseAmbientColor, replaced, directWeight);
 #else

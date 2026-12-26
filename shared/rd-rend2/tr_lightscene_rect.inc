@@ -93,7 +93,7 @@ static Data parse(const std::vector<char> &raw, const LightScene::Snapshot &scen
 	return data;
 }
 
-static bool intersectsTriangle(const Triangle &t, const V &origin, const V &dir, double limit)
+static bool intersectsTriangle(const Triangle &t, const V &origin, const V &dir, double limit, double *distance = nullptr)
 {
 	const V a{t[0],t[1],t[2]};
 	const V b = sub({t[3],t[4],t[5]},a), c = sub({t[6],t[7],t[8]},a);
@@ -107,7 +107,9 @@ static bool intersectsTriangle(const Triangle &t, const V &origin, const V &dir,
 	const double v = dot(dir,q)/det;
 	if (v<0 || u+v>1) return false;
 	const double hit = dot(c,q)/det;
-	return hit>0 && hit<limit;
+	if (!(hit>0 && hit<limit)) return false;
+	if (distance) *distance = hit;
+	return true;
 }
 
 static bool blocked(const Data &data, const V &origin, const V &dir, double dist)

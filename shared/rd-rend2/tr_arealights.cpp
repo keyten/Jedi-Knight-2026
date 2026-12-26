@@ -1844,6 +1844,9 @@ void R_GatherFogMixAreaLights(const trRefdef_t *scene, std::vector<dlight_t> &li
 			}
 			else if (!LocalPointSource(s, entry.second, LS_LOCAL | LS_FOG, light))
 				continue;
+#ifdef REND2_SP
+			if (light.spot) ApplyLocalSpotMask(entry.second, light);
+#endif
 			if (light.cookieLayer >= 0 && (!R_LightCookiesActive() || R_CompareOff(RC_SPOTCOOKIES)))
 				continue;
 			light.localFogScale = s.fogScale;

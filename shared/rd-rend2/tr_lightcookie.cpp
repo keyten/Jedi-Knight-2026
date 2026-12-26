@@ -59,7 +59,7 @@ rejects a cookie outside a spot group).
 static struct
 {
 	char names[MAX_LIGHT_COOKIES][MAX_QPATH];
-	int numCookies, localCount;
+	int numCookies, localCount, optionalCount;
 	char localKeys[MAX_LIGHT_COOKIES][65];
 	qboolean unitsOk;
 	qboolean unitsChecked;
@@ -90,7 +90,7 @@ qboolean R_LightCookiesActive( void )
 void R_LightCookiesShutdown( void )
 {
 	tr.lightCookieArray = NULL;
-	s_cookie.numCookies = s_cookie.localCount = 0;
+	s_cookie.numCookies = s_cookie.localCount = s_cookie.optionalCount = 0;
 	s_cookie.unitsChecked = qfalse;
 }
 
@@ -267,25 +267,46 @@ int RE_RegisterLightCookie( const char *name )
 	const int layer = s_cookie.numCookies;
 	if ( !R_LightCookieUpload(path, layer) )
 		return 0;
+	// Late FX registration has priority. Only a successful upload evicts a mask.
+	if ( R_OptionalSceneCookieFull() ) --s_cookie.optionalCount;
 	Q_strncpyz(s_cookie.names[layer], path, sizeof(s_cookie.names[layer]));
 	s_cookie.numCookies++;
 	return layer + 1;
 }
 
 // Allocate downwards. Releasing a scene cannot renumber live FX handles.
-void R_LocalSceneReleaseCookies() { s_cookie.localCount = 0; }
+void R_LocalSceneReleaseCookies() { s_cookie.localCount = s_cookie.optionalCount = 0; }
 
-int R_LocalSceneCookie(const char *path, const char *key, bool rgb)
+// FX grow upwards, required authored cookies downwards, optional masks occupy
+// the space directly below the authored cookies. Recheck ownership per draw.
+bool R_OptionalSceneCookieFull()
+{
+	return s_cookie.numCookies + s_cookie.localCount + s_cookie.optionalCount >= MAX_LIGHT_COOKIES;
+}
+
+bool R_OptionalSceneCookieValid(int handle)
+{
+	const int last = MAX_LIGHT_COOKIES - s_cookie.localCount;
+	return handle <= last && handle > last - s_cookie.optionalCount;
+}
+
+int R_LocalSceneCookie(const char *path, const char *key, bool rgb, bool optional)
 {
 	if (strlen(path) >= MAX_QPATH || !R_LightCookieUnitsOk()) return 0;
-	for (int i = 0; i < s_cookie.localCount; ++i)
+	const int end = s_cookie.localCount + (optional ? s_cookie.optionalCount : 0);
+	for (int i = optional ? s_cookie.localCount : 0; i < end; ++i)
 		if (!strcmp(s_cookie.localKeys[i], key)) return MAX_LIGHT_COOKIES - i;
-	if (s_cookie.numCookies + s_cookie.localCount >= MAX_LIGHT_COOKIES) return 0;
+	if (s_cookie.numCookies + end >= MAX_LIGHT_COOKIES) return 0;
 	if (!tr.lightCookieArray) R_LightCookieCreateArray();
-	const int handle = MAX_LIGHT_COOKIES - s_cookie.localCount;
+	const int handle = MAX_LIGHT_COOKIES - end;
 	if (!tr.lightCookieArray || !R_LightCookieUpload(path, handle-1, rgb ? 2 : 1)) return 0;
-	Q_strncpyz(s_cookie.localKeys[s_cookie.localCount], key, 65);
-	++s_cookie.localCount;
+	Q_strncpyz(s_cookie.localKeys[end], key, 65);
+	if (optional) ++s_cookie.optionalCount;
+	else
+	{
+		if (s_cookie.optionalCount) --s_cookie.optionalCount;
+		++s_cookie.localCount;
+	}
 	return handle;
 }
 
@@ -308,7 +329,8 @@ void R_SpotSetCookie( dlight_t *dl, int handle, const vec3_t up )
 {
 	dl->cookieLayer = -1;
 	dl->cookieRoll = 0.0f;
-	if ( !dl->spot || handle <= 0 || (handle > s_cookie.numCookies && (!(dl->areaFlags & LS_LOCAL) || handle > MAX_LIGHT_COOKIES || handle <= MAX_LIGHT_COOKIES - s_cookie.localCount)) )
+	if ( !dl->spot || handle <= 0 || (handle > s_cookie.numCookies && (!(dl->areaFlags & LS_LOCAL) ||
+		handle > MAX_LIGHT_COOKIES || handle <= MAX_LIGHT_COOKIES - s_cookie.localCount - s_cookie.optionalCount)) )
 		return;
 	dl->cookieLayer = handle - 1;
 	if ( up && DotProduct(up, up) > 1e-8f )

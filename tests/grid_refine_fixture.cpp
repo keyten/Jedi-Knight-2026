@@ -76,6 +76,7 @@ static float LittleFloat(float v) { return v; }
 #include "tr_lightscene_object_split.inc"
 #include "tr_lightscene_rect.inc"
 #include "tr_lightscene_occlusion.inc"
+#include "tr_lightscene_receiver.inc"
 
 #include <unordered_map>
 #include "tr_lightscene_fxgrid.inc"
@@ -423,8 +424,159 @@ static void benchOcclusion(const std::string &path, const std::string &hash)
 	}
 }
 
+static void testReceiver()
+{
+	using namespace ReceiverRect;
+	const Lamp lamp{{0,0,0},{0,0,1},{1,0,0},{0,1,0},{1,1,1},1,1,10,100,4,2};
+	{
+		vec3_t edge{320,0,0}, inside{319.99f,0,0}, behind{0,0,-1};
+		checkLayer(!mayContribute({lamp},edge) && mayContribute({lamp},inside));
+		// Even behind an emitter, a baked corner may need subtraction.
+		checkLayer(mayContribute({lamp},behind));
+		auto broad = lamp;
+		broad.radius = 512;
+		checkLayer(mayContribute({lamp,broad},edge));
+		checkLayer(!mayContribute(std::vector<Lamp>(8,lamp),edge));
+		checkLayer(mayContribute(std::vector<Lamp>(9,lamp),edge));
+	}
+	GridOcclusion::Mesh mesh;
+	const V center{0,0,1};
+	Integral open{lamp,mesh};
+	open.project(center,1,true);
+	// The square covers exactly one sixth of the unit sphere.
+	checkLayer(fabs(open.bands[0]-.2820947918*10*(1-1e-8)*(1-1e-8)*2*acos(-1.)/3)<1e-7);
+	vec3_t p{0,0,1}, a{0,0,2}, b{0,0,3};
+	Stencil stencil, child;
+	stencil.add(a,.5f);
+	child.add(b,.75f);
+	stencil.mix(.75f,child,.5f);
+	Integral baked{lamp,mesh};
+	baked.project({0,0,2},.375,false);
+	baked.project({0,0,3},.375,false);
+	for (int split : {1,2}) {
+		float sum[9][3]{}, residual[9][3]{};
+		sum[0][0] = residual[0][0] = float(1+baked.bands[0]);
+		checkLayer(apply({lamp},mesh,stencil,p,.75f,sum,residual,split)==1);
+		checkLayer(fabs(sum[0][0]-1-.75*open.bands[0])<1e-6);
+		checkLayer(fabs(residual[0][0]-(split==2 ? 1+baked.bands[0] : sum[0][0]))<1e-6);
+	}
+	mesh.triangles.push_back({-8,-8,.5f,8,-8,.5f,0,8,.5f});
+	mesh.build(0,1);
+	Integral shadow{lamp,mesh};
+	shadow.project(center,1,true);
+	checkLayer(shadow.bands[0]==0);
+	GridOcclusion::Mesh sky;
+	sky.triangles.push_back({-8,-8,0,8,-8,0,0,8,0});
+	sky.build(0,1);
+	checkLayer(seesSky(sky,sky,center,{0,0,-1}));
+	checkLayer(!seesSky(mesh,sky,center,{0,0,-1}));
+	checkLayer(!seesSky(sky,sky,center,{0,0,1}));
+	// Half the narrow dimension is occluded. A single central row
+	// incorrectly classifies the whole strip as either open or blocked.
+	Lamp strip = lamp;
+	strip.h = .04;
+	GridOcclusion::Mesh half;
+	half.triangles.push_back({-8,0,.5f,8,0,.5f,0,8,.5f});
+	half.build(0,1);
+	Integral partial{strip,half};
+	Cache cache(1);
+	accumulate(partial,center,.25,true,&cache);
+	accumulate(partial,center,.75,true,&cache);
+	GridOcclusion::Mesh empty;
+	Integral whole{strip,empty};
+	whole.project(center,1,true);
+	checkLayer(fabs(2*partial.bands[0]-whole.bands[0])<1e-9);
+	Integral legacy{strip,half}, cached{strip,half};
+	legacy.project(center,1,false);
+	accumulate(cached,center,1,false,&cache);
+	checkLayer(legacy.bands==cached.bands);
+
+	{
+		Reconstruction slot;
+		Stencil accepted;
+		float pos[3]{1,2,3};
+		accepted.add(pos,.5f);
+		int calls = 0;
+		auto query = [&](float support, double dz, float dc, float rest, bool split) {
+			Reconstruction::SH incoming{}, residual{};
+			incoming[0][0] = dc;
+			residual[0][1] = rest;
+			Height h;
+			h.dz = dz;
+			int used = slot.evaluate(pos,support,accepted,h,incoming,split ? residual : nullptr,[&]() {
+				++calls;
+				incoming[8][2] = 7;
+				if (split) residual[5][1] = 3;
+				h.delta[1] = -2;
+				return 4;
+			});
+			checkLayer(used==4 && h.delta[1]==-2 && incoming[8][2]==7 && (!split || residual[5][1]==3));
+		};
+		query(.5f,8,1,0,true);
+		query(.5f,8,1,0,true);
+		checkLayer(calls==1);
+		accepted.entries[0].end[2] += .001;
+		query(.5f,8,1,0,true);
+		accepted.entries[0].weight = .4f;
+		query(.5f,8,1,0,true);
+		query(.4f,8,1,0,true);
+		query(.4f,9,1,0,true);
+		query(.4f,9,2,0,true);
+		query(.4f,9,2,1,true);
+		query(.4f,9,2,1,false);
+		pos[0] += .01f;
+		query(.4f,9,2,1,false);
+		checkLayer(calls==9);
+	}
+
+	// The outer band reconstructs area4, without changing the integral
+	// outside the old adaptive radius or retaining a stale corner.
+	vec3_t outer{0,0,6};
+	float field[9][3]{};
+	for (int j=0;j<9;++j) field[j][0] = float(baked.bands[j]);
+	Integral expected{lamp,empty};
+	expected.project({0,0,6},.75,false);
+	checkLayer(apply({lamp},empty,stencil,outer,.75f,field,nullptr,-1)==1);
+	for (int j=0;j<9;++j) checkLayer(fabs(field[j][0]-expected.bands[j])<1e-6);
+	Cache set(4);
+	for (int i=0;i<32;++i) {
+		const V position{.125*(i%5),.2*(i%3),1.};
+		Integral direct{strip,half}, reuse{strip,half};
+		direct.project(position,1,i%2!=0);
+		accumulate(reuse,position,1,i%2!=0,&set);
+		checkLayer(direct.bands==reuse.bands);
+	}
+	// Surface tags must follow triangles across BVH partitions.
+	GridOcclusion::Mesh tagged;
+	for (int i : {5,1,3,2,4,0}) {
+		float x = float(i*4);
+		tagged.triangles.push_back({x,0,0,x+2,0,0,x,2,0});
+		tagged.surface.push_back(static_cast<unsigned char>(i));
+	}
+	tagged.build(0,tagged.triangles.size());
+	for (int i=0;i<6;++i) {
+		double distance;
+		size_t face;
+		checkLayer(tagged.segment({4.*i+.5,.5,1},{0,0,-2},&distance,&face));
+		checkLayer(distance==.5 && tagged.surface[face]==i);
+	}
+	// No first bounce off sky. An opaque plane with zero reflectance
+	// contributes nothing at the very same position.
+	Transport transport;
+	transport.records.resize(1);
+	LightScene::Snapshot scene;
+	scene.domeColorY1.x=1;
+	scene.diffuseHorizontalLux=1000;
+	SunEdge sun{};
+	sky.surface.push_back(32);
+	checkLayer(transport.sample({0,0,-1},sky,sun,scene)[0][0]>0);
+	sky.surface[0]=0;
+	checkLayer(transport.sample({0,0,-2},sky,sun,scene)[0][0]==0);
+}
+
 static void testRect()
 {
+	testReceiver();
 	Grid g;
 	world_t w{};
 	Cell cell{};

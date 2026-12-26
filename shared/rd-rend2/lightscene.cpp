@@ -515,6 +515,68 @@ View Decode(const World &world, uint64_t generation, const char *data, size_t by
 	}
 	return result;
 }
+SpotMaskLibrary DecodeSpotMasks(const Snapshot &scene, const char *data, size_t bytes)
+{
+	require(data && bytes && bytes <= MaxFixtureLibraryBytes, "invalid mask library length");
+	std::unique_ptr<yyjson_doc, decltype(&yyjson_doc_free)> doc(
+		yyjson_read_opts(const_cast<char *>(data), bytes, YYJSON_READ_NUMBER_AS_RAW,
+			nullptr, nullptr), yyjson_doc_free);
+	require(bool(doc), "invalid mask JSON");
+	auto *root = yyjson_doc_get_root(doc.get());
+	object(root, {"version", "map", "sceneSha256", "bindings"}, [&](const string &key, yyjson_val *v) {
+		if (key == "version") require(integer(v) == 1, "unsupported mask version");
+		if (key == "map") require(str(v) == scene.world.map, "mask map mismatch");
+		if (key == "sceneSha256") require(str(v) == scene.sha256, "mask sceneSha256 mismatch");
+	});
+	auto *rows = yyjson_obj_get(root, "bindings");
+	require(yyjson_is_obj(rows) && yyjson_obj_size(rows) <= MaxSources, "invalid mask bindings");
+	SpotMaskLibrary library;
+	Keys ids;
+	size_t i, count;
+	yyjson_val *key, *row;
+	yyjson_obj_foreach(rows, i, count, key, row)
+	{
+		++library.bindings;
+		try
+		{
+			const string id = str(key);
+			identifier(id);
+			require(ids.insert(id).second, "duplicate mask ID");
+			auto found = scene.byId.find(id);
+			require(found != scene.byId.end(), "unknown mask ID");
+			const auto &s = scene.sources[found->second];
+			require(s.kind == "spot", "not a spot");
+			require(s.cookiePath.empty(), "built-in cookie");
+			SpotMask entry;
+			entry.source = found->second;
+			object(row, {"path", "mode", "up"}, [&](const string &field, yyjson_val *value) {
+				if (field == "mode") require(str(value) == "mask", "expected linear mask");
+				if (field == "path")
+				{
+					entry.path = str(value);
+					path(entry.path, true);
+					const string prefix = "lighting/cookies/";
+					require(entry.path.compare(0, prefix.size(), prefix) == 0 &&
+						entry.path.find('/', prefix.size()) == string::npos &&
+						entry.path.substr(entry.path.size()-4) == ".png", "expected lighting/cookies/*.png");
+				}
+				if (field == "up")
+				{
+					const auto up = unit(value);
+					orthogonal({s.direction.x, s.direction.y, s.direction.z}, up);
+					entry.up = up;
+				}
+			});
+			library.entries.push_back(std::move(entry));
+		}
+		catch (const std::runtime_error &e)
+		{
+			++library.rejected[e.what()];
+		}
+	}
+	return library;
+}
+
 static FixtureLibrary DecodeFixtures(const Snapshot &scene, const char *data, size_t bytes, bool rain)
 {
 	require(data && bytes && bytes <= MaxFixtureLibraryBytes, "invalid fixture library length");

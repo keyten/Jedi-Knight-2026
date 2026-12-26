@@ -121,6 +121,34 @@ static void tests()
 	reject(withCookie);
 	auto provider = [](const string &) { return Hash("cookie",6); };
 	check(Decode(w,43,withCookie.data(),withCookie.size(),provider)->cookieHashes.size()==1);
+	{
+		const auto plain = decode(head+spot+","+b+"]}");
+		const auto authored = Decode(w,43,withCookie.data(),withCookie.size(),provider);
+		const string row = R"({"path":"lighting/cookies/lens.png","mode":"mask","up":[0,1,0]})";
+		const string maskHead = R"({"version":1,"map":"a","sceneSha256":")"+plain->sha256+R"(","bindings":{)";
+		const string one = maskHead + R"("lamp":)" + row + "}}";
+		const auto parse = [&](const string &s) { return DecodeSpotMasks(*plain,s.data(),s.size()); };
+		const auto valid = parse(one);
+		check(valid.bindings == 1 && valid.entries.size() == 1 && valid.rejected.empty());
+		check(valid.entries[0].source == plain->byId.at("lamp") && valid.entries[0].up.y == 1);
+		check(plain->cookieHashes.empty() && plain->sources[valid.entries[0].source].cookiePath.empty());
+		const auto mixed = parse(maskHead + R"("lamp":)" + row + R"(,"other":)" + row +
+			R"(,"bad":null,"lamp":)" + row + "}}");
+		check(mixed.bindings == 4 && mixed.entries.size() == 1 && mixed.rejected.size() == 3);
+		const auto hasCookie = replace(one,plain->sha256,authored->sha256);
+		check(DecodeSpotMasks(*authored,hasCookie.data(),hasCookie.size()).entries.empty());
+		for (const string &bad : {replace(one,"lighting/","../"),replace(one,"lens.png","sub/lens.png"),
+			replace(one,"lens.png","lens.jpg"), replace(one,"lens.png","lens..png"),
+			replace(one,"[0,1,0]","[1,0,0]"),replace(one,"[0,1,0]","[0,2,0]"),
+			replace(one,"\"mask\"","\"rgb\""),replace(one,"\"up\"","\"unknown\"")})
+			check(parse(bad).entries.empty());
+		for (const string &bad : {replace(one,plain->sha256,"stale"),replace(one,"\"a\"","\"b\""),
+			replace(one,"version\":1","version\":2"),replace(one,"bindings","bad"),string("{")})
+		{
+			try { parse(bad); } catch (const std::runtime_error &) { continue; }
+			throw std::runtime_error("invalid mask library accepted");
+		}
+	}
 	for (string bad : {replace(withCookie,"img/","../"),replace(withCookie,"[0,1,0]","[1,0,0]")})
 	{
 		try { Decode(w,44,bad.data(),bad.size(),provider); } catch (const std::runtime_error &) { continue; }
