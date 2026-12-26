@@ -23,6 +23,10 @@ void R_LightSceneFinish(LightScene::Attempt);
 
 const LightScene::Source *R_LocalFogSource(const LightScene::View &scene, const dlight_t &light);
 extern cvar_t *r_vfogAccentLibrary;
+#ifdef REND2_SP
+extern cvar_t *r_lightSceneSpotMasks;
+LightScene::SpotMaskLibrary R_ReadSpotMasks(const LightScene::Snapshot &, std::string &status);
+#endif
 LightScene::FogAccentLibrary R_ReadFogAccentLibrary(const LightScene::Snapshot &, std::string &status);
 LightScene::FixtureLibrary R_ReadRainFixtureLibrary(const LightScene::Snapshot &, std::string &status);
 const LightScene::FixtureLibrary *R_LocalRainFixtureLibrary(const LightScene::View &);

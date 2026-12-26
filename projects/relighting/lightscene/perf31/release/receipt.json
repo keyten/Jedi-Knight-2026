@@ -1,0 +1,113 @@
+{
+  "settings": {
+    "stage": "build\\cookies02",
+    "out": "build\\perf31-release",
+    "maps": [
+      "hoth2",
+      "t3_stamp",
+      "vjun3",
+      "taspir1",
+      "kor2"
+    ],
+    "modes": "ABCDK",
+    "profile": "release",
+    "frames": 80,
+    "width": 640,
+    "height": 360,
+    "seconds": 870,
+    "cache": "build\\cookies02\\test\\improv\\glslcache",
+    "run": true
+  },
+  "poses": {
+    "hoth2": [
+      6096,
+      -3040,
+      1508,
+      0,
+      -12
+    ],
+    "t3_stamp": [
+      -4836,
+      1088,
+      600,
+      335,
+      5
+    ],
+    "vjun3": [
+      -9516.75,
+      723.25,
+      2232,
+      31.79,
+      19.01
+    ],
+    "taspir1": [
+      -1456,
+      1960,
+      1336,
+      270,
+      -12
+    ],
+    "kor2": [
+      3240,
+      3032,
+      -2527.875,
+      0,
+      0
+    ]
+  },
+  "preflight": {
+    "time": "2026-12-27T00:08:58.279622",
+    "pids": [],
+    "gpu": {
+      "timestamp": "2026/12/27 00:08:58.268",
+      "name": "NVIDIA GeForce RTX 2060",
+      "driver_version": "616.92",
+      "pstate": "P8",
+      "temperature.gpu": "77",
+      "clocks.gr": "300",
+      "clocks.mem": "405",
+      "utilization.gpu": "0",
+      "memory.used": "40",
+      "memory.total": "6144"
+    },
+    "reasons": []
+  },
+  "reasons": [],
+  "sha256": {
+    "openjk_sp.x86_64.exe": "578533126c0ed16ea5aeed46b0abb2cb34baa2c101d101fe5f5a9a440fda59ba",
+    "rdsp-rend2_x86_64.dll": "3a44ff4a7813dc2c9d524b34a64b25d1ea75789104e93eded5381a5e36f6c27b",
+    "autoexec_sp.cfg": "9297da33a944ae243acaf0e4a463bb7a0f972632a3ed4a118aefd1922621c3d4",
+    "improv_20_lightscene.pk3": "280f32c075dd4557d5d758074204daa0ce4478db2f256818bc5a675565d9c525",
+    "improv_21_spot_masks.pk3": "2d3704ff677cf35b3c57f0ece06b5f7678b003d4e7e687ce428415b185a6c09d",
+    "improv_30_content.pk3": "793f8d4e03a8d1d8873bcc155f12b9fed2eb840778beee080998d65ffa9cb859",
+    "qconsole.log.gz": "fd1d3638be43a541c763214fa670272e7f74390f98f46e23e2c5d9092294180a"
+  },
+  "launch": {
+    "time": "2026-12-27T00:09:01.491354",
+    "pids": [],
+    "gpu": {
+      "timestamp": "2026/12/27 00:09:01.479",
+      "name": "NVIDIA GeForce RTX 2060",
+      "driver_version": "616.92",
+      "pstate": "P8",
+      "temperature.gpu": "76",
+      "clocks.gr": "300",
+      "clocks.mem": "405",
+      "utilization.gpu": "0",
+      "memory.used": "40",
+      "memory.total": "6144"
+    },
+    "reasons": []
+  },
+  "exit": 0,
+  "seconds": 542.8120000000054,
+  "valid_rows": 756,
+  "total_rows": 1100,
+  "completed_maps": [
+    "hoth2",
+    "t3_stamp",
+    "vjun3",
+    "taspir1",
+    "kor2"
+  ]
+}

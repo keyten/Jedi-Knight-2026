@@ -1,0 +1,173 @@
+2026-12-27 00:09:02 ...setting mode -1: 640 360
+2026-12-27 00:09:04 ...offscreen present buffer: on
+2026-12-27 00:10:09 PERF_LOAD hoth2
+2026-12-27 00:10:09 ...offscreen present buffer: on
+2026-12-27 00:10:31 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:10:31 Spot masks status=loaded bindings=8 assigned=8 layers=1 active=8 submitted=0 evicted=0
+2026-12-27 00:11:38 GLSL: 22 lightall permutations for this level, 18 built (0 from cache) in 63672 ms
+2026-12-27 00:12:39 GLSL: 9 MD3 instance variants prepared in 33275 ms
+2026-12-27 00:12:39 GLSL: driver warmup submitted 498 surfaces in 2 views (227 ms)
+2026-12-27 00:12:40 FX_CAMERA|6096.000 -3040.000 1508.000|yaw=0.000|pitch=-12.000
+2026-12-27 00:12:40 Cvar r_swapInterval = "0", the default
+2026-12-27 00:12:40 Cvar com_maxfps = "0", default = "125"
+2026-12-27 00:12:40 Cvar com_maxfpsUnfocused = "0", the default
+2026-12-27 00:12:40 Cvar com_maxfpsMinimized = "0", default = "50"
+2026-12-27 00:12:40 Cvar r_lightScene = "2", default = "0"
+2026-12-27 00:12:40 Cvar r_lightSceneGrid = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_lightSceneFxGrid = "3", default = "0"
+2026-12-27 00:12:40 Cvar r_lightSceneLiveFxGrid = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_forceSun = "0", the default
+2026-12-27 00:12:40 Cvar r_lightSceneWorldSun = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_volumetricFog = "2", default = "0"
+2026-12-27 00:12:40 Cvar r_volumetricFogCompare = "0", the default
+2026-12-27 00:12:40 Cvar r_shaderCompileProcesses = "0", the default
+2026-12-27 00:12:40 Cvar r_hiddenWindow = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_offscreenPresent = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_fullscreen = "0", the default
+2026-12-27 00:12:40 Cvar r_volumetricFogBlocks = "1", the default
+2026-12-27 00:12:40 Cvar r_volumetricFogLightField = "1", the default
+2026-12-27 00:12:40 Cvar r_volumetricFogLampLOD = "2", the default
+2026-12-27 00:12:40 Cvar r_shadowPointCull = "1", the default
+2026-12-27 00:12:40 Cvar r_modelSpecularFit = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_sunlightMode = "1", the default
+2026-12-27 00:12:40 Cvar r_vfogMapMode = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_vfogMix = "1", default = "0"
+2026-12-27 00:12:40 Cvar r_vfogLocalLights = "1", the default
+2026-12-27 00:12:40 Cvar r_ltcMaxLights = "64", the default
+2026-12-27 00:12:40 Cvar r_vfogAccentLibrary = "1", default = "0"
+2026-12-27 00:12:40 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:40 Spot masks status=loaded bindings=8 assigned=8 layers=1 active=8 submitted=1 evicted=0
+2026-12-27 00:12:42 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:42 Fog mix=1 live=1 map=hoth2 SH order=2 nodes=136541 (prepare with r_vfogBuildL2 x y z step)
+2026-12-27 00:12:42 Fog input Bsp requested=1 actual=1 candidates=1 uploaded=1 budget=0
+2026-12-27 00:12:42 Fog input Sh requested=0 actual=0 candidates=0 uploaded=0 budget=0
+2026-12-27 00:12:42 Fog input Scene requested=0 actual=0 candidates=0 uploaded=0 budget=0
+2026-12-27 00:12:42 Fog input Accent requested=0 actual=0 candidates=0 uploaded=0 budget=0
+2026-12-27 00:12:42 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:42 Fog input Bsp requested=0 actual=0 candidates=0 uploaded=0 budget=0
+2026-12-27 00:12:42 Fog input Sh requested=1 actual=1 candidates=1 uploaded=1 budget=0
+2026-12-27 00:12:42 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:42 Fog input Scene requested=1 actual=1 candidates=126 uploaded=33 budget=0
+2026-12-27 00:12:42 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:42 Fog input Accent requested=1 actual=1 candidates=6 uploaded=4 budget=2
+2026-12-27 00:12:42 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:42 Spot masks status=disabled bindings=8 assigned=8 layers=1 active=0 submitted=0 evicted=0
+2026-12-27 00:12:42 Cvar r_lightSceneSpotMasks = "1", default = "0"
+2026-12-27 00:12:47 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:48 Cvar r_lightSceneSpotMasks = "0", the default
+2026-12-27 00:12:48 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:49 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:50 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:55 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:12:56 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:07 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:08 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:09 PERF_DONE hoth2
+2026-12-27 00:13:09 PERF_LOAD t3_stamp
+2026-12-27 00:13:09 ...offscreen present buffer: on
+2026-12-27 00:13:26 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:26 Spot masks status=disabled bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:13:28 GLSL: 23 lightall permutations for this level, 0 built (0 from cache) in 0 ms
+2026-12-27 00:13:29 GLSL: 0 MD3 instance variants prepared in 0 ms
+2026-12-27 00:13:30 GLSL: driver warmup submitted 508 surfaces in 2 views (39 ms)
+2026-12-27 00:13:31 FX_CAMERA|-4836.000 1088.000 600.000|yaw=335.000|pitch=5.000
+2026-12-27 00:13:31 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:34 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:34 Spot masks status=loaded bindings=52 assigned=52 layers=3 active=52 submitted=21 evicted=0
+2026-12-27 00:13:34 Fog mix=1 live=1 map=t3_stamp SH order=2 nodes=97752 (prepare with r_vfogBuildL2 x y z step)
+2026-12-27 00:13:34 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:34 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:34 Fog input Scene requested=1 actual=1 candidates=47 uploaded=45 budget=0
+2026-12-27 00:13:35 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:35 Fog input Accent requested=1 actual=1 candidates=16 uploaded=4 budget=12
+2026-12-27 00:13:35 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:35 Spot masks status=disabled bindings=52 assigned=52 layers=3 active=0 submitted=0 evicted=0
+2026-12-27 00:13:43 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:46 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:49 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:13:52 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:14:03 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:14:06 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:14:27 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:14:30 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:14:33 PERF_DONE t3_stamp
+2026-12-27 00:14:33 PERF_LOAD vjun3
+2026-12-27 00:14:33 ...offscreen present buffer: on
+2026-12-27 00:14:48 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:14:53 GLSL: 22 lightall permutations for this level, 0 built (0 from cache) in 1 ms
+2026-12-27 00:14:53 GLSL: 0 MD3 instance variants prepared in 0 ms
+2026-12-27 00:14:53 GLSL: driver warmup submitted 610 surfaces in 2 views (36 ms)
+2026-12-27 00:14:55 FX_CAMERA|-9516.750 723.250 2232.000|yaw=31.790|pitch=19.010
+2026-12-27 00:14:55 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:01 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:01 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=2 evicted=0
+2026-12-27 00:15:01 Fog mix=1 live=1 map=vjun3 SH order=2 nodes=78120 (prepare with r_vfogBuildL2 x y z step)
+2026-12-27 00:15:01 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:01 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:01 Fog input Scene requested=1 actual=1 candidates=1104 uploaded=180 budget=0
+2026-12-27 00:15:01 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:01 Fog input Accent requested=1 actual=1 candidates=9 uploaded=4 budget=5
+2026-12-27 00:15:01 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:01 Spot masks status=disabled bindings=4 assigned=4 layers=1 active=0 submitted=0 evicted=0
+2026-12-27 00:15:06 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:08 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:09 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:11 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:18 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:20 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:35 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:37 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:38 PERF_DONE vjun3
+2026-12-27 00:15:38 PERF_LOAD taspir1
+2026-12-27 00:15:39 ...offscreen present buffer: on
+2026-12-27 00:15:50 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:15:59 GLSL: 20 lightall permutations for this level, 1 built (0 from cache) in 4104 ms
+2026-12-27 00:16:00 GLSL: 0 MD3 instance variants prepared in 0 ms
+2026-12-27 00:16:01 GLSL: driver warmup submitted 350 surfaces in 2 views (49 ms)
+2026-12-27 00:16:02 FX_CAMERA|-1456.000 1960.000 1336.000|yaw=270.000|pitch=-12.000
+2026-12-27 00:16:02 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:08 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:08 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=12 evicted=0
+2026-12-27 00:16:08 Fog mix=1 live=1 map=taspir1 SH order=2 nodes=120133 (prepare with r_vfogBuildL2 x y z step)
+2026-12-27 00:16:09 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:09 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:09 Fog input Scene requested=1 actual=1 candidates=237 uploaded=172 budget=0
+2026-12-27 00:16:10 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:10 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:10 Spot masks status=disabled bindings=12 assigned=12 layers=1 active=0 submitted=0 evicted=0
+2026-12-27 00:16:20 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:23 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:26 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:29 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:41 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:16:43 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:03 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:05 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:07 PERF_DONE taspir1
+2026-12-27 00:17:07 PERF_LOAD kor2
+2026-12-27 00:17:07 ...offscreen present buffer: on
+2026-12-27 00:17:25 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:29 GLSL: 23 lightall permutations for this level, 0 built (0 from cache) in 0 ms
+2026-12-27 00:17:29 GLSL: 0 MD3 instance variants prepared in 0 ms
+2026-12-27 00:17:29 GLSL: driver warmup submitted 522 surfaces in 2 views (29 ms)
+2026-12-27 00:17:30 FX_CAMERA|3240.000 3032.000 -2527.875|yaw=0.000|pitch=0.000
+2026-12-27 00:17:30 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:31 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:31 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:17:31 Fog mix=1 live=1 map=kor2 SH order=2 nodes=107252 (prepare with r_vfogBuildL2 x y z step)
+2026-12-27 00:17:31 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:32 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:32 Fog input Scene requested=1 actual=0 candidates=3 uploaded=0 budget=0
+2026-12-27 00:17:32 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:32 Fog input Accent requested=1 actual=0 candidates=0 uploaded=0 budget=0
+2026-12-27 00:17:32 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:35 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:37 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:38 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:39 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:44 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:17:46 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:18:00 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:18:01 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:18:03 PERF_DONE kor2
+2026-12-27 00:18:03 PERF_COMPLETE

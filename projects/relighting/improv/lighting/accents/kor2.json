@@ -1,0 +1,22 @@
+{
+ "version": 1,
+ "map": "kor2",
+ "sceneSha256": "62e7a51b8a54b4fbb5f865f98ac769140881ed1ea61f62cdd558c1f5fd94d6ee",
+ "accents": [
+  {
+   "id": "model-194-0",
+   "weight": 0.1,
+   "reachWorld": 42.0
+  },
+  {
+   "id": "model-214-0",
+   "weight": 0.1,
+   "reachWorld": 42.0
+  },
+  {
+   "id": "model-215-0",
+   "weight": 0.1,
+   "reachWorld": 42.0
+  }
+ ]
+}

@@ -1,0 +1,1616 @@
+{
+  "kor1": [
+    {
+      "entity": 45,
+      "origin": "624 -752 -3048",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 47,
+      "origin": "784 -592 -3048",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 49,
+      "origin": "784 528 -3048",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 51,
+      "origin": "624 688 -3048",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 53,
+      "origin": "736 48 -2896",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 55,
+      "origin": "736 -112 -2896",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 100,
+      "origin": "704 192 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 102,
+      "origin": "704 -256 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 235,
+      "origin": "-4928 1440 -2440",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 238,
+      "origin": "-4672 1440 -2440",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 239,
+      "origin": "-4416 1440 -2440",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 242,
+      "origin": "-4160 1440 -2440",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 243,
+      "origin": "-4160 1888 -2440",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 246,
+      "origin": "-4416 1888 -2440",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 247,
+      "origin": "-4672 1888 -2440",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 250,
+      "origin": "-4928 1888 -2440",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 252,
+      "origin": "-3968 2128 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 253,
+      "origin": "-5120 2128 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 256,
+      "origin": "-4736 2400 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 257,
+      "origin": "-4352 2400 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 260,
+      "origin": "-3680 2464 -2696",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 261,
+      "origin": "-5408 2464 -2696",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 263,
+      "origin": "-3728 1984 -2572",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 264,
+      "origin": "-5360 1984 -2572",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 265,
+      "origin": "-4544 2736 -2572",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 266,
+      "origin": "-4016 3040 -2488",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 269,
+      "origin": "-5072 3040 -2488",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 270,
+      "origin": "-5280 3040 -2572",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 271,
+      "origin": "-3808 3040 -2572",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 273,
+      "origin": "-4704 3176 -2760",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 274,
+      "origin": "-4384 3176 -2760",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 276,
+      "origin": "-4544 3040 -2488",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 279,
+      "origin": "-2624 384 -1768",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 280,
+      "origin": "-2440 152 -2920",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 283,
+      "origin": "-2440 152 -2728",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 284,
+      "origin": "-2440 152 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 287,
+      "origin": "-2440 -216 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 288,
+      "origin": "-2440 -216 -2728",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 291,
+      "origin": "-2440 -216 -2920",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 292,
+      "origin": "-2808 -216 -2920",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 295,
+      "origin": "-2808 -216 -2728",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 296,
+      "origin": "-2808 -216 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 299,
+      "origin": "-2808 152 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 300,
+      "origin": "-2808 152 -2728",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 303,
+      "origin": "-2808 152 -2920",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 304,
+      "origin": "-632 320 -3564",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 305,
+      "origin": "-632 -384 -3564",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 306,
+      "origin": "1344 184 -3564",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 307,
+      "origin": "1344 -248 -3564",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 308,
+      "origin": "-64 416 -2520",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 309,
+      "origin": "-320 -32 -2520",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 310,
+      "origin": "-64 -32 -2520",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 311,
+      "origin": "-64 -480 -2520",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 313,
+      "origin": "-4688 3720 -2312",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 314,
+      "origin": "-4400 3720 -2312",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 317,
+      "origin": "-4776 3952 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 318,
+      "origin": "-4312 3952 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 321,
+      "origin": "-4312 4368 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 322,
+      "origin": "-4776 4368 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 326,
+      "origin": "-4776 4784 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 327,
+      "origin": "-4312 4784 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 330,
+      "origin": "-3472 4904 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 331,
+      "origin": "-3984 4904 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 334,
+      "origin": "-4272 5272 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 335,
+      "origin": "-3760 5272 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 338,
+      "origin": "-3248 5272 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 339,
+      "origin": "-2944 3416 -2220",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 340,
+      "origin": "-2944 1832 -2220",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 341,
+      "origin": "-2304 1832 -2220",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 342,
+      "origin": "-1984 2336 -2760",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 343,
+      "origin": "-1984 2912 -2760",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 344,
+      "origin": "-3264 2912 -2760",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 345,
+      "origin": "-3264 2336 -2760",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 346,
+      "origin": "-2048 3136 -2568",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 347,
+      "origin": "-3200 3136 -2568",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 348,
+      "origin": "-3200 2112 -2568",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 349,
+      "origin": "-2048 2112 -2568",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 350,
+      "origin": "-2528 1568 -2272",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 351,
+      "origin": "-2720 1568 -2272",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 352,
+      "origin": "-2720 1312 -2248",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 353,
+      "origin": "-2528 1312 -2248",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 354,
+      "origin": "-2528 992 -2104",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 355,
+      "origin": "-2720 992 -2104",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 356,
+      "origin": "-3112 -32 -2028",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 357,
+      "origin": "-2624 -520 -2028",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 358,
+      "origin": "-2136 -32 -2028",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 359,
+      "origin": "-2496 -576 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 360,
+      "origin": "-2752 -576 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 361,
+      "origin": "-3168 -160 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 362,
+      "origin": "-3168 96 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 363,
+      "origin": "-2752 512 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 364,
+      "origin": "-2496 512 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 365,
+      "origin": "-2104 -32 -2800",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 366,
+      "origin": "-1696 -192 -2840",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 367,
+      "origin": "-1696 128 -2840",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 368,
+      "origin": "192 -120 -3564",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 369,
+      "origin": "192 56 -3564",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 370,
+      "origin": "-256 416 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 371,
+      "origin": "-256 32 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 372,
+      "origin": "-256 -480 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 373,
+      "origin": "-256 -96 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 374,
+      "origin": "704 -544 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 375,
+      "origin": "1088 -224 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 376,
+      "origin": "1088 160 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 377,
+      "origin": "704 480 -3624",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 378,
+      "origin": "32 160 -3304",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 379,
+      "origin": "352 160 -3304",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 380,
+      "origin": "352 -224 -3304",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 381,
+      "origin": "32 -224 -3304",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 382,
+      "origin": "1632 112 -3144",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 383,
+      "origin": "1632 -176 -3144",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 384,
+      "origin": "1072 -208 -3064",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 385,
+      "origin": "1072 144 -3064",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 386,
+      "origin": "512 320 -2984",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 387,
+      "origin": "512 -384 -2984",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 388,
+      "origin": "-1008 -272 -2696",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 389,
+      "origin": "-1008 208 -2696",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 390,
+      "origin": "-664 312 -2744",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 391,
+      "origin": "-664 -376 -2744",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 392,
+      "origin": "-96 416 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 393,
+      "origin": "-96 -480 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 394,
+      "origin": "-192 -120 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 395,
+      "origin": "-192 56 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 396,
+      "origin": "-384 56 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 397,
+      "origin": "-384 -120 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 398,
+      "origin": "-576 -120 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 399,
+      "origin": "-576 56 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 400,
+      "origin": "-768 56 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 401,
+      "origin": "-768 -120 -2984",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 402,
+      "origin": "-664 -376 -3032",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 403,
+      "origin": "-664 312 -3032",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 404,
+      "origin": "336 1424 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 405,
+      "origin": "-80 1424 -2728",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 406,
+      "origin": "-80 1008 -2792",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 407,
+      "origin": "336 1008 -2856",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 408,
+      "origin": "336 1424 -2920",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 409,
+      "origin": "-80 1424 -2984",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 410,
+      "origin": "-80 1008 -3048",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 411,
+      "origin": "-80 -1072 -3048",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 412,
+      "origin": "-80 -1488 -2984",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 413,
+      "origin": "336 -1488 -2920",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 414,
+      "origin": "336 -1072 -2856",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 415,
+      "origin": "-80 -1072 -2792",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 416,
+      "origin": "-80 -1488 -2728",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 417,
+      "origin": "336 -1488 -2664",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 418,
+      "origin": "1056 -768 -2312",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 419,
+      "origin": "728 -1176 -2408",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 422,
+      "origin": "552 -1000 -2408",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 423,
+      "origin": "552 936 -2408",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 426,
+      "origin": "728 1112 -2408",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 427,
+      "origin": "1056 704 -2312",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 429,
+      "origin": "800 192 -2328",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 430,
+      "origin": "800 -256 -2328",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 432,
+      "origin": "384 -656 -2328",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 433,
+      "origin": "496 -384 -2328",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 434,
+      "origin": "384 592 -2328",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 435,
+      "origin": "496 320 -2328",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 436,
+      "origin": "1216 -32 -1867",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 437,
+      "origin": "320 568 -1771",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 438,
+      "origin": "320 -632 -1771",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 439,
+      "origin": "864 -192 -1992",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 440,
+      "origin": "864 128 -1992",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 441,
+      "origin": "320 424 -1960",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 442,
+      "origin": "320 -488 -1960",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 443,
+      "origin": "320 -320 -1688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 444,
+      "origin": "320 256 -1688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 445,
+      "origin": "320 -32 -1688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 446,
+      "origin": "-192 -32 -1688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 447,
+      "origin": "160 112 -1948",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 448,
+      "origin": "160 -176 -1948",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 449,
+      "origin": "-384 -632 -1771",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 450,
+      "origin": "-592 -32 -1771",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 451,
+      "origin": "-288 736 -1256",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 454,
+      "origin": "-480 736 -1256",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 455,
+      "origin": "-384 384 -1528",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 456,
+      "origin": "-384 192 -1528",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 457,
+      "origin": "-384 -256 -1528",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 458,
+      "origin": "-384 -448 -1528",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 459,
+      "origin": "-512 -448 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 460,
+      "origin": "-256 -448 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 461,
+      "origin": "-256 -256 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 462,
+      "origin": "-512 -256 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 463,
+      "origin": "-512 192 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 464,
+      "origin": "-256 192 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 465,
+      "origin": "-256 384 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 466,
+      "origin": "-512 384 -1832",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 467,
+      "origin": "-536 704 -1848",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 468,
+      "origin": "-256 984 -1848",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 469,
+      "origin": "576 984 -1560",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 470,
+      "origin": "856 704 -1560",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 471,
+      "origin": "856 -64 -1272",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 472,
+      "origin": "704 -216 -1272",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 473,
+      "origin": "320 -208 -984",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 474,
+      "origin": "320 144 -984",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 475,
+      "origin": "736 80 -1000",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 476,
+      "origin": "736 -144 -1000",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 477,
+      "origin": "640 -32 -848",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 478,
+      "origin": "0 -32 -848",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 479,
+      "origin": "-112 -144 -1000",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 480,
+      "origin": "-112 80 -1000",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 481,
+      "origin": "-384 448 -904",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 482,
+      "origin": "-384 768 -904",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 483,
+      "origin": "-384 1088 -904",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 484,
+      "origin": "-192 1312 -808",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 485,
+      "origin": "-480 256 -808",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 486,
+      "origin": "-480 0 -808",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 487,
+      "origin": "992 320 -808",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 488,
+      "origin": "992 576 -808",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 489,
+      "origin": "992 960 -808",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 490,
+      "origin": "992 1216 -808",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 649,
+      "origin": "-4392 4928 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 651,
+      "origin": "-2848 5272 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 654,
+      "origin": "-3760 5232 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 655,
+      "origin": "-3760 4944 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 658,
+      "origin": "-4080 4944 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 659,
+      "origin": "-4080 5232 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 662,
+      "origin": "-3440 5232 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 663,
+      "origin": "-3440 4944 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 666,
+      "origin": "-3040 4944 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 667,
+      "origin": "-3040 5232 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 670,
+      "origin": "-2568 5232 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 671,
+      "origin": "-2568 4944 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 673,
+      "origin": "-2112 5088 -2636",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 675,
+      "origin": "-2848 4904 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 677,
+      "origin": "-3280 4856 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 678,
+      "origin": "-2800 4856 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 681,
+      "origin": "-3600 4856 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 682,
+      "origin": "-3920 4856 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 685,
+      "origin": "-4240 4856 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 686,
+      "origin": "-4240 5320 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 689,
+      "origin": "-3920 5320 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 690,
+      "origin": "-3600 5320 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 693,
+      "origin": "-2800 5320 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 694,
+      "origin": "-3280 5320 -2536",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 696,
+      "origin": "-4728 4816 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 699,
+      "origin": "-4728 4432 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 700,
+      "origin": "-4728 3984 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 703,
+      "origin": "-4360 3984 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 704,
+      "origin": "-4360 4544 -2688",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 707,
+      "origin": "-4400 4160 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 708,
+      "origin": "-4688 4160 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 711,
+      "origin": "-4688 4576 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 712,
+      "origin": "-4400 4576 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 715,
+      "origin": "-4400 4944 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 716,
+      "origin": "-4688 4944 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 718,
+      "origin": "-4400 5232 -2312",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 722,
+      "origin": "-4384 3320 -2760",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 723,
+      "origin": "-4704 3320 -2760",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 725,
+      "origin": "-2624 2976 -1720",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 726,
+      "origin": "-2624 2624 -1720",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 727,
+      "origin": "-2624 2272 -1720",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 728,
+      "origin": "-2336 5088 -2480",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 729,
+      "origin": "-4544 3488 -2480",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 730,
+      "origin": "32 -176 -1884",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 731,
+      "origin": "32 112 -1884",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 732,
+      "origin": "-3680 1504 -2760",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 735,
+      "origin": "-5408 1504 -2760",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 736,
+      "origin": "-4352 1280 -2872",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 739,
+      "origin": "-4736 1280 -2872",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 740,
+      "origin": "-4544 2304 -2024",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 743,
+      "origin": "-4544 1984 -2360",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 744,
+      "origin": "-5056 1984 -2360",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 747,
+      "origin": "-4032 1984 -2360",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 749,
+      "origin": "-3088 512 -3816",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 750,
+      "origin": "-3088 -128 -3720",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 752,
+      "origin": "-2064 512 -3928",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 755,
+      "origin": "-2064 -128 -4024",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 757,
+      "origin": "-3416 -120 -3544",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 758,
+      "origin": "-3416 56 -3544",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 760,
+      "origin": "-3624 -32 -3288",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 763,
+      "origin": "-2600 416 -3496",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 764,
+      "origin": "-1576 -32 -3704",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 766,
+      "origin": "-2808 504 -3752",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 769,
+      "origin": "-2392 328 -3752",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 770,
+      "origin": "-1576 208 -3960",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 773,
+      "origin": "-1576 -272 -3960",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 774,
+      "origin": "-4224 608 -2000",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 781,
+      "origin": "-4128 576 -2320",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 782,
+      "origin": "-4320 512 -2576",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 783,
+      "origin": "-4224 512 -2896",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 784,
+      "origin": "-4224 608 -3280",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 785,
+      "origin": "-4128 544 -3600",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 786,
+      "origin": "2912 136 -3684",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 788,
+      "origin": "2624 136 -3684",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 790,
+      "origin": "2912 -200 -3684",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 792,
+      "origin": "2624 -200 -3684",
+      "fx": "env/kor_fire_row"
+    },
+    {
+      "entity": 794,
+      "origin": "2399 -572 -3576",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 795,
+      "origin": "2399 508 -3576",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 796,
+      "origin": "3197 381 -3600",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 797,
+      "origin": "3197 -445 -3600",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 798,
+      "origin": "3325 253 -3616",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 799,
+      "origin": "3325 -317 -3616",
+      "fx": "env/kor_fire_pair"
+    }
+  ],
+  "kor2": [
+    {
+      "entity": 143,
+      "origin": "10692 5799 -3536",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 144,
+      "origin": "10692 6375 -4064",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 472,
+      "origin": "3837 2755 -2336",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 473,
+      "origin": "3837 3325 -2336",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 474,
+      "origin": "3709 2627 -2320",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 475,
+      "origin": "3709 3453 -2320",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 476,
+      "origin": "2911 3580 -2296",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 477,
+      "origin": "2911 2500 -2296",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 478,
+      "origin": "3136 2872 -2404",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 479,
+      "origin": "3424 2872 -2404",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 480,
+      "origin": "3136 3208 -2404",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 481,
+      "origin": "3424 3208 -2404",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 482,
+      "origin": "11792 2536 -3036",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 483,
+      "origin": "11792 2808 -3036",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 484,
+      "origin": "14464 -816 -3132",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 485,
+      "origin": "13760 -816 -3132",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 486,
+      "origin": "14464 -448 -3132",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 487,
+      "origin": "13760 -448 -3132",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 488,
+      "origin": "14464 -1184 -3132",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 489,
+      "origin": "14112 960 -2768",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 490,
+      "origin": "14112 1568 -2768",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 491,
+      "origin": "13824 2032 -2768",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 492,
+      "origin": "13472 2384 -2768",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 493,
+      "origin": "12992 2672 -2768",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 494,
+      "origin": "12416 2672 -2768",
+      "fx": "env/kor_fire_vault"
+    },
+    {
+      "entity": 496,
+      "origin": "13903 -1500 -3024",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 497,
+      "origin": "14319 -1500 -3024",
+      "fx": "env/kor_fire_pair"
+    },
+    {
+      "entity": 504,
+      "origin": "13760 -1184 -3132",
+      "fx": "env/small_fire"
+    },
+    {
+      "entity": 505,
+      "origin": "9404 3124 -2584",
+      "fx": "env/kor_fire_hall"
+    },
+    {
+      "entity": 506,
+      "origin": "9451 2231 -2568",
+      "fx": "env/kor_fire_hall"
+    }
+  ]
+}

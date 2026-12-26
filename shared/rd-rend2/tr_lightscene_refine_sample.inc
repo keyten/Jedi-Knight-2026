@@ -52,7 +52,7 @@ static bool sunHitSky(const SunEdge &sun, size_t index, const float *p, const fl
 static float refine(Grid &g, const world_t &w, const float *origin, float sum[9][3], float &total, bool log,
 	float (*residual)[3] = nullptr, bool residualWithoutSun = false, SparseObjectSample *pair = nullptr,
 	bool recover = false, bool first = false, const float *lattice = nullptr, bool *recovered = nullptr,
-	FxGridBlend *fxSum = nullptr, bool fogField = false)
+	FxGridBlend *fxSum = nullptr, bool fogField = false, ReceiverRect::Stencil *stencil = nullptr)
 {
 	if (!lattice) lattice = origin;
 	float selected = total >= .25f ? 0 : -1;
@@ -125,6 +125,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 			if (log) ri.Printf(PRINT_ALL,"GridRect gain %.9g source %d\n",gain,g.rectangle.source);
 		}
 		ObjectResidual interpolated{};
+		ReceiverRect::Stencil child;
 		float fine[9][3]{}, fineResidual[9][3]{}, support = 0, disk[4]{};
 		FxGridBlend fineFx(fxSum ? fxSum->live : nullptr);
 		ObjectResidual fineDirect[2];
@@ -199,6 +200,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 				h, ref, end[0], end[1], end[2], weight, int(blocked));
 			if (blocked) { ++g.blocked; continue; }
 			support += weight;
+			if (stencil) child.add(end,weight);
 			if (detail && h <= 8)
 				for (int j = 0; j < 3; ++j)
 					offset[j] += weight*(end[j]-origin[j]);
@@ -272,6 +274,7 @@ static float refine(Grid &g, const world_t &w, const float *origin, float sum[9]
 					residual[j][c] = factor*residual[j][c]+alpha*fineResidual[j][c];
 		if (fxSum) fxSum->mix(factor, alpha, fineFx);
 		if (pair) pair->blend(factor, alpha, fineDirect);
+		if (stencil) stencil->mix(factor,child,alpha);
 		total = support;
 		selected = h;
 		if (recovered) *recovered = retry;

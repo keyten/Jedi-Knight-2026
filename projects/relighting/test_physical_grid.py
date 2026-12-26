@@ -12,6 +12,17 @@ from .test_adaptive import fixture
 
 
 class PhysicalGrid(unittest.TestCase):
+    def test_isolated_peak_includes_both_sides_and_clips_at_edge(self):
+        layout = np.array([[-64,0,0],[64,64,64],[3,2,2]])
+        coarse = {tuple(q): (q,np.ones(3)) for q in layout[0]+64*cpu.CORNERS}
+        scene = SimpleNamespace(layout=layout,coarse=coarse)
+        self.assertEqual(physical_grid.contrast_cells(scene,1),[])
+        coarse[(0,0,0)] = (np.zeros(3),np.full(3,1e5))
+        cells = physical_grid.contrast_cells(scene,1)
+        self.assertEqual(len(cells),16)
+        self.assertEqual(cells[0],(-64,0,0))
+        self.assertEqual(cells[-1],(32,32,32))
+
     def test_coverage_is_a_set_clipped_to_grid(self):
         layout = np.array([[-16,0,8],[32,16,24],[2,3,2]])
         a, b = (-16,0,8), (-8,0,8)

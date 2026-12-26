@@ -1,0 +1,752 @@
+2026-12-26 23:48:22 ...offscreen present buffer: on
+2026-12-26 23:48:25 C_START_hoth2
+2026-12-26 23:48:25 ...offscreen present buffer: on
+2026-12-26 23:48:42 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:48:42 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=596484 bytes=80526456 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:48:42 Spot masks status=loaded bindings=8 assigned=8 layers=1 active=8 submitted=0 evicted=0
+2026-12-26 23:48:42 Local spot total=8 eligible=0 submitted=0 culled=8 dropped=0 unsupported=0
+2026-12-26 23:48:50 map sun: parsed, direction 0.084 -0.023 0.996
+2026-12-26 23:48:50 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:48:50 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=596484 bytes=80526456 characters=101 models=336 brushFallback=0 styles=0 blocked=554 queries=848 meanUs=13.84 DC=(1536.47 1937.29 2738.93) dir=(-0.356626 -0.329998 0.874025)
+2026-12-26 23:48:50 Spot masks status=loaded bindings=8 assigned=8 layers=1 active=8 submitted=0 evicted=0
+2026-12-26 23:48:50 Local spot total=8 eligible=0 submitted=0 culled=8 dropped=0 unsupported=0
+2026-12-26 23:48:50 FX_CAMERA|-3743.316 -3490.113 1149.493|yaw=-119.675|pitch=5.588
+2026-12-26 23:48:54 TESTPOSE hoth2 model-1233-0
+2026-12-26 23:48:54 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:48:54 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=596484 bytes=80526456 characters=121 models=496 brushFallback=0 styles=0 blocked=1084 queries=1198 meanUs=19.96 DC=(1105.89 1394.38 1971.37) dir=(0.0929243 0.13183 0.986907)
+2026-12-26 23:48:54 Spot masks status=loaded bindings=8 assigned=8 layers=1 active=8 submitted=4 evicted=0
+2026-12-26 23:48:54 Local spot total=8 eligible=4 submitted=4 culled=4 dropped=0 unsupported=0
+2026-12-26 23:48:54 Wrote screenshots/c02-hoth2-0-off.jpg
+2026-12-26 23:48:54 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:48:54 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=596484 bytes=80526456 characters=137 models=624 brushFallback=0 styles=0 blocked=1508 queries=1478 meanUs=22.74 DC=(1105.89 1394.38 1971.37) dir=(0.0929243 0.13183 0.986907)
+2026-12-26 23:48:54 Spot masks status=disabled bindings=8 assigned=8 layers=1 active=0 submitted=0 evicted=0
+2026-12-26 23:48:54 Local spot total=8 eligible=4 submitted=4 culled=4 dropped=0 unsupported=0
+2026-12-26 23:48:54 Wrote screenshots/c02-hoth2-0-on.jpg
+2026-12-26 23:50:28 Wrote screenshots/c02-hoth2-0-debug.jpg
+2026-12-26 23:50:28 FX_CAMERA|-4712.684 90.113 1105.493|yaw=60.325|pitch=5.588
+2026-12-26 23:50:29 TESTPOSE hoth2 model-1235-0
+2026-12-26 23:50:29 LightScene mode=2 map=hoth2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:50:29 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=596484 bytes=80526456 characters=193 models=1137 brushFallback=0 styles=0 blocked=2787 queries=2448 meanUs=27.39 DC=(1129.45 1424.08 2013.33) dir=(0.00733298 -0.198007 0.980173)
+2026-12-26 23:50:29 Spot masks status=loaded bindings=8 assigned=8 layers=1 active=8 submitted=2 evicted=0
+2026-12-26 23:50:29 Local spot total=8 eligible=2 submitted=2 culled=6 dropped=0 unsupported=0
+2026-12-26 23:50:30 Wrote screenshots/c02-hoth2-1-off.jpg
+2026-12-26 23:50:30 Wrote screenshots/c02-hoth2-1-on.jpg
+2026-12-26 23:50:31 Wrote screenshots/c02-hoth2-1-debug.jpg
+2026-12-26 23:50:32 C_DONE_hoth2
+2026-12-26 23:50:32 C_START_t3_stamp
+2026-12-26 23:50:33 ...offscreen present buffer: on
+2026-12-26 23:51:00 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:51:00 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=330956 bytes=44576808 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:51:00 Spot masks status=loaded bindings=52 assigned=52 layers=3 active=52 submitted=0 evicted=0
+2026-12-26 23:51:00 Local spot total=52 eligible=0 submitted=0 culled=52 dropped=0 unsupported=0
+2026-12-26 23:51:09 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:51:09 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:51:09 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=330956 bytes=44576808 characters=602 models=46 brushFallback=1472 styles=0 blocked=10681 queries=2852 meanUs=38.15 DC=(1121.43 1293.55 1472.84) dir=(0.325585 0.1765 0.928893)
+2026-12-26 23:51:09 Spot masks status=loaded bindings=52 assigned=52 layers=3 active=52 submitted=6 evicted=0
+2026-12-26 23:51:09 Local spot total=52 eligible=6 submitted=6 culled=46 dropped=0 unsupported=0
+2026-12-26 23:51:09 FX_CAMERA|-4778.000 1134.400 744.397|yaw=-153.435|pitch=74.875
+2026-12-26 23:51:10 TESTPOSE t3_stamp gate-task-2943
+2026-12-26 23:51:10 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:51:10 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=330956 bytes=44576808 characters=737 models=46 brushFallback=1792 styles=10 blocked=12411 queries=3397 meanUs=36.72 DC=(223.841 310.187 424.651) dir=(-0.0119369 -0.516964 0.855924)
+2026-12-26 23:51:10 Spot masks status=loaded bindings=52 assigned=52 layers=3 active=52 submitted=4 evicted=0
+2026-12-26 23:51:10 Local spot total=52 eligible=4 submitted=4 culled=48 dropped=0 unsupported=0
+2026-12-26 23:51:10 Wrote screenshots/c02-t3_stamp-0-off.jpg
+2026-12-26 23:51:10 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:51:10 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=330956 bytes=44576808 characters=872 models=46 brushFallback=2112 styles=20 blocked=14141 queries=3942 meanUs=36.44 DC=(223.841 310.187 424.651) dir=(-0.0119369 -0.516964 0.855924)
+2026-12-26 23:51:10 Spot masks status=disabled bindings=52 assigned=52 layers=3 active=0 submitted=0 evicted=0
+2026-12-26 23:51:10 Local spot total=52 eligible=4 submitted=4 culled=48 dropped=0 unsupported=0
+2026-12-26 23:51:10 Wrote screenshots/c02-t3_stamp-0-on.jpg
+2026-12-26 23:52:22 Wrote screenshots/c02-t3_stamp-0-debug.jpg
+2026-12-26 23:52:23 FX_CAMERA|-5330.000 472.000 733.000|yaw=180.000|pitch=76.504
+2026-12-26 23:52:24 TESTPOSE t3_stamp lift-2946
+2026-12-26 23:52:24 LightScene mode=2 map=t3_stamp status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:52:24 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=330956 bytes=44576808 characters=1250 models=46 brushFallback=3008 styles=48 blocked=18985 queries=5468 meanUs=35.40 DC=(223.841 310.187 424.651) dir=(-0.0119369 -0.516964 0.855924)
+2026-12-26 23:52:24 Spot masks status=loaded bindings=52 assigned=52 layers=3 active=52 submitted=5 evicted=0
+2026-12-26 23:52:24 Local spot total=52 eligible=5 submitted=5 culled=47 dropped=0 unsupported=0
+2026-12-26 23:52:24 Wrote screenshots/c02-t3_stamp-1-off.jpg
+2026-12-26 23:52:24 Wrote screenshots/c02-t3_stamp-1-on.jpg
+2026-12-26 23:52:25 Wrote screenshots/c02-t3_stamp-1-debug.jpg
+2026-12-26 23:52:26 C_DONE_t3_stamp
+2026-12-26 23:52:26 C_START_taspir1
+2026-12-26 23:52:27 ...offscreen present buffer: on
+2026-12-26 23:52:40 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:52:40 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:52:40 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=0 evicted=0
+2026-12-26 23:52:40 Local spot total=12 eligible=0 submitted=0 culled=12 dropped=0 unsupported=0
+2026-12-26 23:53:00 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:53:00 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:00 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=323 models=152 brushFallback=817 styles=0 blocked=6726 queries=1521 meanUs=40.79 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-26 23:53:00 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=8 evicted=0
+2026-12-26 23:53:00 Local spot total=12 eligible=8 submitted=8 culled=4 dropped=0 unsupported=0
+2026-12-26 23:53:00 FX_CAMERA|-1042.747 -1234.510 931.009|yaw=-161.400|pitch=28.502
+2026-12-26 23:53:00 TESTPOSE taspir1 model-689-0
+2026-12-26 23:53:00 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:00 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=357 models=168 brushFallback=903 styles=0 blocked=7434 queries=1671 meanUs=40.56 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-26 23:53:00 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=12 evicted=0
+2026-12-26 23:53:00 Local spot total=12 eligible=12 submitted=12 culled=0 dropped=0 unsupported=0
+2026-12-26 23:53:00 Wrote screenshots/c02-taspir1-0-off.jpg
+2026-12-26 23:53:00 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:00 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=357 models=168 brushFallback=903 styles=0 blocked=7434 queries=1671 meanUs=40.56 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-26 23:53:00 Spot masks status=disabled bindings=12 assigned=12 layers=1 active=0 submitted=12 evicted=0
+2026-12-26 23:53:00 Local spot total=12 eligible=12 submitted=12 culled=0 dropped=0 unsupported=0
+2026-12-26 23:53:00 Wrote screenshots/c02-taspir1-0-on.jpg
+2026-12-26 23:53:00 Wrote screenshots/c02-taspir1-0-debug.jpg
+2026-12-26 23:53:00 FX_CAMERA|-2674.747 -1786.510 931.009|yaw=-161.400|pitch=28.502
+2026-12-26 23:53:01 TESTPOSE taspir1 model-692-0
+2026-12-26 23:53:01 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:01 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=391 models=182 brushFallback=989 styles=0 blocked=8142 queries=1821 meanUs=40.16 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-26 23:53:01 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=6 evicted=0
+2026-12-26 23:53:01 Local spot total=12 eligible=6 submitted=6 culled=6 dropped=0 unsupported=0
+2026-12-26 23:53:01 Wrote screenshots/c02-taspir1-1-off.jpg
+2026-12-26 23:53:01 Wrote screenshots/c02-taspir1-1-on.jpg
+2026-12-26 23:53:01 Wrote screenshots/c02-taspir1-1-debug.jpg
+2026-12-26 23:53:01 C_DONE_taspir1
+2026-12-26 23:53:01 C_START_vjun1
+2026-12-26 23:53:01 ...offscreen present buffer: on
+2026-12-26 23:53:20 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:20 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:53:20 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=0 evicted=0
+2026-12-26 23:53:20 Local spot total=3 eligible=0 submitted=0 culled=3 dropped=0 unsupported=0
+2026-12-26 23:53:26 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:53:26 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:26 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=217 models=229 brushFallback=38 styles=0 blocked=1159 queries=841 meanUs=14.60 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-26 23:53:26 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=0 evicted=0
+2026-12-26 23:53:26 Local spot total=3 eligible=0 submitted=0 culled=3 dropped=0 unsupported=0
+2026-12-26 23:53:26 FX_CAMERA|-7273.279 6686.000 1269.293|yaw=-14.317|pitch=19.314
+2026-12-26 23:53:26 TESTPOSE vjun1 model-1328-0
+2026-12-26 23:53:26 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:26 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=241 models=243 brushFallback=42 styles=0 blocked=1281 queries=921 meanUs=14.96 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-26 23:53:26 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=3 evicted=0
+2026-12-26 23:53:26 Local spot total=3 eligible=3 submitted=3 culled=0 dropped=0 unsupported=0
+2026-12-26 23:53:26 Wrote screenshots/c02-vjun1-0-off.jpg
+2026-12-26 23:53:26 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:26 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=241 models=243 brushFallback=42 styles=0 blocked=1281 queries=921 meanUs=14.96 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-26 23:53:26 Spot masks status=disabled bindings=3 assigned=3 layers=1 active=0 submitted=3 evicted=0
+2026-12-26 23:53:26 Local spot total=3 eligible=3 submitted=3 culled=0 dropped=0 unsupported=0
+2026-12-26 23:53:26 Wrote screenshots/c02-vjun1-0-on.jpg
+2026-12-26 23:53:26 Wrote screenshots/c02-vjun1-0-debug.jpg
+2026-12-26 23:53:26 FX_CAMERA|-6518.279 7347.294 1383.293|yaw=-149.317|pitch=19.314
+2026-12-26 23:53:26 TESTPOSE vjun1 model-135-0
+2026-12-26 23:53:26 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:26 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=265 models=257 brushFallback=46 styles=0 blocked=1403 queries=1001 meanUs=14.89 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-26 23:53:26 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=2 evicted=0
+2026-12-26 23:53:26 Local spot total=3 eligible=2 submitted=2 culled=1 dropped=0 unsupported=0
+2026-12-26 23:53:26 Wrote screenshots/c02-vjun1-1-off.jpg
+2026-12-26 23:53:26 Wrote screenshots/c02-vjun1-1-on.jpg
+2026-12-26 23:53:26 Wrote screenshots/c02-vjun1-1-debug.jpg
+2026-12-26 23:53:26 C_DONE_vjun1
+2026-12-26 23:53:26 C_START_t3_bounty
+2026-12-26 23:53:27 ...offscreen present buffer: on
+2026-12-26 23:53:41 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:41 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:53:41 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=0 evicted=0
+2026-12-26 23:53:41 Local spot total=14 eligible=0 submitted=0 culled=14 dropped=0 unsupported=0
+2026-12-26 23:53:46 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:53:46 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:46 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=152 models=152 brushFallback=513 styles=190 blocked=475 queries=609 meanUs=36.84 DC=(489.509 481.25 458.177) dir=(0.284561 -0.0282248 -0.958242)
+2026-12-26 23:53:46 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=1 evicted=0
+2026-12-26 23:53:46 Local spot total=14 eligible=1 submitted=1 culled=13 dropped=0 unsupported=0
+2026-12-26 23:53:46 FX_CAMERA|-5226.308 -387.500 199.457|yaw=-34.520|pitch=65.681
+2026-12-26 23:53:46 TESTPOSE t3_bounty model-1193-0
+2026-12-26 23:53:46 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:46 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=168 models=169 brushFallback=567 styles=208 blocked=626 queries=683 meanUs=38.59 DC=(556.434 472.882 362.467) dir=(0.0181723 -0.598102 -0.801214)
+2026-12-26 23:53:46 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=3 evicted=0
+2026-12-26 23:53:46 Local spot total=14 eligible=3 submitted=3 culled=11 dropped=0 unsupported=0
+2026-12-26 23:53:46 Wrote screenshots/c02-t3_bounty-0-off.jpg
+2026-12-26 23:53:46 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:46 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=168 models=169 brushFallback=567 styles=208 blocked=626 queries=683 meanUs=38.59 DC=(556.434 472.882 362.467) dir=(0.0181723 -0.598102 -0.801214)
+2026-12-26 23:53:46 Spot masks status=disabled bindings=14 assigned=14 layers=1 active=0 submitted=3 evicted=0
+2026-12-26 23:53:46 Local spot total=14 eligible=3 submitted=3 culled=11 dropped=0 unsupported=0
+2026-12-26 23:53:46 Wrote screenshots/c02-t3_bounty-0-on.jpg
+2026-12-26 23:53:46 Wrote screenshots/c02-t3_bounty-0-debug.jpg
+2026-12-26 23:53:46 FX_CAMERA|1822.798 -1243.629 153.703|yaw=-155.580|pitch=48.401
+2026-12-26 23:53:47 TESTPOSE t3_bounty model-1359-0
+2026-12-26 23:53:47 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:53:47 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=184 models=186 brushFallback=621 styles=223 blocked=883 queries=777 meanUs=39.38 DC=(339.049 351.509 447.273) dir=(0.573642 0.2457 0.781388)
+2026-12-26 23:53:47 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=6 evicted=0
+2026-12-26 23:53:47 Local spot total=14 eligible=6 submitted=6 culled=8 dropped=0 unsupported=0
+2026-12-26 23:53:47 Wrote screenshots/c02-t3_bounty-1-off.jpg
+2026-12-26 23:53:47 Wrote screenshots/c02-t3_bounty-1-on.jpg
+2026-12-26 23:53:47 Wrote screenshots/c02-t3_bounty-1-debug.jpg
+2026-12-26 23:53:47 C_DONE_t3_bounty
+2026-12-26 23:53:47 C_START_vjun3
+2026-12-26 23:53:47 ...offscreen present buffer: on
+2026-12-26 23:54:02 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:54:02 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:54:02 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=0 evicted=0
+2026-12-26 23:54:02 Local spot total=4 eligible=0 submitted=0 culled=4 dropped=0 unsupported=0
+2026-12-26 23:54:10 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:54:10 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:54:10 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=91 models=0 brushFallback=411 styles=0 blocked=2093 queries=394 meanUs=98.10 DC=(46.6268 89.4521 73.2675) dir=(-0.651054 0.540315 0.533093)
+2026-12-26 23:54:10 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=4 evicted=0
+2026-12-26 23:54:10 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-26 23:54:10 FX_CAMERA|-10418.000 -2182.735 2338.258|yaw=74.076|pitch=31.724
+2026-12-26 23:54:10 TESTPOSE vjun3 model-1043-0
+2026-12-26 23:54:10 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:54:10 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=110 models=0 brushFallback=519 styles=0 blocked=3084 queries=537 meanUs=82.88 DC=(46.6268 89.4521 73.2675) dir=(-0.651054 0.540315 0.533093)
+2026-12-26 23:54:10 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=4 evicted=0
+2026-12-26 23:54:10 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-26 23:54:11 Wrote screenshots/c02-vjun3-0-off.jpg
+2026-12-26 23:54:11 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:54:11 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=143 models=0 brushFallback=717 styles=0 blocked=5064 queries=823 meanUs=66.97 DC=(46.6268 89.4521 73.2675) dir=(-0.651054 0.540315 0.533093)
+2026-12-26 23:54:11 Spot masks status=disabled bindings=4 assigned=4 layers=1 active=0 submitted=0 evicted=0
+2026-12-26 23:54:11 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-26 23:54:11 Wrote screenshots/c02-vjun3-0-on.jpg
+2026-12-26 23:55:20 Wrote screenshots/c02-vjun3-0-debug.jpg
+2026-12-26 23:55:24 FX_CAMERA|-10070.000 1733.735 1834.258|yaw=-105.924|pitch=31.724
+2026-12-26 23:55:24 TESTPOSE vjun3 model-956-0
+2026-12-26 23:55:24 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:55:24 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=224 models=10 brushFallback=1203 styles=0 blocked=9244 queries=1470 meanUs=66.63 DC=(337.851 183.232 86.6166) dir=(0.016782 -0.894359 -0.447035)
+2026-12-26 23:55:24 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=4 evicted=0
+2026-12-26 23:55:24 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-26 23:55:25 Wrote screenshots/c02-vjun3-1-off.jpg
+2026-12-26 23:55:25 Wrote screenshots/c02-vjun3-1-on.jpg
+2026-12-26 23:55:28 Wrote screenshots/c02-vjun3-1-debug.jpg
+2026-12-26 23:55:30 C_DONE_vjun3
+2026-12-26 23:55:30 C_START_academy6
+2026-12-26 23:55:35 ...offscreen present buffer: on
+2026-12-26 23:55:47 LightScene mode=2 map=academy6 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:55:47 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=286697 bytes=38179956 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:55:47 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=0 evicted=0
+2026-12-26 23:55:47 Local spot total=12 eligible=0 submitted=0 culled=12 dropped=0 unsupported=0
+2026-12-26 23:55:53 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:55:53 scene sun: LightScene, direction 0.041 -0.818 0.574
+2026-12-26 23:55:53 LightScene mode=2 map=academy6 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:55:53 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=286697 bytes=38179956 characters=422 models=296 brushFallback=0 styles=0 blocked=196 queries=718 meanUs=66.67 DC=(1539.74 1424.88 1133.16) dir=(-0.0434798 -0.84684 0.530068)
+2026-12-26 23:55:53 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=0 evicted=0
+2026-12-26 23:55:53 Local spot total=12 eligible=0 submitted=0 culled=12 dropped=0 unsupported=0
+2026-12-26 23:55:53 FX_CAMERA|2160.684 -482.113 -362.507|yaw=-119.675|pitch=5.588
+2026-12-26 23:55:53 TESTPOSE academy6 model-46-0
+2026-12-26 23:55:53 LightScene mode=2 map=academy6 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:55:53 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=286697 bytes=38179956 characters=461 models=375 brushFallback=0 styles=0 blocked=213 queries=841 meanUs=60.54 DC=(582.998 584.607 572.918) dir=(-0.794854 0.115998 0.595611)
+2026-12-26 23:55:53 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=4 evicted=0
+2026-12-26 23:55:53 Local spot total=12 eligible=4 submitted=4 culled=8 dropped=0 unsupported=0
+2026-12-26 23:55:53 Wrote screenshots/c02-academy6-0-off.jpg
+2026-12-26 23:55:53 LightScene mode=2 map=academy6 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:55:53 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=286697 bytes=38179956 characters=483 models=529 brushFallback=0 styles=0 blocked=235 queries=1028 meanUs=53.20 DC=(582.998 584.607 572.918) dir=(-0.794854 0.115998 0.595611)
+2026-12-26 23:55:53 Spot masks status=disabled bindings=12 assigned=12 layers=1 active=0 submitted=0 evicted=0
+2026-12-26 23:55:53 Local spot total=12 eligible=4 submitted=4 culled=8 dropped=0 unsupported=0
+2026-12-26 23:55:54 Wrote screenshots/c02-academy6-0-on.jpg
+2026-12-26 23:56:40 Wrote screenshots/c02-academy6-0-debug.jpg
+2026-12-26 23:56:41 FX_CAMERA|768.203 1236.078 -362.507|yaw=-74.675|pitch=5.588
+2026-12-26 23:56:41 TESTPOSE academy6 model-51-0
+2026-12-26 23:56:41 LightScene mode=2 map=academy6 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:56:41 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=286697 bytes=38179956 characters=537 models=907 brushFallback=0 styles=0 blocked=289 queries=1487 meanUs=40.59 DC=(582.998 584.607 572.918) dir=(-0.794854 0.115998 0.595611)
+2026-12-26 23:56:41 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=12 evicted=0
+2026-12-26 23:56:41 Local spot total=12 eligible=12 submitted=12 culled=0 dropped=0 unsupported=0
+2026-12-26 23:56:41 Wrote screenshots/c02-academy6-1-off.jpg
+2026-12-26 23:56:41 Wrote screenshots/c02-academy6-1-on.jpg
+2026-12-26 23:56:42 Wrote screenshots/c02-academy6-1-debug.jpg
+2026-12-26 23:56:43 C_DONE_academy6
+2026-12-26 23:56:43 C_START_hoth3
+2026-12-26 23:56:43 ...offscreen present buffer: on
+2026-12-26 23:56:54 LightScene mode=2 map=hoth3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:56:54 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=139732 bytes=18801968 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:56:54 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=0 evicted=0
+2026-12-26 23:56:54 Local spot total=14 eligible=0 submitted=0 culled=14 dropped=0 unsupported=0
+2026-12-26 23:57:01 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:57:01 LightScene mode=2 map=hoth3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:57:01 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=139732 bytes=18801968 characters=40 models=0 brushFallback=0 styles=0 blocked=324 queries=136 meanUs=32.58 DC=(184.959 316.377 486.734) dir=(0.135869 -0.977318 -0.162447)
+2026-12-26 23:57:01 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=0 evicted=0
+2026-12-26 23:57:01 Local spot total=14 eligible=0 submitted=0 culled=14 dropped=0 unsupported=0
+2026-12-26 23:57:01 FX_CAMERA|8779.887 -2411.684 -38.507|yaw=150.325|pitch=5.588
+2026-12-26 23:57:01 TESTPOSE hoth3 model-1028-0
+2026-12-26 23:57:01 LightScene mode=2 map=hoth3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:57:01 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=139732 bytes=18801968 characters=43 models=15 brushFallback=8 styles=0 blocked=731 queries=350 meanUs=32.07 DC=(95.7694 98.6093 99.6808) dir=(-0.848856 -0.147991 0.507487)
+2026-12-26 23:57:01 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=13 evicted=0
+2026-12-26 23:57:01 Local spot total=14 eligible=13 submitted=13 culled=1 dropped=0 unsupported=0
+2026-12-26 23:57:01 Wrote screenshots/c02-hoth3-0-off.jpg
+2026-12-26 23:57:01 LightScene mode=2 map=hoth3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:57:01 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=139732 bytes=18801968 characters=54 models=48 brushFallback=52 styles=0 blocked=1699 queries=845 meanUs=34.11 DC=(95.7694 98.6093 99.6808) dir=(-0.848856 -0.147991 0.507487)
+2026-12-26 23:57:01 Spot masks status=disabled bindings=14 assigned=14 layers=1 active=0 submitted=0 evicted=0
+2026-12-26 23:57:01 Local spot total=14 eligible=13 submitted=13 culled=1 dropped=0 unsupported=0
+2026-12-26 23:57:01 Wrote screenshots/c02-hoth3-0-on.jpg
+2026-12-26 23:57:50 Wrote screenshots/c02-hoth3-0-debug.jpg
+2026-12-26 23:57:51 FX_CAMERA|8573.461 -11.041 21.493|yaw=2.552|pitch=5.588
+2026-12-26 23:57:51 TESTPOSE hoth3 model-666-1
+2026-12-26 23:57:51 LightScene mode=2 map=hoth3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:57:51 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=139732 bytes=18801968 characters=82 models=159 brushFallback=158 styles=0 blocked=4249 queries=1995 meanUs=36.17 DC=(64.7343 75.6348 85.7388) dir=(-0.182061 -0.429837 -0.88436)
+2026-12-26 23:57:51 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=2 evicted=0
+2026-12-26 23:57:51 Local spot total=14 eligible=2 submitted=2 culled=12 dropped=0 unsupported=0
+2026-12-26 23:57:51 Wrote screenshots/c02-hoth3-1-off.jpg
+2026-12-26 23:57:51 Wrote screenshots/c02-hoth3-1-on.jpg
+2026-12-26 23:57:52 Wrote screenshots/c02-hoth3-1-debug.jpg
+2026-12-26 23:57:53 C_DONE_hoth3
+2026-12-26 23:57:53 C_START_t2_wedge
+2026-12-26 23:57:54 ...offscreen present buffer: on
+2026-12-26 23:58:10 LightScene mode=2 map=t2_wedge status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:58:10 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=269838 bytes=38674384 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:58:10 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:58:10 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:58:23 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:58:23 scene sun: LightScene, direction -0.525 -0.629 0.574
+2026-12-26 23:58:23 LightScene mode=2 map=t2_wedge status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:58:23 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=269838 bytes=38674384 characters=615 models=328 brushFallback=1403 styles=0 blocked=4652 queries=2070 meanUs=16.11 DC=(2085.4 1929.03 1712.55) dir=(0.33134 -0.283005 0.900068)
+2026-12-26 23:58:23 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:58:23 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=94 id=wedge-corner-94: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=97 id=wedge-corner-97: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=100 id=wedge-corner-100: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=103 id=wedge-corner-103: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=106 id=wedge-corner-106: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=109 id=wedge-corner-109: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=112 id=wedge-corner-112: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=115 id=wedge-corner-115: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=118 id=wedge-corner-118: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=121 id=wedge-corner-121: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=124 id=wedge-corner-124: outside view
+2026-12-26 23:58:23 Fog beam fallback entity=-1 surface=127 id=wedge-corner-127: outside view
+2026-12-26 23:58:23 C_DONE_t2_wedge
+2026-12-26 23:58:23 C_START_t1_fatal
+2026-12-26 23:58:23 ...offscreen present buffer: on
+2026-12-26 23:58:41 LightScene mode=2 map=t1_fatal status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:58:41 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=279853 bytes=37322684 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:58:41 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:58:41 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:58:49 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:58:49 scene sun: LightScene, direction 0.009 -0.144 0.990
+2026-12-26 23:58:49 LightScene mode=2 map=t1_fatal status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:58:49 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=279853 bytes=37322684 characters=107 models=636 brushFallback=27 styles=0 blocked=3753 queries=1391 meanUs=12.59 DC=(1907.11 2035.27 1886.25) dir=(-0.0128917 -0.0764345 0.996991)
+2026-12-26 23:58:49 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:58:49 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:58:49 C_DONE_t1_fatal
+2026-12-26 23:58:49 C_START_t1_rail
+2026-12-26 23:58:50 ...offscreen present buffer: on
+2026-12-26 23:59:14 LightScene mode=2 map=t1_rail status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:59:14 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=914071 bytes=120963648 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:59:14 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:59:14 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:59:19 map sun: parsed, direction 0.084 -0.023 0.996
+2026-12-26 23:59:19 LightScene mode=2 map=t1_rail status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:59:19 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=914071 bytes=120963648 characters=498 models=200 brushFallback=595 styles=0 blocked=6123 queries=1602 meanUs=27.57 DC=(603.494 686.734 915.646) dir=(0.174573 -0.677601 0.71441)
+2026-12-26 23:59:19 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:59:19 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:59:19 C_DONE_t1_rail
+2026-12-26 23:59:19 C_START_t2_rogue
+2026-12-26 23:59:19 ...offscreen present buffer: on
+2026-12-26 23:59:44 LightScene mode=2 map=t2_rogue status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:59:44 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=542080 bytes=73307648 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-26 23:59:44 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:59:44 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:59:50 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-26 23:59:50 LightScene mode=2 map=t2_rogue status=ready reason=- active=yes ownership=see object grid plan
+2026-12-26 23:59:50 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=542080 bytes=73307648 characters=216 models=832 brushFallback=297 styles=0 blocked=5184 queries=1804 meanUs=28.70 DC=(221.713 268.754 383.89) dir=(-0.297226 -0.954631 0.0183295)
+2026-12-26 23:59:50 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-26 23:59:50 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-26 23:59:50 C_DONE_t2_rogue
+2026-12-26 23:59:50 C_START_t3_rift
+2026-12-26 23:59:50 ...offscreen present buffer: on
+2026-12-27 00:00:05 LightScene mode=2 map=t3_rift status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:05 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=76087 bytes=10252352 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:00:05 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:05 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:07 map sun: parsed, direction 0.423 0.000 0.906
+2026-12-27 00:00:07 LightScene mode=2 map=t3_rift status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:07 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=76087 bytes=10252352 characters=180 models=62 brushFallback=132 styles=0 blocked=3142 queries=867 meanUs=21.17 DC=(90.9596 110.875 216.16) dir=(0.211447 -0.388423 -0.896894)
+2026-12-27 00:00:07 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:07 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:07 C_DONE_t3_rift
+2026-12-27 00:00:07 C_START_academy1
+2026-12-27 00:00:08 ...offscreen present buffer: on
+2026-12-27 00:00:18 LightScene mode=2 map=academy1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:18 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10218 bytes=1427712 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:00:18 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:18 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:18 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:00:18 scene sun: LightScene, direction 0.041 -0.818 0.574
+2026-12-27 00:00:18 LightScene mode=2 map=academy1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:18 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10218 bytes=1427712 characters=543 models=270 brushFallback=0 styles=0 blocked=270 queries=851 meanUs=11.42 DC=(1539.75 1424.89 1133.17) dir=(-0.0434832 -0.846834 0.530076)
+2026-12-27 00:00:18 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:18 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:18 C_DONE_academy1
+2026-12-27 00:00:18 C_START_academy2
+2026-12-27 00:00:19 ...offscreen present buffer: on
+2026-12-27 00:00:27 LightScene mode=2 map=academy2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:27 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1380448 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:00:27 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:27 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:28 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:00:28 scene sun: LightScene, direction 0.041 -0.818 0.574
+2026-12-27 00:00:28 LightScene mode=2 map=academy2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:28 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1380448 characters=450 models=252 brushFallback=0 styles=0 blocked=252 queries=740 meanUs=25.96 DC=(1539.74 1424.88 1133.16) dir=(-0.0434798 -0.84684 0.530068)
+2026-12-27 00:00:28 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:28 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:28 C_DONE_academy2
+2026-12-27 00:00:28 C_START_academy3
+2026-12-27 00:00:28 ...offscreen present buffer: on
+2026-12-27 00:00:34 LightScene mode=2 map=academy3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:34 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1380448 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:00:34 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:34 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:35 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:00:35 scene sun: LightScene, direction 0.041 -0.818 0.574
+2026-12-27 00:00:35 LightScene mode=2 map=academy3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:35 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1380448 characters=89 models=261 brushFallback=0 styles=0 blocked=261 queries=388 meanUs=9.84 DC=(1539.74 1424.88 1133.16) dir=(-0.0434798 -0.84684 0.530068)
+2026-12-27 00:00:35 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:35 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:35 C_DONE_academy3
+2026-12-27 00:00:35 C_START_academy4
+2026-12-27 00:00:35 ...offscreen present buffer: on
+2026-12-27 00:00:43 LightScene mode=2 map=academy4 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:43 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1529584 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:00:43 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:43 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:43 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:00:43 scene sun: LightScene, direction 0.041 -0.818 0.574
+2026-12-27 00:00:43 LightScene mode=2 map=academy4 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:43 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1529584 characters=450 models=252 brushFallback=0 styles=0 blocked=252 queries=740 meanUs=13.96 DC=(1539.74 1424.88 1133.16) dir=(-0.0434798 -0.84684 0.530068)
+2026-12-27 00:00:43 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:43 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:43 C_DONE_academy4
+2026-12-27 00:00:43 C_START_academy5
+2026-12-27 00:00:44 ...offscreen present buffer: on
+2026-12-27 00:00:48 LightScene mode=2 map=academy5 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:48 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1380448 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:00:48 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:48 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:49 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:00:49 scene sun: LightScene, direction 0.041 -0.818 0.574
+2026-12-27 00:00:49 LightScene mode=2 map=academy5 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:00:49 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=10112 bytes=1380448 characters=138 models=369 brushFallback=0 styles=0 blocked=369 queries=545 meanUs=8.56 DC=(1539.74 1424.88 1133.16) dir=(-0.0434798 -0.84684 0.530068)
+2026-12-27 00:00:49 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:00:49 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:00:49 C_DONE_academy5
+2026-12-27 00:00:49 C_START_kor1
+2026-12-27 00:00:49 ...offscreen present buffer: on
+2026-12-27 00:01:07 LightScene mode=2 map=kor1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:01:07 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=390433 bytes=52224728 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:01:07 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:01:07 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:01:11 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:01:11 LightScene mode=2 map=kor1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:01:11 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=390433 bytes=52224728 characters=78 models=0 brushFallback=52 styles=0 blocked=1658 queries=528 meanUs=13.25 DC=(850.064 823.5 770.371) dir=(0.130482 0.265795 0.955158)
+2026-12-27 00:01:11 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:01:11 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:01:11 C_DONE_kor1
+2026-12-27 00:01:11 C_START_kor2
+2026-12-27 00:01:11 ...offscreen present buffer: on
+2026-12-27 00:01:32 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:01:32 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=76184 bytes=10379452 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:01:32 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:01:32 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:01:44 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:01:44 LightScene mode=2 map=kor2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:01:44 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=76184 bytes=10379452 characters=417 models=0 brushFallback=697 styles=0 blocked=82 queries=658 meanUs=10.18 DC=(1437.58 1392.66 1302.81) dir=(-0.0289638 -0.0438056 0.99862)
+2026-12-27 00:01:44 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:01:44 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:01:44 C_DONE_kor2
+2026-12-27 00:01:44 C_START_t1_danger
+2026-12-27 00:01:44 ...offscreen present buffer: on
+2026-12-27 00:01:59 LightScene mode=2 map=t1_danger status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:01:59 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=152515 bytes=20673920 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:01:59 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:01:59 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:01 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:02:01 scene sun: LightScene, direction -0.515 0.799 0.309
+2026-12-27 00:02:01 LightScene mode=2 map=t1_danger status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:02:01 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=152515 bytes=20673920 characters=191 models=0 brushFallback=503 styles=0 blocked=2237 queries=729 meanUs=32.14 DC=(411.902 401.041 395.906) dir=(-0.320159 0.163977 0.933065)
+2026-12-27 00:02:01 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:02:01 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:01 C_DONE_t1_danger
+2026-12-27 00:02:01 C_START_t1_inter
+2026-12-27 00:02:01 ...offscreen present buffer: on
+2026-12-27 00:02:06 LightScene mode=2 map=t1_inter status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:02:06 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=796 bytes=107168 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:02:06 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:02:06 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:07 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:02:07 scene sun: LightScene, direction 0.040 -0.818 0.574
+2026-12-27 00:02:07 LightScene mode=2 map=t1_inter status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:02:07 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=796 bytes=107168 characters=138 models=46 brushFallback=0 styles=0 blocked=0 queries=782 meanUs=2.17 DC=(349.493 312.591 243.046) dir=(0.795943 -0.278275 -0.537623)
+2026-12-27 00:02:07 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:02:07 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:07 C_DONE_t1_inter
+2026-12-27 00:02:07 C_START_t1_sour
+2026-12-27 00:02:07 ...offscreen present buffer: on
+2026-12-27 00:02:19 LightScene mode=2 map=t1_sour status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:02:19 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=152857 bytes=20758976 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:02:19 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:02:19 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:27 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:02:27 scene sun: LightScene, direction 0.633 -0.451 0.629
+2026-12-27 00:02:27 LightScene mode=2 map=t1_sour status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:02:27 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=152857 bytes=20758976 characters=235 models=2481 brushFallback=159 styles=0 blocked=6720 queries=3960 meanUs=24.69 DC=(4550.95 4140.32 3430.98) dir=(0.604508 -0.408181 0.684075)
+2026-12-27 00:02:27 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:02:27 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:27 C_DONE_t1_sour
+2026-12-27 00:02:27 C_START_t1_surprise
+2026-12-27 00:02:27 ...offscreen present buffer: on
+2026-12-27 00:02:41 LightScene mode=2 map=t1_surprise status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:02:41 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=128798 bytes=18193948 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:02:41 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:02:41 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:47 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:02:47 scene sun: LightScene, direction -0.221 0.342 0.913
+2026-12-27 00:02:47 LightScene mode=2 map=t1_surprise status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:02:47 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=128798 bytes=18193948 characters=78 models=52 brushFallback=0 styles=0 blocked=182 queries=278 meanUs=26.02 DC=(4386.39 4211.13 3911.04) dir=(-0.126229 0.254053 0.958918)
+2026-12-27 00:02:47 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:02:47 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:02:47 C_DONE_t1_surprise
+2026-12-27 00:02:47 C_START_t2_dpred
+2026-12-27 00:02:47 ...offscreen present buffer: on
+2026-12-27 00:03:06 LightScene mode=2 map=t2_dpred status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:03:06 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=36328 bytes=4835840 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:03:06 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:03:06 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:03:19 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:03:19 scene sun: LightScene, direction 0.464 0.381 0.799
+2026-12-27 00:03:19 LightScene mode=2 map=t2_dpred status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:03:19 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=36328 bytes=4835840 characters=741 models=1815 brushFallback=339 styles=0 blocked=11910 queries=5565 meanUs=25.43 DC=(861.513 888.942 925.39) dir=(-0.0741489 -0.364081 0.928411)
+2026-12-27 00:03:19 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:03:19 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:03:19 C_DONE_t2_dpred
+2026-12-27 00:03:19 C_START_t2_rancor
+2026-12-27 00:03:20 ...offscreen present buffer: on
+2026-12-27 00:03:35 LightScene mode=2 map=t2_rancor status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:03:35 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=366140 bytes=49006156 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:03:35 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:03:35 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:03:43 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:03:43 scene sun: LightScene, direction 0.294 0.281 0.914
+2026-12-27 00:03:43 LightScene mode=2 map=t2_rancor status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:03:43 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=366140 bytes=49006156 characters=149 models=311 brushFallback=79 styles=0 blocked=2480 queries=974 meanUs=46.51 DC=(2242.91 2360.87 2847.07) dir=(0.195641 0.146155 0.969723)
+2026-12-27 00:03:43 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:03:43 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:03:43 C_DONE_t2_rancor
+2026-12-27 00:03:43 C_START_t2_trip
+2026-12-27 00:03:44 ...offscreen present buffer: on
+2026-12-27 00:03:58 LightScene mode=2 map=t2_trip status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:03:58 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=399764 bytes=55359952 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:03:58 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:03:58 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:04:02 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:04:02 scene sun: LightScene, direction -0.021 0.267 0.963
+2026-12-27 00:04:02 LightScene mode=2 map=t2_trip status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:04:02 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=399764 bytes=55359952 characters=162 models=0 brushFallback=0 styles=0 blocked=0 queries=222 meanUs=43.48 DC=(2833.01 2766.45 2570.18) dir=(-0.185012 0.200808 0.962001)
+2026-12-27 00:04:02 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:04:02 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:04:02 C_DONE_t2_trip
+2026-12-27 00:04:02 C_START_t3_byss
+2026-12-27 00:04:02 ...offscreen present buffer: on
+2026-12-27 00:04:18 LightScene mode=2 map=t3_byss status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:04:18 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=664436 bytes=88988476 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:04:18 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:04:18 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:04:23 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:04:23 LightScene mode=2 map=t3_byss status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:04:23 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=664436 bytes=88988476 characters=169 models=16 brushFallback=0 styles=0 blocked=440 queries=329 meanUs=8.76 DC=(253.357 369.06 566.717) dir=(0.331115 0.47187 0.81713)
+2026-12-27 00:04:23 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:04:23 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:04:23 C_DONE_t3_byss
+2026-12-27 00:04:23 C_START_t3_hevil
+2026-12-27 00:04:23 ...offscreen present buffer: on
+2026-12-27 00:04:37 LightScene mode=2 map=t3_hevil status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:04:37 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=12118 bytes=1626620 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:04:37 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:04:37 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:04:44 map sun: parsed, direction 0.321 -0.557 0.766
+2026-12-27 00:04:44 scene sun: LightScene, direction 0.321 -0.557 0.766
+2026-12-27 00:04:44 LightScene mode=2 map=t3_hevil status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:04:44 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=12118 bytes=1626620 characters=27 models=300 brushFallback=1053 styles=0 blocked=1458 queries=543 meanUs=26.09 DC=(506.233 514.013 523.903) dir=(-0.494762 -0.279181 0.822963)
+2026-12-27 00:04:44 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:04:44 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:04:44 C_DONE_t3_hevil
+2026-12-27 00:04:44 C_START_taspir2
+2026-12-27 00:04:45 ...offscreen present buffer: on
+2026-12-27 00:05:01 LightScene mode=2 map=taspir2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:05:01 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=594180 bytes=79599360 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:05:01 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:05:01 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:05:09 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:05:09 LightScene mode=2 map=taspir2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:05:09 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=594180 bytes=79599360 characters=52 models=250 brushFallback=468 styles=0 blocked=234 queries=302 meanUs=14.20 DC=(107.486 123.194 136.398) dir=(0.90053 0.301131 -0.313633)
+2026-12-27 00:05:09 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:05:09 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:05:09 C_DONE_taspir2
+2026-12-27 00:05:09 C_START_vjun2
+2026-12-27 00:05:09 ...offscreen present buffer: on
+2026-12-27 00:05:25 LightScene mode=2 map=vjun2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:05:25 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=42437 bytes=6041936 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:05:25 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:05:25 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:05:32 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:05:32 LightScene mode=2 map=vjun2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:05:32 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=42437 bytes=6041936 characters=369 models=41 brushFallback=492 styles=0 blocked=492 queries=506 meanUs=17.17 DC=(594.34 654.204 731.704) dir=(-0.294667 -0.235182 0.926208)
+2026-12-27 00:05:32 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:05:32 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:05:32 C_DONE_vjun2
+2026-12-27 00:05:32 C_START_yavin1
+2026-12-27 00:05:33 ...offscreen present buffer: on
+2026-12-27 00:05:47 LightScene mode=2 map=yavin1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:05:47 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=514002 bytes=68467456 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:05:47 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:05:47 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:05:50 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:05:50 scene sun: LightScene, direction 0.194 -0.104 0.976
+2026-12-27 00:05:50 LightScene mode=2 map=yavin1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:05:50 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=514002 bytes=68467456 characters=354 models=296 brushFallback=52 styles=0 blocked=2664 queries=771 meanUs=29.90 DC=(342.481 265.716 236.782) dir=(-0.721493 0.143206 0.677451)
+2026-12-27 00:05:50 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:05:50 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:05:50 C_DONE_yavin1
+2026-12-27 00:05:50 C_START_yavin1b
+2026-12-27 00:05:50 ...offscreen present buffer: on
+2026-12-27 00:06:01 LightScene mode=2 map=yavin1b status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:01 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=525391 bytes=70444196 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:06:01 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:06:01 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:06:04 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:06:04 scene sun: LightScene, direction 0.194 -0.104 0.976
+2026-12-27 00:06:04 LightScene mode=2 map=yavin1b status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:04 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=525391 bytes=70444196 characters=330 models=589 brushFallback=93 styles=0 blocked=9269 queries=3004 meanUs=23.00 DC=(3354.37 3553.45 3501.37) dir=(0.18633 -0.0839328 0.978895)
+2026-12-27 00:06:04 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:06:04 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:06:04 C_DONE_yavin1b
+2026-12-27 00:06:04 C_START_yavin2
+2026-12-27 00:06:05 ...offscreen present buffer: on
+2026-12-27 00:06:13 LightScene mode=2 map=yavin2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:13 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=355500 bytes=48969216 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:06:13 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:06:13 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:06:16 map sun: parsed, direction 1.000 0.000 0.000
+2026-12-27 00:06:16 LightScene mode=2 map=yavin2 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:16 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=355500 bytes=48969216 characters=232 models=1016 brushFallback=40 styles=0 blocked=6520 queries=2048 meanUs=10.15 DC=(857.984 1049.82 1252.12) dir=(0.0885059 -0.115921 0.989307)
+2026-12-27 00:06:16 Spot masks status=missing bindings=0 assigned=0 layers=0 active=0 submitted=0 evicted=0
+2026-12-27 00:06:16 Local spot total=0 eligible=0 submitted=0 culled=0 dropped=0 unsupported=0
+2026-12-27 00:06:16 C_DONE_yavin2
+2026-12-27 00:06:16 C_START_taspir1
+2026-12-27 00:06:16 ...offscreen present buffer: on
+2026-12-27 00:06:25 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:25 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:06:25 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=0 evicted=0
+2026-12-27 00:06:25 Local spot total=12 eligible=0 submitted=0 culled=12 dropped=0 unsupported=0
+2026-12-27 00:06:31 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:06:31 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:31 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=786 models=368 brushFallback=1978 styles=0 blocked=16272 queries=3547 meanUs=27.63 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-27 00:06:31 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=8 evicted=0
+2026-12-27 00:06:31 Local spot total=12 eligible=8 submitted=8 culled=4 dropped=0 unsupported=0
+2026-12-27 00:06:31 FX_CAMERA|-1042.747 -1234.510 931.009|yaw=-161.400|pitch=28.502
+2026-12-27 00:06:31 TESTPOSE taspir1 model-689-0
+2026-12-27 00:06:31 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:31 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=894 models=416 brushFallback=2236 styles=0 blocked=18372 queries=3997 meanUs=27.79 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-27 00:06:31 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=12 evicted=0
+2026-12-27 00:06:31 Local spot total=12 eligible=12 submitted=12 culled=0 dropped=0 unsupported=0
+2026-12-27 00:06:32 Wrote screenshots/c02-taspir1-0-off.jpg
+2026-12-27 00:06:32 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:32 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=1110 models=512 brushFallback=2752 styles=0 blocked=22572 queries=4897 meanUs=27.77 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-27 00:06:32 Spot masks status=disabled bindings=12 assigned=12 layers=1 active=0 submitted=0 evicted=0
+2026-12-27 00:06:32 Local spot total=12 eligible=12 submitted=12 culled=0 dropped=0 unsupported=0
+2026-12-27 00:06:32 Wrote screenshots/c02-taspir1-0-on.jpg
+2026-12-27 00:06:50 Wrote screenshots/c02-taspir1-0-debug.jpg
+2026-12-27 00:06:51 FX_CAMERA|-2674.747 -1786.510 931.009|yaw=-161.400|pitch=28.502
+2026-12-27 00:06:51 TESTPOSE taspir1 model-692-0
+2026-12-27 00:06:51 LightScene mode=2 map=taspir1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:06:51 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=28698 bytes=3881964 characters=1634 models=742 brushFallback=4022 styles=0 blocked=33008 queries=7123 meanUs=27.29 DC=(1136.13 967.159 743.838) dir=(-0.227925 -0.0711058 0.971079)
+2026-12-27 00:06:51 Spot masks status=loaded bindings=12 assigned=12 layers=1 active=12 submitted=6 evicted=0
+2026-12-27 00:06:51 Local spot total=12 eligible=6 submitted=6 culled=6 dropped=0 unsupported=0
+2026-12-27 00:06:51 Wrote screenshots/c02-taspir1-1-off.jpg
+2026-12-27 00:06:52 Wrote screenshots/c02-taspir1-1-on.jpg
+2026-12-27 00:06:53 Wrote screenshots/c02-taspir1-1-debug.jpg
+2026-12-27 00:06:53 C_DONE_taspir1
+2026-12-27 00:06:53 C_START_vjun1
+2026-12-27 00:06:54 ...offscreen present buffer: on
+2026-12-27 00:07:07 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:07 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:07:07 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=0 evicted=0
+2026-12-27 00:07:07 Local spot total=3 eligible=0 submitted=0 culled=3 dropped=0 unsupported=0
+2026-12-27 00:07:13 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:07:13 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:13 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=546 models=418 brushFallback=92 styles=0 blocked=2806 queries=1923 meanUs=11.10 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-27 00:07:13 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=3 evicted=0
+2026-12-27 00:07:13 Local spot total=3 eligible=3 submitted=3 culled=0 dropped=0 unsupported=0
+2026-12-27 00:07:13 FX_CAMERA|-7273.279 6686.000 1269.293|yaw=-14.317|pitch=19.314
+2026-12-27 00:07:13 TESTPOSE vjun1 model-1328-0
+2026-12-27 00:07:13 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:13 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=607 models=460 brushFallback=104 styles=0 blocked=3172 queries=2146 meanUs=11.18 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-27 00:07:13 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=3 evicted=0
+2026-12-27 00:07:13 Local spot total=3 eligible=3 submitted=3 culled=0 dropped=0 unsupported=0
+2026-12-27 00:07:13 Wrote screenshots/c02-vjun1-0-off.jpg
+2026-12-27 00:07:13 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:13 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=727 models=544 brushFallback=128 styles=0 blocked=3904 queries=2590 meanUs=11.57 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-27 00:07:13 Spot masks status=disabled bindings=3 assigned=3 layers=1 active=0 submitted=0 evicted=0
+2026-12-27 00:07:13 Local spot total=3 eligible=3 submitted=3 culled=0 dropped=0 unsupported=0
+2026-12-27 00:07:13 Wrote screenshots/c02-vjun1-0-on.jpg
+2026-12-27 00:07:35 Wrote screenshots/c02-vjun1-0-debug.jpg
+2026-12-27 00:07:36 FX_CAMERA|-6518.279 7347.294 1383.293|yaw=-149.317|pitch=19.314
+2026-12-27 00:07:36 TESTPOSE vjun1 model-135-0
+2026-12-27 00:07:36 LightScene mode=2 map=vjun1 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:36 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=690665 bytes=92411200 characters=1027 models=754 brushFallback=188 styles=0 blocked=5734 queries=3700 meanUs=12.00 DC=(1330.09 949.416 619.175) dir=(-0.0424423 -0.0758357 0.996217)
+2026-12-27 00:07:36 Spot masks status=loaded bindings=3 assigned=3 layers=1 active=3 submitted=2 evicted=0
+2026-12-27 00:07:36 Local spot total=3 eligible=2 submitted=2 culled=1 dropped=0 unsupported=0
+2026-12-27 00:07:36 Wrote screenshots/c02-vjun1-1-off.jpg
+2026-12-27 00:07:36 Wrote screenshots/c02-vjun1-1-on.jpg
+2026-12-27 00:07:37 Wrote screenshots/c02-vjun1-1-debug.jpg
+2026-12-27 00:07:38 C_DONE_vjun1
+2026-12-27 00:07:38 C_START_t3_bounty
+2026-12-27 00:07:38 ...offscreen present buffer: on
+2026-12-27 00:07:48 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:48 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:07:48 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=0 evicted=0
+2026-12-27 00:07:48 Local spot total=14 eligible=0 submitted=0 culled=14 dropped=0 unsupported=0
+2026-12-27 00:07:53 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:07:53 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:53 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=368 models=368 brushFallback=1242 styles=460 blocked=1150 queries=1338 meanUs=31.52 DC=(489.509 481.25 458.177) dir=(0.284561 -0.0282248 -0.958242)
+2026-12-27 00:07:53 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=0 evicted=0
+2026-12-27 00:07:53 Local spot total=14 eligible=0 submitted=0 culled=14 dropped=0 unsupported=0
+2026-12-27 00:07:53 FX_CAMERA|-5226.308 -387.500 199.457|yaw=-34.520|pitch=65.681
+2026-12-27 00:07:53 TESTPOSE t3_bounty model-1193-0
+2026-12-27 00:07:53 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:53 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=395 models=421 brushFallback=1335 styles=489 blocked=1754 queries=1558 meanUs=34.64 DC=(556.434 472.882 362.467) dir=(0.0181723 -0.598102 -0.801214)
+2026-12-27 00:07:53 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=3 evicted=0
+2026-12-27 00:07:53 Local spot total=14 eligible=3 submitted=3 culled=11 dropped=0 unsupported=0
+2026-12-27 00:07:53 Wrote screenshots/c02-t3_bounty-0-off.jpg
+2026-12-27 00:07:53 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:07:53 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=405 models=511 brushFallback=1375 styles=499 blocked=2844 queries=1888 meanUs=38.20 DC=(556.434 472.882 362.467) dir=(0.0181723 -0.598102 -0.801214)
+2026-12-27 00:07:53 Spot masks status=disabled bindings=14 assigned=14 layers=1 active=0 submitted=0 evicted=0
+2026-12-27 00:07:53 Local spot total=14 eligible=3 submitted=3 culled=11 dropped=0 unsupported=0
+2026-12-27 00:07:53 Wrote screenshots/c02-t3_bounty-0-on.jpg
+2026-12-27 00:07:59 Wrote screenshots/c02-t3_bounty-0-debug.jpg
+2026-12-27 00:08:00 FX_CAMERA|1822.798 -1243.629 153.703|yaw=-155.580|pitch=48.401
+2026-12-27 00:08:00 TESTPOSE t3_bounty model-1359-0
+2026-12-27 00:08:00 LightScene mode=2 map=t3_bounty status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:08:00 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=147672 bytes=20082816 characters=432 models=749 brushFallback=1480 styles=521 blocked=5812 queries=2782 meanUs=43.65 DC=(339.049 351.509 447.273) dir=(0.573642 0.2457 0.781388)
+2026-12-27 00:08:00 Spot masks status=loaded bindings=14 assigned=14 layers=1 active=14 submitted=6 evicted=0
+2026-12-27 00:08:00 Local spot total=14 eligible=6 submitted=6 culled=8 dropped=0 unsupported=0
+2026-12-27 00:08:00 Wrote screenshots/c02-t3_bounty-1-off.jpg
+2026-12-27 00:08:00 Wrote screenshots/c02-t3_bounty-1-on.jpg
+2026-12-27 00:08:01 Wrote screenshots/c02-t3_bounty-1-debug.jpg
+2026-12-27 00:08:02 C_DONE_t3_bounty
+2026-12-27 00:08:02 C_START_vjun3
+2026-12-27 00:08:03 ...offscreen present buffer: on
+2026-12-27 00:08:16 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:08:16 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=0 models=0 brushFallback=0 styles=0 blocked=0 queries=0 meanUs=0.00 DC=(0 0 0) dir=(0 0 0)
+2026-12-27 00:08:16 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=0 evicted=0
+2026-12-27 00:08:16 Local spot total=4 eligible=0 submitted=0 culled=4 dropped=0 unsupported=0
+2026-12-27 00:08:24 map sun: none (default), direction 0.429 0.286 0.857
+2026-12-27 00:08:24 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:08:24 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=183 models=0 brushFallback=825 styles=0 blocked=4186 queries=693 meanUs=85.69 DC=(46.6268 89.4521 73.2675) dir=(-0.651054 0.540315 0.533093)
+2026-12-27 00:08:24 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=4 evicted=0
+2026-12-27 00:08:24 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-27 00:08:24 FX_CAMERA|-10418.000 -2182.735 2338.258|yaw=74.076|pitch=31.724
+2026-12-27 00:08:24 TESTPOSE vjun3 model-1043-0
+2026-12-27 00:08:24 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:08:24 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=192 models=0 brushFallback=853 styles=0 blocked=5142 queries=836 meanUs=74.57 DC=(243.86 144.155 100.628) dir=(-0.453872 -0.890319 -0.0364864)
+2026-12-27 00:08:24 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=4 evicted=0
+2026-12-27 00:08:24 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-27 00:08:24 Wrote screenshots/c02-vjun3-0-off.jpg
+2026-12-27 00:08:24 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:08:24 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=202 models=0 brushFallback=873 styles=0 blocked=6872 queries=1096 meanUs=59.94 DC=(243.86 144.155 100.628) dir=(-0.453872 -0.890319 -0.0364864)
+2026-12-27 00:08:24 Spot masks status=disabled bindings=4 assigned=4 layers=1 active=0 submitted=0 evicted=0
+2026-12-27 00:08:24 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-27 00:08:24 Wrote screenshots/c02-vjun3-0-on.jpg
+2026-12-27 00:08:26 Wrote screenshots/c02-vjun3-0-debug.jpg
+2026-12-27 00:08:27 FX_CAMERA|-10070.000 1733.735 1834.258|yaw=-105.924|pitch=31.724
+2026-12-27 00:08:27 TESTPOSE vjun3 model-956-0
+2026-12-27 00:08:27 LightScene mode=2 map=vjun3 status=ready reason=- active=yes ownership=see object grid plan
+2026-12-27 00:08:27 LightScene grid world=legacy object.static(local+dome+disk/direct+indirect)=L2-or-legacy reason=experimental valid=89884 bytes=12318080 characters=229 models=10 brushFallback=927 styles=0 blocked=10863 queries=1743 meanUs=42.57 DC=(337.851 183.232 86.6166) dir=(0.016782 -0.894359 -0.447035)
+2026-12-27 00:08:27 Spot masks status=loaded bindings=4 assigned=4 layers=1 active=4 submitted=4 evicted=0
+2026-12-27 00:08:27 Local spot total=4 eligible=4 submitted=4 culled=0 dropped=0 unsupported=0
+2026-12-27 00:08:27 Wrote screenshots/c02-vjun3-1-off.jpg
+2026-12-27 00:08:27 Wrote screenshots/c02-vjun3-1-on.jpg
+2026-12-27 00:08:29 Wrote screenshots/c02-vjun3-1-debug.jpg
+2026-12-27 00:08:30 C_DONE_vjun3
+2026-12-27 00:08:30 C_COMPLETE

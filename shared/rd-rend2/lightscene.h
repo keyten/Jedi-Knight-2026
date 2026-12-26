@@ -74,6 +74,19 @@ constexpr int MaxFixtureLibraryBytes = 2 * 1024 * 1024;
 FogAccentLibrary DecodeFogAccents(const Snapshot &, const char *, size_t);
 FixtureLibrary DecodeRainFixtures(const Snapshot &, const char *, size_t);
 
+// Optional dynamic modulation. Never add these to Snapshot::cookieHashes.
+struct SpotMask {
+	std::string path;
+	Vec3 up;
+	size_t source = 0;
+};
+struct SpotMaskLibrary {
+	std::vector<SpotMask> entries;
+	std::map<std::string, int> rejected;
+	int bindings = 0;
+};
+SpotMaskLibrary DecodeSpotMasks(const Snapshot &, const char *, size_t);
+
 using CookieHash = std::function<std::string(const std::string &)>;
 std::string Hash(const void *bytes, size_t size);
 // Throws on invalid input. No publication or resource loading during parsing.

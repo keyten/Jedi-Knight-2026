@@ -49,6 +49,14 @@ def load_rows(dest):
 
 
 def fx_list(root, name):
+    if (root/"instances.csv").exists():
+        with (root/"catalog.csv").open(encoding="utf-8-sig") as f:
+            lit = {r["effect"] for r in csv.DictReader(f) if r["direct"] or r["nested"]}
+        with (root/"instances.csv").open(encoding="utf-8-sig") as f:
+            return [dict(map=name, entity=r["entity"], fx=r["effect"], xyz=r["origin"])
+                    for r in csv.DictReader(f)
+                    if r["map"] == name and r["origin"] and r["effect"] in lit]
+    # Archived runs predating the PK3 catalog.
     excluded = {"kor1":"env/small_fire", "kor2":"env/small_fire", "yavin2":"env/small_fire",
                 "taspir2":"env/lava_flow2"}
     with (root/"effects.csv").open(encoding="utf-8-sig") as f:
@@ -161,7 +169,7 @@ def connected(scene, packet, p, step):
 
 
 def candidates(scene, points):
-    sources = scene.scene["sources"]
+    sources = [s for s in scene.scene["sources"] if s["channels"]["objects"] and s["channels"]["direct"]]
     if not sources:
         return [("", "", 0.)]*len(points)
     centers = []
@@ -172,8 +180,6 @@ def candidates(scene, points):
     best = np.zeros(len(points))
     ids = [""]*len(points)
     for s,center in zip(sources,centers):
-        if not s["channels"]["objects"] or not s["channels"]["direct"]:
-            continue
         e = s["emitter"]
         extra = np.linalg.norm(np.subtract(e["start"],center)) if "start" in e else np.linalg.norm(e.get("size",[0]))/2
         i = np.array(tree.query_ball_point(center, s["rangeWorld"]+extra),int)

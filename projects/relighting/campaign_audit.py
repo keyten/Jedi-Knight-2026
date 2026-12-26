@@ -48,6 +48,10 @@ def photometry(light):
         ltc.update(color=c,luminanceNits=nits)
         return row,ltc
     # CPU spot: preview E/pi = flux*512*Y/(pi*r_world^2) on axis in the far field.
+    if g["type"]=="point":
+        cd=power/UNITS_PER_M**2
+        row.update(peakCandela=cd,nominalLumens=4*math.pi*cd)
+        return row,None
     if g["type"]!="spot":
         raise ValueError(g["type"])
     cd=power/UNITS_PER_M**2
@@ -182,7 +186,8 @@ def run():
         for i,p in enumerate(pos):
             close.extend([lights[i]["id"],lights[j]["id"]] for j in np.flatnonzero(np.linalg.norm(pos[:i]-p,axis=1)<5))
         rows[m]=dict(count=len(lights),sources=Counter(l["source"] for l in lights),
-            spots=len(values)-len(ltc),removed=patch,near5=close,sky=sky,
+            spots=sum(l["geometry"]["type"]=="spot" for l in lights),
+            points=sum(l["geometry"]["type"]=="point" for l in lights),removed=patch,near5=close,sky=sky,
             originalHash=digest(path.read_bytes()),bspHash=doc["bspHash"],
             nitsPercentiles=np.percentile([v["luminanceNits"] for v in values if "luminanceNits" in v],[5,50,95]))
         save(OUT/(m+".lighting.json"),doc)

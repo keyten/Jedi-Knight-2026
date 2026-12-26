@@ -166,6 +166,29 @@ void report()
 }
 } // namespace
 
+#ifdef REND2_SP
+LightScene::SpotMaskLibrary R_ReadSpotMasks(const LightScene::Snapshot &scene, std::string &status)
+{
+	try
+	{
+		const auto bytes = readFile("lighting/spot-masks/" + scene.world.map + ".json",
+			LightScene::MaxFixtureLibraryBytes, true);
+		if (!bytes.empty())
+		{
+			auto library = LightScene::DecodeSpotMasks(scene, bytes.data(), bytes.size());
+			status = "loaded";
+			return library;
+		}
+		status = "missing";
+	}
+	catch (const std::exception &e)
+	{
+		status = e.what();
+	}
+	return {};
+}
+#endif
+
 static LightScene::FixtureLibrary ReadFixtureLibrary(const LightScene::Snapshot &scene,
 	std::string &status, bool rain)
 {

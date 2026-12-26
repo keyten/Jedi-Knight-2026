@@ -1,0 +1,32 @@
+{
+ "version": 1,
+ "map": "t3_rift",
+ "sceneSha256": "53e1faa9ee61289bd9d9acd8ff64ee208edf24f5c15013ec1ec52e9324bb2a11",
+ "accents": [
+  {
+   "id": "outcrop-9295",
+   "weight": 0.14,
+   "reachWorld": 95.0
+  },
+  {
+   "id": "outcrop-9323",
+   "weight": 0.14,
+   "reachWorld": 95.0
+  },
+  {
+   "id": "outcrop-9334",
+   "weight": 0.14,
+   "reachWorld": 95.0
+  },
+  {
+   "id": "outcrop-9364",
+   "weight": 0.14,
+   "reachWorld": 95.0
+  },
+  {
+   "id": "outcrop-9365",
+   "weight": 0.14,
+   "reachWorld": 95.0
+  }
+ ]
+}

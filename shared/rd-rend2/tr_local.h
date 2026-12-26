@@ -834,6 +834,7 @@ extern cvar_t *r_lightSceneGridField;
 extern cvar_t *r_lightSceneGridDetail;
 extern cvar_t *r_lightSceneGridHalf;
 extern cvar_t *r_lightSceneGridRect;
+extern cvar_t *r_lightSceneGridReceiver;
 extern cvar_t *r_lightSceneGridOcclusion;
 extern cvar_t *r_lightSceneGridSunEdge;
 extern cvar_t *r_lightSceneGridSunArea;
@@ -855,7 +856,9 @@ uint64_t R_LocalShadowIdentity(int areaId);
 void R_LocalSceneReport();
 bool R_LocalSceneUnbaked();
 void R_LocalSceneReleaseCookies();
-int R_LocalSceneCookie(const char *path, const char *key, bool rgb);
+int R_LocalSceneCookie(const char *path, const char *key, bool rgb, bool optional = false);
+bool R_OptionalSceneCookieValid(int handle);
+bool R_OptionalSceneCookieFull();
 extern cvar_t *r_lightSceneDome, *r_lightSceneDirectional;
 inline bool R_LightSceneSkyRequested()
 {

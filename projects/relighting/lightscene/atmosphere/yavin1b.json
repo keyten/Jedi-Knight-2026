@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "map": "yavin1b",
+  "bspSha256": "bc1a632f2615d90d43187b16587e6f05eeb48033a7cd8c89057608f170c450c5",
+  "profiles": [
+    {
+      "id": "amber",
+      "Color": [
+        0.93,
+        0.67,
+        0.46
+      ],
+      "Noise": 0,
+      "Softness": 0.88
+    },
+    {
+      "id": "leaf",
+      "Color": [
+        0.72,
+        0.81,
+        0.82
+      ],
+      "Noise": 0,
+      "Softness": 0.88
+    },
+    {
+      "id": "rain",
+      "Color": [
+        0.57,
+        0.73,
+        0.85
+      ],
+      "Noise": 0,
+      "Softness": 0.88
+    }
+  ],
+  "zones": [
+    {
+      "id": "stream",
+      "action": "add",
+      "profile": "leaf",
+      "Shape": "ellipsoid",
+      "Origin": [
+        267,
+        -4400,
+        182
+      ],
+      "Size": [
+        202,
+        72,
+        26
+      ],
+      "Opaque": 23100
+    },
+    {
+      "id": "creek",
+      "action": "add",
+      "profile": "rain",
+      "Shape": "ellipsoid",
+      "Origin": [
+        310,
+        -2510,
+        218
+      ],
+      "Size": [
+        100,
+        135,
+        36
+      ],
+      "Opaque": 7200
+    },
+    {
+      "id": "landing",
+      "action": "add",
+      "profile": "amber",
+      "Shape": "ellipsoid",
+      "Origin": [
+        1074,
+        -4422,
+        350
+      ],
+      "Size": [
+        208,
+        200,
+        80
+      ],
+      "Opaque": 32800
+    }
+  ]
+}

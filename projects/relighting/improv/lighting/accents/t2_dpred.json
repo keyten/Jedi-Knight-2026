@@ -1,0 +1,1372 @@
+{
+ "version": 1,
+ "map": "t2_dpred",
+ "sceneSha256": "a96b1975a340c580f84292cb3d388e7bbf4ec0a2a64ffaa66429009456c7de53",
+ "accents": [
+  {
+   "id": "model-1013-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1015-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1016-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1018-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1021-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1023-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1024-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1026-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1033-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1034-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1037-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1045-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1048-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1050-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1052-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1055-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1057-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1060-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1062-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1065-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1067-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1070-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1072-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1075-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1077-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1080-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1082-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1085-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1087-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1090-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1092-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1095-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1097-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1111-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1111-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1112-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1112-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1115-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1115-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1116-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1116-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1119-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1119-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1120-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1120-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1123-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1123-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1124-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1124-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1127-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1127-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1128-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1128-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1131-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1131-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1132-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1132-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1135-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1135-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1136-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1136-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1139-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1139-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1169-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1170-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1171-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1173-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1174-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1177-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1178-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1185-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1186-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1189-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1190-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1193-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1194-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1198-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1199-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1202-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1203-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1206-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1207-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1210-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1211-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1214-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1215-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1218-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1219-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1230-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1231-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1234-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1235-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1246-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1247-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1250-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1251-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1254-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1255-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1270-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1272-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1275-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1277-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1279-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1282-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1283-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1285-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1288-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1289-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1291-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1294-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1295-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1324-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1327-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1329-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1330-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1340-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1342-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1344-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1347-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1348-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1351-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1364-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1365-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1369-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1370-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1379-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1381-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1384-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1387-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1388-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1391-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1392-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1395-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1397-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1404-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1405-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1407-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1408-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1409-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1410-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1411-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1412-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1494-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1494-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1495-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1495-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1496-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1496-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1497-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1497-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1498-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1498-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1545-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1545-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1546-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1546-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1572-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1572-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1582-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1583-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1585-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1586-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1590-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1591-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1597-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1598-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1599-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1600-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1606-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1609-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1612-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1612-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1615-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1615-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1616-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1616-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1617-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1617-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1622-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1622-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1623-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1623-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1627-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1628-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1629-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1630-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1631-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1632-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1642-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1645-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1646-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1649-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1650-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1656-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1657-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1661-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1662-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1667-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1668-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1672-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1674-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1677-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1678-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1680-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1683-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1684-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1688-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1691-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1692-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1695-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1780-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1798-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1801-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1802-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1805-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-1826-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1836-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1843-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1848-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1861-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1864-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1866-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1867-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-1870-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2060-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-2062-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-2111-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2113-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2115-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2117-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2119-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2121-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2123-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2125-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2182-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-2268-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-2269-0",
+   "weight": 0.18,
+   "reachWorld": 94.0
+  },
+  {
+   "id": "model-255-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-257-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-259-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-261-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-263-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-265-0",
+   "weight": 0.11,
+   "reachWorld": 64.0
+  },
+  {
+   "id": "model-330-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-330-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-331-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-331-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-332-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-332-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-333-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-333-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-334-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-334-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-335-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-335-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-336-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-336-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-531-0",
+   "weight": 0.23,
+   "reachWorld": 135.0
+  },
+  {
+   "id": "model-533-0",
+   "weight": 0.23,
+   "reachWorld": 135.0
+  },
+  {
+   "id": "model-535-0",
+   "weight": 0.23,
+   "reachWorld": 135.0
+  },
+  {
+   "id": "model-537-0",
+   "weight": 0.23,
+   "reachWorld": 135.0
+  },
+  {
+   "id": "model-540-0",
+   "weight": 0.23,
+   "reachWorld": 135.0
+  },
+  {
+   "id": "model-541-0",
+   "weight": 0.23,
+   "reachWorld": 135.0
+  },
+  {
+   "id": "model-786-0",
+   "weight": 0.25,
+   "reachWorld": 170.0
+  },
+  {
+   "id": "model-787-0",
+   "weight": 0.25,
+   "reachWorld": 170.0
+  },
+  {
+   "id": "model-788-0",
+   "weight": 0.25,
+   "reachWorld": 170.0
+  },
+  {
+   "id": "model-789-0",
+   "weight": 0.25,
+   "reachWorld": 170.0
+  },
+  {
+   "id": "model-993-0",
+   "weight": 0.06,
+   "reachWorld": 52.0
+  },
+  {
+   "id": "model-993-1",
+   "weight": 0.06,
+   "reachWorld": 52.0
+  },
+  {
+   "id": "model-998-0",
+   "weight": 0.06,
+   "reachWorld": 52.0
+  },
+  {
+   "id": "model-998-1",
+   "weight": 0.06,
+   "reachWorld": 52.0
+  },
+  {
+   "id": "model-999-0",
+   "weight": 0.06,
+   "reachWorld": 52.0
+  },
+  {
+   "id": "model-999-1",
+   "weight": 0.06,
+   "reachWorld": 52.0
+  }
+ ]
+}

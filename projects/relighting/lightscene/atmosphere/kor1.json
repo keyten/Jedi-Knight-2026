@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "map": "kor1",
+  "bspSha256": "6f70c0e44ed63ab8f73a4739e2697d4ed500b1d75bc46697a2e797a05e918223",
+  "profiles": [
+    {
+      "id": "amber",
+      "Color": [
+        0.93,
+        0.67,
+        0.46
+      ],
+      "Noise": 0,
+      "Softness": 0.88
+    },
+    {
+      "id": "ash",
+      "Color": [
+        0.73,
+        0.66,
+        0.56
+      ],
+      "Noise": 0,
+      "Softness": 0.88
+    },
+    {
+      "id": "soot",
+      "Softness": 0.92,
+      "Color": [
+        0.79,
+        0.64,
+        0.51
+      ],
+      "Noise": 0
+    }
+  ],
+  "zones": [
+    {
+      "id": "stairs",
+      "action": "add",
+      "profile": "amber",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -384,
+        338,
+        -1836
+      ],
+      "Size": [
+        112,
+        130,
+        82
+      ],
+      "Opaque": 18400
+    },
+    {
+      "id": "hall",
+      "action": "add",
+      "profile": "ash",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -3436,
+        5092,
+        -2496
+      ],
+      "Size": [
+        159,
+        136,
+        80
+      ],
+      "Opaque": 5700
+    },
+    {
+      "id": "bowl-100",
+      "action": "add",
+      "profile": "soot",
+      "Shape": "ellipsoid",
+      "Origin": [
+        704.0,
+        192.0,
+        -3569.0
+      ],
+      "Size": [
+        35,
+        35,
+        50
+      ],
+      "Opaque": 6300
+    },
+    {
+      "id": "bowl-102",
+      "action": "add",
+      "profile": "soot",
+      "Shape": "ellipsoid",
+      "Origin": [
+        704.0,
+        -256.0,
+        -3569.0
+      ],
+      "Size": [
+        35,
+        35,
+        50
+      ],
+      "Opaque": 6300
+    },
+    {
+      "id": "bowl-235",
+      "action": "add",
+      "profile": "soot",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -4928.0,
+        1440.0,
+        -2385.0
+      ],
+      "Size": [
+        35,
+        35,
+        50
+      ],
+      "Opaque": 6300
+    },
+    {
+      "id": "bowl-238",
+      "action": "add",
+      "profile": "soot",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -4672.0,
+        1440.0,
+        -2385.0
+      ],
+      "Size": [
+        35,
+        35,
+        50
+      ],
+      "Opaque": 6300
+    },
+    {
+      "id": "bowl-239",
+      "action": "add",
+      "profile": "soot",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -4416.0,
+        1440.0,
+        -2385.0
+      ],
+      "Size": [
+        35,
+        35,
+        50
+      ],
+      "Opaque": 6300
+    },
+    {
+      "id": "bowl-242",
+      "action": "add",
+      "profile": "soot",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -4160.0,
+        1440.0,
+        -2385.0
+      ],
+      "Size": [
+        35,
+        35,
+        50
+      ],
+      "Opaque": 6300
+    }
+  ]
+}

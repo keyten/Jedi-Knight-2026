@@ -1,0 +1,5 @@
+# LightScene and its sidecars refer to byte-exact hashes, including line endings.
+*.json -text whitespace=cr-at-eol
+*.efx -text
+*.cfg -text
+*.png binary

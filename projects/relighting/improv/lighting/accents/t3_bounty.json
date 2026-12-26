@@ -1,0 +1,102 @@
+{
+ "version": 1,
+ "map": "t3_bounty",
+ "sceneSha256": "460d60676a7d2017ddaab29bb33e8b5554372a961ef8a3316f3a3b4c4344eef7",
+ "accents": [
+  {
+   "id": "model-1193-0",
+   "weight": 0.28,
+   "reachWorld": 150.0
+  },
+  {
+   "id": "model-1195-0",
+   "weight": 0.28,
+   "reachWorld": 150.0
+  },
+  {
+   "id": "model-1197-0",
+   "weight": 0.28,
+   "reachWorld": 150.0
+  },
+  {
+   "id": "model-1199-0",
+   "weight": 0.28,
+   "reachWorld": 150.0
+  },
+  {
+   "id": "model-1206-0",
+   "weight": 0.28,
+   "reachWorld": 150.0
+  },
+  {
+   "id": "model-1261-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-1263-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-1359-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-1404-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-1446-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-1476-0",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1476-1",
+   "weight": 0.14,
+   "reachWorld": 85.0
+  },
+  {
+   "id": "model-1503-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-1526-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-1552-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  },
+  {
+   "id": "model-288-0",
+   "weight": 0.18,
+   "reachWorld": 93.0
+  },
+  {
+   "id": "model-290-0",
+   "weight": 0.18,
+   "reachWorld": 93.0
+  },
+  {
+   "id": "model-292-0",
+   "weight": 0.18,
+   "reachWorld": 93.0
+  },
+  {
+   "id": "model-339-0",
+   "weight": 0.2,
+   "reachWorld": 110.0
+  }
+ ]
+}

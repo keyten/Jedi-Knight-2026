@@ -102,7 +102,7 @@ class Direct(unittest.TestCase):
 #define M_PI 3.14159265
 #define RC_SPOTCOOKIES 0
 #define DSHADOW_MAP_SIZE 512
-uniform float mode, coverage, shadow, shift, tag;
+uniform float mode, coverage, shadow, shift, tag, height;
 out vec3 color;
 uniform float directLayer;
 vec4 u_ShadowBlend = vec4(0.0), out_Color, out_Glow;
@@ -115,7 +115,8 @@ vec3 SpotCookie(vec3 d,vec4 a,vec4 b,float dist){return vec3(.5);}
 float SpotShadow(int id,vec3 p,int slot,float f){return shadow;}
 """ + project + """
 void main(){
-    vec4 u_EmitterSH[9], u_GridMinimum=vec4(0,0,0,tag), u_ShadowDebug=vec4(0);
+    vec4 u_EmitterSH[9], u_GridMinimum=vec4(.25,-height,.5,tag), u_ShadowDebug=vec4(0);
+    vec4 u_GridScale=vec4(0,-1,0,0);
     vec4 u_EmitterProbeParams=vec4(0,0,1,mode), var_Color=vec4(1);
     vec3 N=vec3(0,0,1), vertexNormal=N, primaryLightDir=N, viewDir=N, u_ViewOrigin=N;
     float AO=1;
@@ -133,7 +134,7 @@ void main(){
     u_EmitterSH[6].w=.7;
     u_EmitterSH[7].w=.9;
     u_EmitterSH[8].w=1;
-""" + source[start:end] + """
+""" + source[source.index("float heightGain ="):source.index("diffuseAmbientColor = ReflectedEntityLight(")] + source[start:end] + """
     color=diffuseAmbientColor;
 }"""
         prog = ctx.program(vertex_shader="""#version 330
@@ -143,8 +144,8 @@ void main(){
         target.use()
         vao = ctx.vertex_array(prog, [])
 
-        def check(expected, mode, coverage=1, shadow=1, shift=0, tag=-.5):
-            for k, v in dict(mode=mode, coverage=coverage, shadow=shadow, shift=shift, tag=tag).items():
+        def check(expected, mode, coverage=1, shadow=1, shift=0, tag=-.5, height=0):
+            for k, v in dict(mode=mode, coverage=coverage, shadow=shadow, shift=shift, tag=tag, height=height).items():
                 prog[k] = float(v)
             vao.render(vertices=3)
             np.testing.assert_allclose(np.frombuffer(target.read(components=3, dtype="f4"), "f"),
@@ -156,6 +157,9 @@ void main(){
         check(7, -2, tag=0)             # BSP / legacy
         check(2, -1, shadow=0)
         check(5, -1)
+        check(4, -1, height=1)          # halve residual only, keep full direct sun
+        check(3.5, -1, height=-1)
+        check(4.5, -1, height=.5)
         check(2, -2, shadow=0)
         check(2.75, -2)                 # 2 + 3 * cookie(.5) / (1+1)
 

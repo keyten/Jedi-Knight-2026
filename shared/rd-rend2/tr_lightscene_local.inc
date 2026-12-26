@@ -27,6 +27,88 @@ struct LocalPoint {
 	Rend2Ltc::Influence bounds;
 };
 std::vector<LocalPoint> localPoints;
+#ifdef REND2_SP
+// Do not mutate LocalPoint or Snapshot. A missing/disabled optional mask
+// must never exclude a lamp from the local, object-direct or fog selectors.
+struct OptionalSpotMask {
+	int handle = 0;
+	LightScene::Vec3 up;
+};
+struct LocalSpotMasks {
+	std::string status;
+	std::map<std::string, int> rejected;
+	std::vector<OptionalSpotMask> bySource;
+	int bindings = 0, assigned = 0, submitted = 0;
+} localSpotMasks;
+
+bool SpotMasksRequested()
+{
+	return r_lightSceneSpotMasks->integer && r_lightSceneCookies->integer && r_spotLightCookies->integer;
+}
+
+void LoadLocalSpotMasks()
+{
+	auto &state = localSpotMasks;
+	if (!state.status.empty() || !SpotMasksRequested()) return;
+	auto library = R_ReadSpotMasks(*s_localScene, state.status);
+	state.bindings = library.bindings;
+	state.rejected = std::move(library.rejected);
+	if (library.entries.empty()) return;
+	state.bySource.resize(s_localScene->sources.size());
+	// Orientation is carried on the dlight, so differently aimed lamps can
+	// share one layer. Never retry a bad image per lamp or per frame.
+	std::map<std::string, int> handles;
+	for (const auto &entry : library.entries)
+	{
+		auto result = handles.emplace(entry.path, 0);
+		int &handle = result.first->second;
+		if (result.second && !R_OptionalSceneCookieFull())
+		{
+			auto key = LightScene::Hash(entry.path.data(), entry.path.size());
+			handle = R_LocalSceneCookie(entry.path.c_str(), key.c_str(), false, true);
+		}
+		if (!handle)
+		{
+			++state.rejected[R_OptionalSceneCookieFull() ? "no spare layer" : "image unavailable"];
+			continue;
+		}
+		auto &mask = state.bySource[entry.source];
+		mask.handle = handle;
+		mask.up = entry.up;
+		++state.assigned;
+	}
+}
+
+bool ApplyLocalSpotMask(size_t source, dlight_t &light)
+{
+	if (source >= localSpotMasks.bySource.size() || !light.spot || light.cookieLayer >= 0) return false;
+	const auto &mask = localSpotMasks.bySource[source];
+	if (!R_OptionalSceneCookieValid(mask.handle) || !SpotMasksRequested() || !R_LightCookiesActive())
+		return false;
+	const vec3_t up = {mask.up.x, mask.up.y, mask.up.z};
+	R_SpotSetCookie(&light, mask.handle, up);
+	return light.cookieLayer >= 0;
+}
+
+void ReportLocalSpotMasks()
+{
+	const auto &state = localSpotMasks;
+	int resident = 0;
+	std::map<int, int> layers;
+	for (const auto &mask : state.bySource)
+		if (R_OptionalSceneCookieValid(mask.handle))
+		{
+			++resident;
+			++layers[mask.handle];
+		}
+	const bool enabled = SpotMasksRequested() && R_LightCookiesActive();
+	ri.Printf(PRINT_ALL, "Spot masks status=%s bindings=%d assigned=%d layers=%d active=%d submitted=%d evicted=%d\n",
+		!SpotMasksRequested() ? "disabled" : state.status.c_str(), state.bindings, state.assigned,
+		int(layers.size()), enabled ? resident : 0, state.submitted, state.assigned - resident);
+	for (const auto &reason : state.rejected)
+		ri.Printf(PRINT_ALL, "Spot masks skipped=%d reason=%s\n", reason.second, reason.first.c_str());
+}
+#endif
 std::vector<unsigned char> localVisible;
 int localCookieFailures;
 unsigned localFogShapes;
@@ -149,6 +231,9 @@ void ResetLocalLights()
 	localRainFixtures = {};
 	localRainFixtureStatus.clear();
 	localPoints.clear();
+#ifdef REND2_SP
+	localSpotMasks = {};
+#endif
 	localVisible.clear();
 	localVisibility.clear();
 	for (auto &stats : localCounts) stats = {};
@@ -313,6 +398,9 @@ void BuildLocalLights()
 		if (flags & LS_FOG) localFogShapes |= 1u << type;
 		localPoints.push_back(p);
 	}
+#ifdef REND2_SP
+	LoadLocalSpotMasks();
+#endif
 	localVisible.resize(s_al.lights.size());
 	std::copy(localCounts, localCounts + 4, localBase);
 }
@@ -326,6 +414,10 @@ int LocalReceiverFlags(int flags)
 
 void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 {
+#ifdef REND2_SP
+	LoadLocalSpotMasks(); // allow enabling after the map was loaded
+	localSpotMasks.submitted = 0;
+#endif
 	static std::vector<Rend2Ltc::Rank> ranked;
 	ranked.clear();
 	for (int i = 0; i < int(localPoints.size()); ++i)
@@ -358,6 +450,9 @@ void SubmitLocalPoints(const Rend2Ltc::View *views, int count, int capacity)
 		auto *dl = R_AllocSceneDlight();
 		if (!dl) break;
 		*dl = localPoints[rank.second].light;
+#ifdef REND2_SP
+		if (dl->spot && ApplyLocalSpotMask(size_t(-2 - dl->areaId), *dl)) ++localSpotMasks.submitted;
+#endif
 		dl->areaFlags = LocalReceiverFlags(LocalFrameFlags(dl->areaFlags));
 		++localCounts[dl->spot ? 3 : 2].submitted;
 	}
@@ -428,6 +523,9 @@ unsigned R_LocalFogHistory(unsigned key, const trRefdef_t *scene)
 	mix(R_CompareOff(RC_VOLUMETRICAREALIGHTS));
 	mix(r_spotLights->integer);
 	mix(r_spotLightCookies->integer);
+#ifdef REND2_SP
+	if (localSpotMasks.assigned) mix(SpotMasksRequested());
+#endif
 	mix(r_ltcStaticShadows->integer);
 	mix(r_ltcShadowBaked->integer);
 	mix(r_emitterShadows->integer);
@@ -453,6 +551,9 @@ unsigned R_LocalFogHistory(unsigned key, const trRefdef_t *scene)
 
 void R_LocalSceneReport()
 {
+#ifdef REND2_SP
+	if (s_localScene) ReportLocalSpotMasks();
+#endif
 	ri.Printf(PRINT_ALL, "Local owner=%s world/object localDirect=%s indirect=legacy reason=%s LTC=%d spot=%d fog=%d cookiesFailed=%d selection=%.3f ms reused=%d\n",
 		s_localScene ? "LightScene" : "legacy", directActive ? "unbaked" : "legacy",
 		directReason ? directReason : "-", s_al.active, r_spotLights->integer,

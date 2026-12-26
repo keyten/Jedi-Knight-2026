@@ -51,6 +51,7 @@ struct Stats {
 #include "tr_lightscene_object_split.inc"
 #include "tr_lightscene_rect.inc"
 #include "tr_lightscene_occlusion.inc"
+#include "tr_lightscene_receiver.inc"
 
 #include "tr_lightscene_lower_boundary.inc"
 
@@ -69,7 +70,12 @@ struct Grid : Stats {
 	Layer layer;
 	bool supportField = false;
 	RectGrid::Data rectangle;
+	std::vector<ReceiverRect::Lamp> receiverLights;
 	GridOcclusion::Mesh occluders;
+	GridOcclusion::Mesh receiverSky;
+	ReceiverRect::Cache receiverCache;
+	std::vector<ReceiverRect::Reconstruction> reconstructions;
+	ReceiverRect::Transport transport;
 	std::vector<ObjectResidual> split;
 	SparseObjectPair pair;
 	int source = -1;
@@ -88,7 +94,7 @@ Grid current;
 #endif
 
 // Delayed CPU capture. Do not format strings or grow containers while sampling.
-struct Timing { int frame; float us; int refined; const void *actor; int mode, retries, accepted; };
+struct Timing { int frame; float us; int refined; const void *actor; int mode, retries, accepted; float receiverUs; };
 static Timing timings[16384];
 static unsigned captured;
 static int profileChange;
@@ -206,6 +212,13 @@ Grid load(const LightScene::Snapshot &s, const world_t &w, bool pilots)
 		"\",\"materialSha256\":\"" + digest(material) + "\",\"arraySha256\":\"" + digest(data) +
 		"\",\"cookiesSha256\":\"" + LightScene::Hash(cookies.data(), cookies.size()) + "\"}";
 	Grid result;
+	if (r_lightSceneGridReceiver->integer) {
+		memcpy(result.transport.rho,material.data(),sizeof(result.transport.rho));
+		for (auto &rgb:result.transport.rho) for (auto &v:rgb) {
+			v = LittleFloat(v);
+			if (!(v>=0 && v<=1)) throw std::runtime_error("invalid grid reflectance");
+		}
+	}
 	if (relocated)
 	{
 		const int size = int(data.size()/sizeof(Node)*sizeof(Placement));
@@ -340,13 +353,35 @@ static void publishSet(const LightScene::View &view, bool pilots)
 	if (r_lightSceneGridOcclusion->integer && needOcclusion) {
 		try {
 			auto raw = readFile("maps/"+view->world.map+"/lighting/grid.oc1",32*1024*1024,true);
-			current.occluders = GridOcclusion::parse(raw,view->world.bspSha256);
+			std::vector<char> flags;
+			if (r_lightSceneGridReceiver->integer)
+				flags = readFile("maps/"+view->world.map+"/lighting/grid.sky",1<<20,true);
+			current.occluders = GridOcclusion::parse(raw,view->world.bspSha256,flags);
+			if (r_lightSceneGridReceiver->integer) {
+				if (!flags.empty()) {
+					current.receiverSky = ReceiverRect::skyMesh(raw,flags);
+					ri.Printf(PRINT_ALL,"GridReceiver sky=%d\n",int(current.receiverSky.triangles.size()));
+				}
+			}
 			ri.Printf(PRINT_ALL,"GridOcclusion ready triangles=%d boxes=%d\n",
 				int(current.occluders.triangles.size()),int(current.occluders.boxes.size()));
 		}
 		catch (const std::exception &e) { if (pilot) throw; ri.Printf(PRINT_WARNING,"GridOcclusion fallback: %s\n",e.what()); }
 	}
-	if (r_lightSceneGridRect->integer && current.layer.scale > 1) {
+	if (r_lightSceneGridReceiver->integer && !current.occluders.boxes.empty()) {
+		current.receiverLights = ReceiverRect::prepare(*view);
+		if (!current.receiverLights.empty()) {
+			current.receiverCache.resize(16384);
+			current.reconstructions.resize(256);
+		}
+		if (!current.occluders.surface.empty()) {
+			current.transport.records.resize(1024);
+			for (const auto &a:current.receiverLights)
+				if (a.bounce && std::min(a.w,a.h)>=128) current.transport.broad.push_back(a);
+		}
+		ri.Printf(PRINT_ALL,"GridReceiver ready lamps=%d\n",int(current.receiverLights.size()));
+	}
+	if (current.receiverLights.empty() && r_lightSceneGridRect->integer && current.layer.scale > 1) {
 		try {
 			const auto root = "maps/"+view->world.map+"/lighting/";
 			auto raw = readFile(root+pilotPath(current)+"grid.rx1",16*1024*1024,true);
@@ -458,7 +493,7 @@ void report()
 				ri.Printf(PRINT_ALL, "GridActor %d %.3f %d %p\n", timings[i].frame, timings[i].us,
 					timings[i].refined, timings[i].actor);
 			else
-				ri.Printf(PRINT_ALL, "GridCpu %d %.3f %d\n", timings[i].frame, timings[i].us, timings[i].refined);
+				ri.Printf(PRINT_ALL, "GridCpu %d %.3f %d receiver=%.3f\n", timings[i].frame, timings[i].us, timings[i].refined,timings[i].receiverUs);
 		}
 		captured = 0;
 	}
@@ -584,7 +619,7 @@ struct SampleTrace {
 };
 
 bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split,
-	SparseObjectSample *pair, SampleTrace &result, bool includeLiveFx = false)
+	SparseObjectSample *pair, SampleTrace &result, bool includeLiveFx = false, float *receiverUs = nullptr)
 {
 	auto &g = current;
 	const world_t &w = *tr.world;
@@ -637,6 +672,8 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	constexpr bool sampleFx = false;
 #endif
 	float residual[9][3]{}, sum[9][3]{}, total = 0, legacy = 0, valid = 0;
+	ReceiverRect::Stencil stencil;
+	const bool reconstruct = !g.receiverLights.empty();
 	bool emptyStyles = false;
 	for (int mask = 0; mask < 8; ++mask)
 	{
@@ -710,16 +747,80 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 					residual[k][c] += weight*g.split[g.lookup[index]].sh[k][c];
 		if (sampleFx) fxSum.add(g.fx, g.lookup[index], weight);
 		if (pair) pair->add(g.lookup[index], weight, pair->direct);
+		if (reconstruct) stencil.add(end,weight);
 		total += weight;
 		result.base = total;
 	}
 	result.step = total >= result.minSupport ? 0 : -1;
 	if (blend<1 && !g.layer.nodes.empty()) result.step = refine(g, w, origin, sum, total, log, split ? residual : nullptr,
-		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice, &result.recovery, sampleFx ? &fxSum : nullptr);
+		g.source < 0, pair, recoveryEnabled(), visibilityFirst(), lattice, &result.recovery,
+		sampleFx ? &fxSum : nullptr, false, reconstruct ? &stencil : nullptr);
 	result.refined = result.support = total;
 	if (audit) {
 		result.legacyWeight = valid;
 		result.legacy = valid > 0 ? legacy/valid : R_StaticGridEnergy(ent);
+	}
+	if (reconstruct && total>=.25f) {
+		const auto start = receiverUs ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+		const double before = .282094792 * DotProduct(sum[0],y709)/total;
+		ReceiverRect::Height height;
+		if (ent.e.ghoul2 && !pair)
+			height.dz = block.gridParams[1]>0 ? .38/block.gridParams[1] :
+				.76*Com_Clamp(16.f,48.f,ent.e.radius);
+		auto reconstructLight = [&]() {
+			const int active = ReceiverRect::apply(g.receiverLights,g.occluders,stencil,origin,total,sum,
+				split ? residual : nullptr,g.source,&height,&g.receiverCache);
+			// OD02 isolates the disk. Mixed corners can import direct sun
+			// through a roof even after the local rectangle is exact.
+			const auto &sun = g.layer.sun;
+			if (active && split && g.source<0 && !g.receiverSky.boxes.empty() && !sun.masks.empty()) {
+				const float disk = DotProduct(sum[0],y709)-DotProduct(residual[0],y709);
+				float full = 0;
+				for (const auto &r:sun.rays) full += total*DotProduct((r+3),y709);
+				if (disk>full*.001f && disk<full*.999f) {
+					memcpy(sum,residual,sizeof(sum));
+					for (const auto &r:sun.rays)
+						if (ReceiverRect::seesSky(g.occluders,g.receiverSky,{origin[0],origin[1],origin[2]},{r[0],r[1],r[2]}))
+							for (int j=0;j<9;++j) VectorMA(sum[j],total,(r+3+3*j),sum[j]);
+				}
+				// Weak, sunlit stencils can extrapolate bounced light from an
+				// entirely different surface. Fade out as support recovers.
+				if (total<.55f && full>0 && disk>0 && !g.transport.records.empty()) {
+					const double t = std::min(1.,(.55-total)/.15)*std::min(1.f,2*disk/full);
+					const double blend = t*t*(3-2*t);
+					auto delta = g.transport.sample({origin[0],origin[1],origin[2]},g.occluders,sun,*g.view);
+					for (auto &rgb:delta) for (auto &v:rgb) v *= total;
+					for (int i=0;i<stencil.count;++i) {
+						const auto &node = stencil.entries[i];
+						const auto &b = g.transport.sample(node.end,g.occluders,sun,*g.view);
+						for (int j=0;j<9;++j) for (int k=0;k<3;++k) delta[j][k] -= node.weight*b[j][k];
+					}
+					for (int j=0;j<9;++j) for (int k=0;k<3;++k) {
+						const float correction = float(blend*delta[j][k]);
+						sum[j][k] += correction;
+						residual[j][k] += correction;
+					}
+				}
+			}
+			return active;
+		};
+		int active = 0;
+		if (ReceiverRect::mayContribute(g.receiverLights,origin)) {
+			auto &cached = g.reconstructions[ReceiverRect::receiverHash(origin)%g.reconstructions.size()];
+			active = cached.evaluate(origin,total,stencil,height,sum,split ? residual : nullptr,reconstructLight);
+		}
+		if (height.dz>0 && (height.delta[0] || height.delta[1])) {
+			const double dc = split ? DotProduct(residual[0],y709) : DotProduct(sum[0],y709);
+			if (dc>0) {
+				block.gridScale[1] = -1.f/float(height.dz);
+				VectorSet(block.gridMinimum, float(std::max(0.,1+height.delta[0]/dc)), ent.e.origin[2],
+					float(std::max(0.,1+height.delta[1]/dc)));
+			}
+		}
+		if (receiverUs) *receiverUs = float(std::chrono::duration<double,std::micro>(
+			std::chrono::steady_clock::now()-start).count());
+		if (log && ent.e.ghoul2) ri.Printf(PRINT_ALL,"GridHeight %g %g %g\n",height.dz,block.gridMinimum[0],block.gridMinimum[2]);
+		if (log) ri.Printf(PRINT_ALL,"GridReceiver active=%d before=%.9g\n",active,before);
 	}
 	if (lattice != origin) {
 		if (blend<1 && total<.25f) return stop("lower-boundary-inner-support");
@@ -1101,13 +1202,15 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 				pairSample = &pair;
 			}
 	}
+	float receiverUs = 0;
 	SceneGrid::SampleTrace result;
 #ifdef REND2_SP
 	const bool liveFx = g.liveFx.time == scene.time && !(scene.rdflags & RDF_SKYBOXPORTAL);
 #else
 	constexpr bool liveFx = false;
 #endif
-	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect, pairSample, result, liveFx);
+	bool ok = SceneGrid::sample(block, ent, key, sun || spot || rect, pairSample, result, liveFx,
+		r_lightSceneGridProfile->integer ? &receiverUs : nullptr);
 	liveStyleFallback = result.liveStyle && SceneGrid::authoritativePolicy();
 	if (ok && pairSample) {
 		const float scale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
@@ -1186,7 +1289,7 @@ bool R_SceneGridSample(EntityBlock &block, ObjectSpotPairBlock *pairBlock, const
 				g.occluders.misses-misses, int(rayCache())};
 		if (captured < ARRAY_LEN(timings))
 			timings[captured++] = {tr.frameCount, float(elapsed), int(g.refined != refined), ent.e.ghoul2,
-				int(r_lightSceneGridRecoveryAudit->integer==4 ? searchCache() : r_lightSceneGridRecoveryAudit->integer==3 ? visibilityFirst() : recoveryEnabled()), int(retries-attempts), int(ok)};
+				int(r_lightSceneGridRecoveryAudit->integer==4 ? searchCache() : r_lightSceneGridRecoveryAudit->integer==3 ? visibilityFirst() : recoveryEnabled()), int(retries-attempts), int(ok),receiverUs};
 	}
 	return ok;
 }

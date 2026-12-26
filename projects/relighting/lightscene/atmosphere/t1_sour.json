@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "map": "t1_sour",
+  "bspSha256": "f73090ab42d074a5cce2b771c15fac7cd1bad534e2615aa9b589e07b410253b9",
+  "profiles": [
+    {
+      "id": "dust",
+      "Color": [
+        0.9,
+        0.75,
+        0.54
+      ],
+      "Softness": 0.88,
+      "Noise": 0
+    }
+  ],
+  "zones": [
+    {
+      "id": "bar",
+      "action": "add",
+      "profile": "dust",
+      "Shape": "ellipsoid",
+      "Origin": [
+        9803,
+        -1629,
+        102
+      ],
+      "Size": [
+        134,
+        131,
+        66
+      ],
+      "Opaque": 20800
+    },
+    {
+      "id": "gate",
+      "action": "add",
+      "profile": "dust",
+      "Shape": "ellipsoid",
+      "Origin": [
+        4866,
+        -3070,
+        77
+      ],
+      "Size": [
+        94,
+        107,
+        42
+      ],
+      "Opaque": 21440
+    }
+  ]
+}

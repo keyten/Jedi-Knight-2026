@@ -1,0 +1,1342 @@
+{
+  "efx": 405,
+  "spotFx": [],
+  "maps": {
+    "academy1": {
+      "kinds": {
+        "rect": 7
+      },
+      "bindings": {}
+    },
+    "academy2": {
+      "kinds": {
+        "rect": 6
+      },
+      "bindings": {}
+    },
+    "academy3": {
+      "kinds": {
+        "rect": 6
+      },
+      "bindings": {}
+    },
+    "academy4": {
+      "kinds": {
+        "rect": 6
+      },
+      "bindings": {}
+    },
+    "academy5": {
+      "kinds": {
+        "rect": 6
+      },
+      "bindings": {}
+    },
+    "academy6": {
+      "kinds": {
+        "rect": 20,
+        "spot": 12
+      },
+      "bindings": {
+        "model-46-0": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            -0.0277915,
+            -0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-46-1": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            -0.0962011,
+            -0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-49-0": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            0.0277915,
+            0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-49-1": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            0.0962011,
+            0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-50-0": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            0.0483729,
+            -0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-50-1": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            -0.0483729,
+            -0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-51-0": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            0.0483729,
+            -0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-51-1": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            -0.0483729,
+            -0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-52-0": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            -0.0483729,
+            0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-52-1": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            0.0483729,
+            0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-53-0": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            -0.0483729,
+            0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-53-1": {
+          "path": "lighting/cookies/floor.png",
+          "up": [
+            0.0483729,
+            0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 1,
+      "original": "50dc6e0422a1562f5e28baaf8f37cc7ed785e0b4e3601fcac1d7f20a632ed435"
+    },
+    "hoth2": {
+      "kinds": {
+        "rect": 148,
+        "spot": 8,
+        "tube": 6
+      },
+      "bindings": {
+        "model-1233-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0277915,
+            -0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1233-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0962011,
+            -0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1234-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0962011,
+            -0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1234-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0277915,
+            -0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1235-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0277915,
+            0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1235-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0962011,
+            0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-432-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0483729,
+            -0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-432-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0483729,
+            -0.087676,
+            0.9949739
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 1,
+      "original": "1957ee9869fe3028686480dba22009ee3bfee2d6b863272156c5ab2b207c0815"
+    },
+    "hoth3": {
+      "kinds": {
+        "rect": 412,
+        "spot": 14,
+        "tube": 14
+      },
+      "bindings": {
+        "model-1028-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0962011,
+            0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1028-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0277915,
+            0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1029-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0962011,
+            0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1029-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0277915,
+            0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1031-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0277915,
+            -0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-1031-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0962011,
+            -0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-666-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0277915,
+            0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-666-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0962011,
+            0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-672-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0277915,
+            -0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-672-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0962011,
+            -0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-695-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0277915,
+            -0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-695-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            -0.0962011,
+            -0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-790-0": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0962011,
+            -0.0277915,
+            0.9949739
+          ],
+          "mode": "mask"
+        },
+        "model-790-1": {
+          "path": "lighting/cookies/snow.png",
+          "up": [
+            0.0277915,
+            -0.0962011,
+            0.9949739
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 1,
+      "original": "b95121a26e58de2b0ee2056af259bfcb23696615640bcaa9f0d2574c3d6293d0"
+    },
+    "kor1": {
+      "kinds": {
+        "rect": 25,
+        "tube": 301
+      },
+      "bindings": {}
+    },
+    "kor2": {
+      "kinds": {
+        "rect": 59,
+        "tube": 31
+      },
+      "bindings": {}
+    },
+    "t1_danger": {
+      "kinds": {
+        "rect": 31
+      },
+      "bindings": {}
+    },
+    "t1_fatal": {
+      "kinds": {
+        "tube": 39,
+        "rect": 342
+      },
+      "bindings": {}
+    },
+    "t1_inter": {
+      "kinds": {
+        "rect": 9
+      },
+      "bindings": {}
+    },
+    "t1_rail": {
+      "kinds": {
+        "rect": 104
+      },
+      "bindings": {}
+    },
+    "t1_sour": {
+      "kinds": {
+        "rect": 141,
+        "tube": 20
+      },
+      "bindings": {}
+    },
+    "t1_surprise": {
+      "kinds": {
+        "rect": 207,
+        "point": 60
+      },
+      "bindings": {}
+    },
+    "t2_dpred": {
+      "kinds": {
+        "rect": 769
+      },
+      "bindings": {}
+    },
+    "t2_rancor": {
+      "kinds": {
+        "rect": 501
+      },
+      "bindings": {}
+    },
+    "t2_rogue": {
+      "kinds": {
+        "rect": 495
+      },
+      "bindings": {}
+    },
+    "t2_trip": {
+      "kinds": {
+        "rect": 5
+      },
+      "bindings": {}
+    },
+    "t2_wedge": {
+      "kinds": {
+        "rect": 118,
+        "tube": 2
+      },
+      "bindings": {}
+    },
+    "t3_bounty": {
+      "kinds": {
+        "rect": 327,
+        "spot": 14,
+        "tube": 3
+      },
+      "bindings": {
+        "model-1193-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.9371462,
+            0.0,
+            0.3489371
+          ],
+          "mode": "mask"
+        },
+        "model-1195-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.9371462,
+            0.0,
+            0.3489371
+          ],
+          "mode": "mask"
+        },
+        "model-1197-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.0,
+            0.9371462,
+            0.3489371
+          ],
+          "mode": "mask"
+        },
+        "model-1199-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.0,
+            0.9371462,
+            0.3489371
+          ],
+          "mode": "mask"
+        },
+        "model-1206-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.0,
+            -0.9371462,
+            0.3489371
+          ],
+          "mode": "mask"
+        },
+        "model-1261-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.0,
+            0.7690394,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-1263-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            -0.7690394,
+            0.0,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-1359-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            -0.543793,
+            -0.543793,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-1404-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.7690394,
+            0.0,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-1446-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            -0.543793,
+            0.543793,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-1503-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            -0.543793,
+            0.543793,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-1526-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.543793,
+            -0.543793,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-1552-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            -0.543793,
+            0.543793,
+            0.6392014
+          ],
+          "mode": "mask"
+        },
+        "model-339-0": {
+          "path": "lighting/cookies/hood.png",
+          "up": [
+            0.543793,
+            -0.543793,
+            0.6392014
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 1,
+      "original": "460d60676a7d2017ddaab29bb33e8b5554372a961ef8a3316f3a3b4c4344eef7"
+    },
+    "t3_byss": {
+      "kinds": {
+        "tube": 2,
+        "rect": 451
+      },
+      "bindings": {}
+    },
+    "t3_hevil": {
+      "kinds": {
+        "rect": 755,
+        "tube": 18
+      },
+      "bindings": {}
+    },
+    "t3_rift": {
+      "kinds": {
+        "rect": 241,
+        "tube": 160
+      },
+      "bindings": {}
+    },
+    "t3_stamp": {
+      "kinds": {
+        "tube": 14,
+        "rect": 140,
+        "spot": 52
+      },
+      "bindings": {
+        "gate-task-2943": {
+          "path": "lighting/cookies/gate.png",
+          "up": [
+            0.0,
+            -0.9927739,
+            0.12
+          ],
+          "mode": "mask"
+        },
+        "gate-task-2942": {
+          "path": "lighting/cookies/gate.png",
+          "up": [
+            0.0,
+            -0.9927739,
+            0.12
+          ],
+          "mode": "mask"
+        },
+        "lintel-2895": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2896": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2897": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2898": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2899": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2900": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2901": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2902": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2903": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2928": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2929": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2930": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lift-2931": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2932": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2933": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2934": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2935": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2936": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2937": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2938": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lintel-2939": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2940": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lift-2944": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2945": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2946": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2947": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2948": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2949": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2950": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2951": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2952": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2953": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2954": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lift-2955": {
+          "path": "lighting/cookies/lift.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lintel-2956": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2957": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2958": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2959": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2960": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "mode": "mask"
+        },
+        "lintel-2961": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2962": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2963": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2964": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2967": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2968": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2969": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2970": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            -0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2973": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.0,
+            -0.9661344,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2974": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        },
+        "lintel-2975": {
+          "path": "lighting/cookies/lintel.png",
+          "up": [
+            0.9661344,
+            0.0,
+            0.2580395
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 3,
+      "original": "16bd73ba02294b83a5a50534bf6a63a19935068c27ac374bb833dca19044bd26"
+    },
+    "taspir1": {
+      "kinds": {
+        "rect": 811,
+        "spot": 12
+      },
+      "bindings": {
+        "model-689-0": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            -0.4068393,
+            -0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-689-1": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.4068393,
+            0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-690-0": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            -0.4068393,
+            -0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-690-1": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.4068393,
+            0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-691-0": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            -0.4068393,
+            -0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-691-1": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.4068393,
+            0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-692-0": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            -0.4068393,
+            -0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-692-1": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.4068393,
+            0.2744166,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-763-0": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.0,
+            -0.4907369,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-763-1": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.0,
+            0.4907369,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-764-0": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.0,
+            -0.4907369,
+            0.8713078
+          ],
+          "mode": "mask"
+        },
+        "model-764-1": {
+          "path": "lighting/cookies/ore.png",
+          "up": [
+            0.0,
+            0.4907369,
+            0.8713078
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 1,
+      "original": "e5ea3afdfdc77f2f9c6929bf7c026ac535ee0f440bb3dc8cc2fa0641ca9ccec7"
+    },
+    "taspir2": {
+      "kinds": {
+        "rect": 480,
+        "tube": 5
+      },
+      "bindings": {}
+    },
+    "vjun1": {
+      "kinds": {
+        "rect": 962,
+        "spot": 3,
+        "tube": 34
+      },
+      "bindings": {
+        "model-1328-0": {
+          "path": "lighting/cookies/wall.png",
+          "up": [
+            0.3401361,
+            0.0,
+            0.9403762
+          ],
+          "mode": "mask"
+        },
+        "model-135-0": {
+          "path": "lighting/cookies/wall.png",
+          "up": [
+            -0.2405125,
+            -0.2405125,
+            0.9403762
+          ],
+          "mode": "mask"
+        },
+        "model-920-0": {
+          "path": "lighting/cookies/wall.png",
+          "up": [
+            0.3401361,
+            0.0,
+            0.9403762
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 1,
+      "original": "d89aad56a5e6ecebf25d27be72dc51092575b7cf5f0298570d09f85cec3295eb"
+    },
+    "vjun2": {
+      "kinds": {
+        "rect": 868,
+        "tube": 2
+      },
+      "bindings": {}
+    },
+    "vjun3": {
+      "kinds": {
+        "rect": 1164,
+        "spot": 4,
+        "tube": 11
+      },
+      "bindings": {
+        "model-1043-0": {
+          "path": "lighting/cookies/wall.png",
+          "up": [
+            0.0,
+            0.5407581,
+            0.8411782
+          ],
+          "mode": "mask"
+        },
+        "model-1043-1": {
+          "path": "lighting/cookies/wall.png",
+          "up": [
+            0.0,
+            0.5407581,
+            0.8411782
+          ],
+          "mode": "mask"
+        },
+        "model-956-0": {
+          "path": "lighting/cookies/wall.png",
+          "up": [
+            0.0,
+            -0.5407581,
+            0.8411782
+          ],
+          "mode": "mask"
+        },
+        "model-956-1": {
+          "path": "lighting/cookies/wall.png",
+          "up": [
+            0.0,
+            -0.5407581,
+            0.8411782
+          ],
+          "mode": "mask"
+        }
+      },
+      "layers": 1,
+      "original": "1a18bd39c4222c68439825f6e02663f489c200c8e80d47f4a003eef5f67b1508"
+    },
+    "yavin1": {
+      "kinds": {
+        "rect": 27,
+        "tube": 11
+      },
+      "bindings": {}
+    },
+    "yavin1b": {
+      "kinds": {
+        "rect": 13
+      },
+      "bindings": {}
+    },
+    "yavin2": {
+      "kinds": {
+        "rect": 19,
+        "tube": 39
+      },
+      "bindings": {}
+    }
+  },
+  "families": {
+    "floor": 12,
+    "snow": 22,
+    "hood": 14,
+    "gate": 2,
+    "lintel": 30,
+    "lift": 20,
+    "ore": 12,
+    "wall": 7
+  }
+}

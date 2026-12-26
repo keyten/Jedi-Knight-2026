@@ -173,6 +173,16 @@ The cookie's top is the effect's up axis (the bolt's up for bolted spots, update
 - The `r_spotLightDebug 1` list prints the cookie's layer, name and roll.
 - `r_spot cookie <i> <image|none>` puts a cookie on a renderer-only test spot. `r_spot attach` spots use the view up, so the pattern turns with the camera.
 
+### Optional SP LightScene projections
+
+Enable `r_lightScene 2`, `r_lightSceneLocal 1`, `r_lightSceneCookies 1` and `r_spotLights 1` when starting the renderer. With `r_spotLightCookies 1` or `2`, toggle `r_lightSceneSpotMasks 1` live. Its default is 0. The first use in a publication loads `lighting/spot-masks/<map>.json`. Restart the renderer or reload the scene after editing the file.
+
+Each document has `version` 1, `map`, `sceneSha256` over the unmodified LightScene bytes and `bindings` keyed by stable source ID. Each value contains `path` under `lighting/cookies/` (one PNG filename), `mode` equal to `mask`, and a unit `up` vector perpendicular to the spot axis. The red channel gives linear transmission. Several lamps may share an image layer while using different orientations. Existing authored cookies and FX take priority in the 16-layer array. A missing image, exhausted array or bad binding leaves the original lamp unchanged. Scene identity mismatch disables the sidecar.
+
+This modulates submitted spot highlights, explicitly evaluated direct light and the corresponding Scene fog records. Fog Accent currently requires shadowed rectangles and cannot introduce an unshadowed local spot. AIR17 beams and lamp selection stay unchanged. Indirect and diffuse light already in the SH grid remain smooth. Nothing changes the bake inputs or the ownership of diffuse light.
+
+`r_lightSceneInfo` reports the binding count, assigned lamps, resident layers, active assignments before visibility, submitted surface spots for the latest view, evicted assignments and rejection counts. A loaded image alone does not establish visible contribution. Compare the same camera with the switch off and on, then inspect `r_spotLightCookieDebug 2` on receiving surfaces.
+
 ## Test asset and commands
 
 **Asset:** `build/test-assets/zz_spotlight_test.pk3` (source dir alongside). The base assets were scanned: 72 efx files have a `Light`, and none is directional (muzzle flashes, `env/beam_lights`, sparks), so none was copied. The pk3 contains:

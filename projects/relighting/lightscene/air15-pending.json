@@ -1,0 +1,2567 @@
+{
+  "t2_rancor": {
+    "blocked": [
+      "model-426-0"
+    ],
+    "requiresBindingReview": [
+      {
+        "id": "model-1335-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 1335,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-1338-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 1338,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-1339-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 1339,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-1342-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 1342,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-471-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 471,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-473-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 473,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-475-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 475,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-477-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 477,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-479-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 479,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-481-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 481,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-483-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 483,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      },
+      {
+        "id": "model-485-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 11,
+        "reachWorld": 123,
+        "edgeWorld": 3.5,
+        "strength": 0.8,
+        "density": 4.9e-05,
+        "spread": 0.18,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            0.0,
+            -34.0
+          ],
+          "localRightHalf": [
+            0.0,
+            -8.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -7.0,
+            0.0,
+            0.0
+          ],
+          "path": "models/map_objects/rocky_ruins/light_rancor.md3",
+          "entity": 485,
+          "sha256": "ec721f4ae28fdfefd58465ccde9706d1001aa9c7bb770cbcfad81cfd6a1805f7",
+          "shellFree": false
+        },
+        "family": "light_rancor.md3"
+      }
+    ]
+  },
+  "t1_fatal": {
+    "blocked": [
+      "model-1326-0",
+      "model-1326-1",
+      "model-1327-0",
+      "model-1327-1",
+      "model-798-0"
+    ],
+    "requiresBindingReview": [
+      {
+        "id": "model-1089-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 18,
+        "reachWorld": 122,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1089,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1089-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 18,
+        "reachWorld": 122,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1089,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1090-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 18,
+        "reachWorld": 122,
+        "edgeWorld": 4.500000496916972,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1090,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1090-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 18,
+        "reachWorld": 122,
+        "edgeWorld": 4.500000496916972,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1090,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1094-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1094,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1094-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1094,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1095-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1095,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1095-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1095,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1149-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1149,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1149-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1149,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1150-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1150,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1150-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1150,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1151-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1151,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1151-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1151,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1152-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1152,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1152-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1152,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1346-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1346,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1346-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1346,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1347-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1347,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1347-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1347,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1363-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1363,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1363-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1363,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1364-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1364,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1364-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1364,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1380-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1380,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1380-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1380,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1423-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1423,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1423-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1423,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1524-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1524,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1524-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1524,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1525-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1525,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1525-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1525,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1527-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1527,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1527-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1527,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1528-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1528,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1528-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1528,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1571-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1571,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1571-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1571,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1754-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 84,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1754,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1754-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1754,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1755-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 81,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1755,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1755-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 81,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1755,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1756-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 80,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1756,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1756-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 24,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1756,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1757-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1757,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1757-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1757,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1765-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1765,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-1765-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 1765,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-2184-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 72,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 2184,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-2184-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 92,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 2184,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-2185-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 84,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 2185,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-2185-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 84,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 2185,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-2187-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 2187,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-2187-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 2187,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-496-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 496,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-496-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 496,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-783-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 117,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 783,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-783-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 117,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 783,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-784-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 117,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 784,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-784-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 117,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 784,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-797-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 117,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 797,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-797-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 117,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 797,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-798-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 5,
+        "reachWorld": 53,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 798,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-841-0",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            0.0,
+            -17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 841,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      },
+      {
+        "id": "model-841-1",
+        "approved": false,
+        "shape": "panel",
+        "startWorld": 32,
+        "reachWorld": 120,
+        "edgeWorld": 4.5000004969169725,
+        "strength": 1.35,
+        "density": 4.5e-05,
+        "spread": 0.14,
+        "modelBinding": {
+          "localCenter": [
+            -0.0,
+            17.0,
+            -21.0
+          ],
+          "localRightHalf": [
+            18.0,
+            0.0,
+            0.0
+          ],
+          "localUpHalf": [
+            -0.0,
+            -4.484556,
+            -7.803126
+          ],
+          "path": "models/map_objects/factory/ceiling_light_b.md3",
+          "entity": 841,
+          "sha256": "fa6b093ff51fa9d2f8e9d482b754a733e650172e937483b4780cfadb1ad0cb1d",
+          "shellFree": true
+        },
+        "family": "ceiling_light_b.md3"
+      }
+    ]
+  },
+  "taspir2": {
+    "blocked": [
+      "panel-8162-0"
+    ],
+    "requiresBindingReview": []
+  }
+}

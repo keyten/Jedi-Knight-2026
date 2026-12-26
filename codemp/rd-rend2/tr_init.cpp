@@ -673,6 +673,7 @@ cvar_t *r_lightSceneGridDetail;
 cvar_t *r_lightSceneGridSupportField;
 cvar_t *r_lightSceneGridHalf;
 cvar_t *r_lightSceneGridRect;
+cvar_t *r_lightSceneGridReceiver;
 cvar_t *r_lightSceneGridOcclusion;
 cvar_t *r_lightSceneGridRecovery;
 cvar_t *r_lightSceneGridRecoveryAudit;
@@ -3051,6 +3052,7 @@ void R_Register( void )
 	r_lightSceneGridSunEdge = R_CvarInt("r_lightSceneGridSunEdge", "0", CVAR_LATCH, 0, 1, "Resolve direct disk visibility in adaptive SH cells");
 	r_lightSceneGridSparseLevels = R_CvarInt("r_lightSceneGridSparseLevels", "0", CVAR_LATCH, 0, 1, "Allow SH1 to skip incompatible coarse levels");
 	r_lightSceneGridRect = R_CvarInt("r_lightSceneGridRect", "0", CVAR_LATCH, 0, 1, "Reconstruct a local rectangular emitter from RX01");
+	r_lightSceneGridReceiver = R_CvarInt("r_lightSceneGridReceiver", "0", CVAR_LATCH, 0, 1, "Replace baked area4 direct rectangles at receivers using adaptive solid angles and OC01");
 	r_lightSceneGridOcclusion = R_CvarInt("r_lightSceneGridOcclusion", "0", CVAR_LATCH, 0, 1, "Test static SH visibility against baked world triangles");
 	r_lightSceneGridRecovery = R_CvarInt("r_lightSceneGridRecovery", "0", CVAR_LATCH, 0, 1, "Recover unsupported adaptive SH from nearby visible probes");
 	r_lightSceneGridSearchCache = R_CvarInt("r_lightSceneGridSearchCache", "0", 0, 0, 1, "Reuse recovery stencils and exact static world blockers with visibility first");

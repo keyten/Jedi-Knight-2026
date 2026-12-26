@@ -466,13 +466,7 @@
   },
   "t2_wedge": {},
   "t3_bounty": {
-    "return-arch": {
-      "bounceProxy": true
-    },
     "return-bend": {
-      "bounceProxy": true
-    },
-    "return-west-grille": {
       "bounceProxy": true
     }
   },
