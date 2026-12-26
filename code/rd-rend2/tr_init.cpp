@@ -154,6 +154,7 @@ cvar_t	*r_cloudShadowInterval;
 cvar_t	*r_cloudDebug;
 cvar_t	*r_volumetricFogAnisotropy;
 cvar_t	*r_volumetricFogTemporal;
+cvar_t	*r_volumetricFogHalfRate;
 cvar_t	*r_volumetricFogSpecialize;
 cvar_t	*r_volumetricFogHistoryWeight;
 cvar_t	*r_volumetricFogSunScale;
@@ -3321,6 +3322,8 @@ void R_Register( void )
 	r_volumetricFogSpecialize = R_Cvar("r_volumetricFogSpecialize", "1", CVAR_ARCHIVE, "Specialize normal-view fog shaders; debug views remain live (0 uses the general program for A/B)");
 	R_CvarRange(r_volumetricFogSpecialize, 0, 1, qtrue);
 	R_CvarRange(r_volumetricFogTemporal, 0, 1, qtrue);
+	r_volumetricFogHalfRate = R_Cvar("r_volumetricFogHalfRate", "1", CVAR_ARCHIVE, "Froxel fog: inject every other depth slice per frame, the rest keeps the reprojected history (needs r_volumetricFogTemporal and r_gl43)");
+	R_CvarRange(r_volumetricFogHalfRate, 0, 1, qtrue);
 	r_volumetricFogHistoryWeight = R_Cvar("r_volumetricFogHistoryWeight", "0.9", CVAR_ARCHIVE, "Froxel fog: weight of the reprojected history");
 	R_CvarRange(r_volumetricFogHistoryWeight, 0.0f, 0.98f, qfalse);
 	r_volumetricFogSunScale = R_Cvar("r_volumetricFogSunScale", "1", CVAR_ARCHIVE, "Froxel fog: sun scattering multiplier");

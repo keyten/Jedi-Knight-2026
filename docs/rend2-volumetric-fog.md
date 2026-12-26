@@ -1471,6 +1471,7 @@ keeps its ordinary trilinear lookup to avoid accumulating spatial blur.
 | `r_volumetricFogFar` | 0 | Distance covered by the slices, 0 = 4096 |
 | `r_volumetricFogAnisotropy` | 0.2 | HG g of sun and dynamic light scattering, -0.9..0.9, for every medium without its own g (`fogAnisotropy`, local volume / FX `anisotropy`). The baked light stays isotropic |
 | `r_volumetricFogTemporal` | 1 | Temporal accumulation and jitter |
+| `r_volumetricFogHalfRate` | 1 | Inject every other depth slice per frame (compute path, with temporal): the other slices keep the reprojected history and the dynamic volume of the previous frame. Froxels without history, with cluster lights or sprite particle light are computed every frame. History weight w becomes w^2, the jitter advances every second frame. 0 = every froxel every frame |
 | `r_volumetricFogHistoryWeight` | 0.9 | Weight of the history, 0..0.98 |
 | `r_volumetricFogSunScale` | 1 | Sun scattering multiplier (baked and realtime) |
 | `r_volumetricFogDlightScale` | 1 | Dynamic light scattering multiplier |

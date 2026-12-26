@@ -3969,7 +3969,12 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	}
 	VectorCopy4(viewport, block.viewport);
 	VectorSet4(block.sliceParams, nearZ, farZ, log2f(farZ / nearZ), skyDistance);
-	VectorSet4(block.gridSize, (float)s_vf.width, (float)s_vf.height, (float)s_vf.depth, (float)(s_vf.frameIndex & 1023));
+	// r_volumetricFogHalfRate: a froxel is injected every other frame (compute path), so the
+	// jitter and noise sequences advance once per two frames
+	const bool halfRate = temporal && r_volumetricFogHalfRate->integer && s_vf.computeAvailable &&
+		tr.volumetricInjectComputeShader.program;
+	const unsigned int sampleIndex = halfRate ? s_vf.frameIndex >> 1 : s_vf.frameIndex;
+	VectorSet4(block.gridSize, (float)s_vf.width, (float)s_vf.height, (float)s_vf.depth, (float)(sampleIndex & 1023));
 
 	// r_<feature>Compare split screens of the media: the froxel columns left
 	// of the split line of this scene are injected as the original
@@ -3983,7 +3988,7 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	// jitter inside the froxel, a new position every frame (8 frame cycle)
 	if ( temporal )
 	{
-		const unsigned int i = (s_vf.frameIndex & 7) + 1;
+		const unsigned int i = (sampleIndex & 7) + 1;
 		VectorSet4(block.jitter,
 			R_VolumetricHalton(i, 2) - 0.5f,
 			R_VolumetricHalton(i, 3) - 0.5f,
@@ -4280,6 +4285,13 @@ void RB_UpdateVolumetricConstants( gpuFrame_t *frame, const trRefdef_t *refdef )
 	{
 		block.temporalParams[0] = block.temporalParams[1] = 0.f;
 		block.noiseDetailOffset[3] = 0.f;
+	}
+	else if (halfRate)
+	{
+		// the same response time in frames: one blend of weight w^2 per two frames
+		block.temporalParams[0] *= block.temporalParams[0];
+		block.noiseDetailOffset[3] *= block.noiseDetailOffset[3];
+		block.temporalParams[1] = 2.f + (s_vf.frameIndex & 1);
 	}
 
 	// Use the spare analytic-tail component; 27Z owns the local cluster parameters.
