@@ -35,7 +35,7 @@ EXPLOSIONS = ("atst/side_alt_explosion atst/side_alt_explosion2 emplaced/explode
 WATER = ("env/water_impact env/water_splash env/spout env/water_drops env/waterspray env/waterfall_splash "
          "world/waterfall3 env/acid_splash saber/boil saber/fizz world/acid_fizz").split()
 DUST = ("chunks/dustfall env/impact_dust env/impact_dustonly env/slide_dust env/rock_smash "
-        "misc/breath volumetric/byss_air").split()
+        "volumetric/byss_air").split()
 LAVA = ["env/lava_splash", "env/lava_splurt"]
 ENERGY = ("force/lightning force/lightningwide mp/drain mp/drainwide mp/drainwide_new "
           "mp/drainhit force/drain_hand disruptor/wall_impact disruptor/alt_miss").split()
@@ -139,12 +139,12 @@ class Primitive:
         return nl + lines + nl + replace(self.text, self.edits)
 
 
-def smoke(p, preset="vapor", rate="1 .24", flow=".42 82 42 .24", opacity=".72"):
+def smoke(p, preset="vapor", rate="1 .24", flow=".42 82 42 .24", opacity=".72", fade=".12"):
     p.flag("useAlpha")
     p.sprite(f"{SMOKE}/{preset}", atlas=rate, flow=flow,
              alpha="0 .3 .16 1 .47 .77 .83 .32 1 0", size="0 .9 .36 1.04 1 1.13")
     if "alpha" in p.groups:
-        p.group("alpha", [f"start {opacity}", "end .12", "flags linear"])
+        p.group("alpha", [f"start {opacity}", f"end {fade}", "flags linear"])
 
 
 def explosion_smoke(p):
@@ -153,7 +153,10 @@ def explosion_smoke(p):
     if not shaders or not shaders <= SMOKE_SPRITES or p.name.startswith("orangeglow"):
         return
     rgb = p.text[slice(*p.groups["rgb"])] if "rgb" in p.groups else ""
-    smoke(p, "soot", flow=".77 104 65 .39", opacity=".70")
+    # The swirl moves whole puffs, so small ones need a slower flow to stay near the blast.
+    size = p.text[slice(*p.groups["size"])] if "size" in p.groups else ""
+    grow = min(1.0, max([float(v) for v in re.findall(r"(?m)^\s*(?:start|end)\s+(\d+(?:\.\d+)?)", size)] or [30.0]) / 90)
+    smoke(p, "soot", flow=f".9 {60 * grow:.0f} {55 * grow:.0f} .3", opacity=".70")
     ash = ["start .79 .76 .73 .87 .83 .79", "end .71 .73 .76", "flags linear"]
     # The pale colors were tuned for additive steam. Dark smoke keeps its own.
     if "gfx/misc/steam" in shaders and min(map(float, re.findall(r"\d*\.\d+", rgb)), default=1) > .65:
@@ -295,7 +298,12 @@ def modify(name, p):
         if kind == "orientedparticle" and "wake" in shaders:
             p.shader(f"{ROOT}/wake")
         elif kind == "particle" and shaders & VAPOR:
-            smoke(p, opacity={"env/acid_splash": ".51", "saber/fizz": ".30", "saber/boil": ".36"}.get(name, ".65"))
+            # Wisps that were nearly transparent in the stock effects stay thin.
+            thin = {"saber/fizz": ".20", "saber/boil": ".16", "env/spout": ".10"}
+            if name in thin:
+                smoke(p, flow=".42 82 42 .24" if name == "env/spout" else ".8 16 14 .24", opacity=thin[name], fade="0")
+            else:
+                smoke(p, opacity=".51" if name == "env/acid_splash" else ".65")
             if name in ("env/water_impact", "env/acid_splash"):
                 p.setting("count", "12 16")
                 p.setting("life", "260 420")
