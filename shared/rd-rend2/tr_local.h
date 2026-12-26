@@ -251,6 +251,7 @@ extern cvar_t	*r_cloudShadowInterval;
 extern cvar_t	*r_cloudDebug;
 extern cvar_t	*r_volumetricFogAnisotropy;
 extern cvar_t	*r_volumetricFogTemporal;
+extern cvar_t	*r_volumetricFogHalfRate;
 extern cvar_t	*r_volumetricFogSpecialize;
 extern cvar_t	*r_volumetricFogHistoryWeight;
 extern cvar_t	*r_volumetricFogSunScale;

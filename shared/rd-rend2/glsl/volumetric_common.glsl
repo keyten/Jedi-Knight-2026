@@ -37,7 +37,7 @@ layout(std140) uniform VolumetricFog
 	vec4 u_FroxelSliceParams;			// near, far, log2(far / near), sky distance
 	vec4 u_FroxelGridSize;				// froxels x, y, z, frame index
 	vec4 u_FroxelJitter;				// jitter in froxel units, w: temporal accumulation
-	vec4 u_FroxelTemporalParams;		// history weight, history valid, unused, radiance clamp ratio
+	vec4 u_FroxelTemporalParams;		// history weight, half rate (2 + frame parity, 0 off), emission scale, radiance clamp ratio
 	vec4 u_FroxelLightParams;			// anisotropy g, sun scale, dynamic light scale, baked light scale
 	vec4 u_FroxelSunColor;				// realtime sun radiance, w: CSM available (2: forced sun without baked sun cells)
 	vec4 u_FroxelSunDirection;			// towards the sun, w: split light grid available

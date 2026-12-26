@@ -2313,6 +2313,9 @@ bool FroxelHistoryCoord(in vec3 pc, out vec3 coord)
 }
 
 #if defined(USE_FROXEL_COMPUTE)
+// r_volumetricFogHalfRate kept the dynamic light of the previous frame
+bool g_froxelKept = false;
+
 void FroxelInject(ivec2 cell)
 {
 #else
@@ -2390,6 +2393,36 @@ void main()
 	vec3 center = vec3(vec2(cell) + 0.5, slice + 0.5);
 	vec3 p = FroxelWorldPosition(center + u_FroxelJitter.xyz * temporal);
 	vec3 pc = FroxelWorldPosition(center);
+
+#if defined(USE_FROXEL_COMPUTE)
+	// r_volumetricFogHalfRate (u_FroxelTemporalParams.y = 2 + frame parity, 0 without history):
+	// every other slice keeps the reprojected history, and the dynamic volume its value of the
+	// previous frame. A whole 8x8 group is one slice, so the group skips together. Computed in
+	// full: froxels without history, with cluster lights (they flash) or with sprite particle light.
+	if (u_FroxelTemporalParams.y > 1.5 && ((var_Slice + int(u_FroxelTemporalParams.y)) & 1) != 0 &&
+		debugView == 0 &&
+		!(u_ParticleLight.x > 0.5 && (froxelBlockFlags & FROXEL_BLOCK_SPRITE) != 0u) &&
+		(((froxelBlockFlags & FROXEL_BLOCK_LIT) == 0u && u_FroxelTailFogs.z == 0) ||
+			(FroxelLightCluster(cell, var_Slice) >> 24) == 0u))
+	{
+		vec3 coord;
+		if (FroxelHistoryCoord(pc, coord))
+		{
+			vec4 history = texture(u_FroxelHistory, coord);
+			if (history.a > 0.0 && !any(isnan(history)) && !any(isinf(history)))
+			{
+				out_Color = history;
+				out_Dynamic = vec4(0.0);
+				out_ParticleLight = vec4(0.0);
+#if defined(USE_FROXEL_RGB)
+				out_Extinction = vec4(texture(u_FroxelExtinction, coord).rgb, history.a);
+#endif
+				g_froxelKept = true;
+				return;
+			}
+		}
+	}
+#endif
 
 	float noisyFraction, localFraction, localChange, particleFraction, particleChange;
 	vec2 heightSample = FroxelHeightSlice(center.xy + u_FroxelJitter.xy * temporal, slice);
@@ -3035,7 +3068,8 @@ void main()
 		return;
 	}
 	imageStore(u_InjectOutput, cell, out_Color);
-	imageStore(u_DynamicOutput, cell, out_Dynamic);
+	if (!g_froxelKept)
+		imageStore(u_DynamicOutput, cell, out_Dynamic);
 	if (u_ParticleLight.x > 0.5 && (froxelBlockFlags & FROXEL_BLOCK_SPRITE) != 0u)
 		imageStore(u_ParticleOutput, cell, out_ParticleLight);
 #if defined(USE_FROXEL_RGB)
