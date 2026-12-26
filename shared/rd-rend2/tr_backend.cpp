@@ -5011,6 +5011,8 @@ static const void	*RB_SwapBuffers( const void *data ) {
 		}
 	}
 
+	GLSL_LevelProgressCapture();
+
 	// A hidden in-game frame is complete in the offscreen buffer. Readbacks
 	// already use that buffer, and the normal GPU fence still owns this slot.
 	static const cvar_t *hiddenWindow = R_Cvar("r_hiddenWindow", "0", CVAR_LATCH, "Render in a hidden window");

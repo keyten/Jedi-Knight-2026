@@ -1781,6 +1781,7 @@ void RE_BeginRegistration( glconfig_t *glconfigOut ) {
 		R_ShaderLoadProfileBegin();
 	}
 
+	GLSL_LevelProgressCaptureBegin();
 	*glconfigOut = glConfig;
 
 	R_IssuePendingRenderCommands();

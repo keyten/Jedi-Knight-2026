@@ -143,6 +143,15 @@ hits, against the valid permutations and enabled shader families for this start.
 This is work completed, not a remaining-time estimate: individual programs can
 take very different amounts of time to compile.
 
+While a level loads, the programs it still has to compile are counted over the
+loading screen: `SHADERS: 37/55` with a moving strip, above the loading bar on
+the left. The programs come in up to four batches (world load, base programs, draw
+variants, MD3 instancing), so the total grows when the next batch starts.
+Without helper processes (`r_shaderCompileProcesses 0`) only the number done is
+shown. `DRIVER WARMUP` follows while the driver prepares draw states
+(`r_shaderDrawPrewarm`); it cannot be counted and stands still. A level whose
+programs are all cached shows neither.
+
 The splash has its own small built-in font so it can display progress before the
 game UI and fonts have initialized. Updates are limited to once per 100 ms;
 one slow driver compilation can keep the displayed percentage still until that

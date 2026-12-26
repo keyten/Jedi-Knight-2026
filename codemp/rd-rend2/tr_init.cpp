@@ -4602,6 +4602,7 @@ void RE_EndRegistration( void ) {
 	GLSL_EndRegistration();
 	R_FxUpgradesPrepare();
 	R_PrewarmLevelDraws();
+	GLSL_LevelProgressEnd();
 	R_SourceScratchFlush();
 	R_PrefetchFlush();
 	if (R_ImageChecksumsEnabled())

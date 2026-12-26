@@ -3527,6 +3527,7 @@ void R_PrewarmLevelDraws(void)
 		break;
 	}
 
+	GLSL_LevelProgressDriver();
 	const int start = ri.Milliseconds();
 	int draws = 0;
 	const int passes = r_lightallSpecialize->integer ? 2 : 1;

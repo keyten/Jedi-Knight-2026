@@ -47,12 +47,29 @@ static int s_startupProgramsDone;
 static int s_startupLastPresent;
 static image_t *s_startupSplashImage;
 static GLint s_startupProgressUniform = -1;
+static GLint s_levelProgressUniform = -1;
 static bool s_parallelShaderCompile;
+
+// Progress of the programs a level still has to compile, drawn over a copy of
+// the last loading screen (the client does not draw during RE_EndRegistration)
+enum levelProgressMode_t { LEVEL_PROGRESS_OFF, LEVEL_PROGRESS_SHADERS, LEVEL_PROGRESS_DRIVER };
+static struct
+{
+	bool capture;		// media is being registered, keep a copy of every presented frame
+	bool active;		// the world loads or GLSL_EndRegistration is running
+	int done;
+	int total;			// 0 when the helpers did not count the programs in advance
+	int start;			// first program of this level that is not cached
+	GLuint image;
+} s_level;
+
+static void GLSL_DrawLevelProgress( levelProgressMode_t mode );
 // every program loaded since GLSL_LoadGPUShaders (glslusage)
 static std::vector<shaderProgram_t *> s_glslPrograms;
 
-// Startup runs before the ordinary UI renderer and fonts are available.
-static void GLSL_DrawStartupProgress(int percent)
+// Neither the startup nor the level preparation can use the ordinary UI
+// renderer and fonts: both draw with the splash program.
+static void GLSL_DrawProgress(GLuint image, int percent, levelProgressMode_t mode)
 {
 	if (!tr.splashScreenShader.program || s_startupProgressUniform < 0)
 		return;
@@ -74,9 +91,10 @@ static void GLSL_DrawStartupProgress(int percent)
 	GL_State(GLS_DEPTHTEST_DISABLE);
 	GL_Cull(CT_TWO_SIDED);
 	// Use raw bindings and restore them: shader loaders also use raw glUseProgram.
-	qglBindTexture(GL_TEXTURE_2D, s_startupSplashImage->texnum);
+	qglBindTexture(GL_TEXTURE_2D, image);
 	qglUseProgram(tr.splashScreenShader.program);
 	qglUniform1i(s_startupProgressUniform, percent);
+	qglUniform4i(s_levelProgressUniform, mode, s_level.done, s_level.total, ri.Milliseconds() - s_level.start);
 	RB_InstantTriangle();
 	GLimp_PresentFrame();
 	ri.WIN_Present(&window);
@@ -88,6 +106,94 @@ static void GLSL_DrawStartupProgress(int percent)
 	FBO_Bind(fbo);
 	qglViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
 	qglScissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+}
+
+static void GLSL_DrawStartupProgress(int percent)
+{
+	GLSL_DrawProgress(s_startupSplashImage->texnum, percent, LEVEL_PROGRESS_OFF);
+}
+
+static void GLSL_DrawLevelProgress( levelProgressMode_t mode )
+{
+	// a short batch is over before anybody could read the counter
+	const int now = ri.Milliseconds();
+	if ( !s_level.active || !s_level.start || now - s_level.start < 300 )
+		return;
+	if ( mode == LEVEL_PROGRESS_SHADERS && now - s_startupLastPresent < 100 )
+		return;
+	s_startupLastPresent = now;
+	GLSL_DrawProgress(s_level.image, -1, mode);
+}
+
+// programs handed to the helpers
+static void GLSL_LevelProgramsQueued( int count )
+{
+	if ( !s_level.active )
+		return;
+	if ( !s_level.start )
+		s_level.start = ri.Milliseconds();
+	s_level.total = Q_max(s_level.total, s_level.done) + count;
+}
+
+// a program compiled during the level preparation, in a helper or here
+static void GLSL_LevelProgramDone()
+{
+	if ( !s_level.active )
+		return;
+	s_level.done++;
+	if ( s_level.total )
+		s_level.total = Q_max(s_level.total, s_level.done);
+	GLSL_DrawLevelProgress(LEVEL_PROGRESS_SHADERS);
+}
+
+// RE_BeginRegistration: from now on the presented frames are the loading screen
+void GLSL_LevelProgressCaptureBegin( void )
+{
+	s_level.capture = true;
+	s_level.active = false;
+}
+
+// RE_LoadWorldMap: the world load itself prepares some programs already
+void GLSL_LevelProgressBegin( void )
+{
+	s_level.active = true;
+	s_level.done = s_level.total = s_level.start = 0;
+}
+
+// RB_SwapBuffers, before the finished frame leaves the back buffer
+void GLSL_LevelProgressCapture( void )
+{
+	if ( !s_level.capture )
+		return;
+	GLint activeTexture, texture;
+	qglGetIntegerv(GL_ACTIVE_TEXTURE, &activeTexture);
+	qglActiveTexture(GL_TEXTURE0);
+	qglGetIntegerv(GL_TEXTURE_BINDING_2D, &texture);
+	if ( !s_level.image )
+		qglGenTextures(1, &s_level.image);
+	qglBindTexture(GL_TEXTURE_2D, s_level.image);
+	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	qglTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	FBO_t *fbo = glState.currentFBO;
+	FBO_Bind(nullptr);
+	qglCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB8, 0, 0, glConfig.vidWidth, glConfig.vidHeight, 0);
+	FBO_Bind(fbo);
+	qglBindTexture(GL_TEXTURE_2D, texture);
+	qglActiveTexture(activeTexture);
+}
+
+// the driver compiles the draw states of new programs, nothing to count there
+void GLSL_LevelProgressDriver( void )
+{
+	GLSL_DrawLevelProgress(LEVEL_PROGRESS_DRIVER);
+	s_level.active = false;		// a frame is being drawn next
+}
+
+void GLSL_LevelProgressEnd( void )
+{
+	if ( s_level.image )
+		qglDeleteTextures(1, &s_level.image);
+	s_level = {};
 }
 
 static void GLSL_StartupProgramReady()
@@ -107,7 +213,10 @@ static void GLSL_PresentStartupIfDue()
 {
 	GLimp_PumpLoadingEvents();
 	if (!s_startupProgramsTotal)
+	{
+		GLSL_DrawLevelProgress(LEVEL_PROGRESS_SHADERS);
 		return;
+	}
 	const int now = ri.Milliseconds();
 	if (now - s_startupLastPresent < 100)
 		return;
@@ -2299,6 +2408,8 @@ bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 
 	if ( !loaded )
 	{
+		if ( s_level.active && !s_level.start )
+			s_level.start = ri.Milliseconds();
 		for ( const PendingShader& pending : pendingShaders )
 		{
 			ri.Printf(PRINT_DEVELOPER, "Compiling GPU program '%s', stage %d\n", name, pending.type);
@@ -2331,6 +2442,7 @@ bool ShaderProgramBuilder::Build( shaderProgram_t *shaderProgram )
 
 		if ( s_glslCache.enabled )
 			cacheEntry = GLSL_CacheStore(cacheKey, program);
+		GLSL_LevelProgramDone();
 	}
 
 	shaderProgram->program = program;
@@ -3385,12 +3497,46 @@ void GLSL_InitSplashScreenShader()
 		"uniform sampler2D u_SplashTexture;\n"
 		"uniform int u_StartupProgress;\n"
 		"uniform float u_StartupScale;\n"
+		"uniform ivec4 u_LevelProgress;\n"	// levelProgressMode_t, done, total, msec
 		"in vec2 var_TexCoords;\n"
 		"out vec4 out_Color;\n"
-		// Built-in 3x5 glyphs: digits, S H A D E R : %. No game fonts needed.
-		"const int glyphs[18] = int[18](31599,29850,29671,31207,18925,31183,31695,18727,31727,31215,31183,23533,23530,15211,29391,23275,1040,21157);\n"
+		// Built-in 3x5 glyphs: digits, S H A D E R : % / I V W M U P. No game fonts needed.
+		"const int glyphs[25] = int[25](31599,29850,29671,31207,18925,31183,31695,18727,31727,31215,31183,23533,23530,15211,29391,23275,1040,21157,"
+		"4772,29847,11117,24557,23549,31597,5103);\n"
 		"const int label[8] = int[8](10,11,12,13,14,15,10,16);\n"
+		"const int driver[13] = int[13](13,15,19,20,14,15,-1,21,12,15,22,23,24);\n"
+		"int digits(int n) { return n >= 1000 ? 4 : n >= 100 ? 3 : n >= 10 ? 2 : 1; }\n"
+		"int digit(int n, int place) { for (int i = 0; i < place; ++i) n /= 10; return n % 10; }\n"
+		// The level counter: above the loading bar, wide enough for SHADERS: 9999/9999
+		"void levelProgress() {\n"
+		"  out_Color = vec4(texelFetch(u_SplashTexture, ivec2(gl_FragCoord.xy), 0).rgb, 1.0);\n"
+		"  float bottom = ceil(float(textureSize(u_SplashTexture, 0).y) * 0.085 / u_StartupScale);\n"
+		"  vec2 p = floor(gl_FragCoord.xy / u_StartupScale) - vec2(4.0, bottom);\n"
+		"  if (p.x < 0.0 || p.y < 0.0 || p.x >= 76.0 || p.y >= 17.0) return;\n"
+		"  out_Color.rgb *= 0.2;\n"
+		"  bool count = u_LevelProgress.x == 1;\n"
+		// a moving segment: one program can take many seconds
+		"  if (count && p.x >= 2.0 && p.x < 74.0 && p.y >= 2.0 && p.y < 4.0) {\n"
+		"    float at = float(u_LevelProgress.w % 2400) / 2400.0 * 72.0;\n"
+		"    out_Color.rgb = mod(p.x - 2.0 - at, 72.0) < 18.0 ? vec3(0.3,0.8,1.0) : vec3(0.2);\n"
+		"  }\n"
+		"  ivec2 t = ivec2(p) - ivec2(2,8);\n"
+		"  if (t.x < 0 || t.y < 0 || t.y >= 5 || (t.x % 4) == 3) return;\n"
+		"  int c = t.x / 4;\n"
+		"  int g = -1;\n"
+		"  if (!count) { if (c < 13) g = driver[c]; }\n"
+		"  else if (c < 8) g = label[c];\n"
+		"  else {\n"
+		"    int n = digits(u_LevelProgress.y), m = digits(u_LevelProgress.z);\n"
+		"    c -= 9;\n"
+		"    if (c >= 0 && c < n) g = digit(u_LevelProgress.y, n - 1 - c);\n"
+		"    else if (u_LevelProgress.z > 0 && c == n) g = 18;\n"
+		"    else if (u_LevelProgress.z > 0 && c > n && c <= n + m) g = digit(u_LevelProgress.z, n + m - c);\n"
+		"  }\n"
+		"  if (g >= 0 && ((glyphs[g] >> ((4-t.y)*3 + t.x%4)) & 1) != 0) out_Color = vec4(1.0);\n"
+		"}\n"
 		"void main() {\n"
+		"  if (u_LevelProgress.x != 0) { levelProgress(); return; }\n"
 		"  out_Color = texture(u_SplashTexture, var_TexCoords);\n"
 		"  vec2 p = floor(gl_FragCoord.xy / u_StartupScale) - vec2(4.0);\n"
 		"  if (u_StartupProgress < 0 || p.x < 0.0 || p.y < 0.0 || p.x >= 56.0 || p.y >= 17.0) return;\n"
@@ -3428,6 +3574,7 @@ void GLSL_InitSplashScreenShader()
 	qglDeleteShader(vshader);
 	qglDeleteShader(fshader);
 	s_startupProgressUniform = qglGetUniformLocation(program, "u_StartupProgress");
+	s_levelProgressUniform = qglGetUniformLocation(program, "u_LevelProgress");
 	GLint previousProgram;
 	qglGetIntegerv(GL_CURRENT_PROGRAM, &previousProgram);
 	qglUseProgram(program);
@@ -7341,6 +7488,7 @@ static void GLSL_HelperLinked( glslHelperJob_t& job )
 		s_glslCache.stored++;
 		s_glslCache.dirty = true;
 	}
+	GLSL_LevelProgramDone();
 	GLSL_CacheCheckpoint();
 }
 
@@ -7357,6 +7505,7 @@ static void GLSL_RunHelpers( void )
 		if ( processes < 0 )
 			processes = Com_Clampi(1, 8, (int)std::thread::hardware_concurrency() / 2);
 		s_glslCheckpoint = ri.Milliseconds();
+		GLSL_LevelProgramsQueued((int)s_glslHelperJobs.size());
 		GLSL_HelperCompile(s_glslHelperJobs, processes, GLSL_PresentStartupIfDue, GLSL_HelperLinked);
 	}
 	std::vector<glslHelperJob_t>().swap(s_glslHelperJobs);
@@ -7964,6 +8113,7 @@ void GLSL_EndRegistration( void )
 	if ( !s_glslLazy && !specialize && !phong && !md3 && !stone )
 		return;
 
+	s_level.active = tr.world != nullptr;
 	const int start = ri.Milliseconds();
 	const lazyFamily_t& family = GLSL_LazyFamily(LAZY_LIGHTALL);
 	LevelShaderPrograms levelPrograms;
@@ -8536,6 +8686,7 @@ void GLSL_ShutdownGPUShaders(void)
 	GLSL_DeleteGPUShader(&tr.rockEdgeCaptureShader);
 	GLSL_DeleteGPUShader(&tr.rockEdgeCompositeShader);
 	for (int j=0;j<4;++j) GLSL_DeleteGPUShader(&tr.ssdmShader[j]);
+	GLSL_LevelProgressEnd();
 	GLSL_DeleteGPUShader(&tr.splashScreenShader);
 
 	for ( i = 0; i < GENERICDEF_COUNT; i++)

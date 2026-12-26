@@ -6348,6 +6348,12 @@ void GLSL_UpdateLightallDebug( void );
 void GLSL_UpdateVolumetricDebug( void );
 void GLSL_PrewarmCubemapPrograms();
 void GLSL_EndRegistration( void );
+// the shader counter over the loading screen
+void GLSL_LevelProgressCaptureBegin( void );
+void GLSL_LevelProgressBegin( void );
+void GLSL_LevelProgressCapture( void );
+void GLSL_LevelProgressDriver( void );
+void GLSL_LevelProgressEnd( void );
 uint32_t R_SurfaceSpriteProgramFlags(const shaderStage_t *stage, const surfaceSprite_t *sprite);
 bool GLSL_LevelGeometryVariantReady(const shader_t *shader, glslVariant_t variant);
 void GLSL_BindNullProgram(void);
