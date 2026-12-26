@@ -4596,9 +4596,12 @@ void RB_ParticleLightSetupDraw( const shader_t *shader, const shaderStage_t *sta
 		}
 		else if ( !R_CompareOff(RC_PARTICLELIGHTING) )
 		{
-			// the field carries the baked light times r_volumetricFogStaticScale
+			// the field carries the baked light times its fog weight:
+			// r_vfogBsp in the mix, r_volumetricFogStaticScale without it
+			const float bakedWeight = fogMix->integer ? R_FogMixGain(FogInputBsp) :
+				r_volumetricFogStaticScale->value;
 			const float reference = MAX(0.05f,
-				(tr.world ? tr.world->particleLightReference : 0.0f) * r_volumetricFogStaticScale->value);
+				(tr.world ? tr.world->particleLightReference : 0.0f) * bakedWeight);
 			params[0] = r_particleLightingScale->value / reference;
 			params[1] = r_particleLightingFloor->value;
 			params[2] = 4.0f;

@@ -25,6 +25,13 @@ SHIP_EXHAUST = [f"ships/{ship}_exhaust{suffix}" for ship in ("tiefighter", "tieb
                 for suffix in ("", "_turbo")]
 SHIP_EXHAUST += ["ships/shuttle_exhaust", "ships/sd_exhaust", "ships/swoop_turbo_start"]
 BLASTS = "rocket/explosion thermal/explosion detpack/explosion tripmine/explosion explosions/hugeexplosion1".split()
+# Explosions whose lingering smoke was an additive steam sprite.
+EXPLOSIONS = ("atst/side_alt_explosion atst/side_alt_explosion2 emplaced/explode turret/explode flechette/alt_blow "
+              "env/ion_cannon_explosion env/med_explode env/med_explode2 env/small_explode "
+              "explosions/droidexplosion1 explosions/explosion1 explosions/explosion1_console explosions/explosion2 "
+              "explosions/fighter_explosion2 explosions/hugeexplosion3 explosions/probeexplosion1 explosions/wall_break "
+              "ships/ship_explosion_mark ships/swoop_explosion "
+              "chunks/grateexplode chunks/metalexplode chunks/sparkexplode").split()
 WATER = ("env/water_impact env/water_splash env/spout env/water_drops env/waterspray env/waterfall_splash "
          "world/waterfall3 env/acid_splash saber/boil saber/fizz world/acid_fizz").split()
 DUST = ("chunks/dustfall env/impact_dust env/impact_dustonly env/slide_dust env/rock_smash "
@@ -36,7 +43,7 @@ SABER = "saber/saber_clash saber/saber_block saber/saber_cut".split()
 ARCS = ["env/powerbolt", "env/powerbolt_long"]
 SPARKS = ["sparks/bluesparks", "sparks/bluesparks_w_sound", "sparks/spark_explosion"]
 FIRE = TORCHES + JETS + EXHAUST + ["env/fire", "env/fire_wall"]
-EFFECTS = FIRE + SHIP_EXHAUST + BLASTS + WATER + DUST + LAVA + ENERGY + SABER + ARCS + SPARKS
+EFFECTS = FIRE + SHIP_EXHAUST + BLASTS + EXPLOSIONS + WATER + DUST + LAVA + ENERGY + SABER + ARCS + SPARKS
 
 FIRE_SPRITES = {f"gfx/effects/fire{i}" for i in range(2, 8)}
 SMOKE_SPRITES = {"gfx/effects/alpha_smoke", "gfx/effects/alpha_smoke2", "gfx/misc/steam",
@@ -127,7 +134,9 @@ class Primitive:
         if not self.extra:
             return replace(self.text, self.edits)
         nl = self.newline
-        return nl + "".join(f"\t{line}{nl}" for line in self.extra) + replace(self.text, self.edits)
+        lines = nl.join(f"\t{line}" for line in self.extra)
+        lines = re.sub(r"\{ ([^{}]+) \}", lambda m: nl + "\t{" + nl + "\t\t" + m.group(1) + nl + "\t}", lines)
+        return nl + lines + nl + replace(self.text, self.edits)
 
 
 def smoke(p, preset="vapor", rate="1 .24", flow=".42 82 42 .24", opacity=".72"):
@@ -136,6 +145,23 @@ def smoke(p, preset="vapor", rate="1 .24", flow=".42 82 42 .24", opacity=".72"):
              alpha="0 .3 .16 1 .47 .77 .83 .32 1 0", size="0 .9 .36 1.04 1 1.13")
     if "alpha" in p.groups:
         p.group("alpha", [f"start {opacity}", "end .12", "flags linear"])
+
+
+def explosion_smoke(p):
+    """Animated soot in place of the lingering smoke, leaving the glowing sprites alone."""
+    shaders = p.shaders()
+    if not shaders or not shaders <= SMOKE_SPRITES or p.name.startswith("orangeglow"):
+        return
+    rgb = p.text[slice(*p.groups["rgb"])] if "rgb" in p.groups else ""
+    smoke(p, "soot", flow=".77 104 65 .39", opacity=".70")
+    ash = ["start .79 .76 .73 .87 .83 .79", "end .71 .73 .76", "flags linear"]
+    # The pale colors were tuned for additive steam. Dark smoke keeps its own.
+    if "gfx/misc/steam" in shaders and min(map(float, re.findall(r"\d*\.\d+", rgb)), default=1) > .65:
+        if rgb:
+            p.group("rgb", ash)
+        else:
+            p.extra.append("rgb { " + " ".join(ash[:1]) + " }")
+    p.extra.append("volumetricMedia { extinction .015 .025 }")
 
 
 def flame(p, mode):
@@ -250,6 +276,8 @@ def modify(name, p):
             smoke(p, "soot", flow=".77 104 65 .39", opacity=opacity.get(name, ".70"))
         elif p.name.startswith(("orangeglow", "explosion", "copy of explosion")):
             flame(p, "blast")
+    elif name in EXPLOSIONS and kind == "particle":
+        explosion_smoke(p)
     elif name in SPARKS:
         if name == "sparks/spark_explosion":
             if kind == "fxrunner":
@@ -267,7 +295,7 @@ def modify(name, p):
         if kind == "orientedparticle" and "wake" in shaders:
             p.shader(f"{ROOT}/wake")
         elif kind == "particle" and shaders & VAPOR:
-            smoke(p, opacity=".51" if name == "env/acid_splash" else ".65")
+            smoke(p, opacity={"env/acid_splash": ".51", "saber/fizz": ".30", "saber/boil": ".36"}.get(name, ".65"))
             if name in ("env/water_impact", "env/acid_splash"):
                 p.setting("count", "12 16")
                 p.setting("life", "260 420")
