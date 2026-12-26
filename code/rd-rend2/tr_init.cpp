@@ -4537,6 +4537,14 @@ void R_Init( void ) {
 	R_NoiseInit();
 	R_Register();
 
+	// Before any image or FBO is created: those follow the programs too.
+	if (r_cacheGPUShaders && R_CvarProgramValuesChanged())
+	{
+		ri.Printf(PRINT_ALL, "Latched renderer settings changed, reloading the GLSL programs\n");
+		GLSL_ShutdownGPUShaders();
+		r_cacheGPUShaders = false;
+	}
+
 	max_polys = Q_min( r_maxpolys->integer, DEFAULT_MAX_POLYS );
 	max_polyverts = Q_min( r_maxpolyverts->integer, DEFAULT_MAX_POLYVERTS );
 
@@ -4586,7 +4594,10 @@ void R_Init( void ) {
 	stageStart = ri.Milliseconds();
 
 	if (!r_cacheGPUShaders)
+	{
 		GLSL_LoadGPUShaders();
+		R_CvarStoreProgramValues();
+	}
 	r_cacheGPUShaders = false;
 	R_LoadProfilePrint("renderer GLSL programs", stageStart);
 	stageStart = ri.Milliseconds();

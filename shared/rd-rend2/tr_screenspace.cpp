@@ -123,7 +123,7 @@ image_t *R_ScreenCreateMipImage(
 
 void R_CreateScreenSpaceImages( int width, int height, int hdrFormat )
 {
-	// GPU shaders are kept over a map change (only a vid_restart rebuilds
+	// GPU shaders are kept over a map change (only a vid_restart or a changed latched cvar rebuilds
 	// them). They were compiled with or without USE_SSR / USE_SSGI, so keep
 	// what they expect; r_ssr and r_ssgi are latched anyway.
 	if ( !tr.textureColorShader[0].program )
