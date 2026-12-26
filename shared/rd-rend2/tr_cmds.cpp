@@ -27,6 +27,45 @@ extern void R_ParticleProfileLog(const char *format, ...);
 
 /*
 =====================
+R_PrintGpuTimers
+
+r_speeds 100: the timed blocks of the frame that used this slot last. Called
+after the fence of that frame has passed. Never waits for a query: the NVIDIA
+driver can hang in glGetQueryObject( GL_QUERY_RESULT ) of a timestamp that was
+only just issued, and closes the game after 5 minutes.
+=====================
+*/
+static void R_PrintGpuTimers( const gpuFrame_t *frame ) {
+	int printed = 0;
+
+	for ( int i = 0; i < frame->numTimedBlocks; i++ )
+	{
+		const gpuTimedBlock_t *timedBlock = frame->timedBlocks + i;
+		GLuint beginAvailable = 0, endAvailable = 0;
+		GLuint64 startTime = 0, endTime = 0;
+
+		if ( !timedBlock->beginTimer || !timedBlock->endTimer )
+			continue;
+		qglGetQueryObjectuiv( timedBlock->beginTimer, GL_QUERY_RESULT_AVAILABLE, &beginAvailable );
+		qglGetQueryObjectuiv( timedBlock->endTimer, GL_QUERY_RESULT_AVAILABLE, &endAvailable );
+		if ( !beginAvailable || !endAvailable )
+			continue;
+
+		qglGetQueryObjectui64v( timedBlock->beginTimer, GL_QUERY_RESULT, &startTime );
+		qglGetQueryObjectui64v( timedBlock->endTimer, GL_QUERY_RESULT, &endTime );
+		R_ParticleProfileLog( "%s: %.3fms ", timedBlock->name, (endTime - startTime) / 1e6f );
+
+		if ( (++printed % 7) == 0 )
+		{
+			R_ParticleProfileLog( "\n" );
+		}
+	}
+
+	R_ParticleProfileLog( "\n" );
+}
+
+/*
+=====================
 R_PerformanceCounters
 =====================
 */
@@ -37,12 +76,12 @@ void R_PerformanceCounters( void ) {
 	R_ForwardPlusCollectGpuTimes(currentFrame);
 	R_ParticleProfilePrint();
 
+	currentFrame->printTimers = (qboolean)(r_speeds->integer == 100);
+
 	if ( !r_speeds->integer ) {
 		// clear the counters even if we aren't printing
 		Com_Memset( &tr.pc, 0, sizeof( tr.pc ) );
 		Com_Memset( &backEnd.pc, 0, sizeof( backEnd.pc ) );
-		currentFrame->numTimedBlocks = 0;
-		currentFrame->numTimers = 0;
 		return;
 	}
 
@@ -110,41 +149,9 @@ void R_PerformanceCounters( void ) {
 			backEnd.pc.c_triangleCountBins[TRI_BIN_2000_2999],
 			backEnd.pc.c_triangleCountBins[TRI_BIN_3000_PLUS]);
 	}
-	else if ( r_speeds->integer == 100 )
-	{
-		gpuFrame_t *frame = backEndData->frames + (backEndData->realFrameNumber % MAX_FRAMES);
-
-		// TODO: We want to draw this as text on the screen...
-		// Print to console for now
-
-		int numTimedBlocks = frame->numTimedBlocks;
-		for ( int i = 0; i < numTimedBlocks; i++ )
-		{
-			gpuTimedBlock_t *timedBlock = frame->timedBlocks + i;
-			GLuint64 startTime, endTime, diffInNs;
-			float diffInMs;
-
-			qglGetQueryObjectui64v( timedBlock->beginTimer, GL_QUERY_RESULT, &startTime);
-			qglGetQueryObjectui64v( timedBlock->endTimer, GL_QUERY_RESULT, &endTime);
-
-			diffInNs = endTime - startTime;
-			diffInMs = diffInNs / 1e6f;
-
-			R_ParticleProfileLog( "%s: %.3fms ", timedBlock->name, diffInMs );
-
-			if ( (i % 7) == 6 )
-			{
-				R_ParticleProfileLog( "\n" );
-			}
-		}
-
-		R_ParticleProfileLog( "\n" );
-	}
 
 	Com_Memset( &tr.pc, 0, sizeof( tr.pc ) );
 	Com_Memset( &backEnd.pc, 0, sizeof( backEnd.pc ) );
-	currentFrame->numTimedBlocks = 0;
-	currentFrame->numTimers = 0;
 }
 
 
@@ -646,6 +653,12 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 		}
 		qglDeleteSync( sync );
 		thisFrame->sync = NULL;
+
+		if ( thisFrame->printTimers )
+			R_PrintGpuTimers( thisFrame );
+		thisFrame->printTimers = qfalse;
+		thisFrame->numTimedBlocks = 0;
+		thisFrame->numTimers = 0;
 
 		// Perform readback operations
 		if (thisFrame->screenshotReadback.pbo > 0)

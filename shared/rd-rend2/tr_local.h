@@ -6879,6 +6879,7 @@ struct gpuFrame_t
 
 	int numTimers;
 	int numTimedBlocks;
+	qboolean printTimers;	// r_speeds 100 was on in this frame
 
 	int numCachedGhoulUboOffsets;
 	ghoul2UboCache_t cachedGhoulUboOffsets[MAX_GENTITIES];
