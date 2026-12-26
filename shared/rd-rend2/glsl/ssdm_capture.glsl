@@ -16,6 +16,7 @@ layout(std140) uniform Camera
 	vec4 u_FPlusParams2;  // viewport x, viewport y, enabled, near slice distance
 	vec4 u_FPlusDebug;    // r_forwardPlusDebug, selected light, max lights per cluster, r_ltcDebug
 	vec4 u_SunShadowSnap;  // grid steps per NDC unit x/y (0 = off), translation on that grid
+	vec4 u_FPlusLtc; // same block as lightall.glsl, one program
 };
 uniform sampler2D u_NormalMap;
 uniform sampler2D u_SSDMDepthMap;

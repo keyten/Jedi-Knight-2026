@@ -20,6 +20,7 @@ layout(std140) uniform Camera
  vec4 u_FPlusParams2;
  vec4 u_FPlusDebug;
  vec4 u_SunShadowSnap;
+ vec4 u_FPlusLtc; // same block as lightall.glsl, one program
 };
 flat out vec4 ssdm_Clip[3];
 in vec4 var_TexCoords[];
