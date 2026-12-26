@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "map": "taspir2",
+  "bspSha256": "11c2a02368faf274dbcd6cdad30201ecf868564829cb162e1809641c609075ca",
+  "profiles": [
+    {
+      "id": "exhaust",
+      "Softness": 0.94,
+      "Color": [
+        0.81,
+        0.71,
+        0.63
+      ],
+      "Noise": 0
+    }
+  ],
+  "zones": [
+    {
+      "id": "turbine",
+      "action": "add",
+      "profile": "exhaust",
+      "Shape": "ellipsoid",
+      "Origin": [
+        0,
+        520,
+        890
+      ],
+      "Size": [
+        138,
+        114,
+        66
+      ],
+      "Opaque": 29400
+    },
+    {
+      "id": "lower-ring",
+      "action": "add",
+      "profile": "exhaust",
+      "Shape": "ellipsoid",
+      "Origin": [
+        400,
+        0,
+        690
+      ],
+      "Size": [
+        178,
+        160,
+        56
+      ],
+      "Opaque": 27450
+    }
+  ]
+}

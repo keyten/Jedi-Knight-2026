@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "map": "t1_surprise",
+  "bspSha256": "f13bb500d627b7fef809df16a69c108209100b0397bee60504c3cbfd02e2526e",
+  "profiles": [
+    {
+      "id": "dust",
+      "Color": [
+        0.9,
+        0.75,
+        0.54
+      ],
+      "Softness": 0.88,
+      "Noise": 0
+    },
+    {
+      "id": "sand",
+      "Color": [
+        1,
+        0.81,
+        0.58
+      ],
+      "Softness": 0.88,
+      "Noise": 0
+    },
+    {
+      "id": "warm",
+      "Opaque": 0,
+      "Emissive": [
+        1,
+        0.7,
+        0.38
+      ],
+      "EmissiveDensity": 0.000245,
+      "Noise": 0,
+      "Softness": 0.49
+    }
+  ],
+  "zones": [
+    {
+      "id": "cave",
+      "action": "add",
+      "profile": "dust",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -600,
+        628,
+        229
+      ],
+      "Size": [
+        141,
+        119,
+        60
+      ],
+      "Opaque": 25600
+    },
+    {
+      "id": "sand",
+      "action": "add",
+      "profile": "sand",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -613,
+        3731,
+        267
+      ],
+      "Size": [
+        338,
+        188,
+        74
+      ],
+      "Opaque": 24889
+    },
+    {
+      "id": "beam-29",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        2569.0,
+        4784.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-30",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        2825.0,
+        4784.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-31",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        2569.0,
+        4992.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-32",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        2825.0,
+        4992.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-33",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        1969.0,
+        5296.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-34",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        2145.0,
+        5296.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-35",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        1969.0,
+        5056.2,
+        438.0
+      ],
+      "Size": [
+        18.5,
+        18.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-36",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        2145.0,
+        5040.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-37",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        1969.0,
+        4784.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "beam-38",
+      "action": "add",
+      "profile": "warm",
+      "Shape": "ellipsoid",
+      "Origin": [
+        2145.0,
+        4784.0,
+        438.0
+      ],
+      "Size": [
+        37.0,
+        36.0,
+        70.0
+      ],
+      "Angles": [
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}

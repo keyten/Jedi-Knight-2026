@@ -1,0 +1,47 @@
+{
+ "version": 1,
+ "map": "t2_wedge",
+ "sceneSha256": "72b7f34075866a39b8e2bd2fdb3f2a8c4f122eb3128186524103066abdb4abf0",
+ "accents": [
+  {
+   "id": "model-349-0",
+   "weight": 0.08,
+   "reachWorld": 86.0
+  },
+  {
+   "id": "model-351-0",
+   "weight": 0.08,
+   "reachWorld": 86.0
+  },
+  {
+   "id": "model-355-0",
+   "weight": 0.08,
+   "reachWorld": 86.0
+  },
+  {
+   "id": "model-356-0",
+   "weight": 0.08,
+   "reachWorld": 86.0
+  },
+  {
+   "id": "model-358-0",
+   "weight": 0.08,
+   "reachWorld": 86.0
+  },
+  {
+   "id": "model-359-0",
+   "weight": 0.08,
+   "reachWorld": 86.0
+  },
+  {
+   "id": "model-46-0",
+   "weight": 0.15,
+   "reachWorld": 105.0
+  },
+  {
+   "id": "model-46-1",
+   "weight": 0.15,
+   "reachWorld": 105.0
+  }
+ ]
+}

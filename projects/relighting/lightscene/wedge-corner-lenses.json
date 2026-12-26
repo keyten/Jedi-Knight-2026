@@ -1,0 +1,414 @@
+{
+ "map": "t2_wedge",
+ "bspSha256": "9288e95c18d9fa8517041632e8c932be138eebe8e31b698252c86515a567c5a9",
+ "bindings": [
+  {
+   "id": "wedge-corner-94",
+   "housing": 92,
+   "lens": 93,
+   "shell": 94,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    649.1790161132812,
+    650.2728118896484,
+    485.03125
+   ],
+   "end": [
+    681.2418670654297,
+    683.3852996826172,
+    528.62890625
+   ],
+   "lensCenters": [
+    [
+     646.1323699951172,
+     646.8394775390625,
+     480.4453125
+    ],
+    [
+     650.6125640869141,
+     651.3086090087891,
+     486.8828125
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-97",
+   "housing": 95,
+   "lens": 96,
+   "shell": 97,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    373.72718811035156,
+    649.1790161132812,
+    485.03125
+   ],
+   "end": [
+    340.61470794677734,
+    681.2418670654297,
+    528.62890625
+   ],
+   "lensCenters": [
+    [
+     377.1605224609375,
+     646.1323699951172,
+     480.4453125
+    ],
+    [
+     372.6913833618164,
+     650.6125640869141,
+     486.8828125
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-100",
+   "housing": 98,
+   "lens": 99,
+   "shell": 100,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    374.8209991455078,
+    373.72718811035156,
+    485.03125
+   ],
+   "end": [
+    342.75811767578125,
+    340.61470794677734,
+    528.62890625
+   ],
+   "lensCenters": [
+    [
+     377.8676300048828,
+     377.1605224609375,
+     480.4453125
+    ],
+    [
+     373.38744354248047,
+     372.69139099121094,
+     486.8828125
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-103",
+   "housing": 101,
+   "lens": 102,
+   "shell": 103,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    650.2728118896484,
+    374.8209991455078,
+    485.03125
+   ],
+   "end": [
+    683.3852996826172,
+    342.75811767578125,
+    528.62890625
+   ],
+   "lensCenters": [
+    [
+     646.8394775390625,
+     377.8676300048828,
+     480.4453125
+    ],
+    [
+     651.3086242675781,
+     373.38744354248047,
+     486.8828125
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-106",
+   "housing": 104,
+   "lens": 105,
+   "shell": 106,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    650.2728118896484,
+    374.8209991455078,
+    -90.96875
+   ],
+   "end": [
+    683.3852996826172,
+    342.75811767578125,
+    -47.37109375
+   ],
+   "lensCenters": [
+    [
+     646.8394775390625,
+     377.8676300048828,
+     -95.5546875
+    ],
+    [
+     651.3086242675781,
+     373.38744354248047,
+     -89.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-109",
+   "housing": 107,
+   "lens": 108,
+   "shell": 109,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    374.8209991455078,
+    373.72718811035156,
+    -90.96875
+   ],
+   "end": [
+    342.75811767578125,
+    340.61470794677734,
+    -47.37109375
+   ],
+   "lensCenters": [
+    [
+     377.8676300048828,
+     377.1605224609375,
+     -95.5546875
+    ],
+    [
+     373.38744354248047,
+     372.69139099121094,
+     -89.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-112",
+   "housing": 110,
+   "lens": 111,
+   "shell": 112,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    373.72718811035156,
+    649.1790161132812,
+    -90.96875
+   ],
+   "end": [
+    340.61470794677734,
+    681.2418670654297,
+    -47.37109375
+   ],
+   "lensCenters": [
+    [
+     377.1605224609375,
+     646.1323699951172,
+     -95.5546875
+    ],
+    [
+     372.6913833618164,
+     650.6125640869141,
+     -89.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-115",
+   "housing": 113,
+   "lens": 114,
+   "shell": 115,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    649.1790161132812,
+    650.2728118896484,
+    -90.96875
+   ],
+   "end": [
+    681.2418670654297,
+    683.3852996826172,
+    -47.37109375
+   ],
+   "lensCenters": [
+    [
+     646.1323699951172,
+     646.8394775390625,
+     -95.5546875
+    ],
+    [
+     650.6125640869141,
+     651.3086090087891,
+     -89.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-118",
+   "housing": 116,
+   "lens": 117,
+   "shell": 118,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    649.1790161132812,
+    650.2728118896484,
+    -666.96875
+   ],
+   "end": [
+    681.2418670654297,
+    683.3852996826172,
+    -623.37109375
+   ],
+   "lensCenters": [
+    [
+     646.1323699951172,
+     646.8394775390625,
+     -671.5546875
+    ],
+    [
+     650.6125640869141,
+     651.3086090087891,
+     -665.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-121",
+   "housing": 119,
+   "lens": 120,
+   "shell": 121,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    373.72718811035156,
+    649.1790161132812,
+    -666.96875
+   ],
+   "end": [
+    340.61470794677734,
+    681.2418670654297,
+    -623.37109375
+   ],
+   "lensCenters": [
+    [
+     377.1605224609375,
+     646.1323699951172,
+     -671.5546875
+    ],
+    [
+     372.6913833618164,
+     650.6125640869141,
+     -665.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-124",
+   "housing": 122,
+   "lens": 123,
+   "shell": 124,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    374.8209991455078,
+    373.72718811035156,
+    -666.96875
+   ],
+   "end": [
+    342.75811767578125,
+    340.61470794677734,
+    -623.37109375
+   ],
+   "lensCenters": [
+    [
+     377.8676300048828,
+     377.1605224609375,
+     -671.5546875
+    ],
+    [
+     373.38744354248047,
+     372.69139099121094,
+     -665.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  },
+  {
+   "id": "wedge-corner-127",
+   "housing": 125,
+   "lens": 126,
+   "shell": 127,
+   "lensShader": "models/map_objects/taspir/lamp_bulb",
+   "shellShader": "models/map_objects/imp_mine/minelamp_on",
+   "mouth": [
+    650.2728118896484,
+    374.8209991455078,
+    -666.96875
+   ],
+   "end": [
+    683.3852996826172,
+    342.75811767578125,
+    -623.37109375
+   ],
+   "lensCenters": [
+    [
+     646.8394775390625,
+     377.8676300048828,
+     -671.5546875
+    ],
+    [
+     651.3086242675781,
+     373.38744354248047,
+     -665.1171875
+    ]
+   ],
+   "lensDistances": [
+    6.4885,
+    2.5605
+   ]
+  }
+ ]
+}

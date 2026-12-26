@@ -1,0 +1,107 @@
+{
+  "version": 1,
+  "map": "t3_stamp",
+  "bspSha256": "886680f55a494d9accd5fcd7de70b952962e8d8741169dedf15f3a5f91e62101",
+  "profiles": [
+    {
+      "id": "dust",
+      "Color": [
+        0.86,
+        0.72,
+        0.56
+      ],
+      "Softness": 0.89,
+      "Noise": 0
+    },
+    {
+      "id": "smoke",
+      "Color": [
+        0.69,
+        0.76,
+        0.78
+      ],
+      "Softness": 0.89,
+      "Noise": 0
+    },
+    {
+      "id": "steel",
+      "Color": [
+        0.49,
+        0.7,
+        0.86
+      ],
+      "Softness": 0.89,
+      "Noise": 0
+    }
+  ],
+  "zones": [
+    {
+      "id": "air-view9",
+      "action": "add",
+      "profile": "dust",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -6828,
+        -3564,
+        151
+      ],
+      "Size": [
+        183,
+        181,
+        72
+      ],
+      "Opaque": 23125
+    },
+    {
+      "id": "air-view23",
+      "action": "add",
+      "profile": "steel",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -320,
+        -486,
+        145
+      ],
+      "Size": [
+        152,
+        176,
+        74
+      ],
+      "Opaque": 17907
+    },
+    {
+      "id": "air-view43",
+      "action": "add",
+      "profile": "smoke",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -2144,
+        -1929,
+        96
+      ],
+      "Size": [
+        135,
+        181,
+        66
+      ],
+      "Opaque": 22059
+    },
+    {
+      "id": "air-view126",
+      "action": "add",
+      "profile": "dust",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -6360,
+        -2461,
+        155
+      ],
+      "Size": [
+        157,
+        222,
+        77
+      ],
+      "Opaque": 41500
+    }
+  ]
+}

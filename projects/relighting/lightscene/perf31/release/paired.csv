@@ -1,0 +1,221 @@
+map,timer,comparison,matched_sweeps,median_delta_ms,low_delta_ms,high_delta_ms,reject
+hoth2,CPU all,B-A,4,0.0,0.0,0.0,
+hoth2,CPU all,C-A,4,4.0,4.0,4.0,
+hoth2,CPU all,D-A,4,0.0,0.0,0.0,
+hoth2,CPU all,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+hoth2,Main View,B-A,4,0.0688,-0.2175,0.08,
+hoth2,Main View,C-A,4,3.9,3.5285,4.226,
+hoth2,Main View,D-A,3,-0.2245,-0.661,-0.1485,incomplete ABBA/BAAB
+hoth2,Main View,D-K,3,0.006,0.0035,0.008,incomplete ABBA/BAAB
+hoth2,Froxel fog light lists,B-A,4,0.0,0.0,0.0,
+hoth2,Froxel fog light lists,C-A,4,0.024,0.024,0.026,
+hoth2,Froxel fog light lists,D-A,3,0.001,0.001,0.001,incomplete ABBA/BAAB
+hoth2,Froxel fog light lists,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+hoth2,Froxel fog blocks,B-A,4,-0.03,-0.032,-0.029,
+hoth2,Froxel fog blocks,C-A,4,-0.002,-0.003,-0.001,
+hoth2,Froxel fog blocks,D-A,3,0.001,0.0,0.001,incomplete ABBA/BAAB
+hoth2,Froxel fog blocks,D-K,3,0.0,0.0,0.0005,incomplete ABBA/BAAB
+hoth2,Froxel fog media,B-A,4,0.0,-0.0015,0.0,
+hoth2,Froxel fog media,C-A,4,0.0182,-0.001,0.019,
+hoth2,Froxel fog media,D-A,3,0.0,-0.0025,0.0,incomplete ABBA/BAAB
+hoth2,Froxel fog media,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+hoth2,Froxel fog inject,B-A,4,0.1183,0.027,0.1315,
+hoth2,Froxel fog inject,C-A,4,3.9595,3.8915,4.3175,
+hoth2,Froxel fog inject,D-A,3,-0.218,-0.3525,-0.1915,incomplete ABBA/BAAB
+hoth2,Froxel fog inject,D-K,3,0.004,-0.003,0.0045,incomplete ABBA/BAAB
+hoth2,Froxel fog integrate,B-A,4,0.0,-0.001,0.0,
+hoth2,Froxel fog integrate,C-A,4,-0.0015,-0.003,-0.001,
+hoth2,Froxel fog integrate,D-A,3,0.0,-0.002,0.0,incomplete ABBA/BAAB
+hoth2,Froxel fog integrate,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+hoth2,Froxel fog history,B-A,0,,,,incomplete ABBA/BAAB
+hoth2,Froxel fog history,C-A,0,,,,incomplete ABBA/BAAB
+hoth2,Froxel fog history,D-A,0,,,,incomplete ABBA/BAAB
+hoth2,Froxel fog history,D-K,0,,,,incomplete ABBA/BAAB
+hoth2,Froxel fog composite,B-A,4,0.0,-0.001,0.0,
+hoth2,Froxel fog composite,C-A,4,-0.0005,-0.002,0.0,
+hoth2,Froxel fog composite,D-A,3,0.0,-0.002,0.0,incomplete ABBA/BAAB
+hoth2,Froxel fog composite,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+hoth2,Forward+ cluster build,B-A,4,0.0,-0.002,0.0,
+hoth2,Forward+ cluster build,C-A,4,-0.001,-0.003,0.0,
+hoth2,Forward+ cluster build,D-A,3,0.0,-0.003,0.001,incomplete ABBA/BAAB
+hoth2,Forward+ cluster build,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+hoth2,Post processing,B-A,4,-0.001,-0.008,0.0,
+hoth2,Post processing,C-A,4,-0.0025,-0.012,-0.001,
+hoth2,Post processing,D-A,3,-0.001,-0.01,0.001,incomplete ABBA/BAAB
+hoth2,Post processing,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,CPU all,B-A,3,0.0,0.0,1.0,incomplete ABBA/BAAB
+t3_stamp,CPU all,C-A,3,1.0,0.0,2.0,incomplete ABBA/BAAB
+t3_stamp,CPU all,D-A,1,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,CPU all,D-K,3,0.0,-1.0,0.0,incomplete ABBA/BAAB
+t3_stamp,Main View,B-A,3,0.8425,0.806,0.952,incomplete ABBA/BAAB
+t3_stamp,Main View,C-A,3,2.5695,2.318,2.576,incomplete ABBA/BAAB
+t3_stamp,Main View,D-A,2,-0.1383,-0.2695,-0.007,incomplete ABBA/BAAB
+t3_stamp,Main View,D-K,3,0.0295,0.0075,0.075,incomplete ABBA/BAAB
+t3_stamp,Froxel fog light lists,B-A,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog light lists,C-A,3,0.044,0.044,0.045,incomplete ABBA/BAAB
+t3_stamp,Froxel fog light lists,D-A,2,0.0025,0.002,0.003,incomplete ABBA/BAAB
+t3_stamp,Froxel fog light lists,D-K,3,0.0,0.0,0.001,incomplete ABBA/BAAB
+t3_stamp,Froxel fog blocks,B-A,3,-0.059,-0.062,-0.051,incomplete ABBA/BAAB
+t3_stamp,Froxel fog blocks,C-A,3,-0.029,-0.03,-0.027,incomplete ABBA/BAAB
+t3_stamp,Froxel fog blocks,D-A,2,0.0,-0.001,0.001,incomplete ABBA/BAAB
+t3_stamp,Froxel fog blocks,D-K,3,0.0,0.0,0.001,incomplete ABBA/BAAB
+t3_stamp,Froxel fog media,B-A,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog media,C-A,3,0.0,0.0,0.001,incomplete ABBA/BAAB
+t3_stamp,Froxel fog media,D-A,2,-0.0005,-0.001,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog media,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog inject,B-A,3,0.932,0.777,0.9655,incomplete ABBA/BAAB
+t3_stamp,Froxel fog inject,C-A,3,2.4195,2.4015,2.486,incomplete ABBA/BAAB
+t3_stamp,Froxel fog inject,D-A,2,0.001,0.0,0.002,incomplete ABBA/BAAB
+t3_stamp,Froxel fog inject,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog integrate,B-A,3,0.0,0.0,0.001,incomplete ABBA/BAAB
+t3_stamp,Froxel fog integrate,C-A,3,0.001,0.0,0.002,incomplete ABBA/BAAB
+t3_stamp,Froxel fog integrate,D-A,2,0.0005,0.0,0.001,incomplete ABBA/BAAB
+t3_stamp,Froxel fog integrate,D-K,3,0.0,-0.0005,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog history,B-A,0,,,,incomplete ABBA/BAAB
+t3_stamp,Froxel fog history,C-A,0,,,,incomplete ABBA/BAAB
+t3_stamp,Froxel fog history,D-A,0,,,,incomplete ABBA/BAAB
+t3_stamp,Froxel fog history,D-K,0,,,,incomplete ABBA/BAAB
+t3_stamp,Froxel fog composite,B-A,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog composite,C-A,3,0.0,-0.001,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog composite,D-A,2,-0.0005,-0.001,0.0,incomplete ABBA/BAAB
+t3_stamp,Froxel fog composite,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+t3_stamp,Forward+ cluster build,B-A,3,0.001,0.0,0.001,incomplete ABBA/BAAB
+t3_stamp,Forward+ cluster build,C-A,3,0.001,-0.001,0.001,incomplete ABBA/BAAB
+t3_stamp,Forward+ cluster build,D-A,2,0.0,-0.001,0.001,incomplete ABBA/BAAB
+t3_stamp,Forward+ cluster build,D-K,3,0.0,0.0,0.001,incomplete ABBA/BAAB
+t3_stamp,Post processing,B-A,3,0.001,0.0,0.0015,incomplete ABBA/BAAB
+t3_stamp,Post processing,C-A,3,0.002,-0.001,0.002,incomplete ABBA/BAAB
+t3_stamp,Post processing,D-A,2,-0.0015,-0.003,0.0,incomplete ABBA/BAAB
+t3_stamp,Post processing,D-K,3,0.0,0.0,0.001,incomplete ABBA/BAAB
+vjun3,CPU all,B-A,4,0.25,0.0,1.0,
+vjun3,CPU all,C-A,3,2.0,2.0,3.0,incomplete ABBA/BAAB
+vjun3,CPU all,D-A,1,-1.0,-1.0,-1.0,incomplete ABBA/BAAB
+vjun3,CPU all,D-K,3,0.0,-1.0,0.0,incomplete ABBA/BAAB
+vjun3,Main View,B-A,4,0.4903,0.4545,0.604,
+vjun3,Main View,C-A,2,2.3363,2.1795,2.493,incomplete ABBA/BAAB
+vjun3,Main View,D-A,1,-0.569,-0.569,-0.569,incomplete ABBA/BAAB
+vjun3,Main View,D-K,3,0.06,0.002,0.129,incomplete ABBA/BAAB
+vjun3,Froxel fog light lists,B-A,4,0.0,-0.001,0.001,
+vjun3,Froxel fog light lists,C-A,2,0.1905,0.177,0.204,incomplete ABBA/BAAB
+vjun3,Froxel fog light lists,D-A,1,0.001,0.001,0.001,incomplete ABBA/BAAB
+vjun3,Froxel fog light lists,D-K,3,0.0,-0.001,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog blocks,B-A,4,-0.0485,-0.052,-0.037,
+vjun3,Froxel fog blocks,C-A,2,-0.0105,-0.012,-0.009,incomplete ABBA/BAAB
+vjun3,Froxel fog blocks,D-A,1,0.008,0.008,0.008,incomplete ABBA/BAAB
+vjun3,Froxel fog blocks,D-K,3,0.0,-0.001,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog media,B-A,4,0.0,-0.001,0.001,
+vjun3,Froxel fog media,C-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog media,D-A,1,0.0005,0.0005,0.0005,incomplete ABBA/BAAB
+vjun3,Froxel fog media,D-K,3,0.0,-0.0005,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog inject,B-A,4,0.5328,0.451,0.589,
+vjun3,Froxel fog inject,C-A,2,2.441,2.29,2.592,incomplete ABBA/BAAB
+vjun3,Froxel fog inject,D-A,1,-0.693,-0.693,-0.693,incomplete ABBA/BAAB
+vjun3,Froxel fog inject,D-K,3,-0.003,-0.012,-0.0025,incomplete ABBA/BAAB
+vjun3,Froxel fog integrate,B-A,4,0.0005,0.0,0.001,
+vjun3,Froxel fog integrate,C-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog integrate,D-A,1,0.0,0.0,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog integrate,D-K,3,0.0,-0.001,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog history,B-A,0,,,,incomplete ABBA/BAAB
+vjun3,Froxel fog history,C-A,0,,,,incomplete ABBA/BAAB
+vjun3,Froxel fog history,D-A,0,,,,incomplete ABBA/BAAB
+vjun3,Froxel fog history,D-K,0,,,,incomplete ABBA/BAAB
+vjun3,Froxel fog composite,B-A,4,0.0,0.0,0.001,
+vjun3,Froxel fog composite,C-A,2,-0.0005,-0.001,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog composite,D-A,1,0.0,0.0,0.0,incomplete ABBA/BAAB
+vjun3,Froxel fog composite,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+vjun3,Forward+ cluster build,B-A,4,0.0,0.0,0.002,
+vjun3,Forward+ cluster build,C-A,2,-0.001,-0.001,-0.001,incomplete ABBA/BAAB
+vjun3,Forward+ cluster build,D-A,1,0.0,0.0,0.0,incomplete ABBA/BAAB
+vjun3,Forward+ cluster build,D-K,3,0.0,-0.001,0.0,incomplete ABBA/BAAB
+vjun3,Post processing,B-A,4,-0.001,-0.003,0.006,
+vjun3,Post processing,C-A,2,-0.0035,-0.005,-0.002,incomplete ABBA/BAAB
+vjun3,Post processing,D-A,1,0.001,0.001,0.001,incomplete ABBA/BAAB
+vjun3,Post processing,D-K,3,-0.002,-0.004,-0.001,incomplete ABBA/BAAB
+taspir1,CPU all,B-A,3,0.0,0.0,1.0,incomplete ABBA/BAAB
+taspir1,CPU all,C-A,2,5.5,5.0,6.0,incomplete ABBA/BAAB
+taspir1,CPU all,D-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,CPU all,D-K,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,Main View,B-A,3,-0.0445,-0.046,-0.037,incomplete ABBA/BAAB
+taspir1,Main View,C-A,3,6.426,6.352,6.488,incomplete ABBA/BAAB
+taspir1,Main View,D-A,2,0.1412,0.0825,0.2,incomplete ABBA/BAAB
+taspir1,Main View,D-K,4,0.0002,-0.0555,0.069,
+taspir1,Froxel fog light lists,B-A,0,,,,incomplete ABBA/BAAB
+taspir1,Froxel fog light lists,C-A,0,,,,incomplete ABBA/BAAB
+taspir1,Froxel fog light lists,D-A,0,,,,incomplete ABBA/BAAB
+taspir1,Froxel fog light lists,D-K,4,0.0,0.0,0.0,
+taspir1,Froxel fog blocks,B-A,3,-0.04,-0.04,-0.04,incomplete ABBA/BAAB
+taspir1,Froxel fog blocks,C-A,3,-0.001,-0.0015,-0.001,incomplete ABBA/BAAB
+taspir1,Froxel fog blocks,D-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,Froxel fog blocks,D-K,4,0.0,0.0,0.0,
+taspir1,Froxel fog media,B-A,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,Froxel fog media,C-A,3,-0.002,-0.002,-0.002,incomplete ABBA/BAAB
+taspir1,Froxel fog media,D-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,Froxel fog media,D-K,4,0.0,0.0,0.0,
+taspir1,Froxel fog inject,B-A,3,0.06,0.0545,0.062,incomplete ABBA/BAAB
+taspir1,Froxel fog inject,C-A,3,6.7785,6.771,6.804,incomplete ABBA/BAAB
+taspir1,Froxel fog inject,D-A,2,0.1928,0.1925,0.193,incomplete ABBA/BAAB
+taspir1,Froxel fog inject,D-K,4,0.0005,-0.005,0.003,
+taspir1,Froxel fog integrate,B-A,3,-0.001,-0.001,-0.001,incomplete ABBA/BAAB
+taspir1,Froxel fog integrate,C-A,3,-0.004,-0.004,-0.004,incomplete ABBA/BAAB
+taspir1,Froxel fog integrate,D-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,Froxel fog integrate,D-K,4,0.0,0.0,0.0,
+taspir1,Froxel fog history,B-A,0,,,,incomplete ABBA/BAAB
+taspir1,Froxel fog history,C-A,0,,,,incomplete ABBA/BAAB
+taspir1,Froxel fog history,D-A,0,,,,incomplete ABBA/BAAB
+taspir1,Froxel fog history,D-K,0,,,,incomplete ABBA/BAAB
+taspir1,Froxel fog composite,B-A,3,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,Froxel fog composite,C-A,3,-0.001,-0.001,0.0,incomplete ABBA/BAAB
+taspir1,Froxel fog composite,D-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+taspir1,Froxel fog composite,D-K,4,0.0,0.0,0.0,
+taspir1,Forward+ cluster build,B-A,3,0.0,-0.0005,0.0,incomplete ABBA/BAAB
+taspir1,Forward+ cluster build,C-A,3,-0.0025,-0.003,-0.002,incomplete ABBA/BAAB
+taspir1,Forward+ cluster build,D-A,2,0.0005,0.0,0.001,incomplete ABBA/BAAB
+taspir1,Forward+ cluster build,D-K,4,0.0,-0.001,0.001,
+taspir1,Post processing,B-A,3,0.001,0.0,0.001,incomplete ABBA/BAAB
+taspir1,Post processing,C-A,3,-0.006,-0.007,-0.005,incomplete ABBA/BAAB
+taspir1,Post processing,D-A,2,-0.0005,-0.001,0.0,incomplete ABBA/BAAB
+taspir1,Post processing,D-K,4,-0.0005,-0.001,0.0,
+kor2,CPU all,B-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+kor2,CPU all,C-A,0,,,,incomplete ABBA/BAAB
+kor2,CPU all,D-A,0,,,,incomplete ABBA/BAAB
+kor2,CPU all,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Main View,B-A,2,0.8658,0.797,0.9345,incomplete ABBA/BAAB
+kor2,Main View,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Main View,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Main View,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog light lists,B-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+kor2,Froxel fog light lists,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog light lists,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog light lists,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog blocks,B-A,2,-0.0495,-0.052,-0.047,incomplete ABBA/BAAB
+kor2,Froxel fog blocks,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog blocks,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog blocks,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog media,B-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+kor2,Froxel fog media,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog media,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog media,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog inject,B-A,2,0.8525,0.804,0.901,incomplete ABBA/BAAB
+kor2,Froxel fog inject,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog inject,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog inject,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog integrate,B-A,2,0.0005,0.0,0.001,incomplete ABBA/BAAB
+kor2,Froxel fog integrate,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog integrate,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog integrate,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog history,B-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog history,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog history,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog history,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog composite,B-A,2,0.0005,0.0,0.001,incomplete ABBA/BAAB
+kor2,Froxel fog composite,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog composite,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Froxel fog composite,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Forward+ cluster build,B-A,2,0.0,0.0,0.0,incomplete ABBA/BAAB
+kor2,Forward+ cluster build,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Forward+ cluster build,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Forward+ cluster build,D-K,0,,,,incomplete ABBA/BAAB
+kor2,Post processing,B-A,2,0.002,0.002,0.002,incomplete ABBA/BAAB
+kor2,Post processing,C-A,0,,,,incomplete ABBA/BAAB
+kor2,Post processing,D-A,0,,,,incomplete ABBA/BAAB
+kor2,Post processing,D-K,0,,,,incomplete ABBA/BAAB

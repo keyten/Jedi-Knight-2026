@@ -43,6 +43,10 @@ def prepare(root, grids, output, name, names):
     path = grids/name/"lighting/grid.sh1"
     raw = path.read_bytes()
     metadata = json.loads(raw)
+    meta = json.loads(path.with_name("grid.json").read_bytes())
+    if "rectIntegral" in metadata["settings"] or meta["generator"].startswith("offline-rect-"):
+        from .rect_integral import configure
+        configure(oracle.g,meta,metadata)
     layer = ag.cpu.load(path, oracle.identity, oracle.layout, oracle.coarse,
                         ag.cpu.sha(ag.cpu.encode(metadata["settings"])))
     if layer is None or not layer[1]:

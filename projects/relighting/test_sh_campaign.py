@@ -11,6 +11,20 @@ from .adaptive_reader import CORNERS, Reader
 
 
 class Campaign(unittest.TestCase):
+    def test_pk3_overrides_archived_effect_paths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root/"catalog.csv").write_text("effect,direct,nested\nnew,FillLight,\nchild,,new\ndust,,\n")
+            (root/"instances.csv").write_text(
+                "map,entity,effect,origin\nkor1,1,new,0 0 0\nkor1,2,dust,4 0 0\n"
+                "kor1,3,child,200 0 0\nkor2,4,new,400 0 0\n")
+            fx = sr.fx_list(root, "kor1")
+            np.testing.assert_array_equal(sr.nearest_fx(fx, np.array([[0,0,0],[200,0,0],[400,0,0]])), [1,3,-1])
+
+    def test_disabled_effect_is_not_a_static_candidate(self):
+        scene = SimpleNamespace(scene={"sources":[{"channels":{"objects":False,"direct":False}}]})
+        self.assertEqual(sr.candidates(scene, np.zeros((1,3))), [("", "", 0.)])
+
     def test_limit_is_stratified(self):
         p = np.arange(1000)
         got = cp.limit(p,10,9)

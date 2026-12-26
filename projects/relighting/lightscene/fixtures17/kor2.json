@@ -1,0 +1,143 @@
+{
+  "map": "kor2",
+  "bspSha256": "b3e222b0fecf9fdeb8b5b03d2202d6ad203bc2f9753fbcc2ac47f3a482d2de8f",
+  "sceneSha256": "62e7a51b8a54b4fbb5f865f98ac769140881ed1ea61f62cdd558c1f5fd94d6ee",
+  "fixtures": [
+    {
+      "id": "model-194-0",
+      "family": "bed_lamp.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 6,
+      "reachWorld": 102,
+      "edgeWorld": 3.999999816963995,
+      "strength": 1.2,
+      "density": 4.2e-05,
+      "spread": 0.12,
+      "modelBinding": {
+        "localCenter": [
+          38.5,
+          -0.5,
+          16.2
+        ],
+        "localRightHalf": [
+          0.0,
+          12.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.928152,
+          0.0,
+          -4.000088
+        ],
+        "path": "models/map_objects/hoth/bed_lamp.md3",
+        "entity": 194,
+        "sha256": "54566ae166b3a30a3798b17ca7a634086839fd6ef981d5655be01e8171a7dda3",
+        "shellFree": true
+      },
+      "directional": {
+        "version": 1,
+        "shape": "lens",
+        "halfWidth": 10.44,
+        "halfHeight": 6.96,
+        "spreadU": 0.19,
+        "spreadV": 0.22,
+        "startWorld": 0,
+        "fadeStart": 0.21,
+        "intensity": 0.21,
+        "halo": 0.28
+      }
+    },
+    {
+      "id": "model-214-0",
+      "family": "bed_lamp.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 6,
+      "reachWorld": 102,
+      "edgeWorld": 3.999999816963995,
+      "strength": 1.2,
+      "density": 4.2e-05,
+      "spread": 0.12,
+      "modelBinding": {
+        "localCenter": [
+          38.5,
+          -0.5,
+          16.2
+        ],
+        "localRightHalf": [
+          0.0,
+          12.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.928152,
+          0.0,
+          -4.000088
+        ],
+        "path": "models/map_objects/hoth/bed_lamp.md3",
+        "entity": 214,
+        "sha256": "54566ae166b3a30a3798b17ca7a634086839fd6ef981d5655be01e8171a7dda3",
+        "shellFree": true
+      },
+      "directional": {
+        "version": 1,
+        "shape": "lens",
+        "halfWidth": 10.44,
+        "halfHeight": 6.96,
+        "spreadU": 0.19,
+        "spreadV": 0.22,
+        "startWorld": 0,
+        "fadeStart": 0.21,
+        "intensity": 0.21,
+        "halo": 0.28
+      }
+    },
+    {
+      "id": "model-215-0",
+      "family": "bed_lamp.md3",
+      "approved": true,
+      "shape": "panel",
+      "startWorld": 6,
+      "reachWorld": 102,
+      "edgeWorld": 3.999999816963995,
+      "strength": 1.2,
+      "density": 4.2e-05,
+      "spread": 0.12,
+      "modelBinding": {
+        "localCenter": [
+          38.5,
+          -0.5,
+          16.2
+        ],
+        "localRightHalf": [
+          0.0,
+          12.0,
+          0.0
+        ],
+        "localUpHalf": [
+          6.928152,
+          0.0,
+          -4.000088
+        ],
+        "path": "models/map_objects/hoth/bed_lamp.md3",
+        "entity": 215,
+        "sha256": "54566ae166b3a30a3798b17ca7a634086839fd6ef981d5655be01e8171a7dda3",
+        "shellFree": true
+      },
+      "directional": {
+        "version": 1,
+        "shape": "lens",
+        "halfWidth": 10.44,
+        "halfHeight": 6.96,
+        "spreadU": 0.19,
+        "spreadV": 0.22,
+        "startWorld": 0,
+        "fadeStart": 0.21,
+        "intensity": 0.21,
+        "halo": 0.28
+      }
+    }
+  ],
+  "version": 2
+}

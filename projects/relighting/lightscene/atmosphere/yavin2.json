@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "map": "yavin2",
+  "bspSha256": "419ce33427fb689dacc8445bf2676ed1da3e561c0d43207968b39b3039a1913c",
+  "profiles": [
+    {
+      "id": "amber",
+      "Color": [
+        0.93,
+        0.67,
+        0.46
+      ],
+      "Noise": 0,
+      "Softness": 0.88
+    },
+    {
+      "id": "rain",
+      "Color": [
+        0.57,
+        0.73,
+        0.85
+      ],
+      "Noise": 0,
+      "Softness": 0.88
+    }
+  ],
+  "zones": [
+    {
+      "id": "gate",
+      "action": "add",
+      "profile": "amber",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -159,
+        416,
+        71
+      ],
+      "Size": [
+        113,
+        62,
+        58
+      ],
+      "Opaque": 16640
+    },
+    {
+      "id": "lower",
+      "action": "add",
+      "profile": "rain",
+      "Shape": "ellipsoid",
+      "Origin": [
+        -32,
+        259,
+        -174
+      ],
+      "Size": [
+        115,
+        121,
+        69
+      ],
+      "Opaque": 22400
+    }
+  ]
+}

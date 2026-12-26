@@ -16,6 +16,8 @@ FIELDS=("entity","model","shader","surface","surfaces","fxEntity","effect")
 def reach(light):
     # Match the reviewed CPU preview, including explicit overrides for area lights.
     g=light["geometry"]
+    if g["type"]=="point" and "range" not in light["owner"]:
+        return 650*min(3,np.sqrt(light["flux"]))
     if g["type"]=="spot":
         return 650*min(3,np.sqrt(light["flux"]))
     if "range" in light["owner"]:
@@ -63,6 +65,8 @@ def source(light):
     if shape=="spot":
         del g["coneDegrees"]
         g.update({k:phot[k] for k in ("cosOuter","cosInner","falloff","peakCandela")})
+    elif shape=="point":
+        g.update(peakCandela=phot["peakCandela"])
     elif shape in ("rect","line"):
         g.update(luminanceNits=phot["luminanceNits"])
     else:
@@ -128,6 +132,11 @@ def check(scene):
                 raise ValueError("Invalid channel: " + channel)
         chroma(l["colorY1"])
         g=l["emitter"]
+        if g["kind"]=="point":
+            if set(g)!={"kind","center","radius","peakCandela"} or len(g["center"])!=3:
+                raise ValueError("Invalid point geometry")
+            if not all(np.isfinite(float(v)) for v in [*g["center"],g["radius"],g["peakCandela"]]) or min(g["radius"],g["peakCandela"])<=0:
+                raise ValueError("Invalid point parameters")
         if g["kind"]=="tube" and np.linalg.norm(np.subtract(g["start"],g["end"]))<=.001:
             raise ValueError("Zero-length tube")
         if g["kind"] in ("spot","rect"):
