@@ -1551,6 +1551,7 @@ void RB_ForwardPlusCameraParams( int viewParm, CameraBlock *cameraBlock )
 	VectorCopy4(v->params, cameraBlock->fplusParams);
 	VectorCopy4(v->params2, cameraBlock->fplusParams2);
 	VectorCopy4(v->debug, cameraBlock->fplusDebug);
+	cameraBlock->fplusLtc[0] = r_ltcSpecCutoff->value;
 }
 
 qboolean RB_ForwardPlusViewEnabled( int viewParm )

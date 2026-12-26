@@ -57,6 +57,7 @@ layout(std140) uniform Camera
 	vec4 u_FPlusParams2;  // viewport x, viewport y, enabled, near slice distance
 	vec4 u_FPlusDebug;    // r_forwardPlusDebug, selected light, max lights per cluster, r_ltcDebug
 	vec4 u_SunShadowSnap;  // grid steps per NDC unit x/y (0 = off), translation on that grid
+	vec4 u_FPlusLtc;       // r_ltcSpecCutoff
 };
 
 #if !defined(USE_MD3_INSTANCING)
@@ -552,6 +553,7 @@ layout(std140) uniform Camera
 	vec4 u_FPlusParams2;  // viewport x, viewport y, enabled, near slice distance
 	vec4 u_FPlusDebug;    // r_forwardPlusDebug, selected light, max lights per cluster, r_ltcDebug
 	vec4 u_SunShadowSnap;  // grid steps per NDC unit x/y (0 = off), translation on that grid
+	vec4 u_FPlusLtc;       // r_ltcSpecCutoff
 };
 
 #if !defined(USE_MD3_INSTANCING)
@@ -4004,6 +4006,33 @@ vec2 LtcSaberReferenceShadow(in DLightSurface s, in FPlusLight light,
 #endif
 #endif
 
+#if defined(USE_SPECULARMAP) && !defined(USE_CLOTH_BRDF)
+// r_ltcSpecCutoff: estimate of a rectangle's highlight before the LTC integral
+// (emitter solid angle x GGX at the point of its bounding cone nearest to the
+// reflection ray). 0 below the cutoff, 1 above twice the cutoff.
+float LtcSpecularReach(in DLightSurface s, in FPlusLight light, float window,
+	float closestSq, float cutoff)
+{
+	vec3 c = light.origin - s.position;
+	float distSq = max(dot(c, c), 1.0);
+	float sinA = min((light.halfWidth + light.halfHeight) * inversesqrt(distSq), 1.0);
+	float cosA = sqrt(1.0 - sinA * sinA);
+	float cosT = dot(reflect(-s.E, s.N), c) * inversesqrt(distSq);
+	float cosD = cosT >= cosA ? 1.0 :
+		cosT * cosA + sqrt(max(1.0 - cosT * cosT, 0.0)) * sinA;
+	float alpha = max(s.perceptualRoughness * s.perceptualRoughness, 0.01);
+	float a2 = alpha * alpha;
+	float t = 0.5 * (1.0 + cosD) * (a2 - 1.0) + 1.0;
+	float D = a2 / (M_PI * t * t);
+	float solidAngle = min(4.0 * light.halfWidth * light.halfHeight / max(closestSq, 1.0), 2.0 * M_PI);
+	float grazing = 1.0 - clamp(s.NE, 0.0, 1.0);
+	vec3 F = mix(s.specular, vec3(1.0), grazing * grazing * grazing * grazing * grazing);
+	float peak = min(solidAngle * D / (4.0 * max(s.NE, 0.1)), 1.0) * window *
+		dot(light.color * F, vec3(0.2126, 0.7152, 0.0722));
+	return smoothstep(cutoff, 2.0 * cutoff, peak);
+}
+#endif
+
 vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightIndex,
 	inout LtcSurfaceCache cache)
 {
@@ -4043,6 +4072,10 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 #if !defined(USE_SPECULARMAP)
 	if ((light.flags & AREALIGHT_SPECULAR_ONLY) != 0)
 		return vec3(0.0);
+#elif !defined(USE_CLOTH_BRDF)
+	float specCutoff = 0.0; // > 0: skip highlights too faint to see
+	if ((light.flags & AREALIGHT_SPECULAR_ONLY) != 0 && int(g_MaterialModel.x + 0.5) != 1)
+		specCutoff = u_FPlusLtc.x;
 #endif
 	vec3 toReceiver = s.position - light.origin;
 	// The bounding sphere is conservative for either emitter orientation.
@@ -4080,6 +4113,15 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 	window *= window;
 	if (window <= 0.0)
 		return vec3(0.0);
+
+#if defined(USE_SPECULARMAP) && !defined(USE_CLOTH_BRDF)
+	if (specCutoff > 0.0)
+	{
+		window *= LtcSpecularReach(s, light, window, d2 * light.radius * light.radius, specCutoff);
+		if (window <= 0.0)
+			return vec3(0.0);
+	}
+#endif
 
 	// POM self shadow: towards the centre (one ray, not one per corner)
 	window *= DynamicLightReceiverVisibility(s, normalize(light.origin - s.position));

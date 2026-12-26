@@ -693,6 +693,7 @@ cvar_t  *r_ltcIntensityScale;
 cvar_t  *r_ltcSaberIntensityScale;
 cvar_t  *r_ltcSaberLuminance;
 cvar_t  *r_ltcStaticDiffuse;
+cvar_t  *r_ltcSpecCutoff;
 cvar_t  *r_ltcMaxLights;
 cvar_t  *r_ltcAutoAreaLights;
 cvar_t  *r_ltcSaberAreaLights;
@@ -3091,6 +3092,8 @@ void R_Register( void )
 		"Physical mode: artistic saber blade luminance in cd/m^2 (nits)");
 	R_CvarRange(r_ltcSaberLuminance, 0.0f, 10000000.0f, qfalse);
 	r_ltcStaticDiffuse = R_Cvar( "r_ltcStaticDiffuse", "0", CVAR_ARCHIVE, "LTC area lights: also diffuse for static_specular map lights (their diffuse is usually baked in the lightmap)" );
+	r_ltcSpecCutoff = R_Cvar( "r_ltcSpecCutoff", "0", CVAR_ARCHIVE, "LTC static_specular lights: skip highlights whose estimated radiance is below this (fades out to 2x), 0 = evaluate all" );
+	R_CvarRange( r_ltcSpecCutoff, 0, 1, qfalse );
 	r_ltcMaxLights = R_Cvar( "r_ltcMaxLights", "64", CVAR_ARCHIVE, "LTC area lights: map lights per scene, nearest first" );
 	R_CvarRange( r_ltcMaxLights, 0, MAX_RENDER_DLIGHTS, qtrue );
 	r_ltcAutoAreaLights = R_Cvar( "r_ltcAutoAreaLights", "1", CVAR_ARCHIVE, "LTC area lights from the emissive surfaces of maps without an .arealights.json (at map load, r_ltcReloadLights): 0 off, 1 confident lamp shapes, 2 also loosely fitted ones (glow / emissive / surfacelight surfaces)" );

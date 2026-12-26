@@ -869,6 +869,7 @@ extern cvar_t  *r_ltcIntensityScale;
 extern cvar_t  *r_ltcSaberIntensityScale;
 extern cvar_t  *r_ltcSaberLuminance;
 extern cvar_t  *r_ltcStaticDiffuse;
+extern cvar_t  *r_ltcSpecCutoff;
 extern cvar_t  *r_ltcMaxLights;
 extern cvar_t  *r_ltcAutoAreaLights;
 extern cvar_t  *r_ltcSaberAreaLights;
@@ -1713,6 +1714,7 @@ struct CameraBlock
 	// r_sunShadowCache 2 cascades (generic/lightall.glsl): grid steps per NDC unit x/y
 	// (0 = off), then the matrix translation already on that grid
 	vec4_t sunShadowSnap;
+	vec4_t fplusLtc;		// r_ltcSpecCutoff (lightall only)
 };
 
 struct SceneBlock
