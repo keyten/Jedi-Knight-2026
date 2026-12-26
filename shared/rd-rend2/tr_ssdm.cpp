@@ -146,7 +146,8 @@ void RB_SSDMSetupDraw(const shader_t *shader, const shaderStage_t *stage, int fo
 	const image_t *normal=stage->bundle[TB_NORMALMAP].image[0];
 	const int lightType = stage->glslShaderIndex & LIGHTDEF_LIGHTTYPE_MASK;
 	const vec4_t control={(float)r_ssdmSilhouette->integer,params[2],normal && normal->ssdmHeightOnly ? 1.0f : 0.0f,
-		s_capture && lightType == LIGHTDEF_USE_LIGHT_VERTEX ? 1.0f : 0.0f};
+		// the capture: hold recessed baked models; the colour draw: per triangle quad margin
+		s_capture ? (lightType == LIGHTDEF_USE_LIGHT_VERTEX ? 1.0f : 0.0f) : (float)r_ssdmTightBounds->integer};
 	uniforms.SetUniformVec4(UNIFORM_SSDMCONTROL,control);
 	uniforms.SetUniformVec4(UNIFORM_SSDMPARAMS,params);
 	uniforms.SetUniformVec4(UNIFORM_SSDMVIEWPORT,viewport);

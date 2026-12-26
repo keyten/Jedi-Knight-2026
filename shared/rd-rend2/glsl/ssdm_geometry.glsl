@@ -4,6 +4,23 @@ layout(triangle_strip,max_vertices=4) out;
 uniform vec4 u_SSDMParams;
 uniform vec4 u_SSDMControl;
 uniform vec4 u_SSDMViewport;
+uniform sampler2D u_NormalMap;
+uniform vec4 u_NormalScale;
+uniform float u_ParallaxBias;
+layout(std140) uniform Camera
+{
+ mat4 u_viewProjectionMatrix;
+ vec4 u_ViewInfo;
+ vec3 u_ViewOrigin;
+ vec3 u_ViewForward;
+ vec3 u_ViewLeft;
+ vec3 u_ViewUp;
+ ivec4 u_FPlusGrid;
+ vec4 u_FPlusParams;
+ vec4 u_FPlusParams2;
+ vec4 u_FPlusDebug;
+ vec4 u_SunShadowSnap;
+};
 flat out vec4 ssdm_Clip[3];
 in vec4 var_TexCoords[];
 flat out vec4 ssdm_TexCoords[3];
@@ -35,6 +52,29 @@ void Put(vec2 screen)
  for(int i=0;i<3;++i) ssdm_LeafFlutter[i]=var_LeafFlutter[i];
  EmitVertex();
 }
+// r_ssdmTightBounds: the most pixels this triangle's displacement can cover,
+// from the same height field scale as ssdm_capture.glsl
+float Reach(vec2 p[3])
+{
+ vec3 e1=var_ViewDir[0].xyz-var_ViewDir[1].xyz, e2=var_ViewDir[0].xyz-var_ViewDir[2].xyz;
+ vec2 a=var_TexCoords[1].xy-var_TexCoords[0].xy, b=var_TexCoords[2].xy-var_TexCoords[0].xy;
+ float det=a.x*b.y-a.y*b.x;
+ if(abs(det)<1e-20) return u_SSDMParams.z;
+ vec3 pu=(e1*b.y-e2*a.y)/det, pv=(e2*a.x-e1*b.x)/det;
+ vec2 size=vec2(textureSize(u_NormalMap,0));
+ float aspect=max(size.x/size.y,size.y/size.x);
+ float H=max(abs(u_ParallaxBias),abs(u_ParallaxBias-1.0))*u_NormalScale.a*
+  sqrt(length(pu)*length(pv)*aspect)*u_SSDMParams.y;
+ float most=0.0, depth=1e30;
+ for(int i=0;i<3;++i)
+ {
+  vec4 c=u_viewProjectionMatrix*vec4(normalize(var_Normal[i].xyz)*H,0.0);
+  vec2 ndc=gl_in[i].gl_Position.xy/gl_in[i].gl_Position.w;
+  most=max(most,length((c.xy-ndc*c.w)*0.5*u_SSDMViewport.zw));
+  depth=min(depth,gl_in[i].gl_Position.w-abs(c.w));
+ }
+ return depth>0.0 ? min(most/depth,u_SSDMParams.z) : u_SSDMParams.z;
+}
 void main()
 {
  vec2 p[3];
@@ -61,7 +101,7 @@ void main()
   }
   EndPrimitive(); return;
  }
- float radius=u_SSDMParams.z+1.0;
+ float radius=u_SSDMControl.w>0.5 ? Reach(p)+2.0 : u_SSDMParams.z+1.0;
  vec2 lo=max(min(min(p[0],p[1]),p[2])-radius,u_SSDMViewport.xy);
  vec2 hi=min(max(max(p[0],p[1]),p[2])+radius,u_SSDMViewport.xy+u_SSDMViewport.zw);
  // Match the original primitive winding, so ordinary face culling remains valid.

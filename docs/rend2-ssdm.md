@@ -87,6 +87,10 @@ Sampling and draw attachments are separated. Downsampling restricts accessible m
 the first seed mip never samples itself. Inverse passes alternate textures; the depth write
 reads a hit texture with that colour attachment detached. Colour masks and view scissors are restored.
 
+`r_ssdmTightBounds` (default 1): step 6 extends each triangle by the distance its own height field can
+move a pixel on screen (plus 2 px), at most `r_ssdmMaxDisplacement`. 0 extends every triangle by the full
+maximum, which costs much more fill (yavin1b fall, RTX 2060, 1280x720: about 8 ms).
+
 ## Existing height maps
 
 Priority is unchanged: explicit `heightMap` > `normalHeightMap` / automatically found `_nh` alpha.
