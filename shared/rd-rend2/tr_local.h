@@ -371,6 +371,7 @@ extern cvar_t	*r_volumetricLavaAnisotropy;
 extern cvar_t	*r_waterSurface;
 extern cvar_t *r_waterfall, *r_waterfallQuality, *r_waterfallGeometry;
 extern cvar_t *r_waterfallRefraction, *r_waterfallWhitewater, *r_waterfallDebug;
+extern cvar_t *r_waterfallSSR;
 extern cvar_t *r_waterfallEnvironmentReflection;
 extern cvar_t *r_waterfallSmallStrength, *r_waterfallMediumStrength, *r_waterfallHeavyStrength;
 extern cvar_t *r_waterfallMist, *r_waterfallMistDensity, *r_waterfallMistRadius;
@@ -8126,6 +8127,7 @@ struct RenderState
 	// the left of the r_waterSurfaceDebug split
 	bool surfaceSprite;
 	bool waterSurface;
+	bool waterNoReflection; // left out of the water SSR prepass (r_waterfallSSR 0)
 	bool waterLegacyClip;
 	byte phongCompareSide; // 0 whole view, 1 original left, 2 tessellated right
 };

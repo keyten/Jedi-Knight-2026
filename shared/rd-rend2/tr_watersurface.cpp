@@ -7324,7 +7324,7 @@ void RB_WaterSurfaceSetupDraw( const shaderCommands_t *input, UniformDataWriter&
 		water[WATER_U_SURFACE][1] = MAX(water[WATER_U_SURFACE][1], 0.34f);
 		water[WATER_U_SURFACE][3] = Com_Clamp(0.0f, 4.0f, r_waterfallRefraction->value);
 		water[WATER_U_OPTICS][0] *= 0.28f;
-		water[WATER_U_OPTICS][1] *= 0.35f * water[WATER_U_WATERFALL + 5][2];
+		water[WATER_U_OPTICS][1] *= r_waterfallSSR->integer ? 0.35f * water[WATER_U_WATERFALL + 5][2] : 0.0f;
 	}
 	// The analytic spectrum is shared by the vertex displacement and fragment
 	// normal.  Direction, amplitude and wave number are constant for this body

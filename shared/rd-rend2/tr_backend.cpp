@@ -1628,7 +1628,7 @@ static void RB_DrawItems(
 		if (drawItem.md3InstanceEntity && drawItem.draw.numInstances == 0) continue;
 		const bool waterProgram = (uintptr_t)drawItem.program >= (uintptr_t)tr.waterSurfaceShader &&
 			(uintptr_t)drawItem.program < (uintptr_t)(tr.waterSurfaceShader + WATERDEF_COUNT);
-		if (waterReflection && !waterProgram)
+		if (waterReflection && (!waterProgram || drawItem.renderState.waterNoReflection))
 			continue;
 		if (drawItem.renderState.surfaceSprite != timedSprites)
 		{
@@ -1902,7 +1902,10 @@ void RB_AddDrawItem( Pass *pass, uint32_t sortKey, const DrawItem& drawItem )
 		RB_Md3InstanceTag(added);
 		// modern water surface: its slot of the main pass / the split view clip
 		if ( backEnd.waterItemTag )
+		{
 			added.renderState.waterSurface = true;
+			added.renderState.waterNoReflection = (tess.waterKey & WATERKEY_WATERFALL) && !r_waterfallSSR->integer;
+		}
 		if ( backEnd.waterLegacyClipTag )
 			added.renderState.waterLegacyClip = true;
 	}
