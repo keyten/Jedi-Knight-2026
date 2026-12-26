@@ -277,6 +277,7 @@ cvar_t	*r_waterSurfaceReflection;
 cvar_t	*r_waterSurfaceSSR;
 cvar_t	*r_waterSSRWaveReprojection;
 cvar_t	*r_waterSSROptimize;
+cvar_t	*r_waterHitReadback;
 cvar_t	*r_waterMotionDebug;
 cvar_t	*r_waterSurfaceAbsorption;
 cvar_t	*r_waterBodyOptics;
@@ -3698,6 +3699,8 @@ void R_Register( void )
 	r_waterSSRWaveReprojection = R_Cvar("r_waterSSRWaveReprojection", "0", CVAR_ARCHIVE | CVAR_LATCH,
 		"Use exact previous-rendered water geometry for temporal SSR reprojection");
 	R_CvarRange(r_waterSSRWaveReprojection, 0, 1, qtrue);
+	r_waterHitReadback = R_Cvar("r_waterHitReadback", "1", CVAR_ARCHIVE,
+		"Water depth contacts: read the hits from a CPU-side copy (0 = read the GPU buffer directly, which can stall)");
 	r_waterSSROptimize = R_Cvar("r_waterSSROptimize", "7", CVAR_ARCHIVE,
 		"r_waterSurface SSR prepass savings, bits: 1 = the prepass tessellates for its own (reduced) resolution, 2 = it drops occluded water before the wave shading, 4 = it runs a prepass-only program without the shading code; 0 = the 10-19 prepass (A/B)");
 	R_CvarRange(r_waterSSROptimize, 0, 7, qtrue);

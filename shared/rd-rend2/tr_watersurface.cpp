@@ -674,6 +674,11 @@ static struct
 	unsigned intersectionHitGeneration[WATER_INTERSECTION_HIT_RING];
 	unsigned intersectionGeneration;
 	int intersectionHitNext;
+	// r_waterHitReadback: the hits copied into CPU-side memory, so reading them
+	// does not wait for the GPU queue
+	GLuint intersectionReadBuffers[WATER_INTERSECTION_HIT_RING];
+	const uint32_t *intersectionReadMap[WATER_INTERSECTION_HIT_RING]; // persistent map, or NULL
+	bool intersectionReadCopied[WATER_INTERSECTION_HIT_RING];
 	int intersectionDispatches;
 	int intersectionWakes;
 	bool intersectionVerifyPending;
@@ -7748,6 +7753,10 @@ static void RB_WaterIntersectionReleaseHits(void)
 	if (s_water.intersectionHitBuffers[0])
 		qglDeleteBuffers(WATER_INTERSECTION_HIT_RING, s_water.intersectionHitBuffers);
 	Com_Memset(s_water.intersectionHitBuffers, 0, sizeof(s_water.intersectionHitBuffers));
+	if (s_water.intersectionReadBuffers[0])
+		qglDeleteBuffers(WATER_INTERSECTION_HIT_RING, s_water.intersectionReadBuffers); // unmaps
+	Com_Memset(s_water.intersectionReadBuffers, 0, sizeof(s_water.intersectionReadBuffers));
+	Com_Memset(s_water.intersectionReadMap, 0, sizeof(s_water.intersectionReadMap));
 	s_water.intersectionHitNext = 0;
 }
 
@@ -7766,9 +7775,16 @@ static void RB_WaterIntersectionPollHits(void)
 		if (s_water.intersectionHitGeneration[i] != s_water.intersectionGeneration)
 			continue;
 		uint32_t hits[WATER_INTERSECTION_MAX_SLOTS];
-		qglBindBuffer(GL_SHADER_STORAGE_BUFFER, s_water.intersectionHitBuffers[i]);
-		qglGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, sizeof(hits), hits);
-		qglBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
+		const bool copied = s_water.intersectionReadCopied[i];
+		if (copied && s_water.intersectionReadMap[i])
+			memcpy(hits, s_water.intersectionReadMap[i], sizeof(hits));
+		else
+		{
+			const GLenum target = copied ? GL_COPY_READ_BUFFER : GL_SHADER_STORAGE_BUFFER;
+			qglBindBuffer(target, copied ? s_water.intersectionReadBuffers[i] : s_water.intersectionHitBuffers[i]);
+			qglGetBufferSubData(target, 0, sizeof(hits), hits);
+			qglBindBuffer(target, 0);
+		}
 		for (waterBody_t& body : s_water.bodies)
 		{
 			waterInteractionState_t& sim = body.interaction;
@@ -7808,6 +7824,21 @@ static void RB_WaterIntersectionCompute(void)
 			qglBufferData(GL_SHADER_STORAGE_BUFFER, WATER_INTERSECTION_MAX_SLOTS * sizeof(uint32_t),
 				NULL, GL_DYNAMIC_READ);
 		}
+		qglGenBuffers(WATER_INTERSECTION_HIT_RING, s_water.intersectionReadBuffers);
+		for (int i = 0; i < WATER_INTERSECTION_HIT_RING; ++i)
+		{
+			const GLsizeiptr size = WATER_INTERSECTION_MAX_SLOTS * sizeof(uint32_t);
+			qglBindBuffer(GL_COPY_WRITE_BUFFER, s_water.intersectionReadBuffers[i]);
+			if (glRefConfig.immutableBuffers)
+			{
+				const GLbitfield flags = GL_MAP_READ_BIT | GL_MAP_PERSISTENT_BIT | GL_MAP_COHERENT_BIT;
+				qglBufferStorage(GL_COPY_WRITE_BUFFER, size, NULL, flags | GL_CLIENT_STORAGE_BIT);
+				s_water.intersectionReadMap[i] = (const uint32_t *)qglMapBufferRange(GL_COPY_WRITE_BUFFER, 0, size, flags);
+			}
+			else
+				qglBufferData(GL_COPY_WRITE_BUFFER, size, NULL, GL_STREAM_READ);
+		}
+		qglBindBuffer(GL_COPY_WRITE_BUFFER, 0);
 	}
 	// an entry the GPU has not finished after the whole ring is dropped, never waited for
 	const int entry = s_water.intersectionHitNext;
@@ -7870,6 +7901,16 @@ static void RB_WaterIntersectionCompute(void)
 		return;
 	// sampled by the next step / foam update, read back by RB_WaterIntersectionPollHits
 	qglMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
+	s_water.intersectionReadCopied[entry] = r_waterHitReadback->integer != 0;
+	if (s_water.intersectionReadCopied[entry])
+	{
+		qglBindBuffer(GL_COPY_READ_BUFFER, s_water.intersectionHitBuffers[entry]);
+		qglBindBuffer(GL_COPY_WRITE_BUFFER, s_water.intersectionReadBuffers[entry]);
+		qglCopyBufferSubData(GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0,
+			WATER_INTERSECTION_MAX_SLOTS * sizeof(uint32_t));
+		qglBindBuffer(GL_COPY_READ_BUFFER, 0);
+		qglBindBuffer(GL_COPY_WRITE_BUFFER, 0);
+	}
 	s_water.intersectionHitSync[entry] = qglFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
 	s_water.intersectionHitGeneration[entry] = s_water.intersectionGeneration;
 	s_water.intersectionHitNext = (entry + 1) % WATER_INTERSECTION_HIT_RING;
