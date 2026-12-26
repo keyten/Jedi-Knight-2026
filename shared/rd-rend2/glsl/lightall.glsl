@@ -4264,6 +4264,13 @@ vec3 EvaluateAreaLight(in DLightSurface s, in FPlusLight light, in int lightInde
 	{
 		float specFF = LtcQuadFormFactorSpec(cache.Minv, q0, q1, q2, q3, twoSided);
 		specularOut = radiance * specFF * cache.fresnel;
+		#if defined(MODEL_SPECULAR_FIT) && defined(USE_CUBEMAP)
+		// The prefiltered cubemap was rendered with the static lamps in it. A
+		// rough lobe gets them from there, here they would count twice and
+		// without shadows. Smooth surfaces keep the sharp lamp shape.
+		if ((light.flags & AREALIGHT_DYNAMIC) == 0 && u_EnableTextures.w > 0.0)
+			specularOut *= 1.0 - smoothstep(0.35, 0.6, s.perceptualRoughness);
+		#endif
 	}
 	#else
 	// cloth (Charlie) lobe: wide, a representative point is enough
@@ -6619,6 +6626,19 @@ void main()
 		specular.rgb, roughness, g_PBRMaterial.z, standardEnergyPartition);
 	vec3 indirectDiffuse = diffuse.rgb * viewDiffuseTransmission;
 	vec3 transportDiffuse = diffuse.rgb * averageDiffuseTransmission;
+    #endif
+    #if defined(MODEL_SPECULAR_FIT)
+	// r_modelSpecularFit: stock model textures are painted with their folds and
+	// shadows and decode to 1-2% albedo, less than the 4% every dielectric
+	// reflects: rough cloth turns into its own grey gloss, and skin (0.17 here,
+	// 0.35 and more in reality) looks wrapped in film. Treat the darkness
+	// as painted occlusion of the lobe. Metals (F0 above dielectrics) keep it.
+	{
+		float dielectric = 1.0 - smoothstep(0.08, 0.2, max(specular.r, max(specular.g, specular.b)));
+		float paint = clamp(dot(materialDiffuse, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.1, 1.0);
+		float rough = smoothstep(0.35, 0.6, roughness);
+		energyCompensation *= mix(1.0, paint, dielectric * rough);
+	}
     #endif
   #endif
 	#if !defined(USE_SPECULARMAP) || defined(USE_CLOTH_BRDF)

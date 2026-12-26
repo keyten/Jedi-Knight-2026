@@ -4920,6 +4920,8 @@ static int GLSL_LoadGPUProgramLightAll(
 				{
 					Q_strcat(name, sizeof(name), "_GRID");
 					Q_strcat(extradefines, sizeof(extradefines), "#define USE_LIGHT_VECTOR\n");
+					if (r_modelSpecularFit->integer)
+						Q_strcat(extradefines, sizeof(extradefines), "#define MODEL_SPECULAR_FIT\n");
 					if (r_ltcSaberGrid->value > 0.0f && r_ltcAreaLights->integer)
 						Q_strcat(extradefines, sizeof(extradefines), "#define USE_SABER_GRID\n");
 					if (r_emitterLightProbes->integer || r_characterLighting->integer)
