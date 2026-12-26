@@ -180,6 +180,7 @@ lookups through the clear gaps. High subdivides the mesh more finely.
 | `r_waterfallQuality 0..2` | profile/render quality |
 | `r_waterfallGeometry 0/1` | render-only subdivision; latched |
 | `r_waterfallRefraction 0..4` | sheet refraction scale |
+| `r_waterfallSSR 0..1` | screen-space reflections on the falling sheet (default 0: cubemap only; 1: the previous look) |
 | `r_waterfallEnvironmentReflection 0/1` | use local waterfall cubemaps, default `0` |
 | `r_waterfallWhitewater 0..4` | aeration/whitewater scale |
 | `r_waterfallSmallStrength 0..4` | small-profile breakup, whitewater and spray strength |

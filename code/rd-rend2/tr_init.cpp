@@ -227,6 +227,7 @@ cvar_t	*r_volumetricLavaAnisotropy;
 cvar_t	*r_waterSurface;
 cvar_t *r_waterfall, *r_waterfallQuality, *r_waterfallGeometry;
 cvar_t *r_waterfallRefraction, *r_waterfallWhitewater, *r_waterfallDebug;
+cvar_t *r_waterfallSSR;
 cvar_t *r_waterfallEnvironmentReflection;
 cvar_t *r_waterfallSmallStrength, *r_waterfallMediumStrength, *r_waterfallHeavyStrength;
 cvar_t *r_waterfallMist, *r_waterfallMistDensity, *r_waterfallMistRadius;
@@ -3455,6 +3456,7 @@ void R_Register( void )
 	r_waterfall = R_Cvar("r_waterfall", "0", CVAR_ARCHIVE | CVAR_LATCH, "Dedicated modern waterfall sheets selected by env.json Waterfalls metadata or the audited stock mapping; 0 restores exact legacy stages; vid_restart");
 	r_waterfallQuality = R_Cvar("r_waterfallQuality", "1", CVAR_ARCHIVE, "Waterfall coherent breakup quality: 0 low, 1 medium, 2 high");
 	r_waterfallGeometry = R_Cvar("r_waterfallGeometry", "1", CVAR_ARCHIVE | CVAR_LATCH, "Render-only waterfall subdivision; BSP collision is unchanged; vid_restart");
+	r_waterfallSSR = R_Cvar("r_waterfallSSR", "0", CVAR_ARCHIVE, "Screen-space reflections on the falling sheet of modern waterfalls (0 = cubemap only, cheaper)");
 	r_waterfallRefraction = R_Cvar("r_waterfallRefraction", "1", CVAR_ARCHIVE, "Waterfall thin-sheet refraction strength");
 	r_waterfallEnvironmentReflection = R_Cvar("r_waterfallEnvironmentReflection", "0", CVAR_ARCHIVE, "Local reflections on modern waterfalls; requires r_cubeMapping 1, enable before loading the map to capture probes");
 	r_waterfallWhitewater = R_Cvar("r_waterfallWhitewater", "1", CVAR_ARCHIVE, "Waterfall aeration and lit whitewater scale");
