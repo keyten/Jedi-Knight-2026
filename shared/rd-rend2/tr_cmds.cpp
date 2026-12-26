@@ -330,13 +330,15 @@ qhandle_t R_BeginTimedBlockCmd( const char *name )
 	if (!tr.registered) {
 		return (qhandle_t)-1;
 	}
-	cmd = (beginTimedBlockCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
-	if ( !cmd )
+
+	// before the command is reserved: the backend can not skip an unwritten one
+	if ( tr.numTimedBlocks >= (MAX_GPU_TIMERS / 2) )
 	{
 		return (qhandle_t)-1;
 	}
 
-	if ( tr.numTimedBlocks >= (MAX_GPU_TIMERS / 2) )
+	cmd = (beginTimedBlockCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	if ( !cmd )
 	{
 		return (qhandle_t)-1;
 	}
@@ -355,13 +357,14 @@ void R_EndTimedBlockCmd( qhandle_t timerHandle )
 	if (!tr.registered) {
 		return;
 	}
-	cmd = (endTimedBlockCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
-	if ( !cmd )
+
+	if ( timerHandle == -1 )
 	{
 		return;
 	}
 
-	if ( cmd->timerHandle == -1 )
+	cmd = (endTimedBlockCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	if ( !cmd )
 	{
 		return;
 	}
@@ -677,6 +680,11 @@ void RE_BeginFrame( stereoFrame_t stereoFrame ) {
 
 	tr.frameCount++;
 	tr.frameSceneNum = 0;
+
+	// The emitter sources of the last scene are in the frame memory. A view that
+	// does not gather its own (shader warmup, weather depth) must not find them.
+	tr.refdef.emitterScene = nullptr;
+	tr.refdef.emitterBonesPrepared = qfalse;
 
 	tr.fogsUboOffset = -1;
 	tr.lightsUboOffset = -1;
