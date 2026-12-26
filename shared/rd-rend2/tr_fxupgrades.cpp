@@ -409,6 +409,8 @@ void R_FxUpgradesRegister(void)
 	r_fxLightsMax = R_Cvar("r_fxLightsMax", "16", CVAR_ARCHIVE,
 		"Maximum authored EFX fill lights per scene");
 	R_CvarRange(r_fxLightsMax, 0, FX_MAX_FILL_LIGHTS, qtrue);
+	R_CvarInt("r_shadowPointCull", "1", CVAR_ARCHIVE, 0, 1,
+		"Do not draw the shadow cubes of point lights that reach nothing in view");
 	r_fxFillLightFastSelect = R_CvarInt("r_fxFillLightFastSelect", "0", CVAR_CHEAT, 0, 1,
 		"Rank FillLights once and sort only the selected budget");
 	r_fxFillLightSelectStats = R_CvarInt("r_fxFillLightSelectStats", "0", CVAR_CHEAT, 0, 1,

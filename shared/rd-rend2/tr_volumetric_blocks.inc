@@ -100,6 +100,10 @@ static void R_FogBlocksMarkSprites( const viewParms_t *view, const trRefdef_t *r
 	s_blocks.seeThrough = false;
 
 	const cvar_t *motionBlur = R_CvarFind("r_fxMotionBlur");
+	const cvar_t *motionBlurMax = R_CvarFind("r_fxMotionBlurMax");
+	// of a pixel at distance 1
+	const float pixelSize = 2.0f * Q_max(tanf(DEG2RAD(view->fovX * 0.5f)) / Q_max(view->viewportWidth, 1),
+		tanf(DEG2RAD(view->fovY * 0.5f)) / Q_max(view->viewportHeight, 1));
 	for ( int i = 0; i < refdef->num_entities; i++ )
 	{
 		const trRefEntity_t& entity = refdef->entities[i];
@@ -113,9 +117,8 @@ static void R_FogBlocksMarkSprites( const viewParms_t *view, const trRefdef_t *r
 		for ( const shaderStage_t *stage : shader->stages )
 			if ( stage && stage->active && (stage->stateBits & GLS_DEPTHTEST_DISABLE) )
 				s_blocks.seeThrough = true;
-		// deformed or stretched along their motion: no bounds from origin and radius
-		if ( shader->numDeforms > 0 ||
-			((entity.e.renderfx & RF_FX_PREVPOS) && motionBlur && motionBlur->integer) )
+		// deformed: no bounds from origin and radius
+		if ( shader->numDeforms > 0 )
 		{
 			s_blocks.spritesAnywhere = true;
 			continue;
@@ -124,6 +127,11 @@ static void R_FogBlocksMarkSprites( const viewParms_t *view, const trRefdef_t *r
 		dlight_t bounds = {};
 		VectorCopy(entity.e.origin, bounds.origin);
 		bounds.radius = fabsf(entity.e.radius) * 1.4143f + 1.0f;	// corners of the quad
+		// The streak of RB_FxMotionBlurSprite starts one radius before the origin and ends at most
+		// r_fxMotionBlurMax pixels plus one radius behind it.
+		if ( entity.e.reType == RT_SPRITE && (entity.e.renderfx & RF_FX_PREVPOS) &&
+			motionBlur && motionBlur->integer && motionBlurMax )
+			bounds.radius += motionBlurMax->value * pixelSize * Distance(entity.e.origin, view->ori.origin);
 		froxelLightRange_t range = {};
 		if ( !R_VolumetricLightRange(view, froxelProjection, &bounds, qfalse, 1, s_vf.width, s_vf.height, &range) )
 			continue;

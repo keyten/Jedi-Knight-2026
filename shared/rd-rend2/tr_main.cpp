@@ -4812,6 +4812,29 @@ static void R_GatherSunShadowCharacters(trRefdef_t *refdef)
 	}
 }
 
+// r_shadowPointCull: a point light whose sphere no colour view of the scene can
+// see lights no pixel, its cube is not needed. The margin covers the subpixel jitter.
+static bool R_PointShadowLightSeen(const dlight_t *light, const viewParms_t *const *views, int numViews)
+{
+	const float reach = light->radius * 1.02f + 8.0f;
+	for (int v = 0; v < numViews; ++v)
+	{
+		bool inside = views[v] != nullptr;
+		for (int p = 0; inside && p < 4; ++p)
+		{
+			const cplane_t& plane = views[v]->frustum[p];
+			inside = DotProduct(light->origin, plane.normal) - plane.dist > -reach;
+		}
+		// The sky room is far from the lights of the map, but its camera looks their way.
+		for (int axis = 0; inside && views[v]->viewParmType == VPT_SKYPORTAL && axis < 3; ++axis)
+			inside = light->origin[axis] + reach > views[v]->visBounds[0][axis] &&
+				light->origin[axis] - reach < views[v]->visBounds[1][axis];
+		if (inside)
+			return true;
+	}
+	return false;
+}
+
 void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 {
 	refdef->numSunShadowCharacters = 0;
@@ -4878,6 +4901,10 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 		tr.viewParms = mainView;
 		R_MarkLeaves();
 	}
+
+	const viewParms_t *colorViews[] = { &mainView, skyView, hasPortal ? &portalView : nullptr };
+	const cvar_t *pointCull = R_CvarFind("r_shadowPointCull");
+	const bool cullPointShadows = pointCull && pointCull->integer;
 
 	refdef->localFogOwner = false;
 	if (!(refdef->rdflags & RDF_NOWORLDMODEL) && r_dynamiclight->integer && r_vertexLight->integer != 1)
@@ -4946,6 +4973,11 @@ void R_GatherFrameViews(trRefdef_t *refdef, const refdef_t *fd, int warmupFlags)
 				dlight_t *shadowLight = &refdef->dlights[lightNum];
 				// spot lights (tr_spotlight.cpp): SPOTLIGHT_NOSHADOW / r_spotLightShadows 0
 				if (objectOnly ? !tr.shadowCubeFbo[i * 6] : !R_DlightCastsShadow(shadowLight))
+					continue;
+				// The slot stays assigned: the light is drawn on the frame it comes into view.
+				if (cullPointShadows && !objectOnly && !shadowLight->spot &&
+					shadowLight->areaType == DLIGHT_POINT &&
+					!R_PointShadowLightSeen(shadowLight, colorViews, ARRAY_LEN(colorViews)))
 					continue;
 
 				Com_Memset(&shadowParms, 0, sizeof(shadowParms));

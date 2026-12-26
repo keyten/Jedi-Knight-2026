@@ -117,6 +117,8 @@ Legacy mode still renders a cube for every light, up to 32. Forward+ separates r
   frame, so moving sabers and bolts keep the ordinary single pass and never pay for a copy.
   `r_shadowStaticCache 2` renders every cached slot of one frame both ways, reads the depth back and prints the
   differing texels, then returns to 1. `r_shadowStats 1` prints static builds/reuses per frame.
+- `r_shadowPointCull 1` (default) does not draw the cube of a point light whose sphere is outside the main, portal and
+  sky portal views. The light keeps its slot, so the shadow is there on the frame the light comes into view.
 - Every point/spot slot that is drawn first gets `RC_POINT_SHADOW_SLOT` (clear, save or restore of all its layers).
   Before it, a cube face without any caster got no draw command at all and kept the depth of whatever light used the
   slot before (phantom shadows on open faces, e.g. towards the sky).

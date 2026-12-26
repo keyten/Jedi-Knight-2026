@@ -123,6 +123,7 @@ The scene-walk and layered-submission optimizations below are enabled by default
 
 - `r_shadowCache 0` — 1: reuse a light's shadow while nothing in it changes; 2 compares one frame with a full redraw.
 - `r_shadowStaticCache 0` — 1: keep the static world part and redraw only moving objects over it. Needs OpenGL 4.3 or `ARB_copy_image`.
+- `r_shadowPointCull 1` — 1: skip the shadows of point lights that reach nothing in view.
 - `r_shadowSinglePass 1` — 1: walk the scene once per light instead of once per cube face.
 - `r_shadowLayered 1` — 1: share submission and a layered target across cube faces where supported. The geometry is still drawn once per covered face.
 
