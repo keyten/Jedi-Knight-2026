@@ -412,6 +412,7 @@ extern cvar_t *r_waterWaveQuality, *r_waterWaveMicro, *r_waterWaveShallow, *r_wa
 extern cvar_t *r_waterWaveTime;
 extern cvar_t *r_waterSSRWaveReprojection, *r_waterMotionDebug;
 extern cvar_t *r_waterSSROptimize;
+extern cvar_t *r_waterHitReadback;
 extern cvar_t *r_waterlineHysteresis, *r_waterlineDebug;
 extern cvar_t	*r_waterSurfaceRefraction;
 extern cvar_t	*r_waterSurfaceDepthReject;
