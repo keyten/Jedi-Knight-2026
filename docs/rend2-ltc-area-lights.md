@@ -39,7 +39,7 @@ coarse SH shadow approximation.
 | `r_ltcSaberIntensityScale` | 1 | strict-legacy radiance multiplier for LTC saber lines |
 | `r_ltcSaberLuminance` | 40000 | physical-mode artistic blade luminance in cd/m2 (nits) |
 | `r_ltcStaticDiffuse` | 0 | also add diffuse for `static_specular` lights (their diffuse is normally baked) |
-| `r_ltcSpecCutoff` | 0 | `static_specular` lights: skip a highlight whose estimated radiance (scene linear units) is below this, fading out to 2x, before the LTC integral and its shadows. 0 = evaluate all. 0.002 measured on vjun3: about 1 ms cheaper without static shadows, more with them, highlights slightly dimmer |
+| `r_ltcSpecCutoff` | 0.002 | `static_specular` lights: skip a highlight whose estimated radiance (scene linear units) is below this, fading out to 2x, before the LTC integral and its shadows. 0 = evaluate all. 0.002: vjun3 3-3.7 ms, vjun1 0.9 ms cheaper with static shadows, about 1 ms without; some highlights slightly dimmer |
 | `r_ltcMaxLights` | 64 | map lights per scene, ranked by emitted power and distance to the emitting shape (dynamic lights have the shared scene capacity) |
 | `r_ltcCull` | 1 | apply distance and frustum culling before selecting map lights and assigning shadow slots |
 | `r_ltcMaxDistance` | 0 | optional distance limit from each camera to the light's influence, in world units. 0 uses the view's range |
