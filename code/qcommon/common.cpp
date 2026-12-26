@@ -193,12 +193,18 @@ void QDECL Com_Printf( const char *fmt, ... ) {
 		// logfile
 		if ( com_logfile && com_logfile->integer && !writingQconsole ) {
 			if ( !logfile && FS_Initialized() ) {
+				// FS_FOpenFileWrite reports failures through Com_Printf.
+				writingQconsole = true;
 				logfile = FS_FOpenFileWrite( "qconsole.log" );
-				if ( logfile && com_logfile->integer > 1 ) {
+				if ( !logfile ) {
+					Cvar_SetValue("logfile", 0);
+					Sys_Print("Disabled qconsole.log, it could not be opened.\n");
+				} else if ( com_logfile->integer > 1 ) {
 					// force it to not buffer so we get valid
 					// data even if we are crashing
 					FS_ForceFlush(logfile);
 				}
+				writingQconsole = false;
 			}
 			if ( logfile ) {
 				// FS_Write reports failures through Com_Printf.
