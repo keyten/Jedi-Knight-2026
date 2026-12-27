@@ -15,6 +15,7 @@
 extern cvar_t *r_lightSceneGridRecovery, *r_lightSceneGridRayCache, *r_lightSceneGridSearchCache, *r_lightSceneGridRecoveryAudit, *r_lightSceneGridVisibilityFirst;
 
 extern cvar_t *r_lightSceneGridEmptyStyles;
+extern cvar_t *r_lightSceneGridLiveStyles;
 
 namespace SceneGrid {
 #include "tr_lightscene_style.inc"
@@ -618,6 +619,36 @@ struct SampleTrace {
 	bool recovery = false, boundary = false, liveStyle = false;
 };
 
+// Use the original BSP trilinear weights for animated channels only.
+// The base SH can come from an entirely different (refined) stencil.
+template<class Record>
+static void addStyle(const Record &node, float weight, float (&layer)[9][3])
+{
+	const int lat = node.latLong[1]*(FUNCTABLE_SIZE/256);
+	const int lng = node.latLong[0]*(FUNCTABLE_SIZE/256);
+	const float x = tr.sinTable[(lat+FUNCTABLE_SIZE/4)&FUNCTABLE_MASK]*tr.sinTable[lng];
+	const float y = tr.sinTable[lat]*tr.sinTable[lng];
+	const float z = tr.sinTable[(lng+FUNCTABLE_SIZE/4)&FUNCTABLE_MASK];
+	// Positive Cartesian basis times the clamped-cosine band integrals.
+	const float lobe[] = {.88622693f, 1.0233267f*x, 1.0233267f*y, 1.0233267f*z,
+		.85808553f*x*y, .85808553f*y*z, .24770796f*(3*z*z-1),
+		.85808553f*x*z, .42904276f*(x*x-y*y)};
+	const auto decode = [](float v) {
+		return v <= .04045f ? v/12.92f : powf((v+.055f)/1.055f, 2.4f);
+	};
+	for (unsigned slot=0; slot<sizeof(node.styles); ++slot) {
+		const unsigned style = node.styles[slot];
+		if (style == LS_LSNONE) break;
+		if (!style || style >= MAX_LIGHT_STYLES) continue;
+		for (int c=0; c<3; ++c) {
+			const float mod = styleColors[style][c]/(255.f*255.f);
+			layer[0][c] += weight*3.5449077f*decode(node.ambientLight[slot][c]*mod);
+			const float direct = weight*decode(node.directLight[slot][c]*mod);
+			for (int k=0; k<9; ++k) layer[k][c] += direct*lobe[k];
+		}
+	}
+}
+
 bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool split,
 	SparseObjectSample *pair, SampleTrace &result, bool includeLiveFx = false, float *receiverUs = nullptr)
 {
@@ -675,6 +706,8 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	ReceiverRect::Stencil stencil;
 	const bool reconstruct = !g.receiverLights.empty();
 	bool emptyStyles = false;
+	float animated[9][3]{};
+	bool hasAnimated = false;
 	for (int mask = 0; mask < 8; ++mask)
 	{
 		vec3_t end;
@@ -695,7 +728,12 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 		if (style[0] || style[1] != LS_LSNONE || style[2] != LS_LSNONE || style[3] != LS_LSNONE)
 		{
 			const auto channels = classifyStyleChannels(legacyNode);
-			if (channels != StyleChannels::Empty || (!authoritative && !r_lightSceneGridEmptyStyles->integer))
+			if (channels == StyleChannels::Live && r_lightSceneGridLiveStyles->integer)
+			{
+				hasAnimated = true;
+				addStyle(legacyNode, weight, animated);
+			}
+			else if (channels != StyleChannels::Empty || (!authoritative && !r_lightSceneGridEmptyStyles->integer))
 			{
 				++g.styles;
 				result.liveStyle = channels == StyleChannels::Live;
@@ -704,7 +742,7 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 				return stop(channels == StyleChannels::Live ? "live-style" :
 					channels == StyleChannels::Invalid ? "invalid-style" : "empty-style-disabled");
 			}
-			emptyStyles = true;
+			else emptyStyles = true;
 		}
 		if ((guarded || audit) && probes && w.entityGridEnergy)
 		{
@@ -836,6 +874,15 @@ bool sample(EntityBlock &block, const trRefEntity_t &ent, uintptr_t key, bool sp
 	}
 	result.support = total;
 	const float sceneScale = r_pbrPhysical->integer ? R_PBRPhysicalToScene() : .0001f;
+	if (hasAnimated && total >= result.minSupport) {
+		// Leave OD02's selected emitter and OD03 sparse spots unchanged.
+		// Apply after refinement and the receiver cache so styles update each frame.
+		for (int k=0; k<9; ++k) {
+			VectorMA(sum[k],total/sceneScale,animated[k],sum[k]);
+			if (split) VectorMA(residual[k],total/sceneScale,animated[k],residual[k]);
+		}
+		if (log) ri.Printf(PRINT_ALL, "GridAnimated dc=%.9g\n", .282094792f*DotProduct(animated[0],y709));
+	}
 	result.dc = total >= result.minSupport ? .282094792f * (sceneScale/total) * DotProduct(sum[0], y709) : -1.f;
 	if (log) ri.Printf(PRINT_ALL, "GridSum %.9g %.9g\n", total,
 		total > 0 ? .282094792 * sceneScale*DotProduct(sum[0], y709)/total : 0.);
