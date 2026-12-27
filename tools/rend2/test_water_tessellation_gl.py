@@ -414,7 +414,7 @@ def check_foam_boil():
     waterfall = T.WATER_SLOTS['WATER_U_WATERFALL']
     u[waterfall + 2] = [1500.0, 0.0, 1.0 / 220.0, 0.0]
     u[waterfall + 3, :2] = [0.0, 1.0]
-    prog = tess_program(body=T.probe('vec4(var_GeometryDisplacement.z, var_FoamBoil.y, var_BasePosition.y, 1.0)'))
+    prog = tess_program(body=T.probe('vec4(var_GeometryDisplacement.z, var_FoamBoil.y, var_BasePosition.y, 1.0 + var_GeometrySlope.y)'))
     try:
         off, _ = draw(rig, prog, u, mesh, True, force=8.0)
         u[waterfall + 2, 3] = 18.0
@@ -425,6 +425,10 @@ def check_foam_boil():
         ok = check('foam boil raises the local tessellated mesh',
                    float(off[..., 0].max()) == 0.0 and 10.0 < peak <= 18.0 and bounded,
                    f'peak {peak:.1f} world units, {np.count_nonzero(outside)} flat upstream pixels')
+        slope = on[..., 3][on[..., 1] > 0.7] - 1.0
+        ok = check('foam crest has interpolated slopes on both faces',
+                   np.any(slope < -0.1) and np.any(slope > 0.1) and np.all(on[..., 3][outside] == 1.0),
+                   f'{np.count_nonzero(np.abs(slope) > 0.1)} sloping pixels') and ok
         u[T.WATER_SLOTS['WATER_U_FRAME'], 2] += 0.5
         later, _ = draw(rig, prog, u, mesh, True, force=8.0)
         interior = (on[..., 1] > 0.7) & (later[..., 1] > 0.7)

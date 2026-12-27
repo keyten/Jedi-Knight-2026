@@ -130,6 +130,7 @@ def header(defines, size):
             '#define DEFORM_DISINTEGRATION 7\n#define WF_NONE 0\n#define WF_SIN 1\n#define WF_SQUARE 2\n'
             '#define WF_TRIANGLE 3\n#define WF_SAWTOOTH 4\n#define WF_INVERSE_SAWTOOTH 5\n'
             '#define MAX_G2_BONES 72\n#define MAX_GPU_FOGS 16\n#define MAX_DLIGHTS 32\n'
+            '#define MAX_FOG_SHAFT_VECTORS 152\n'
             f'#define r_FBufScale vec2({size[0]}.0, {size[1]}.0)\n#define USE_ALPHA_TEST\n')
     text += '\n'.join(line for line in common_header([]).splitlines()
                       if line.startswith('#define RC_') or line.startswith('#define R_CompareOriginal')) + '\n'

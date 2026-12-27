@@ -185,6 +185,17 @@ void main()
 	}
 	float velocity = transported.g + dt * (acceleration - 2.0 * damping * transported.g);
 	float height = transported.r + dt * velocity;
+	if (u_WaterFlowFieldParams.x > 0.5)
+	{
+		// Nonuniform advection can separate the two halves of a zero-mean
+		// wake. Velocity damping alone cannot relax a residual level offset.
+		// Dissipate large excursions faster as they approach the riverbed.
+		float depth = max(u_WaterBathymetryParams.y, 8.0);
+		float relative = height / depth;
+		float decay = 1.0 / (1.0 + dt * (2.0 * damping + 12.0 * relative * relative));
+		height *= decay;
+		velocity *= decay;
+	}
 
 	float foamDiffusion = 0.3 * ((left.b - 2.0 * center.b + right.b) + (down.b - 2.0 * center.b + up.b));
 	float foam = (transported.b + dt * foamDiffusion) * exp(-dt * 0.85);

@@ -114,15 +114,15 @@ void main()
 		breaking += u_WaterFoamSources.z * smoothstep(0.35, 0.75, slope) * 3.0;
 	}
 	// flow running into a wall (r_waterFlowImpact)
-	breaking += u_WaterFoamSources.w * field.a * field.a * 6.0;
+	breaking += u_WaterFoamSources.w * field.a * (3.0 + 3.0 * field.a);
 
 	// The falling column entrains enough bubbles to form a dense boil. The
 	// bounded source image stores the drop-dependent footprint, not coverage.
 	float rate = u_WaterFoamSources.x + source.r * 5.0 + source.g + source.b * 0.75 + breaking;
-	// Analytic breakup keeps steady sources from painting solid rectangles.
-	// Stable in body UV, it changes slowly enough to advect.
-	float breakup = mix(0.72, 1.0,
-		Hash(floor(uv * vec2(size) * 0.5) + floor(u_WaterFoamFlow.z * 2.0)));
+	// Vary the source continuously. The old half-second reseed changed
+	// whole blocks at once, independently of the incoming waves.
+	float phase = Hash(floor(uv * vec2(size) * 0.5)) * 6.2831853;
+	float breakup = 0.86 + 0.14 * sin(phase + u_WaterFoamFlow.z * 2.0);
 	// Static profile flow is deliberately conservative and patchy. Local
 	// waterfall, obstacle and impact sources override it; the mask look-ahead
 	// adds aeration where resolved flow runs into a body boundary.

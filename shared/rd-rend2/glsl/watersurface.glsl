@@ -171,20 +171,35 @@ float WaterWallPile(vec3 worldPosition, float time)
 	return impingement * u_WaterFlowParams[0].w * slosh;
 }
 
-vec2 WaterFoamBoil(vec3 position, vec4 impact, vec2 outflow, float time)
+// Height, coverage and world-space slope. Interpolate the analytic slope
+// across the mesh so lighting stays continuous across triangle edges.
+vec4 WaterFoamBoil(vec3 position, vec4 impact, vec2 outflow, float time)
 {
-	if (impact.w <= 0.0) return vec2(0.0);
+	if (impact.w <= 0.0) return vec4(0.0);
 	vec2 offset = (position.xy - impact.xy) * impact.z;
+	vec2 side = vec2(-outflow.y, outflow.x);
 	float along = dot(offset, outflow);
-	float across = dot(offset, vec2(-outflow.y, outflow.x));
-	vec2 ellipse = vec2((along - 0.50) * 1.1, across * 1.65);
-	float footprint = (1.0 - smoothstep(0.13, 1.0, dot(ellipse, ellipse))) * smoothstep(0.02, 0.28, along);
-	if (footprint <= 0.0) return vec2(0.0);
-	float phase = 13.0 * along - 4.2 * time + sin(6.0 * across - 1.1 * time) +
-		0.52 * sin(10.0 * (along - across) + 1.3 * time);
+	float across = dot(offset, side);
+	// A spreading front travels away from the foot of the falling sheet.
+	vec2 scale = vec2(0.78, 1.48);
+	vec2 ellipse = vec2(along - 0.60, across) * scale;
+	float fade = clamp((dot(ellipse, ellipse) - 0.08) / 0.92, 0.0, 1.0);
+	float rise = clamp((along - 0.02) / 0.38, 0.0, 1.0);
+	float tail = 1.0 - fade * fade * (3.0 - 2.0 * fade);
+	float front = rise * rise * (3.0 - 2.0 * rise);
+	float footprint = front * tail;
+	if (footprint <= 0.0) return vec4(0.0);
+
+	float bend = 4.0 * across - 1.1 * time;
+	float phase = 10.0 * along + 4.0 * across * across + 0.65 * sin(bend) - 3.7 * time;
 	float crest = 0.5 + 0.5 * cos(phase);
-	float unevenness = 0.80 + 0.20 * sin(8.0 * across + 1.4 * sin(5.0 * along + 1.1 * time));
-	return vec2(impact.w * footprint * mix(0.10, 1.0, crest * crest * unevenness), footprint);
+	float height = mix(0.06, 1.0, crest * (0.55 + 0.45 * crest));
+	vec2 envelopeSlope = -front * (12.0 / 0.92) * fade * (1.0 - fade) * ellipse * scale;
+	envelopeSlope.x += tail * (6.0 / 0.38) * rise * (1.0 - rise);
+	vec2 phaseSlope = vec2(10.0, 8.0 * across + 2.6 * cos(bend));
+	vec2 slope = height * envelopeSlope - footprint * 0.47 * (0.55 + 0.90 * crest) * sin(phase) * phaseSlope;
+	return vec4(impact.w * footprint * height, footprint,
+		impact.w * impact.z * (outflow * slope.x + side * slope.y));
 }
 
 vec3 WaterShoreData(float encodedDistance)
@@ -634,10 +649,11 @@ void main()
 		{
 			geometryWave.displacement *= var_ShoreData.y;
 			geometryWave.slope *= var_ShoreData.y;
-			vec2 boil = WaterFoamBoil(var_BasePosition, u_Water[WATER_U_WATERFALL + 2],
+			vec4 boil = WaterFoamBoil(var_BasePosition, u_Water[WATER_U_WATERFALL + 2],
 				u_Water[WATER_U_WATERFALL + 3].xy, u_Water[WATER_U_FRAME].z) * var_ShoreData.y;
 			geometryWave.displacement.z += boil.x;
-			var_FoamBoil = boil * currentSkirt;
+			geometryWave.slope += boil.zw;
+			var_FoamBoil = boil.xy * currentSkirt;
 		}
 		currentAnalytic = geometryWave.displacement;
 		float profileShore = clamp(u_Water[WATER_U_BODY_BOUNDS].w, 0.0, 1.5);
@@ -1925,6 +1941,7 @@ void main()
 	vec4 flowSample = flowField ? texture(u_WaterFlowField, bodyUV) : vec4(0.0);
 	vec2 flowWorld = flowSample.rg * u_WaterFlowParams[0].y;
 	vec2 flowOffset0 = vec2(0.0), flowOffset1 = vec2(0.0);
+	vec2 flowTimes = vec2(0.0);
 	float flowWeight0 = 1.0;
 	if (flowField)
 	{
@@ -1934,8 +1951,9 @@ void main()
 		float phase0 = fract(u_Water[WATER_U_FRAME].z / period + jitter);
 		float phase1 = fract(phase0 + 0.5);
 		flowWeight0 = 1.0 - abs(2.0 * phase0 - 1.0);
-		flowOffset0 = v * period * (phase0 - 0.5);
-		flowOffset1 = v * period * (phase1 - 0.5);
+		flowTimes = period * (vec2(phase0, phase1) - 0.5);
+		flowOffset0 = v * flowTimes.x;
+		flowOffset1 = v * flowTimes.y;
 	}
 	vec4 l0, l1, l2;
 	float waterfallNoise = 0.0;
@@ -2025,6 +2043,8 @@ void main()
 		// patch never show the grid as square foam edges.
 		vec2 foamWarp = texture(u_WaterFoamPattern, var_BasePosition.xy * (1.0 / 384.0)).ba - 0.5;
 		float foamWarpScale = mix(4.0, 0.8, smoothstep(700.0, 1800.0, cameraDistance));
+		// Keep coarse field jitter from carrying a bank's foam across a rock.
+		if (flowField) foamWarpScale *= mix(0.24, 1.0, flowSample.b);
 		vec2 foamUV = bodyUV + foamWarp * foamWarpScale * u_Water[WATER_U_FOAM].zw * u_Water[WATER_U_BODY_MAPPING].zw;
 		foamSample = texture(u_WaterFoamMap, clamp(foamUV, vec2(0.0), vec2(1.0)));
 		// Foam pattern coordinates travel with the water: the same two phases as
@@ -2034,11 +2054,14 @@ void main()
 		float foamScale = u_WaterFlowParams[1].y > 0.0 ? u_WaterFlowParams[1].y : 1.0 / 96.0;
 		if (flowField)
 		{
-			float period = u_WaterFlowParams[1].x;
-			float jitter = texture(u_WaterFoamPattern, var_BasePosition.xy * (1.0 / 1024.0)).b;
-			float phase0 = fract(u_Water[WATER_U_FRAME].z / period + jitter);
-			foamUV0 = (var_BasePosition.xy - flowWorld * period * (phase0 - 0.5)) * foamScale;
-			foamUV1 = (var_BasePosition.xy - flowWorld * period * (fract(phase0 + 0.5) - 0.5)) * foamScale + 0.5;
+			// Bend both phases together with the crest. A tangential drift
+			// curls the film around impact peaks without forcing the solver.
+			vec2 tilt = clamp(macroGradient.xy + interactionWorldSlope, vec2(-0.35), vec2(0.35));
+			tilt *= u_WaterBodyOptics.w;
+			vec2 filmPosition = var_BasePosition.xy + 24.0 * tilt;
+			vec2 filmFlow = flowWorld + vec2(-tilt.y, tilt.x) * 40.0;
+			foamUV0 = (filmPosition - filmFlow * flowTimes.x) * foamScale;
+			foamUV1 = (filmPosition - filmFlow * flowTimes.y) * foamScale + 0.5;
 		}
 		else
 		{
@@ -2122,6 +2145,11 @@ void main()
 	}
 	else
 	{
+		// Let the transported film thin in the trough before thresholding the
+		// bubble pattern. Keep the accumulated concentration on the crest.
+		float boilHeight = var_FoamBoil.x / max(u_Water[WATER_U_WATERFALL + 2].w * var_FoamBoil.y, 1.0);
+		persistentFoam *= 1.0 - 0.34 * u_WaterBodyOptics.w * var_FoamBoil.y *
+			(1.0 - smoothstep(0.08, 0.72, boilHeight));
 		float detailedFoam = mix(WaterFoamCoverage(foamStructure1, persistentFoam, foamSharp1),
 			WaterFoamCoverage(foamStructure0, persistentFoam, foamSharp0), foamPhaseWeight);
 		// Distant bubbles become a broad coverage signal instead of a fine net.
@@ -2189,8 +2217,6 @@ void main()
 	variance += vec2(u_WaterRainParams.y * rainActivity *
 		(0.018 + 0.012 * clamp(abs(rainField.g), 0.0, 4.0)));
 	vec3 Nwater = normalize(Ng - slope.x * Tw - slope.y * Bw);
-	if (!waterfall && u_Water[WATER_U_WATERFALL + 2].w > 0.0)
-		Nwater = WaterFoamReliefNormal(var_BasePosition, Ng, Nwater, var_FoamBoil.x, 1.0);
 	vec3 N = inside ? -Nwater : Nwater;
 	vec3 Nside = inside ? -Ng : Ng;	// geometric normal on the camera side
 	float contactMotion = max(wallChop, smoothstep(0.015, 0.12, length(interactionWorldSlope)));

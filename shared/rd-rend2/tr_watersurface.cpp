@@ -431,6 +431,8 @@ struct waterBody_t
 	waterInteractionState_t interaction;
 	waterFoamState_t foam;
 	waterFlowFieldState_t flowField;
+	int bankWidth = 0, bankHeight = 0;
+	std::vector<bool> solidBanks;
 	bool waterfall = false;
 	int waterfallProfile = WFPROFILE_MEDIUM;
 	const char *waterfallDecision = "legacy fallback";
@@ -764,6 +766,23 @@ static bool R_WaterInteractionPointInTriangle(float px, float py,
 	return (e0 >= 0 && e1 >= 0 && e2 >= 0) || (e0 <= 0 && e1 <= 0 && e2 <= 0);
 }
 
+// Use one static waterline for all fields, including late foam allocations.
+static void R_WaterClipRiverMask(const waterBody_t& body, int w, int h, std::vector<byte>& mask)
+{
+	if (body.solidBanks.empty()) return;
+	int blocked = 0;
+	for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x)
+	{
+		if (!mask[y * w + x]) continue;
+		const int sx = (2 * x + 1) * body.bankWidth / (2 * w);
+		const int sy = (2 * y + 1) * body.bankHeight / (2 * h);
+		if (!body.solidBanks[sy * body.bankWidth + sx]) continue;
+		mask[y * w + x] = 0;
+		++blocked;
+	}
+	ri.Printf(PRINT_DEVELOPER, "Water body %d: %d solid cells on %dx%d\n", body.id, blocked, w, h);
+}
+
 static void R_WaterRasterBodyMask(const waterBody_t& body, int w, int h,
 	float texelX, float texelY, std::vector<byte>& mask)
 {
@@ -905,6 +924,7 @@ static bool R_WaterFoamAllocate(waterBody_t& body)
 	else { foam.height = longest; foam.width = MAX(16, (int)ceilf(longest * extentX / extentY)); }
 	foam.texelX = extentX / foam.width; foam.texelY = extentY / foam.height;
 	R_WaterRasterBodyMask(body, foam.width, foam.height, foam.texelX, foam.texelY, foam.mask);
+	R_WaterClipRiverMask(body, foam.width, foam.height, foam.mask);
 	foam.source.assign((size_t)foam.width * foam.height * 4, 0);
 	foam.initial.assign((size_t)foam.width * foam.height * 4, 0.0f);
 	for (size_t i = 0; i < foam.mask.size(); ++i) foam.initial[i * 4 + 1] = foam.mask[i] ? 1.0f : 0.0f;
@@ -1043,6 +1063,7 @@ static void R_WaterInteractionBuild(void)
 				}
 			}
 		}
+		R_WaterClipRiverMask(body, w, h, sim.mask);
 		R_WaterBuildBathymetry(body);
 		const size_t wetCount = (size_t)std::count_if(sim.mask.begin(), sim.mask.end(), [](byte value) { return value != 0; });
 		sim.wetCells.reserve(wetCount);
@@ -1769,6 +1790,97 @@ static bool R_WaterFlowFieldSolid(const vec3_t start, const vec3_t end)
 	return trace.startsolid || trace.allsolid || trace.fraction < 1.0f;
 }
 
+// p inside brush b (grown by eps)
+static qboolean R_WaterInsideBrush( const waterBrushRecord_t& b, const vec3_t p, float eps,
+	const std::vector<waterPlane_t>& planes = s_water.planes )
+{
+	for ( int k = 0; k < b.numPlanes; k++ )
+	{
+		const waterPlane_t& plane = planes[b.firstPlane + k];
+		if ( DotProduct(plane.normal, p) - plane.dist > eps )
+			return qfalse;
+	}
+	return qtrue;
+}
+
+// Rasterize only the bounds of static solid brushes intersecting the river.
+// This avoids a collision query for every cell and never bakes live entities.
+static void R_WaterBuildRiverBanks(waterBody_t& body, const std::vector<waterBrushRecord_t>& solids,
+	const std::vector<waterPlane_t>& planes)
+{
+	if (body.liquidClass != LIQUID_WATER || !R_WaterFlowFieldEligible(body)) return;
+	const float ex = MAX(1.0f, body.bounds[1][0] - body.bounds[0][0]);
+	const float ey = MAX(1.0f, body.bounds[1][1] - body.bounds[0][1]);
+	const int w = body.bankWidth = Com_Clampi(16, 512, (int)ceilf(ex / 6.0f));
+	const int h = body.bankHeight = Com_Clampi(16, 512, (int)ceilf(ey / 6.0f));
+	for (const waterBrushRecord_t& b : solids)
+	{
+		if (b.bounds[1][2] < body.bounds[0][2] || b.bounds[0][2] > body.bounds[1][2] + 0.25f) continue;
+		const int x0 = MAX(0, (int)floorf((b.bounds[0][0] - body.bounds[0][0]) * w / ex));
+		const int x1 = MIN(w - 1, (int)floorf((b.bounds[1][0] - body.bounds[0][0]) * w / ex));
+		const int y0 = MAX(0, (int)floorf((b.bounds[0][1] - body.bounds[0][1]) * h / ey));
+		const int y1 = MIN(h - 1, (int)floorf((b.bounds[1][1] - body.bounds[0][1]) * h / ey));
+		if (x0 > x1 || y0 > y1) continue;
+		if (body.solidBanks.empty()) body.solidBanks.resize(w * h);
+		for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x)
+		{
+			vec3_t p = { body.bounds[0][0] + (x + 0.5f) * ex / w, body.bounds[0][1] + (y + 0.5f) * ey / h, 0.0f };
+			p[2] = (body.planeDist - DotProduct(body.planeNormal, p)) / body.planeNormal[2] + 0.25f;
+			if (R_WaterInsideBrush(b, p, 0.0f, planes)) body.solidBanks[y * w + x] = true;
+		}
+	}
+}
+
+// The collision hull can sit well behind a visible rock. Seed the flow
+// distance transform at the actual waterline too, without punching a
+// full foam texel out of the visible surface on coarse grids.
+static void R_WaterRockSeeds(const waterBody_t& body, int stride, std::vector<double>& grid)
+{
+	const waterFlowFieldState_t& field = body.flowField;
+	for (int i = 0; i < s_water.world->numsurfaces; ++i)
+	{
+		const msurface_t& ms = s_water.world->surfaces[i];
+		if (s_water.sources[i].model != 0 || !ms.data || !ms.shader || ms.shader->isSky ||
+			ms.shader->sort > SS_OPAQUE || (ms.waterKey & WATERKEY_INTERFACE) ||
+			!(*ms.data == SF_GRID || *ms.data == SF_FACE || *ms.data == SF_TRIANGLES)) continue;
+		const srfBspSurface_t *surface = (const srfBspSurface_t *)ms.data;
+		if (!surface->verts || !surface->indexes) continue;
+		for (int t = 0; t + 2 < surface->numIndexes; t += 3)
+		{
+			const float *v[3];
+			float d[3];
+			for (int j = 0; j < 3; ++j)
+			{
+				v[j] = surface->verts[surface->indexes[t + j]].xyz;
+				d[j] = DotProduct(body.planeNormal, v[j]) - body.planeDist;
+			}
+			if ((d[0] > 0) == (d[1] > 0) && (d[1] > 0) == (d[2] > 0)) continue;
+			vec2_t line[2];
+			int n = 0;
+			for (int j = 0; j < 3; ++j)
+			{
+				const int k = (j + 1) % 3;
+				if ((d[j] > 0) == (d[k] > 0)) continue;
+				const float f = d[j] / (d[j] - d[k]);
+				line[n][0] = (v[j][0] + f * (v[k][0] - v[j][0]) - body.bounds[0][0]) / field.texelX;
+				line[n][1] = (v[j][1] + f * (v[k][1] - v[j][1]) - body.bounds[0][1]) / field.texelY;
+				++n;
+			}
+			if (MAX(line[0][0], line[1][0]) < 0 || MIN(line[0][0], line[1][0]) >= field.width ||
+				MAX(line[0][1], line[1][1]) < 0 || MIN(line[0][1], line[1][1]) >= field.height) continue;
+			const float dx = line[1][0] - line[0][0], dy = line[1][1] - line[0][1];
+			const int steps = Com_Clampi(1, 8192, (int)ceilf(2.0f * MAX(fabsf(dx), fabsf(dy))));
+			for (int j = 0; j <= steps; ++j)
+			{
+				const float f = (float)j / steps;
+				const int x = (int)floorf(line[0][0] + dx * f), y = (int)floorf(line[0][1] + dy * f);
+				if (x >= 0 && y >= 0 && x < field.width && y < field.height)
+					grid[(y + 1) * stride + x + 1] = 0.0;
+			}
+		}
+	}
+}
+
 static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 {
 	waterFlowFieldState_t& field = body.flowField;
@@ -1787,6 +1899,7 @@ static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 	field.texelX = extentX / w; field.texelY = extentY / h;
 	std::vector<byte> mask;
 	R_WaterRasterBodyMask(body, w, h, field.texelX, field.texelY, mask);
+	R_WaterClipRiverMask(body, w, h, mask);
 
 	auto wet = [&](int x, int y) -> bool {
 		return x >= 0 && y >= 0 && x < w && y < h && mask[(size_t)y * w + x];
@@ -1830,6 +1943,7 @@ static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 		const bool isWet = wet(x - 1, y - 1);
 		grid[(size_t)y * pw + x] = (!isWet && !open[(size_t)y * pw + x]) ? 0.0f : inf;
 	}
+	if (body.liquidClass == LIQUID_WATER) R_WaterRockSeeds(body, pw, grid);
 	for (int y = 0; y < ph; ++y)
 	{
 		R_WaterDistance1D(&grid[(size_t)y * pw], out.data(), pw, (double)field.texelX, v, z);
@@ -1882,7 +1996,9 @@ static void R_WaterFlowFieldBuildBody(waterBody_t& body)
 		const float profile = MAX(powf(Com_Clamp(0.0f, 1.0f, d / delta), 0.35f), 0.05f);
 		velocity[i * 2] = dir[0] * profile;
 		velocity[i * 2 + 1] = dir[1] * profile;
-		const float i01 = Com_Clamp(0.0f, 1.0f, d / 48.0f);
+		// Spread the approach over several cells so a coarse foam grid
+		// can resolve the bow wave on the upstream side of the rock.
+		const float i01 = Com_Clamp(0.0f, 1.0f, d / 72.0f);
 		impingement[i] = Com_Clamp(0.0f, 1.0f, -approach) * (1.0f - i01 * i01 * (3.0f - 2.0f * i01));
 	}
 	// masked 3x3 smoothing so the turn along a wall is gradual
@@ -2408,6 +2524,14 @@ static void R_WaterInteractionStepBody(waterBody_t& body, float dt)
 		}
 		float v = transported[1] + dt * (acceleration - 2.0f * damping * transported[1]);
 		float nh = transported[0] + dt * v;
+		// Match the moving-water level recovery in water_interaction_field.glsl.
+		if (flowField)
+		{
+			const float relative = nh / MAX(fallbackDepth, 8.0f);
+			const float decay = 1.0f / (1.0f + dt * (2.0f * damping + 12.0f * relative * relative));
+			nh *= decay;
+			v *= decay;
+		}
 		v = Com_Clamp(-512.0f, 512.0f, v); nh = Com_Clamp(-64.0f, 64.0f, nh);
 		// Foam is a short-lived surface tracer: transported, softened and decayed.
 		const float fl = sim.state[(size_t)neighbours[0] * 3 + 2];
@@ -3196,18 +3320,6 @@ static int R_WaterOrientation( const vec3_t n )
 	return WORIENT_SLOPED;
 }
 
-// p inside brush b (grown by eps)
-static qboolean R_WaterInsideBrush( const waterBrushRecord_t& b, const vec3_t p, float eps )
-{
-	for ( int k = 0; k < b.numPlanes; k++ )
-	{
-		const waterPlane_t& plane = s_water.planes[b.firstPlane + k];
-		if ( DotProduct(plane.normal, p) - plane.dist > eps )
-			return qfalse;
-	}
-	return qtrue;
-}
-
 /*
 =================
 R_WaterDecideShaders
@@ -3429,6 +3541,10 @@ void R_WaterClassifySurfaces( world_t *world, const byte *fileBase, const lump_t
 			brushModel[i] = m;
 	}
 
+	// Keep static solids separate from liquid classification.
+	const bool clipBanks = r_waterFlowField->integer && r_waterFlow->integer && r_waterSurface->integer;
+	std::vector<waterBrushRecord_t> solids;
+	std::vector<waterPlane_t> solidPlanes;
 	// every liquid brush, of every model, fog volumes included
 	for ( int i = 0; i < numBrushes; i++ )
 	{
@@ -3437,7 +3553,7 @@ void R_WaterClassifySurfaces( world_t *world, const byte *fileBase, const lump_t
 			continue;
 		const int contents = world->shaders[shaderNum].contentFlags;
 		const int liquidClass = R_WaterLiquidClass(contents);
-		if ( liquidClass < 0 )
+		if ( liquidClass < 0 && !(clipBanks && brushModel[i] == 0 && (contents & CONTENTS_SOLID)) )
 			continue;
 		const int firstSide = LittleLong(brushes[i].firstSide);
 		const int count = LittleLong(brushes[i].numSides);
@@ -3450,7 +3566,8 @@ void R_WaterClassifySurfaces( world_t *world, const byte *fileBase, const lump_t
 		b.liquidClass = liquidClass;
 		b.contents = contents;
 		b.shaderNum = shaderNum;
-		b.firstPlane = (int)s_water.planes.size();
+		auto& planes = liquidClass < 0 ? solidPlanes : s_water.planes;
+		b.firstPlane = (int)planes.size();
 		ClearBounds(b.bounds[0], b.bounds[1]);
 		for ( int k = 0; k < count; k++ )
 		{
@@ -3461,7 +3578,7 @@ void R_WaterClassifySurfaces( world_t *world, const byte *fileBase, const lump_t
 			waterPlane_t p;
 			VectorCopy(plane->normal, p.normal);
 			p.dist = plane->dist;
-			s_water.planes.push_back(p);
+			planes.push_back(p);
 			b.numPlanes++;
 			// axial sides bound the brush
 			for ( int axis = 0; axis < 3; axis++ )
@@ -3472,7 +3589,8 @@ void R_WaterClassifySurfaces( world_t *world, const byte *fileBase, const lump_t
 					b.bounds[0][axis] = -plane->dist;
 			}
 		}
-		s_water.brushes.push_back(b);
+		if (liquidClass < 0) solids.push_back(b);
+		else s_water.brushes.push_back(b);
 	}
 
 	s_water.sources.resize(world->numsurfaces);
@@ -3486,6 +3604,10 @@ void R_WaterClassifySurfaces( world_t *world, const byte *fileBase, const lump_t
 
 	R_WaterCollectCandidates();
 	R_WaterBuildBodies();
+	if (!solids.empty())
+	{
+		for (waterBody_t& body : s_water.bodies) R_WaterBuildRiverBanks(body, solids, solidPlanes);
+	}
 	R_WaterInteractionBuild();
 	R_WaterFoamBuild();
 	R_WaterFlowFieldBuild();

@@ -616,6 +616,22 @@ def consumers_case():
     persistence = math.exp(-(1 / 60) / 1.5)
     assert results[1.0][5, 9] > 0.75 * persistence * 0.6, results[1.0][5, 9]
     assert np.all(results[0.0] == 0.0), 'contact map read without its flag'
+    # A wake can leave an offset with zero velocity and no local pressure
+    # gradient. Both signs must relax in a river, even at stagnation points.
+    for level in (-6.0, 6.0):
+        state = np.zeros((n, n, 4))
+        state[..., 0] = level
+        state_tex = float_texture(n, n, state)
+        for spatial in (0, 1):
+            out = render(step, n, n, {'u_WaterInteractionState': state_tex, 'u_WaterInteractionSource': zero_tex,
+                                      'u_WaterBathymetryMap': zero_tex, 'u_WaterFlowField': zero_tex,
+                                      'u_WaterIntersectionMap': zero_tex},
+                         dict(common, u_WaterBathymetryParams=(0, 16, 800, 0),
+                              u_WaterFlowFieldParams=(spatial, 56, 0, 0)))
+            expected = level / (1 + spatial * (0.6 + 12 * (level / 16) ** 2) / 60)
+            assert np.allclose(out[..., 0], expected, atol=0.005)
+            assert np.all(out[..., 1] == 0)
+        gl('glDeleteTextures', None, I, C.POINTER(U))(1, C.byref(state_tex))
     gl('glDeleteProgram', None, U)(step)
 
     # foam update: green source from the nearest interaction cell, scaled, only with the scale set
