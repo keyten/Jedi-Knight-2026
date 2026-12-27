@@ -1,0 +1,274 @@
+{
+  "issues": [],
+  "maps": {
+    "academy1": {
+      "accepted": 26,
+      "positions": 36,
+      "standingBefore": 26,
+      "standingBoth": 26
+    },
+    "academy2": {
+      "accepted": 15,
+      "positions": 32,
+      "standingBefore": 15,
+      "standingBoth": 15
+    },
+    "academy3": {
+      "accepted": 8,
+      "positions": 12,
+      "standingBefore": 8,
+      "standingBoth": 8
+    },
+    "academy4": {
+      "accepted": 6,
+      "positions": 19,
+      "standingBefore": 6,
+      "standingBoth": 6
+    },
+    "academy5": {
+      "accepted": 11,
+      "positions": 11,
+      "standingBefore": 11,
+      "standingBoth": 11
+    },
+    "academy6": {
+      "accepted": 22,
+      "positions": 23,
+      "standingBefore": 22,
+      "standingBoth": 22
+    },
+    "hoth2": {
+      "accepted": 450,
+      "positions": 480,
+      "recovered": 5,
+      "standingBefore": 450,
+      "standingBoth": 450,
+      "support/bounds": 5
+    },
+    "hoth3": {
+      "accepted": 308,
+      "positions": 334,
+      "recovered": 68,
+      "standingBefore": 308,
+      "standingBoth": 308,
+      "support/bounds": 68
+    },
+    "kor1": {
+      "accepted": 327,
+      "positions": 352,
+      "recovered": 33,
+      "standingBefore": 327,
+      "standingBoth": 327,
+      "style": 17,
+      "styleFallbackWhenOff": 17,
+      "support/bounds": 16
+    },
+    "kor2": {
+      "accepted": 261,
+      "positions": 317,
+      "recovered": 150,
+      "standingBefore": 261,
+      "standingBoth": 261,
+      "style": 82,
+      "styleFallbackWhenOff": 82,
+      "support/bounds": 68
+    },
+    "t1_danger": {
+      "accepted": 136,
+      "positions": 142,
+      "standingBefore": 136,
+      "standingBoth": 136
+    },
+    "t1_fatal": {
+      "accepted": 350,
+      "positions": 363,
+      "recovered": 16,
+      "standingBefore": 350,
+      "standingBoth": 350,
+      "style": 14,
+      "styleFallbackWhenOff": 14,
+      "support/bounds": 2
+    },
+    "t1_inter": {
+      "accepted": 12,
+      "positions": 15,
+      "recovered": 6,
+      "standingBefore": 12,
+      "standingBoth": 12,
+      "support/bounds": 6
+    },
+    "t1_rail": {
+      "accepted": 172,
+      "positions": 191,
+      "recovered": 7,
+      "standingBefore": 172,
+      "standingBoth": 172,
+      "support/bounds": 7
+    },
+    "t1_sour": {
+      "accepted": 405,
+      "positions": 443,
+      "recovered": 3,
+      "standingBefore": 405,
+      "standingBoth": 405,
+      "support/bounds": 3
+    },
+    "t1_surprise": {
+      "accepted": 478,
+      "positions": 526,
+      "recovered": 13,
+      "standingBefore": 478,
+      "standingBoth": 478,
+      "support/bounds": 13
+    },
+    "t2_dpred": {
+      "accepted": 324,
+      "positions": 377,
+      "recovered": 25,
+      "standingBefore": 324,
+      "standingBoth": 324,
+      "support/bounds": 25
+    },
+    "t2_rancor": {
+      "accepted": 228,
+      "positions": 240,
+      "standingBefore": 228,
+      "standingBoth": 228
+    },
+    "t2_rogue": {
+      "accepted": 292,
+      "positions": 314,
+      "recovered": 5,
+      "standingBefore": 292,
+      "standingBoth": 292,
+      "support/bounds": 5
+    },
+    "t2_trip": {
+      "accepted": 424,
+      "positions": 458,
+      "recovered": 12,
+      "standingBefore": 424,
+      "standingBoth": 424,
+      "support/bounds": 12
+    },
+    "t2_wedge": {
+      "accepted": 306,
+      "positions": 341,
+      "recovered": 12,
+      "standingBefore": 306,
+      "standingBoth": 306,
+      "support/bounds": 12
+    },
+    "t3_bounty": {
+      "accepted": 318,
+      "positions": 416,
+      "recovered": 107,
+      "standingBefore": 318,
+      "standingBoth": 318,
+      "style": 107,
+      "styleFallbackWhenOff": 107
+    },
+    "t3_byss": {
+      "accepted": 306,
+      "positions": 320,
+      "recovered": 2,
+      "standingBefore": 306,
+      "standingBoth": 306,
+      "support/bounds": 2
+    },
+    "t3_hevil": {
+      "accepted": 305,
+      "positions": 322,
+      "recovered": 51,
+      "standingBefore": 305,
+      "standingBoth": 305,
+      "support/bounds": 51
+    },
+    "t3_rift": {
+      "accepted": 215,
+      "positions": 237,
+      "recovered": 35,
+      "standingBefore": 215,
+      "standingBoth": 215,
+      "support/bounds": 35
+    },
+    "t3_stamp": {
+      "accepted": 177,
+      "positions": 199,
+      "recovered": 12,
+      "standingBefore": 177,
+      "standingBoth": 177,
+      "style": 8,
+      "styleFallbackWhenOff": 8,
+      "support/bounds": 4
+    },
+    "taspir1": {
+      "accepted": 441,
+      "positions": 480,
+      "recovered": 63,
+      "standingBefore": 441,
+      "standingBoth": 441,
+      "support/bounds": 63
+    },
+    "taspir2": {
+      "accepted": 232,
+      "positions": 260,
+      "standingBefore": 232,
+      "standingBoth": 232
+    },
+    "vjun1": {
+      "accepted": 620,
+      "positions": 645,
+      "recovered": 32,
+      "standingBefore": 620,
+      "standingBoth": 620,
+      "support/bounds": 32
+    },
+    "vjun2": {
+      "accepted": 288,
+      "positions": 302,
+      "recovered": 4,
+      "standingBefore": 288,
+      "standingBoth": 288,
+      "support/bounds": 4
+    },
+    "vjun3": {
+      "accepted": 365,
+      "positions": 393,
+      "recovered": 6,
+      "standingBefore": 365,
+      "standingBoth": 365,
+      "support/bounds": 6
+    },
+    "yavin1": {
+      "accepted": 19,
+      "positions": 29,
+      "standingBefore": 19,
+      "standingBoth": 19
+    },
+    "yavin1b": {
+      "accepted": 167,
+      "positions": 181,
+      "standingBefore": 167,
+      "standingBoth": 167
+    },
+    "yavin2": {
+      "accepted": 170,
+      "positions": 189,
+      "recovered": 6,
+      "standingBefore": 170,
+      "standingBoth": 170,
+      "support/bounds": 6
+    }
+  },
+  "total": {
+    "accepted": 8184,
+    "positions": 8999,
+    "recovered": 673,
+    "standingBefore": 8184,
+    "standingBoth": 8184,
+    "style": 228,
+    "styleFallbackWhenOff": 228,
+    "support/bounds": 445
+  }
+}
