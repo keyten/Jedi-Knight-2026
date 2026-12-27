@@ -2914,7 +2914,7 @@ CG_MissileHitWall
 Caused by an EV_MISSILE_MISS event, or directly by local bullet tracing
 =================
 */
-extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
+extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength, bool forcePush = false);
 static qboolean CG_StockSurfaceFx( centity_t *cent, vec3_t origin, vec3_t normal )
 {
 	if ( !gi.Cvar_VariableIntegerValue( "fx_stockMaterialImpacts" ) )

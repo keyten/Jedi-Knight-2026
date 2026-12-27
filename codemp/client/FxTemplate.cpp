@@ -1505,7 +1505,9 @@ bool CPrimitiveTemplate::ParseShaders( CGPValue *grp )
 			FxPhysical::Alternative alternative;
 			alternative.handle = handle;
 			alternative.shader = FxPhysical::ShaderPath(val);
-			mPhysicalShaders.push_back(alternative);
+			if (alternative.shader == "gfx/rend2/stock_smoke/soot" || alternative.shader == "gfx/rend2/modern_fx/smoke")
+                mModern.smokeShader = handle;
+            mPhysicalShaders.push_back(alternative);
 
 			list = (CGPValue *)list->GetNext();
 		}
@@ -1522,7 +1524,9 @@ bool CPrimitiveTemplate::ParseShaders( CGPValue *grp )
 			FxPhysical::Alternative alternative;
 			alternative.handle = handle;
 			alternative.shader = FxPhysical::ShaderPath(val);
-			mPhysicalShaders.push_back(alternative);
+			if (alternative.shader == "gfx/rend2/stock_smoke/soot" || alternative.shader == "gfx/rend2/modern_fx/smoke")
+                mModern.smokeShader = handle;
+            mPhysicalShaders.push_back(alternative);
 		}
 		else
 		{

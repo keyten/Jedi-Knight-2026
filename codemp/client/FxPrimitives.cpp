@@ -417,9 +417,14 @@ bool CParticle::UpdateOrigin(void)
     VectorMA( mVel, theFxHelper.mRealTime, mAccel, mVel );
 
     if (mModern && mModern->worldResponse > 0.0f && theFxHelper.mModernWorld)
-        theFxHelper.mModernPulses.Apply(mOrigin1, theFxHelper.mTime, theFxHelper.mRealTime, mModern->worldResponse, mVel);
+        theFxHelper.mModernPulses.Apply(mOrigin1, theFxHelper.mTime, theFxHelper.mRealTime, mModern->worldResponse, mVel,
+            theFxHelper.smoke.count && mModern->CurlSmoke(GetShader()));
 
-    if (theFxHelper.fire.count && !(mFlags & FX_RELATIVE) && (mFire == FxFire::Role::Smoke || mFire == FxFire::Role::Spark)) {
+    if (theFxHelper.smoke.count && mModern && !(mFlags & FX_RELATIVE) && mModern->CurlSmoke(GetShader())) {
+        const int step = std::min(theFxHelper.mFrameTime, theFxHelper.mTime - mTimeStart);
+        // Trace to the drifting puff, which may have long since left its emitter.
+        theFxHelper.smoke.Sample(mOrigin1, mOrigin1, theFxHelper.mTime, step, mVel, 240.0f, &mModern->smokeRay);
+    } else if (theFxHelper.fire.count && !(mFlags & FX_RELATIVE) && (mFire == FxFire::Role::Smoke || mFire == FxFire::Role::Spark)) {
         const int step = std::min(theFxHelper.mFrameTime, theFxHelper.mTime - mTimeStart);
         theFxHelper.fire.Sample(mOrigin1, mFireOrigin, theFxHelper.mTime, step, mVel,
             mFire == FxFire::Role::Smoke ? 88.0f : 165.0f);

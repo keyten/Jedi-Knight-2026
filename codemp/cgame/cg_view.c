@@ -2543,7 +2543,7 @@ static void CG_AddFoliageForceWaves( void )
 	const playerState_t *ps = &cg.predictedPlayerState;
 	int num;
 
-	if ( !r_foliageInteraction.integer && !(cl_fireForceWaves.integer && fx_fireForce.integer) )
+	if ( !r_foliageInteraction.integer && !(cl_fireForceWaves.integer && (fx_fireForce.integer || fx_smokeForce.integer)) )
 		return;
 	if ( !trap->ext.R_AddFoliageForceWave || !cg.snap || cg.hyperspace )
 		return;

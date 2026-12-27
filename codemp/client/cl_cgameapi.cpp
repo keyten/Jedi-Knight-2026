@@ -382,10 +382,10 @@ static void CL_R_SetFoliageInteractors( const foliageInteractor_t *interactors, 
 		reFoliage->SetFoliageInteractors( interactors, count );
 }
 
-extern void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float cone, float power, bool pull);
+extern void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float power, bool pull);
 static void CL_R_AddFoliageForceWave( const foliageForceWave_t *wave ) {
     if (!wave) return;
-    FX_FireForce(wave->origin, wave->direction, wave->radius, wave->cone, wave->strength,
+    FX_FireForce(wave->origin, wave->direction, wave->radius, wave->strength,
         (wave->flags & FOLIAGE_FORCEWAVE_PULL) != 0);
 	if ( reFoliageWaves && reFoliageWaves->AddFoliageForceWave )
 		reFoliageWaves->AddFoliageForceWave( wave );

@@ -38,7 +38,7 @@ static cvar_t *removeLightsFromFx;
 static cvar_t *physicalOptIn, *physicalOptOut;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
-static cvar_t *fxFireForce;
+static cvar_t *fxFireForce, *fxSmokeForce;
 static cvar_t *fxModernMotion, *fxModernWind, *fxModernWorld, *fxModernTrails;
 static cvar_t *fxTrailBatching, *fxTrailCapability;
 
@@ -93,10 +93,10 @@ void SFxHelper::PhysicalizationPrint(const char* message, ...) {
 	gi.Printf("%s", text);
 }
 
-void FX_ModernImpulse(const vec3_t origin, const vec3_t forward, float radius, float strength)
+void FX_ModernImpulse(const vec3_t origin, const vec3_t forward, float radius, float strength, bool forcePush)
 {
     if (theFxHelper.mModernWorld)
-        theFxHelper.mModernPulses.Add(origin, forward, theFxHelper.mTime, radius, strength);
+        theFxHelper.mModernPulses.Add(origin, forward, theFxHelper.mTime, radius, strength, forcePush);
 }
 
 extern void CG_ExplosionEffects( vec3_t origin, float intensity, int radius, int time );
@@ -109,10 +109,12 @@ bool FxFire::Visible(const vec3_t from, const vec3_t to)
     return trace.fraction == 1.0f && !trace.startsolid;
 }
 
-void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float cone, float power, bool pull)
+void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float power, bool pull)
 {
+    if (fxSmokeForce && fxSmokeForce->integer && theFxHelper.mModernMotion)
+        theFxHelper.smoke.Cast(theFxHelper.mTime, origin, axis, radius, power, pull);
     if (fxFireForce && fxFireForce->integer)
-        theFxHelper.fire.Cast(theFxHelper.mTime, origin, axis, radius, cone, power, pull);
+        theFxHelper.fire.Cast(theFxHelper.mTime, origin, axis, radius, power, pull);
 }
 
 void SFxHelper::Init()
@@ -131,12 +133,13 @@ void SFxHelper::Init()
 	waterfallMistBalance = gi.cvar("r_waterfallMistBalance", "0.65", CVAR_ARCHIVE);
 	fxMotionBlur = gi.cvar("r_fxMotionBlur", "0", CVAR_ARCHIVE);
 	fxModernMotion = gi.cvar("fx_modernMotion", "0", CVAR_ARCHIVE);
+    fxSmokeForce = gi.cvar("fx_smokeForce", "1", CVAR_ARCHIVE);
     fxFireForce = gi.cvar("fx_fireForce", "1", CVAR_ARCHIVE);
     fxModernWorld = gi.cvar("fx_modernWorld", "0", CVAR_ARCHIVE);
     fxModernTrails = gi.cvar("fx_modernTrails", "0", CVAR_ARCHIVE);
     fxTrailBatching = gi.cvar("r_fxTrailBatching", "0", CVAR_ARCHIVE);
     fxTrailCapability = gi.cvar("cl_rendererFxTrail", "0", CVAR_ROM);
-    fire.count = 0;
+    fire.count = smoke.count = 0;
     mModernPulses = {};
     mModernNextWake = 0;
     mPreviewSeed = 0;
@@ -218,6 +221,10 @@ void SFxHelper::AdjustTime( int frameTime )
 			mTime += mFrameTime;
 		}
 	}
+    if (smoke.count) {
+        if (mModernMotion && fxSmokeForce->integer) smoke.Advance(mTime, mFrameTime);
+        else smoke.count = 0;
+    }
     if (fire.count) {
         if (fxFireForce && fxFireForce->integer) fire.Advance(mTime);
         else fire.count = 0;

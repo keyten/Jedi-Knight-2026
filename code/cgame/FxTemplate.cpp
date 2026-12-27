@@ -1465,7 +1465,9 @@ bool CPrimitiveTemplate::ParseShaders( const CGPProperty& grp )
 			FxPhysical::Alternative alternative;
 			alternative.handle = handle;
 			alternative.shader = FxPhysical::ShaderPath(std::string(value.begin(), value.end()));
-			mPhysicalShaders.push_back(alternative);
+			if (alternative.shader == "gfx/rend2/stock_smoke/soot" || alternative.shader == "gfx/rend2/modern_fx/smoke")
+                mModern.smokeShader = handle;
+            mPhysicalShaders.push_back(alternative);
 		}
 	}
 	if( !any )

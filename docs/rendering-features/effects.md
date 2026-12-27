@@ -356,6 +356,16 @@ Design notes: [rend2-fx-upgrades.md](../rend2-fx-upgrades.md#5-particle-motion-b
 ![Animated before / after](../rendering-gallery/effects/motion-blurred-sparks-comparison.gif)
 <!-- /gallery:effects/motion-blurred-sparks -->
 
+## Smoke reacts to Force Push and Pull
+
+With fx_modernMotion 1, use fx_smokeForce 1 (default) to scatter swirling smoke with Push
+or draw it inward with Pull. This works independently of fx_fireForce. It affects animated soot
+from the stock packs and the modern smoke sample. Steam and ordinary smoke sprites keep their existing motion.
+Set fx_smokeForce 0 to restore the previous behaviour, including any response built into fire effects.
+
+Fire and smoke respond up to 90 degrees from the cast direction, above, below and to either side.
+At 60 degrees the gust has half strength. At 90 degrees it fades to zero. Gameplay targeting is unchanged.
+
 ## Fire reacts to Force Push and Pull
 
 Force Push bends the flame away from the caster. Force Pull draws it toward the caster. The base stays close to the burner while loose smoke and sparks travel with the gust. A strong cast at close range can briefly put out the flame and its dynamic light. The flame relights on its own while the emitter is running.

@@ -76,7 +76,7 @@ static cvar_t *fx_physicalizationStrength;
 static cvar_t *fx_physicalizationComposite, *fx_physicalizationAdaptive, *fx_physicalizationEmission, *fx_physicalizationSources;
 static cvar_t *waterfallMist, *waterfallMistDensity, *waterfallMistRadius, *waterfallMistBalance;
 static cvar_t *fxMotionBlur;
-static cvar_t *fxFireForce;
+static cvar_t *fxFireForce, *fxSmokeForce;
 static cvar_t *fxModernMotion, *fxModernWind, *fxModernWorld, *fxModernTrails;
 static cvar_t *fxTrailBatching;
 
@@ -146,10 +146,12 @@ bool FxFire::Visible(const vec3_t from, const vec3_t to)
     return trace.fraction == 1.0f && !trace.startsolid;
 }
 
-void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float cone, float power, bool pull)
+void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float power, bool pull)
 {
+    if (fxSmokeForce && fxSmokeForce->integer && theFxHelper.mModernMotion)
+        theFxHelper.smoke.Cast(theFxHelper.mTime, origin, axis, radius, power, pull);
     if (fxFireForce && fxFireForce->integer)
-        theFxHelper.fire.Cast(theFxHelper.mTime, origin, axis, radius, cone, power, pull);
+        theFxHelper.fire.Cast(theFxHelper.mTime, origin, axis, radius, power, pull);
 }
 
 SFxHelper::SFxHelper() :
@@ -178,11 +180,12 @@ void SFxHelper::ReInit(refdef_t* pRefdef)
 	waterfallMistBalance = Cvar_Get("r_waterfallMistBalance", "0.65", CVAR_ARCHIVE);
 	fxMotionBlur = Cvar_Get("r_fxMotionBlur", "0", CVAR_ARCHIVE);
 	fxModernMotion = Cvar_Get("fx_modernMotion", "0", CVAR_ARCHIVE);
+    fxSmokeForce = Cvar_Get("fx_smokeForce", "1", CVAR_ARCHIVE);
     fxFireForce = Cvar_Get("fx_fireForce", "1", CVAR_ARCHIVE);
     fxModernWorld = Cvar_Get("fx_modernWorld", "0", CVAR_ARCHIVE);
     fxModernTrails = Cvar_Get("fx_modernTrails", "0", CVAR_ARCHIVE);
     fxTrailBatching = Cvar_Get("r_fxTrailBatching", "0", CVAR_ARCHIVE);
-    fire.count = 0;
+    fire.count = smoke.count = 0;
     mModernPulses = {};
     mModernNextWake = 0;
     mModernPushEnd = 0;
@@ -225,7 +228,7 @@ void SFxHelper::AdjustTime( int frametime )
                 ps.fd.forcePowerSelected == FP_PUSH) {
                 vec3_t direction;
                 AngleVectors(ps.viewangles, direction, nullptr, nullptr);
-                mModernPulses.Add(ps.origin, direction, mTime, 384.0f, 620.0f);
+                mModernPulses.Add(ps.origin, direction, mTime, 384.0f, 620.0f, true);
             }
         }
     }
@@ -278,6 +281,10 @@ void SFxHelper::AdjustTime( int frametime )
 
 //		mHalfRealTimeSq = mRealTime * mRealTime * 0.5f;
 	}
+    if (smoke.count) {
+        if (mModernMotion && fxSmokeForce->integer) smoke.Advance(mTime, mFrameTime);
+        else smoke.count = 0;
+    }
     if (fire.count) {
         if (fxFireForce && fxFireForce->integer) fire.Advance(mTime);
         else fire.count = 0;

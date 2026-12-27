@@ -23,7 +23,11 @@ The new controls default to off and apply live in SP and MP.
 
 Use the updated pack and client together. The archived switch `fx_fireForce` defaults to 1.
 Set it to 0 for a live comparison. Fire reacts independently of the foliage and modern world switches.
-In SP, player and NPC casts use the game cone, range and power level, with a minimum cone width for aimed casts.
+Visual gusts reach 90 degrees from the cast axis in every direction. Strength falls smoothly to zero
+at the edge and at maximum range. In SP, player and NPC casts use the game range and power level.
+With fx_modernMotion enabled, fx_smokeForce (archived, default 1) carries turbulent soot and modern smoke
+toward or away from the caster. This also covers turbulent fireResponse smoke, without stacking gusts.
+Switching it off restores the original fireResponse and worldResponse paths. Steam is unaffected.
 In MP, remote casts use the existing snapshot estimate of level 2.
 
 Set `fireResponse` inside each participating EFX primitive. Omitted or unknown roles are inert.

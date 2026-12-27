@@ -215,7 +215,7 @@ Light, effects/test/volumetric_spot) at distance (default 0) in front of the
 camera, its forward along the view; "muzzle": attached to the player's weapon
 muzzle, followed every frame (a bolted spot light turns with it)
 */
-extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
+extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength, bool forcePush = false);
 
 static void CG_FxPulse_f()
 {

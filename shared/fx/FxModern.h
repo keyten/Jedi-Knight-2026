@@ -84,6 +84,13 @@ struct Curve {
 
 struct Settings {
     FxFire::Role fire = FxFire::Role::None;
+    unsigned char smokeRay = 0;
+    // Remember the material handle at load time, including mixed shader lists.
+    int smokeShader = 0;
+    bool CurlSmoke(int shader) const {
+        return turbulence > 0 && (fire == FxFire::Role::Smoke ||
+            (fire == FxFire::Role::None && smokeShader && shader == smokeShader));
+    }
     Curve size, alpha, intensity;
     float trailWidth = 0, trailLife = 0, worldResponse = 0;
     float atlasRate = 0, atlasJitter = 0;
@@ -167,12 +174,13 @@ struct PulseField {
         vec3_t origin = {}, axis = {};
         int start = 0;
         float radius = 0, strength = 0;
+        bool forcePush = false;
     };
     Pulse pulses[8];
     unsigned next = 0;
     int last = -1000;
 
-    void Add(const vec3_t origin, const vec3_t axis, int now, float radius, float strength)
+    void Add(const vec3_t origin, const vec3_t axis, int now, float radius, float strength, bool forcePush = false)
     {
         if (!std::isfinite(radius) || !std::isfinite(strength) || radius <= 0 || strength <= 0) return;
         Pulse& p = pulses[next++ % 8];
@@ -180,17 +188,18 @@ struct PulseField {
         VectorCopy(axis, p.axis);
         VectorNormalize(p.axis);
         p.start = last = now;
+        p.forcePush = forcePush;
         p.radius = std::min(640.0f, radius);
         p.strength = std::min(1200.0f, strength);
     }
 
-    void Apply(const vec3_t position, int now, float dt, float response, vec3_t velocity) const
+    void Apply(const vec3_t position, int now, float dt, float response, vec3_t velocity, bool skipPush = false) const
     {
         if (now - last >= 240 || dt <= 0.0f) return;
         vec3_t impulse = {};
         for (const Pulse& p : pulses) {
             const int age = now - p.start;
-            if (age < 0 || age >= 240 || p.radius <= 0.0f) continue;
+            if ((skipPush && p.forcePush) || age < 0 || age >= 240 || p.radius <= 0.0f) continue;
             vec3_t offset;
             VectorSubtract(position, p.origin, offset);
             const float d2 = VectorLengthSquared(offset);

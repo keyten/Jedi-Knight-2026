@@ -45,7 +45,7 @@ public:
 	int		mFrameTime;
 	bool	mTimeFrozen;
 	float	mRealTime;
-    FxFire::Field fire;
+    FxFire::Field fire, smoke;
     FxModern::PulseField mModernPulses;
     bool mModernWorld = false, mModernTrails = false;
     int mModernTrailSegments = 0;

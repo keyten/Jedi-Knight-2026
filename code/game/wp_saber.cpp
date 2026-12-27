@@ -8974,8 +8974,8 @@ static qboolean ShouldPlayerResistForceThrow( gentity_t *player, gentity_t *atta
 	return qfalse;
 }
 
-extern void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float cone, float power, bool pull);
-extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength);
+extern void FX_FireForce(const vec3_t origin, const vec3_t axis, float radius, float power, bool pull);
+extern void FX_ModernImpulse(const vec3_t origin, const vec3_t direction, float radius, float strength, bool forcePush = false);
 
 void ForceThrow( gentity_t *self, qboolean pull, qboolean fake )
 {//FIXME: pass in a target ent so we (an NPC) can push/pull just one targeted ent.
@@ -9132,7 +9132,7 @@ void ForceThrow( gentity_t *self, qboolean pull, qboolean fake )
 
     if (!fake) {
         const int rank = self->client->ps.forcePowerLevel[pull ? FP_PULL : FP_PUSH];
-        FX_FireForce(self->client->renderInfo.eyePoint, forward, radius, cone, 0.5f + 0.25f * rank, pull != 0);
+        FX_FireForce(self->client->renderInfo.eyePoint, forward, radius, 0.5f + 0.25f * rank, pull != 0);
     }
 
 	//	if ( cone >= 1.0f )
@@ -10041,7 +10041,7 @@ void ForceThrow( gentity_t *self, qboolean pull, qboolean fake )
     if (!pull && !fake) {
         vec3_t direction;
         AngleVectors(self->client->ps.viewangles, direction, nullptr, nullptr);
-        FX_ModernImpulse(self->currentOrigin, direction, 384.0f, 620.0f);
+        FX_ModernImpulse(self->currentOrigin, direction, 384.0f, 620.0f, true);
     }
 	if ( pull )
 	{
