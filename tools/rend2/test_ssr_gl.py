@@ -579,6 +579,27 @@ def emitter_neighbour_checks(revision=None):
     return {'half-res emitter occlusion: a neighbour hit beside this ray does not hide the emitter': value > .1}
 
 
+def stable_hiz_checks(revision=None):
+    # A tilted mirror beside shallow ridges. Changing only the temporal
+    # frame must not move the first cell of an otherwise identical ray.
+    w = h = 64
+    prog = program('ssr_trace', '#define USE_HIZ\n#define PRECLASSIFIED\n', revision)
+    uniforms(prog, w, h)
+    v4(prog, 'u_SSRSettings', (24, 5, 1024, 8))
+    v4(prog, 'u_SSRSettings3', (5, .004, 4, 72))
+    v4(prog, 'u_SSRSettings4', (0, 0, 0, 0))
+    depth = np.full((h, w), 100)
+    depth[:, ::3] = 95
+    texture('u_SSRHiZMap', depth, levels=True)
+    texture('u_SSRNormalMap', np.tile((1, .75, .1, 1), (h, w, 1)))
+    frames = []
+    for frame in (0, 1):
+        v4(prog, 'u_SSRSettings2', (.6, .1, 1, frame))
+        frames.append(draw(prog, w, h))
+    return {'mirror Hi-Z hits stay fixed across temporal frames':
+            np.any(frames[0][:, :, 3] > 0) and np.array_equal(*frames)}
+
+
 def trace_count_checks():
     # Both trace variants pass exactly the texels that need a ray (the query of
     # r_ssrReceiverCull -1): the classified one through the depth test, the
@@ -883,6 +904,7 @@ def stochastic_checks():
 
 
 FROXEL_DEFINES = ('#define USE_FROXEL_FOG\n#define MAX_GPU_FOGS 24\n#define MAX_GPU_FOG_VOLUMES 64\n'
+                  '#define MAX_FOG_SHAFT_VECTORS 152\n'
                   '#define FROXEL_MAX_SLICES 128\n#define FROXEL_LOCAL_POOL 8192\n#define FROXEL_EXTINCTION_PALETTE 16\n')
 
 
@@ -951,7 +973,7 @@ def main():
     gl('glBindVertexArray', None, U)(vao)
     try:
         if args.baseline_ref:
-            for name, ok in {**cache_checks(args.baseline_ref), **temporal_checks(args.baseline_ref),
+            for name, ok in {**stable_hiz_checks(args.baseline_ref), **cache_checks(args.baseline_ref), **temporal_checks(args.baseline_ref),
                              **emitter_checks(args.baseline_ref), **emitter_neighbour_checks(args.baseline_ref),
                              **footprint_checks(args.baseline_ref)}.items():
                 print(f'BASELINE {"PASS" if ok else "REPRODUCED BUG"}: {name}', flush=True)
@@ -959,7 +981,7 @@ def main():
                     **coverage_checks(), **phase_checks(), **resolve_checks(), **resolve_edge_checks(),
                     **msaa_resolve_checks(), **confidence_checks(), **classified_miss_checks(),
                     **emitter_checks(), **emitter_neighbour_checks(), **fused_checks(), **footprint_checks(),
-                    **trace_count_checks(), **stochastic_checks(), **reflected_fog_checks()}
+                    **stable_hiz_checks(), **trace_count_checks(), **stochastic_checks(), **reflected_fog_checks()}
 
         for name, ok in outcomes.items():
             print(f'{"PASS" if ok else "FAIL"}: {name}', flush=True)

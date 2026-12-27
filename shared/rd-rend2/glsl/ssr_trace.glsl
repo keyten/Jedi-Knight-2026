@@ -278,7 +278,13 @@ void main()
 		if (!SSRSetupRay(O, E, sMin, sMax, screenLength))
 			return; // along the view direction: nothing to find on the screen
 
+#if defined(USE_HIZ) && !defined(SSR_STOCHASTIC)
+		// Hi-Z visits cell boundaries. Jitter only changes which first
+		// pixel we skip and makes near hits flicker even on a still view.
+		float jitter = 0.5;
+#else
 		float jitter = SSRInterleavedGradientNoise(gl_FragCoord.xy + 5.588238 * u_SSRSettings2.w);
+#endif
 
 		float sHit;
 		if (!SSRMarchRay(sMin, sMax, screenLength, jitter,

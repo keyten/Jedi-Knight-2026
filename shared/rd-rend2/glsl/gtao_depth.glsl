@@ -9,10 +9,9 @@ void main()
 // GTAO depth prefilter.
 //
 // LINEARIZE: converts the depth buffer into positive linear view depth (the
-// input of all other screen-space AO passes). At half resolution every output
-// texel takes one of its 2x2 source depths, the closest and the farthest one
-// in a checkerboard pattern, so both sides of a silhouette stay represented
-// for the depth-aware upsampling.
+// input of all other screen-space AO passes). At half resolution sample the center
+// of each continuous 2x2 footprint. Keep both sides of silhouettes available
+// to the depth-aware upsampler.
 //
 // Otherwise: builds the next mip of the linear depth chain. The mip filter is
 // a weighted average that prefers the farthest depth (idea from XeGTAO's
@@ -67,8 +66,16 @@ void main()
 	// depth is monotonic in view distance: select in hardware depth
 	float closest  = min(min(d.x, d.y), min(d.z, d.w));
 	float farthest = max(max(d.x, d.y), max(d.z, d.w));
-	bool checker = ((pix.x + pix.y) & 1) != 0;
-	out_Color = vec4(LinearDepth(checker ? farthest : closest));
+	// Hardware depth is affine on a plane. Alternating the two extremes
+	// there makes the reconstructed normals alternate even on a flat wall.
+	// Only alternate across depth breaks, never averaging weapon or sky
+	// samples with scene geometry. Match the upsampler's depth tolerance.
+	float nearZ = LinearDepth(closest);
+	float farZ = LinearDepth(farthest);
+	if (nearZ > 0.0 && farZ < u_AODepthParams.w && farZ - nearZ <= 0.5 + nearZ * 0.01)
+		out_Color = vec4(LinearDepth(dot(d, vec4(0.25))));
+	else
+		out_Color = vec4(((pix.x + pix.y) & 1) != 0 ? farZ : nearZ);
 #else
 	ivec2 maxCoord = textureSize(u_AODepthMap, 0) - ivec2(1);
 	ivec2 src = pix * 2;
